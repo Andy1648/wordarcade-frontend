@@ -148,7 +148,6 @@ const RESOLVING_TYPES = new Set([
   'round_start',
   'error',
 ]);
-import { Analytics } from '@vercel/analytics/react';
 import './Transitions.css';
 import { reduceMotion } from './lib/reduceMotion';
 
@@ -3359,9 +3358,6 @@ function App() {
       {/* Cursor trail sits outside .app-shake so the screen shake never moves
           it, and above everything (z 9999). */}
       <CursorTrail />
-      {/* Vercel Web Analytics - renders nothing; beacons pageviews on the
-          deployed site (no-op on localhost). */}
-      <Analytics />
     </div>
     </SoundContext.Provider>
   );
