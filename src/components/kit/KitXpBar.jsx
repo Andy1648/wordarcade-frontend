@@ -261,7 +261,10 @@ export function KitXpBar({ level = 1, frac = 0, need = 1000, unit = 'XP', classN
     </div>
   ) : null;
   return (
-    <div ref={rootRef} className={`kx${lvInside ? ' is-lvin' : ''}${goal ? ' is-goal' : ''}${near ? ' is-near' : ''}${near && nearText ? ' has-near' : ''}${className ? ` ${className}` : ''}`} data-state="rest" data-level={initial.lvRaw}>
+    <div ref={rootRef} className={`kx${lvInside ? ' is-lvin' : ''}${goal ? ' is-goal' : ''}${near ? ' is-near' : ''}${near && nearText ? ' has-near' : ''}${className ? ` ${className}` : ''}`} data-state="rest" data-level={initial.lvRaw}
+      // CUT-OFF NUMBERS (nov30): the plates grow with their digits (4,321 / 12,345) instead of clipping them — static, set per level
+      data-digits={formatNum(Math.max(1, Math.floor(level))).length}
+      style={{ '--kx-lv-ch': formatNum(Math.max(1, Math.floor(level))).length, '--kx-goal-ch': goal ? formatNum(goal.lv).length : 1 }}>
       {lvInside ? lead : <>{lead}{lvNode}</>}
       <div ref={wrapRef} className="kx-barwrap">
         {/* LEVEL CHEST (oct22): the painted gem + what the next level pays, pinned over the goal plate's corner (outside the
