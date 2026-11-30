@@ -1,4 +1,4 @@
--- RUN_nov26_anticheat.sql = 091 + 092 + 093 + 094 in order (PR #743). Paste the WHOLE file into Supabase -> SQL editor -> Run. Re-runnable.
+-- RUN_nov30_anticheat.sql = 091 + 092 + 093 + 094 in order (PR #743). Paste the WHOLE file into Supabase -> SQL editor -> Run. Re-runnable.
 
 -- ================================ 091_econ_guard ================================
 -- 091_econ_guard.sql - SERVER-SIDE ECONOMY GUARD (Andy nov21: "protect from source code attacks (some guy is giving
@@ -81,6 +81,23 @@ returns numeric language sql immutable as $$
 $$;
 revoke all on function private.wpw_cap_log10(integer) from public;
 revoke all on function private.wpw_cap_log10(integer) from anon, authenticated;
+
+-- ---- 2b. a row no honest save can be (nov30: Ah_almost_almost reached R1000 four days after its name was made, through
+-- the one-write catch-up 4b now closes, with 0.63 letters a word - every game word has 3+). Two server-checkable signs:
+--   'letters'       300+ game words but fewer than 1.5 letters a word (honest rows: 5 to 7)
+--   'rebirth_pace'  more rebirths than 40 a day since the name was made + 150 (40 was the most lb_rebirth ever granted;
+--                   +150 covers an honest save of any size claiming a new name). Backfill only: 4b / 094 cap it now.
+create or replace function private.impossible_row(p_words bigint, p_letters bigint, p_rebirths integer, p_created timestamptz,
+                                                  p_with_pace boolean default true)
+returns text language sql stable as $$
+  select case
+    when coalesce(p_words, 0) >= 300 and coalesce(p_letters, 0) < 1.5 * p_words then 'letters'
+    when p_with_pace and coalesce(p_rebirths, 0)
+         > 40 * ceil(extract(epoch from (now() - coalesce(p_created, now()))) / 86400.0) + 150 then 'rebirth_pace'
+  end
+$$;
+revoke all on function private.impossible_row(bigint, bigint, integer, timestamptz, boolean) from public;
+revoke all on function private.impossible_row(bigint, bigint, integer, timestamptz, boolean) from anon, authenticated;
 
 -- ---- 3. the profiles guard ---------------------------------------------------------------------------------------------
 create or replace function private.econ_guard_profile()
@@ -187,6 +204,17 @@ begin
     end if;
   end if;
 
+  -- 2b. an impossible words / letters shape on a board write hides the row (logged once)
+  if tg_op = 'UPDATE' and new.submitted_at is distinct from old.submitted_at and not coalesce(new.lb_hidden, false)
+     and private.impossible_row(new.lifetime_words, new.lifetime_letters, new.rebirths, new.created_at, false) is not null then
+    new.lb_hidden := true;
+    new.lb_hidden_at := now();
+    new.lb_hidden_why := private.impossible_row(new.lifetime_words, new.lifetime_letters, new.rebirths, new.created_at, false);
+    perform private.econ_audit_add(new.id, 'auto_hide', jsonb_build_object(
+      'why', new.lb_hidden_why, 'rebirths', new.rebirths, 'level', new.level, 'words', new.lifetime_words,
+      'letters', new.lifetime_letters));
+  end if;
+
   -- 5. A REBIRTH WITH ALMOST NO TYPING (lb_rebirth: rebirths + 1, level 1): logged only
   if tg_op = 'UPDATE' and new.rebirths = old.rebirths + 1 and new.level = 1 then
     since := coalesce(new.lifetime_words, 0) - coalesce(old.rb_words0, 0);
@@ -253,6 +281,22 @@ update public.profiles p
    set wins_per_word = round(power(10::numeric, private.wpw_cap_log10(p.rebirths)), 1)
  where not p.is_bot and not coalesce(p.is_tester, false) and p.econ = 13 and coalesce(p.stars, 0) = 0 and p.wins_per_word > 0
    and log(10::numeric, p.wins_per_word::numeric) > private.wpw_cap_log10(p.rebirths);
+
+-- 2b on the rows already there: evidence first, then hide (nothing else changes)
+insert into private.econ_audit (profile_id, kind, detail)
+select p.id, 'backfill', jsonb_build_object('why', private.impossible_row(p.lifetime_words, p.lifetime_letters, p.rebirths, p.created_at),
+                                            'rebirths', p.rebirths, 'level', p.level, 'words', p.lifetime_words,
+                                            'letters', p.lifetime_letters, 'created_at', p.created_at)
+  from public.profiles p
+ where not p.is_bot and not coalesce(p.is_tester, false) and p.econ = 13 and not p.lb_hidden
+   and private.impossible_row(p.lifetime_words, p.lifetime_letters, p.rebirths, p.created_at) is not null
+   and not exists (select 1 from private.econ_audit a where a.profile_id = p.id and a.kind = 'backfill');
+
+update public.profiles p
+   set lb_hidden = true, lb_hidden_at = now(),
+       lb_hidden_why = private.impossible_row(p.lifetime_words, p.lifetime_letters, p.rebirths, p.created_at)
+ where not p.is_bot and not coalesce(p.is_tester, false) and p.econ = 13 and not p.lb_hidden
+   and private.impossible_row(p.lifetime_words, p.lifetime_letters, p.rebirths, p.created_at) is not null;
 
 -- the card: touching the value makes the trigger clamp it (it logs show_wpw_clamp with the old number)
 update public.profile_showcase s

@@ -264,3 +264,32 @@ test('093: the rebirth term pays what a rebirth really pays; every other term is
   const spent = Number((await row(db, 'HONEST43')).s2_roll_spent);
   assert.ok(spent < 0.5 * (await b('HONEST43')));
 });
+
+test('091 impossible rows (nov30): R1000 four days after the name with 0.63 letters a word is hidden; an honest big save on a new name is not', { skip }, async () => {
+  const db = await database();
+  await db.exec(`
+    insert into public.profiles (username, level, rebirths, lifetime_words, lifetime_letters, wins_per_word, created_at, submitted_at)
+    values ('ALMOST1000', 4909, 1000, 22424, 14092, 1e10, now() - interval '3 days 6 hours', now() - interval '1 hour'),
+           ('NEWNAME100', 1800, 100, 9000, 52000, 1e70, now() - interval '2 hours', now() - interval '1 hour'),
+           ('SHORTWORDS', 50, 2, 400, 1100, 100, now() - interval '20 days', now() - interval '1 hour');`);
+  await db.exec(SQL_093);
+  await db.exec(SQL_091);
+  const a = await row(db, 'ALMOST1000');
+  assert.equal(a.lb_hidden, true);
+  assert.equal(a.lb_hidden_why, 'letters');
+  assert.equal(a.rebirths, 1000, 'hidden, never reset');
+  assert.equal((await row(db, 'NEWNAME100')).lb_hidden, false, 'R100 on a 2-hour-old name is inside 40 a day + 150');
+  assert.equal((await row(db, 'SHORTWORDS')).lb_hidden, false, '2.75 letters a word is short words, not impossible');
+  assert.equal(Number((await one(db, `select count(*) n from private.econ_audit a join public.profiles p on p.id = a.profile_id
+                                       where p.username = 'ALMOST1000' and a.kind = 'backfill'`)).n), 1, 'evidence logged first');
+  // pace alone (letters fine) still hides on the backfill
+  const db2 = await database();
+  await db2.exec(`insert into public.profiles (username, level, rebirths, lifetime_words, lifetime_letters, created_at)
+                  values ('PACE', 4000, 900, 30000, 180000, now() - interval '4 days')`);
+  await db2.exec(SQL_093);
+  await db2.exec(SQL_091);
+  assert.equal((await row(db2, 'PACE')).lb_hidden_why, 'rebirth_pace');
+  // going forward, a board write with an impossible letters shape hides the row
+  await db.exec(`update public.profiles set lifetime_words = lifetime_words + 2000, submitted_at = now() where username = 'SHORTWORDS'`);
+  assert.equal((await row(db, 'SHORTWORDS')).lb_hidden, true);
+});
