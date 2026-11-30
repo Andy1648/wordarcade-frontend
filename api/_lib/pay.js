@@ -19,7 +19,7 @@ export const SESSION_MINUTES = 30;
 
 /** Payments are switched on for the server only with the flag AND a Stripe key (the flag alone does nothing). */
 export function paymentsEnabled(env = process.env) {
-  return env.VITE_PAYMENTS_ON === '1' && !!env.STRIPE_SECRET_KEY;
+  return String(env.VITE_PAYMENTS_ON) === '1' && !!env.STRIPE_SECRET_KEY; // String(): a Cloudflare var can arrive as a number
 }
 
 // ONE LOG LINE PER CALL, for Vercel's logs (Andy nov6: see the first real purchase, and why a call failed). A fixed list of
