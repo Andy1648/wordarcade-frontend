@@ -2,8 +2,10 @@
 # Why not Cloudflare's own Git build: it clones the FULL history (~1.5 GB of old screenshots) and times out
 # before building. actions/checkout fetches one commit, so this takes ~2 min.
 # Secrets (repo Settings -> Secrets -> Actions): CLOUDFLARE_API_TOKEN (Pages: Edit),
-# VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY. Payments stay OFF here until checkout/webhook are ported
-# off Vercel's api/ (Cloudflare can't run those).
+# VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+# PAID GEMS run as Pages Functions (functions/api/checkout.js + stripe-webhook.js). Their secrets live on the
+# Pages project (dashboard, pasted by hand): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY.
+# The non-secret runtime vars they read are synced below on every deploy.
 name: Deploy
 
 on:
@@ -37,6 +39,7 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_GOOGLE_ON: '1'
+          VITE_PAYMENTS_ON: '1'
 
       # Creates the project the first time; "already exists" afterwards is fine.
       - run: npx -y wrangler@4 pages project create typeaword --production-branch main || true
@@ -44,7 +47,19 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e7e4e65be21380fa68f4404113bd34b6
 
-      # Run from the repo root so wrangler also bundles ./functions (the /daily/* answer pages).
+      # The payment functions' public runtime vars (the same values the client bundle already ships).
+      - name: Sync function runtime vars
+        run: |
+          node -e "require('fs').writeFileSync('fn-vars.json', JSON.stringify({VITE_PAYMENTS_ON:'1', PUBLIC_SITE_URL:'https://typeaword.com', SUPABASE_URL:process.env.U, VITE_SUPABASE_ANON_KEY:process.env.K}))"
+          npx -y wrangler@4 pages secret bulk fn-vars.json --project-name typeaword
+          rm fn-vars.json
+        env:
+          U: ${{ secrets.VITE_SUPABASE_URL }}
+          K: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e7e4e65be21380fa68f4404113bd34b6
+
+      # Run from the repo root so wrangler also bundles ./functions (the /daily/* answers + /api/checkout, /api/stripe-webhook).
       - run: npx -y wrangler@4 pages deploy dist --project-name typeaword --branch main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
