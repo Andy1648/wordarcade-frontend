@@ -1,0 +1,51 @@
+# DEPLOY: build main and upload it to Cloudflare Pages (project "typeaword").
+# Why not Cloudflare's own Git build: it clones the FULL history (~1.5 GB of old screenshots) and times out
+# before building. actions/checkout fetches one commit, so this takes ~2 min.
+# Secrets (repo Settings -> Secrets -> Actions): CLOUDFLARE_API_TOKEN (Pages: Edit),
+# VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY. Payments stay OFF here until checkout/webhook are ported
+# off Vercel's api/ (Cloudflare can't run those).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_ON: '1'
+
+      # Creates the project the first time; "already exists" afterwards is fine.
+      - run: npx -y wrangler@4 pages project create typeaword --production-branch main || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e7e4e65be21380fa68f4404113bd34b6
+
+      # Run from the repo root so wrangler also bundles ./functions (the /daily/* answer pages).
+      - run: npx -y wrangler@4 pages deploy dist --project-name typeaword --branch main --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e7e4e65be21380fa68f4404113bd34b6
