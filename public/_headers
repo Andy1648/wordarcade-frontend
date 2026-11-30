@@ -1,0 +1,21 @@
+# Cloudflare Pages response headers (the vercel.json "headers" block, same values).
+# Hashed build output and art never change under the same URL: browsers keep them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/*.png
+  Cache-Control: public, max-age=31536000, immutable
+/*.avif
+  Cache-Control: public, max-age=31536000, immutable
+/*.svg
+  Cache-Control: public, max-age=31536000, immutable
+/*.jpg
+  Cache-Control: public, max-age=31536000, immutable
+/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/*.mp3
+  Cache-Control: public, max-age=31536000, immutable
+# the service worker must always be re-checked, or a deploy never reaches returning players
+/sw.js
+  Cache-Control: no-cache

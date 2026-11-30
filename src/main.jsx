@@ -12,8 +12,9 @@ try {
   const sc = new URLSearchParams(window.location.search).get('cbshow') // break-showcase off switch (?cbshow=0)
   if (sc) sessionStorage.setItem('taw.cbshow', sc)
 } catch { /* storage blocked */ }
-// FRENCH RUSH's own root (see renderApp) — lazy, so '/' never downloads it
-const FrenchRushApp = React.lazy(() => import('./satRush/FrenchRushApp.jsx'))
+// FRENCH RUSH's own root (see renderApp) — lazy, so '/' never downloads it. LANGUAGE RUSH (nov24): the other
+// AP languages mount the same way; RushRoot picks the language's own lazy chunk, so this bundle names one chunk
+const FrenchRushApp = React.lazy(() => import('./satRush/rushApps/RushRoot.jsx'))
 // POWERS LAB (nov21 PROTOTYPE): /?powers=1 mounts a local Word Bomb round with ascension powers to feel.
 // Its own lazy root - App, the socket and the economy never load on that link; '/' never downloads it.
 const PowersLab = React.lazy(() => import('./powersLab/PowersLab.jsx'))
@@ -211,7 +212,8 @@ if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
 } else {
   // FRENCH RUSH (oct18) is a standalone study link, not an arcade mode: /french-rush mounts its own
   // root (a lazy chunk with the French words) in place of the arcade. Nothing else changes for '/'.
-  const isFrenchRush = /^\/french-rush\/?$/i.test(window.location.pathname)
+  // (nov24: /spanish-rush, /italian-rush, /latin-rush and /chinese-rush mount the same way)
+  const isFrenchRush = /^\/(french|spanish|italian|latin|chinese)-rush\/?$/i.test(window.location.pathname)
   let isPowersLab = false
   let powersRound = null
   try { powersRound = new URLSearchParams(window.location.search).get('powers') } catch { /* no URL */ }
