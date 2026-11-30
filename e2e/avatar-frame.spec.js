@@ -22,18 +22,7 @@ async function menuWith(page, frame, main = 'riot') {
   await menuReady(page);
 }
 
-test('a worn ring frame goes round the menu profile face; the ring art loads', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await menuWith(page, 'bomb');
-  const avf = page.locator('[data-testid="profile-plate"] .avf[data-avf="bomb"]');
-  await expect(avf).toBeVisible();
-  const ok = await avf.locator('.avf-ring').evaluate((img) => img.complete && img.naturalWidth > 0);
-  expect(ok).toBe(true);
-  const face = await avf.locator('.avf-face').evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(face).toBe('22%');
-});
-
-// nov21 STICKER-BADGE frames (badgeFrames.js): FLAME / FROST / JACKPOT are the painted badge + the WHOLE hero (no square
+// nov21 / nov30 STICKER-BADGE frames (badgeFrames.js): every frame is the painted badge + the WHOLE hero (no square
 // crop) + their own props; every part loads; the motion is finite one-shots (no infinite animation on the plate).
 test('a sticker-badge frame: badge, whole hero and props load; nothing loops', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -72,7 +61,7 @@ if (SHOTS) {
     await page.locator('[data-testid="profile-plate"]').first().click();
     await page.locator('.pf-kit').first().click();
     await page.locator('.cz-tab[data-cz="frame"]').click();
-    await expect(page.locator('[data-testid="kit-picker"] .skp-avatar .avf')).toBeVisible();
+    await expect(page.locator('[data-testid="kit-picker"] .avf.skp-avatar')).toBeVisible();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${SHOTS}/customize.png` });
   });

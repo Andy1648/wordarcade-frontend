@@ -69,7 +69,7 @@ function BadgeFrame({ frame, badge, src, className, still }) {
       <img className="avf-b-hero" ref={heroRef} src={src} alt="" draggable="false" />
       {badge.props.map((p, i) => (
         <span key={i} className="avf-b-prop" style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%` }}>
-          <img ref={(n) => { propRefs.current[i] = n; }} src={p.src} alt="" draggable="false" style={p.flip ? { scale: '-1 1' } : undefined} />
+          <img ref={(n) => { propRefs.current[i] = n; }} src={p.src} alt="" draggable="false" style={{ scale: p.flip ? '-1 1' : undefined, transformOrigin: p.o || undefined }} />
         </span>
       ))}
       {frame === 'jackpot' && !still ? <JackpotCoins box={{ left: '0%', top: '0%', width: '100%', height: '100%' }} /> : null}
