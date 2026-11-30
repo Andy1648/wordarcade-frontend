@@ -13,6 +13,34 @@ export const BADGE_FRAMES = Object.freeze({
     { src: '/cast/badge/ice-shard-v1.webp', x: 12, y: 30, w: 22, flip: true, act: 'glint' },
     { src: '/cast/badge/ice-shard-v1.webp', x: 88, y: 20, w: 26, act: 'glint' },
   ] },
+  graffiti: { badge: '/cast/badge/graffiti-badge-v1.webp', props: [
+    { src: '/cast/badge/graffiti-can-v1.webp', x: 13, y: 70, w: 26, act: 'jiggle' },
+    { src: '/cast/badge/graffiti-smile-v1.webp', x: 86, y: 17, w: 26, act: 'pop' },
+  ] },
+  arcade: { badge: '/cast/badge/arcade-badge-v1.webp', props: [
+    { src: '/cast/badge/arcade-joy-v1.webp', x: 85, y: 18, w: 26, act: 'swing' },
+    { src: '/cast/badge/gold-coin-v1.webp', x: 14, y: 22, w: 20, act: 'flip' },
+  ] },
+  bomb: { badge: '/cast/badge/bomb-badge-v1.webp', props: [
+    { src: '/cast/badge/flame-tongue-v1.webp', x: 92, y: 2, w: 18, act: 'lick' },
+    { src: '/cast/badge/bomb-bomb-v1.webp', x: 12, y: 26, w: 26, act: 'jiggle' },
+  ] },
+  bolt: { badge: '/cast/badge/bolt-badge-v1.webp', props: [
+    { src: '/cast/badge/bolt-zap-v1.webp', x: 86, y: 20, w: 28, act: 'zap' },
+    { src: '/cast/badge/bolt-zap-v1.webp', x: 13, y: 30, w: 20, flip: true, act: 'zap' },
+  ] },
+  scholar: { badge: '/cast/badge/scholar-badge-v1.webp', props: [
+    { src: '/cast/badge/scholar-cap-v1.webp', x: 80, y: 12, w: 34, act: 'jiggle' },
+    { src: '/cast/badge/gold-coin-v1.webp', x: 14, y: 26, w: 20, act: 'flip' },
+  ] },
+  chain: { badge: '/cast/badge/chain-badge-v1.webp', props: [
+    { src: '/cast/badge/chain-lock-v1.webp', x: 84, y: 72, w: 26, o: '50% 8%', act: 'swing' },
+    { src: '/cast/badge/chain-lock-v1.webp', x: 15, y: 20, w: 18, flip: true, o: '50% 8%', act: 'swing' },
+  ] },
+  defuser: { badge: '/cast/badge/defuser-badge-v1.webp', props: [
+    { src: '/cast/badge/defuser-cutters-v1.webp', x: 86, y: 76, w: 30, flip: true, act: 'snip' },
+    { src: '/cast/badge/bomb-bomb-v1.webp', x: 14, y: 18, w: 22, act: 'jiggle' },
+  ] },
   jackpot: { badge: '/cast/badge/jackpot-badge-v1.webp', props: [
     { src: '/cast/badge/gold-coin-v1.webp', x: 16, y: 18, w: 24, act: 'flip' },
     { src: '/cast/badge/gold-coin-v1.webp', x: 86, y: 30, w: 20, act: 'flip' },
@@ -33,6 +61,16 @@ export const BADGE_ACTS = Object.freeze({
   lick: { ms: 560, frames: [{ transform: 'scale(1,1) skewX(0deg)' }, { transform: 'scale(.85,1.5) skewX(-14deg)', offset: 0.3 }, { transform: 'scale(1.1,.82) skewX(10deg)', offset: 0.6 }, { transform: 'scale(1,1) skewX(0deg)' }] },
   // an ice shard glints: a quick turn and a bright pulse (opacity dip-and-back reads as the light catching it)
   glint: { ms: 520, frames: [{ transform: 'rotate(0deg) scale(1)', opacity: 1 }, { transform: 'rotate(-24deg) scale(1.32)', opacity: 0.5, offset: 0.35 }, { transform: 'rotate(10deg) scale(.94)', opacity: 1, offset: 0.7 }, { transform: 'rotate(0deg) scale(1)', opacity: 1 }] },
+  // a prop rattles in place (a can being shaken, a bomb about to go)
+  jiggle: { ms: 480, frames: [{ transform: 'rotate(0deg) scale(1)' }, { transform: 'rotate(-16deg) scale(1.1)', offset: 0.25 }, { transform: 'rotate(12deg) scale(.96)', offset: 0.5 }, { transform: 'rotate(-6deg)', offset: 0.75 }, { transform: 'rotate(0deg) scale(1)' }] },
+  // a prop swings from its top (a padlock on its shackle, a joystick knocked)
+  swing: { ms: 620, frames: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(22deg)', offset: 0.25 }, { transform: 'rotate(-14deg)', offset: 0.5 }, { transform: 'rotate(6deg)', offset: 0.75 }, { transform: 'rotate(0deg)' }] },
+  // a sticker pops: a quick swell and settle
+  pop: { ms: 420, frames: [{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1.35) rotate(-10deg)', offset: 0.3 }, { transform: 'scale(.9) rotate(4deg)', offset: 0.65 }, { transform: 'scale(1) rotate(0deg)' }] },
+  // a bolt strikes: snaps big, flickers, settles
+  zap: { ms: 440, frames: [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.4) rotate(-8deg)', opacity: 0.3, offset: 0.2 }, { transform: 'scale(1.2) rotate(4deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(.95)', opacity: 0.6, offset: 0.65 }, { transform: 'scale(1)', opacity: 1 }] },
+  // cutters snip: a quick bite and back
+  snip: { ms: 420, frames: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-24deg) scale(1.1)', offset: 0.3 }, { transform: 'rotate(8deg)', offset: 0.6 }, { transform: 'rotate(0deg)' }] },
   // a coin flips: turns edge-on and back while it hops
   flip: { ms: 620, frames: [{ transform: 'translateY(0) scaleX(1)' }, { transform: 'translateY(-55%) scaleX(.08)', offset: 0.35 }, { transform: 'translateY(-40%) scaleX(-1)', offset: 0.55 }, { transform: 'translateY(6%) scaleX(.1)', offset: 0.8 }, { transform: 'translateY(0) scaleX(1)' }] },
 });

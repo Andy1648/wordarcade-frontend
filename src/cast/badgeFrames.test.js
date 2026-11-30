@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BADGE_FRAMES, BADGE_ACTS, IDLE_GAP_MS, IDLE_REST_MS, badgeFrameOf } from './badgeFrames.js';
 import { AVATAR_WIN } from './avatarFrame.js';
+import { FRAMES } from './kit.js';
 
 const art = (src) => fs.existsSync(new URL(`../../public${src}`, import.meta.url));
 
@@ -28,4 +29,8 @@ test('every act is short, finite and transform / opacity only; idle bursts rest 
     for (const f of a.frames) for (const k of Object.keys(f)) assert.ok(['transform', 'opacity', 'offset'].includes(k), `${name} animates ${k}`);
   }
   assert.ok(IDLE_REST_MS > IDLE_GAP_MS);
+});
+
+test('every frame in the kit is a sticker badge (nov30: the rest of the set followed the approved pilot)', () => {
+  for (const f of FRAMES) assert.ok(badgeFrameOf(f.id), `${f.id} has no badge`);
 });
