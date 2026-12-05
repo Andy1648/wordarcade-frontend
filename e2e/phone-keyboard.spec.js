@@ -6,7 +6,8 @@
 // Keyboard heights: 336px on a 390x844 phone, 280px on a 360x640 one.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
-import { menuReady } from './support/menu.js';
+import { menuReady, revealMode, satSetupGo } from './support/menu.js';
+import { RUSH_LANGS, re } from './support/rushMenu.js';
 
 test.describe.configure({ timeout: 60_000 });
 const OUT = process.env.KB_SHOTS || '';
@@ -52,6 +53,31 @@ const MODES = {
   fuse: { input: '.solo-input', keep: ['.solo-hero'], settle: 1500, go: async (page) => {
     await page.goto('/?fuse=1&portal=1');
     await page.locator('.solo-input').waitFor({ state: 'visible', timeout: 20000 });
+  } },
+  miner: { input: '.mn-input', keep: ['[data-testid="miner-prompt"]', '.mn-bell'], settle: 600, go: async (page, mock) => {
+    await page.goto('/miner/play');
+    await page.locator('.lobby-continue-btn').click();
+    await mock.waitForSent('create_room');
+    mock.pushToClient({ type: 'room_created', payload: { code: 'MINE1' } });
+    const miners = [{ id: ME, name: 'YOU', depth: 0 }, { id: 'b1', name: 'BOT', isBot: true, depth: 0 }];
+    mock.pushToClient({ type: 'room_update', payload: { code: 'MINE1', hostId: ME, gameType: 'miner', isPublic: true, players: miners } });
+    await page.getByTestId('miner-lobby').waitFor();
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'miner' } });
+    await page.waitForTimeout(80);
+    const now = Date.now();
+    mock.pushToClient({ type: 'miner_start', payload: { serverNow: now, goAt: now + 50, miners, target: 500, lives: 3 } });
+    mock.pushToClient({ type: 'miner_round', payload: { serverNow: now, round: 1, prompt: 'things a pirate would refuse to eat', ask: 'THING A PIRATE WOULD REFUSE TO EAT', endsAt: now + 30000, roundMs: 30000 } });
+    await page.locator('.mn-input').waitFor({ state: 'visible', timeout: 15000 });
+  } },
+  // FRENCH RUSH fields: the WORD BANK search and JOIN ROOM (SAT / FRENCH play itself never opens a keyboard on a phone: tap mode)
+  'word bank': { input: '.sr-bank input[type="search"]', keep: ['.sr-bank-row'], settle: 400, go: async (page) => {
+    await page.goto('/french-rush');
+    await page.getByRole('button', { name: re(RUSH_LANGS.fr.menu.bank) }).click();
+    await page.locator('.sr-bank-row').first().waitFor();
+  } },
+  'class join': { input: '#fr-class-join input', keep: ['#fr-class-join label:last-of-type input', 'button[form="fr-class-join"]'], settle: 400, go: async (page) => {
+    await page.goto('/french-rush?class=ABCD');
+    await page.locator('#fr-class-join input').first().waitFor();
   } },
 };
 
@@ -111,3 +137,21 @@ for (const plat of ['android', 'ios']) {
     }
   }
 }
+
+// SAT RUSH on a phone is TAP mode: no text field is mounted in play, so the keyboard can never open over the poster
+test('SAT RUSH 390x844 phone: play mounts no text field, the answer is a tap', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: UA, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await installBackendMock(page);
+  await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, SEED);
+  await page.goto('/?satRush=1&portal=1');
+  await menuReady(page);
+  await page.waitForTimeout(300);
+  await (await revealMode(page, 'sat-rush')).click({ force: true });
+  await page.getByRole('button', { name: /LINEUP/ }).first().click();
+  await satSetupGo(page);
+  await page.locator('.sr-suspect-btn').first().waitFor({ timeout: 20000 });
+  if (OUT) await page.screenshot({ path: `${OUT}/sat-tap-390.png` });
+  expect(await page.locator('input:not([type="hidden"]), textarea').count()).toBe(0);
+  await ctx.close();
+});
