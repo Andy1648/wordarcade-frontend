@@ -1,48 +1,21 @@
-/* KitPicker (CUSTOMIZE) — your hero wearing the piece you're trying on (left), SIDEKICK | FRAME tabs, the painted tiles + how you get it (right).
-   House look: flat fills, coloured outlines, hard black shadows. Nothing scrolls on a laptop. */
-.skp { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: center; }
-.skp-stage { position: relative; display: flex; justify-content: center; min-width: 0; }
-/* the round PORTRAIT try-on (AvatarFrame), tucked in the card's lower-left corner */
-.skp-stage .skp-avatar { position: absolute; left: 6px; bottom: 10px; width: 84px; height: 84px; z-index: 2; }
-.skp-stage .hs { max-width: min(400px, calc(100dvh - 230px)); }
-.skp-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.skp-stage .fc { width: min(300px, calc((100dvh - 250px) * .6)); }
-.skp-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
-/* WIN FX try-on: the burst behind your WIN pose */
-.skp-tab {
-  min-height: 46px; padding: 0 18px; cursor: pointer; font: 400 var(--fs-k18) 'Bungee', sans-serif; color: #c9b8e8;
-  background: #24123d; border: 3px solid #3a2160; border-radius: 8px; box-shadow: 3px 3px 0 #000;
+/* KitPicker (CUSTOMIZE → FRAME) — the LookStage + the frame's name / state / one action (left), the frame tiles (right).
+   House look: flat fills, coloured outlines, hard black shadows. Layout (the .cz-split columns) lives in Customize.css. */
+.skp-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; max-width: 460px; min-width: 0; }
+.skp-head { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+.skp-name { flex: 0 1 auto; min-width: 0; font: 400 var(--fs-k38) 'Bungee', sans-serif; line-height: 1.05; color: var(--sk-c); -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.skp-state {
+  flex: none; padding: 4px 10px; font: 400 var(--fs-k16) 'Bungee', sans-serif; line-height: 1.1; color: #000;
+  border: 3px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; white-space: nowrap;
 }
-.skp-tab.is-on { color: #000; background: #FFE94A; border-color: #000; }
-.skp-tab:focus-visible { outline: 3px solid #FFE94A; outline-offset: 2px; }
-.skp-grid.is-frames { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.skp-grid.is-frames .skp-tile { aspect-ratio: .62; padding: 4px; }
-.skp-grid.is-frames .skp-tile.is-locked img { filter: saturate(.55) brightness(.6) drop-shadow(3px 3px 0 #000); }
-.skp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.skp-tile {
-  position: relative; aspect-ratio: 1; padding: 6px; cursor: pointer; background: #24123d;
-  border: 4px solid #3a2160; border-radius: 8px; box-shadow: 4px 4px 0 #000; transition: transform 120ms;
-}
-.skp-tile img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); }
-.skp-tile.is-locked img { filter: grayscale(.85) brightness(.55) drop-shadow(3px 3px 0 #000); }
-.skp-tile.is-look { border-color: var(--t-c); background: #2e1850; transform: translateY(-3px); }
-.skp-tile.is-rare { border-style: dashed; }
-.skp-tile.is-rare.is-look { border-style: solid; }
-.skp-tile:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
-.skp-tile:focus-visible, .skp-cta:focus-visible { outline: 3px solid #FFE94A; outline-offset: 2px; }
-.skp-lock { position: absolute; right: 6px; top: 6px; }
-.skp-worn {
-  position: absolute; left: 50%; bottom: -10px; translate: -50% 0; padding: 2px 8px;
-  font: 400 var(--fs-k14) 'Bungee', sans-serif; color: #000; background: #FFE94A; border: 3px solid #000; border-radius: 6px;
-}
-.skp-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.skp-name { font: 400 var(--fs-k38) 'Bungee', sans-serif; line-height: 1; color: var(--sk-c); -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
-.skp-tag { font: 700 var(--fs-k16) 'Space Mono', monospace; letter-spacing: .08em; color: #c9b8e8; }
-.skp-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.skp-prog-bar { position: relative; height: 26px; overflow: hidden; background: #0d0618; border: 3px solid #000; border-radius: 6px; }
+.skp-state.is-worn { background: #FFE94A; }
+.skp-state.is-own { background: #2EFFE0; }
+.skp-state.is-shop { background: #c9b8e8; }
+.skp-tag { font: 700 var(--fs-k16) 'Space Mono', monospace; letter-spacing: .06em; color: #c9b8e8; text-transform: uppercase; }
+.skp-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; }
+.skp-prog-bar { position: relative; height: 22px; overflow: hidden; background: #0d0618; border: 3px solid #000; border-radius: 6px; }
 .skp-prog-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: var(--sk-c); }
 .skp-prog-n { font: 400 var(--fs-k18) 'Bungee', sans-serif; color: #fff; }
-.skp-act { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.skp-act { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; min-height: 60px; }
 .skp-cta {
   min-height: 60px; padding: 0 24px; cursor: pointer; font: 400 var(--fs-k24) 'Bungee', sans-serif; color: #000; background: var(--sk-c);
   border: 4px solid #000; border-radius: 8px; box-shadow: 5px 5px 0 #000; transition: transform 120ms;
@@ -51,14 +24,38 @@
 .skp-cta:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 #000; }
 .skp-locked { display: inline-flex; align-items: center; gap: 8px; font: 400 var(--fs-k18) 'Bungee', sans-serif; color: #fff; }
 .skp-gems { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-k22) 'Bungee', sans-serif; color: #fff; }
+
+/* the tiles: collectible cards — your hero on the badge, the name, one state chip */
+.skp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 6px 8px 10px 2px; }
+.skp-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 6px 8px;
+  cursor: pointer; color: #fff; background: #24123d; border: 4px solid #3a2160; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  transition: transform 120ms;
+}
+@media (hover: hover) { .skp-tile:not(.is-look):hover { transform: translateY(-3px); } }
+.skp-tile.is-own { background: #2a1648; }
+.skp-tile.is-look { border-color: var(--t-c); background: #331a59; transform: translateY(-4px); box-shadow: 6px 6px 0 #000; }
+.skp-tile:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.skp-tile:focus-visible, .skp-cta:focus-visible { outline: 3px solid #FFE94A; outline-offset: 2px; }
+.skp-t-art { position: relative; display: block; width: 76%; aspect-ratio: 1; margin: 12% 0 6%; }
+.skp-tile .skp-t-art .avf.skp-t-badge { display: block; width: 100%; height: 100%; }
+.skp-tile.is-chained .skp-t-art { opacity: .5; }
+.skp-t-name { width: 100%; font: 400 var(--fs-k16) 'Bungee', sans-serif; line-height: 1.1; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.skp-t-chip {
+  position: relative; z-index: 3; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; white-space: nowrap;
+  font: 400 var(--fs-k14) 'Bungee', sans-serif; line-height: 1.3; color: #000; border: 3px solid #000; border-radius: 6px;
+}
+.skp-t-chip.is-worn { background: #FFE94A; }
+.skp-t-chip.is-owned { background: #2EFFE0; }
+.skp-t-chip.is-price { color: #FFE94A; background: #0d0618; border-color: #8a7a00; }
+.skp-t-chip.is-mastery, .skp-t-chip.is-wheel { color: #fff; background: #3a2160; border-color: #000; }
+.skp-tile .lock-chains.skp-t-chains { inset: 4% 8% auto; width: 84%; height: auto; aspect-ratio: 1; z-index: 2; }
 @media (max-width: 760px) {
-  .skp-stage .skp-avatar { width: 56px; height: 56px; left: 2px; bottom: 4px; }
-  .skp { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .skp-stage .hs { max-width: 210px; }
-  .skp-stage .fc { width: 150px; }
-  .skp-grid.is-frames { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .skp-grid.is-frames .skp-tile { aspect-ratio: .8; }
-  .skp-grid { gap: 8px; }
-  .skp-name { font-size: var(--fs-k28); }
+  .skp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .skp-name { font-size: var(--fs-k28); -webkit-text-stroke: 4px #000; }
+  .skp-act { min-height: 0; }
+  .skp-cta { min-height: 52px; font-size: var(--fs-k20); }
 }
 @media (prefers-reduced-motion: reduce) { .skp-tile, .skp-cta { transition: none; } }
+/* the phone: the HOLD TO BUY takes the row; its own sub line already says the price / what you're short */
+@media (max-width: 760px) { .skp-gems { display: none; } }
