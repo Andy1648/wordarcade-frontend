@@ -85,6 +85,9 @@
   .kb--icon:hover .kb-iface { transform: translate(-2px, -2px); transition: transform var(--k-t-hover) var(--k-e-pop-hard); will-change: transform; }
 }
 .kb--icon:active .kb-iface { transform: translateY(7px); transition: transform var(--k-t-press); will-change: transform; }
+/* nov30: a long tag (#12.3K) reads whole over the next tile — the tile (its own stacking layer: it carries a transform) is
+   lifted, so the tag is never painted under the neighbour */
+.kb--icon:has(.kb-itag) { z-index: 2; }
 .kb-itag {
   position: absolute;
   left: -16px;

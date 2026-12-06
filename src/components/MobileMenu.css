@@ -366,7 +366,7 @@
   .hp-m-xp .kx-bar { height: 22px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
   .hp-m-xp .kx-read { right: 8px; }
   /* NIGHT oct8 #1b: LV inside the bar (a taller bar so the numeral reads), the RANK plate in the old LV slot */
-  .hp-m-xp .kx.is-lvin { --kx-plate: 64px; }
+  .hp-m-xp .kx.is-lvin { --kx-plate: max(64px, calc(var(--kx-lv-ch, 1) * 16px + 40px)); }
   .hp-m-xp .kx.is-lvin .kx-bar { height: 32px; }
   .hp-m-xp .kx.is-lvin .kx-lvplate .kx-lv-n { font-size: var(--fs-k20); }
   .hp-m-xp .kx.is-lvin .kx-lvplate .kx-lv-k { font-size: var(--fs-k14); }
@@ -376,11 +376,16 @@
   /* oct22: on a 360px phone the XP bar is ~118px between the profile and the next-LV plate, and "0 / 100" ran onto
      the LV plate. A slimmer plate + a tighter readout keep the two apart. */
   @media (max-width: 379px) {
-    .hp-m-xp .kx.is-lvin { --kx-plate: 50px; }
+    .hp-m-xp .kx.is-lvin { --kx-plate: max(50px, calc(var(--kx-lv-ch, 1) * 15px + 36px)); }
     .hp-m-xp .kx.is-lvin .kx-lvplate-in { gap: 3px; }
     .hp-m-xp .kx-read { right: 6px; }
     .hp-m-xp .kx-read-s { margin: 0 3px; }
   }
+  /* a 4+ digit level (LV 4,321 -> 4,322) on a phone: both plates no longer fit the bar at full size, so the LV labels step
+     aside and the numerals take the small size - every digit shows (nov30: the numbers were cut) */
+  .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) { --kx-plate: calc(var(--kx-lv-ch, 1) * 11px + 16px); --kx-goalw: calc(var(--kx-goal-ch, 1) * 11px + 14px); }
+  .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) .kx-lv-k { display: none; }
+  .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) :is(.kx-lvplate .kx-lv-n, .kx-goal-n) { font-size: var(--fs-k14); }
   .hp-m-xp .hp-rankplate { padding: 4px 8px 5px; gap: 1px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
   .hp-m-xp .hp-profplate { gap: 5px; padding-left: 4px; padding-right: 6px; }
   .hp-m-xp .hp-profplate-face { width: 26px; height: 26px; min-width: 0; min-height: 0; border-width: 2px; }

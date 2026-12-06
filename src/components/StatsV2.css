@@ -550,7 +550,7 @@
 .st2--narrow .st2-tick-v { font-size: var(--fs-k18); }
 .st2--narrow .st2-eq { display: none; }
 .st2--narrow .st2-result { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.st2--narrow .st2-result-v { font-size: calc(var(--fs-k100) * 0.54 * min(1, 6 / var(--len))); -webkit-text-stroke: 6px #000; text-shadow: 4px 4px 0 #000; }
+.st2--narrow .st2-result-v { font-size: calc(var(--fs-k100) * 0.54 * min(1, 6 / (var(--len) + 2))); -webkit-text-stroke: 6px #000; text-shadow: 4px 4px 0 #000; } /* +2: the "= " it prints (nov30: 43.5NOD ran off a 360 phone) */
 .st2--narrow .st2-result-v::before { content: '= '; }
 .st2--narrow .st2-result-sub { flex-direction: column; align-items: flex-start; gap: 2px; }
 .st2--narrow .st2-unit { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
@@ -840,7 +840,7 @@
   .st2--narrow .st2-tick-name { font-size: var(--fs-k13); }
   .st2--narrow .st2-tick-v { font-size: var(--fs-k16); -webkit-text-stroke: 3px #000; }
   .st2--narrow .st2-result { flex: 0 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; flex-wrap: nowrap; }
-  .st2--narrow .st2-result-v { font-size: calc(var(--fs-k38) * min(1, 6 / var(--len))); -webkit-text-stroke: 5px #000; text-shadow: 3px 3px 0 #000; }
+  .st2--narrow .st2-result-v { font-size: calc(var(--fs-k38) * min(1, 6 / (var(--len) + 2))); -webkit-text-stroke: 5px #000; text-shadow: 3px 3px 0 #000; }
   .st2--narrow .st2-result-sub { gap: 2px; }
   .st2--narrow .st2-unit { font-size: var(--fs-k16); }
   .st2--narrow .st2-basex { font-size: var(--fs-k14); white-space: normal; }

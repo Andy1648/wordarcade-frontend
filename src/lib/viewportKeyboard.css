@@ -55,3 +55,18 @@ html[data-kb] .sr-brief-page { max-height: calc(var(--vvh) - 2 * clamp(12px, 2.5
 }
 html[data-kb] .sr-bank { max-height: calc(var(--vvh) - 24px); }
 html[data-kb] .fr-app .sr-bank { max-height: calc(var(--vvh) - 2 * clamp(14px, 3vh, 40px)); }
+/* the SAT / FRENCH RUSH screens are position:fixed inset 0, so on iOS they kept the full page height and a centred page (JOIN ROOM,
+   the WORD BANK) slid down under the keyboard: they are the strip above it too */
+html[data-kb] .sr-screen { bottom: auto; height: var(--vvh); }
+/* WORD BANK: while you search, the THEME / SHOW pickers and the count line step aside so the matching rows show above the keyboard */
+html[data-kb] .sr-bank .sr-setup-sub,
+html[data-kb] .sr-bank-field:not(.grow) { display: none; }
+
+/* MINER on a phone: the lanes step aside while you type (the ask, the bell and your field stay); the race is back when the keyboard
+   goes down */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  html[data-kb] .mn-race { display: none; }
+}
+/* JOIN ROOM on a short strip: JOIN and BACK share one row while you type, so YOUR NAME is never clipped by the page */
+html[data-kb] .fr-class-foot { flex-wrap: nowrap; }
+html[data-kb] .fr-class-foot .sr-btn { flex-basis: 0; }

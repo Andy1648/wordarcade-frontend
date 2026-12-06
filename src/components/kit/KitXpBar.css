@@ -95,7 +95,7 @@
 
 /* LV INSIDE (NIGHT oct8 #1b): the LV numeral rides the bar's own plate at its left edge — an ink slab the full bar
    height, its right edge the bar's skew; the track (fill + sweep) starts after it, so 0 % still reads as empty. */
-.kx.is-lvin { --kx-plate: 92px; }
+.kx.is-lvin { --kx-plate: max(92px, calc(var(--kx-lv-ch, 1) * 19px + 44px)); } /* grows with the digits (nov30: LV 4,321 clipped) */
 .kx.is-lvin .kx-track { left: var(--kx-plate); }
 .kx-lvplate {
   position: absolute;
@@ -127,7 +127,7 @@
 
 /* JUICE P1 — the GOAL plate (goal-gradient): the next reward rides the bar's RIGHT end, the mirror of the LV plate.
    The track and the readout stop short of it. NEAR (the last 10 % of a level) is a static recolour, never a loop. */
-.kx.is-goal { --kx-goalw: 74px; }
+.kx.is-goal { --kx-goalw: max(74px, calc(var(--kx-goal-ch, 1) * 19px + 40px)); }
 .kx.is-goal .kx-track { right: var(--kx-goalw); }
 .kx.is-goal .kx-read { right: calc(var(--kx-goalw) + 14px); }
 .kx-goal {
@@ -156,7 +156,7 @@
 .kx.is-near .kx-goal-n { color: var(--k-ink); }
 
 @media (max-width: 600px) {
-  .kx.is-goal { --kx-goalw: 52px; }
+  .kx.is-goal { --kx-goalw: max(52px, calc(var(--kx-goal-ch, 1) * 15px + 14px)); }
   .kx.is-goal .kx-read { right: calc(var(--kx-goalw) + 8px); }
   .kx-goal .kx-lv-k { display: none; }
   .kx-goal-n { font-size: var(--fs-k20); }

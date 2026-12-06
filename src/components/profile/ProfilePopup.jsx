@@ -125,7 +125,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
                 <div className="pf-nameline">
                   {/* ONE name source (nov2 audit #14: "NO NAME YET" sat beside a KEYFIEND plate): no name yet → the plate
                       stands alone and the hint under it says how to get one */}
-                  {me ? <FitText className="pf-name">{me.username}</FitText> : null}
+                  {me ? <FitText className="pf-name" min={0.26}>{me.username}</FitText> : null}
                   {/* LEAGUE (nov2, Andy: titles out — "top x amount are a certain rank"): your board band + place (leagues.js) */}
                   {me ? <LeagueBadge rank={getLastRank()} place className="pf-league" data-testid="profile-league" /> : null}
                 </div>
