@@ -54,20 +54,9 @@ const MODES = {
     await page.goto('/?fuse=1&portal=1');
     await page.locator('.solo-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
-  miner: { input: '.mn-input', keep: ['[data-testid="miner-prompt"]', '.mn-bell'], settle: 600, go: async (page, mock) => {
-    await page.goto('/miner/play');
-    await page.locator('.lobby-continue-btn').click();
-    await mock.waitForSent('create_room');
-    mock.pushToClient({ type: 'room_created', payload: { code: 'MINE1' } });
-    const miners = [{ id: ME, name: 'YOU', depth: 0 }, { id: 'b1', name: 'BOT', isBot: true, depth: 0 }];
-    mock.pushToClient({ type: 'room_update', payload: { code: 'MINE1', hostId: ME, gameType: 'miner', isPublic: true, players: miners } });
-    await page.getByTestId('miner-lobby').waitFor();
-    mock.pushToClient({ type: 'game_started', payload: { gameType: 'miner' } });
-    await page.waitForTimeout(80);
-    const now = Date.now();
-    mock.pushToClient({ type: 'miner_start', payload: { serverNow: now, goAt: now + 50, miners, target: 500, lives: 3 } });
-    mock.pushToClient({ type: 'miner_round', payload: { serverNow: now, round: 1, prompt: 'things a pirate would refuse to eat', ask: 'THING A PIRATE WOULD REFUSE TO EAT', endsAt: now + 30000, roundMs: 30000 } });
-    await page.locator('.mn-input').waitFor({ state: 'visible', timeout: 15000 });
+  oddball: { input: '.ob-input', keep: ['[data-testid="oddball-ask"]'], settle: 600, go: async (page) => {
+    await page.goto('/oddball');
+    await page.locator('.ob-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
   // FRENCH RUSH fields: the WORD BANK search and JOIN ROOM (SAT / FRENCH play itself never opens a keyboard on a phone: tap mode)
   'word bank': { input: '.sr-bank input[type="search"]', keep: ['.sr-bank-row'], settle: 400, go: async (page) => {

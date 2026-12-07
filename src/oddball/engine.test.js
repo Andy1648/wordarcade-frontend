@@ -7,8 +7,9 @@ import {
 } from './engine.js';
 import { newRun, loadRun, saveRun, resumeAt, finishDay, currentStreak, loadStreak, loadBest, recordEndless } from './store.js';
 import { bankOddballAnswer } from './payout.js';
-import deck from './deck.json' with { type: 'json' };
-import { existsSync } from 'node:fs';
+
+import { existsSync, readFileSync } from 'node:fs';
+const deck = JSON.parse(readFileSync(new URL('./deck.json', import.meta.url), 'utf8'));
 import { listSlug } from './slug.js';
 
 test('tiers climb with points and every prior band lands in its own tier', () => {

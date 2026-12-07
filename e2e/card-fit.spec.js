@@ -217,7 +217,7 @@ for (const [profile, seed] of Object.entries(PROFILES)) {
         covered: m.cards.flatMap((c) => c.covered.map((x) => `${c.game} ${x}`)),
       };
       if (OUT) fs.appendFileSync(OUT, `${JSON.stringify(row)}\n`);
-      expect(m.cards.length, 'seven mode cards (exact .game-card class) — WORD RACE (R1) + MINER (oct26)').toBe(7);
+      expect(m.cards.length, 'seven mode cards (exact .game-card class) — WORD RACE (R1) + ODDBALL (dec6)').toBe(7);
       expect(new Set(m.cards.map((c) => c.game)).size, 'seven DIFFERENT modes').toBe(7);
       for (const c of m.cards) {
         expect(c.clip, `${c.game}: text "${c.clipText}" clipped by ${c.clipBy}`).toBeLessThanOrEqual(TOL);

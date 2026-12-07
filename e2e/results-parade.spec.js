@@ -397,39 +397,6 @@ for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { wi
   });
 }
 
-const MN_QUESTS = JSON.stringify({
-  v: 1, seed: 'e2e', day: DAY, week: '2026-11-09',
-  picks: ['q-games3', 'q-words25', 'q-modes3'], wpick: 'w-games25',
-  prog: { 'q-games3': 2, 'q-words25': 20, 'w-games25': 7 }, seen: {}, done: [], paid: {}, pending: [], carry: [], rerolled: false, played: {}, hist: {},
-});
-for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 1366, height: 768 }]) {
-  test(`MINER @${vp.width}x${vp.height}: the parade on the end card, the first tap skips, nothing scrolls`, async ({ page }) => {
-    test.setTimeout(60_000);
-    const mock = await boot(page, { vp, quests: MN_QUESTS });
-    await page.goto('/miner/play');
-    await page.locator('.lobby-continue-btn').click();
-    await mock.waitForSent('create_room');
-    mock.pushToClient({ type: 'room_created', payload: { code: 'MINE1' } });
-    const miners = [{ id: ME, name: 'ANNA', depth: 0 }, { id: 'b1', name: 'BOT', isBot: true, depth: 0 }];
-    mock.pushToClient({ type: 'room_update', payload: { code: 'MINE1', hostId: ME, gameType: 'miner', isPublic: true, players: miners } });
-    await page.getByTestId('miner-lobby').waitFor();
-    mock.pushToClient({ type: 'game_started', payload: { gameType: 'miner' } });
-    await page.waitForTimeout(80);
-    const now = Date.now();
-    mock.pushToClient({ type: 'miner_start', payload: { serverNow: now, goAt: now + 50, miners, target: 500, lives: 3 } });
-    for (let n = 1; n <= 3; n++) {
-      const t = Date.now();
-      mock.pushToClient({ type: 'miner_round', payload: { serverNow: t, round: n, prompt: 'pizza toppings', ask: 'PIZZA TOPPING', endsAt: t + 15000, roundMs: 15000 } });
-      await page.getByTestId('miner-prompt').waitFor();
-      mock.pushToClient({ type: 'miner_result', payload: { accepted: true, answer: `anchovy${n}`, ore: 'gold', depth: 50 * n, top: 3 } });
-      await page.waitForTimeout(150);
-    }
-    mock.pushToClient({ type: 'miner_over', payload: { winnerIds: [ME], reason: 'core', rounds: 3, standings: [{ id: ME, name: 'ANNA', depth: 520, best: { ore: 'gold', text: 'ANCHOVY' } }, { id: 'b1', name: 'BOT', isBot: true, depth: 200 }] } });
-    await page.getByTestId('miner-over').waitFor();
-    await paradeEndState(page, { card: '[data-testid="miner-over"]', again: '.mn-over-actions .mn-btn-go', w: vp.width, h: vp.height, tag: 'miner' });
-  });
-}
-
 const CH_QUESTS = JSON.stringify({
   v: 1, seed: 'e2e', day: DAY, week: '2026-11-09',
   picks: ['q-games3', 'q-ch-links', 'q-ch-run10'], wpick: 'w-games25',

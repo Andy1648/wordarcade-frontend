@@ -80,7 +80,6 @@ async function openList(viewer) {
 }
 
 for (const { mode, lobby, start, input, label } of [
-  { mode: 'miner', lobby: '[data-testid="miner-lobby"]', start: /^START$/, input: '.mn-input', label: 'MINER' },
   { mode: 'word-race', lobby: '.wr-lobby', start: /START RACE/, input: '.wr-input', label: 'WORD RACE' },
 ]) {
   test(`${label}: a live public game is SPECTATE-able; the watcher is read-only; the host sees 1 WATCHING`, async ({ browser }) => {
@@ -103,18 +102,13 @@ for (const { mode, lobby, start, input, label } of [
     await expect(viewer.getByTestId('watch-bar').first()).toBeVisible({ timeout: 20000 });
     await expect(viewer.locator(input)).toHaveCount(0);
     await expect(host.getByTestId('watchers-chip')).toHaveText(/1\s*WATCHING/, { timeout: 15000 });
-    if (mode === 'miner') {
-      await expect(viewer.getByTestId('miner-prompt')).toBeVisible({ timeout: 30000 });
-      await expect(viewer.getByTestId('miner-prompt')).toHaveText(await host.getByTestId('miner-prompt').textContent({ timeout: 30000 }));
-    } else {
-      await expect(viewer.locator('.wr-lanes li')).toHaveCount(await host.locator('.wr-lanes li').count());
-    }
+    await expect(viewer.locator('.wr-lanes li')).toHaveCount(await host.locator('.wr-lanes li').count());
     if (SHOTS) {
       await viewer.screenshot({ path: `${SHOTS}/${mode}-watching-1366.png` });
       await host.screenshot({ path: `${SHOTS}/${mode}-host-1-watching.png` });
     }
 
-    await viewer.locator('.mn-btn-ghost, .wr-btn-ghost').filter({ hasText: 'LEAVE' }).first().click();
+    await viewer.locator('.wr-btn-ghost').filter({ hasText: 'LEAVE' }).first().click();
     await menuReady(viewer);
     await expect(host.getByTestId('watchers-chip')).toHaveCount(0, { timeout: 15000 });
     for (const p of [host, viewer]) expect(p.errors, 'no page errors, no red console errors').toEqual([]);

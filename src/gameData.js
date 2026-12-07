@@ -101,7 +101,7 @@ const CHAIN_GAME = {
   // brawler, hover FX, and PARTS for its act (cardLayers/cardActs.js ACTS.chain): the lasso whips, the vault flash
   // blows out where the chain snapped, two broken links fly off. Parts sit in card % (centre x / y, width).
   artLayers: {
-    bg: '/cards/ch-bg.webp', hero: '/cards/ch-hero.webp', fx: '/cards/ch-fx.webp', heroY: '-9%', heroScale: 0.74,
+    bg: '/cards/ch-bg.webp', hero: '/cards/ch-hero-v2.webp', fx: '/cards/ch-fx.webp', heroY: '-6%', heroScale: 0.8, // dec6 v2: a teal bomb LEAPING a chain of stepping tiles (Andy: v1 read as brainrot)
     act: 'chain',
     parts: [
       { id: 'flash', src: '/cards/ch-flash.webp', x: 49, y: 19, w: 58, under: true },
@@ -136,12 +136,12 @@ const FUSE_GAME = {
   // PARTS for its act (ACTS.fuse): a tiptoe two-step, the fuse FLARES (flash + spark) and coughs a smoke puff. The
   // pieces ride the hero's frame (onHero), placed on its fuse tip.
   artLayers: {
-    bg: '/cards/fu-bg.webp', hero: '/cards/fu-hero.webp', fx: '/cards/fu-fx.webp', heroY: '-4%', heroScale: 0.66,
+    bg: '/cards/fu-bg.webp', hero: '/cards/fu-hero-v2.webp', fx: '/cards/fu-fx.webp', heroY: '-4%', heroScale: 0.7, // dec6 v2: a yellow bomb SNEAKING a tile, fuse almost gone
     act: 'fuse',
     parts: [
-      { id: 'flash', src: '/cards/fu-flash.webp', x: 72.6, y: 6, w: 44, onHero: true },
-      { id: 'spark', src: '/cards/fu-spark.webp', x: 73, y: 5, w: 30, onHero: true },
-      { id: 'smoke', src: '/cards/fu-smoke.webp', x: 68, y: 9, w: 24, onHero: true },
+      { id: 'flash', src: '/cards/fu-flash.webp', x: 84, y: 11, w: 44, onHero: true },
+      { id: 'spark', src: '/cards/fu-spark.webp', x: 84.5, y: 11, w: 30, onHero: true },
+      { id: 'smoke', src: '/cards/fu-smoke.webp', x: 79, y: 14, w: 24, onHero: true },
     ],
   },
   name: 'FUSE',
@@ -186,8 +186,9 @@ const WORD_RACE_GAME = {
 const ODDBALL_GAME = {
   id: 'oddball',
   artKey: 'WordRaceArt',
-  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero },
+  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '-19%', heroScale: 0.74 },
   name: 'ODDBALL',
+  cardName: 'ODD\nBALL', // seven letters clip the card bar at one line; two lines like WORD / BOMB
   description: 'NAME THE ANSWER NOBODY ELSE WILL.',
   baseColor: '#C58BFF',
   iconBg: '#2a0b4e',

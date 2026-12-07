@@ -464,7 +464,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
                 <span className="ob-res-ask">{askFor(today.lists[i])}</span>
                 <span className="ob-res-ans">{r.display ? r.display : <em>TIME!</em>}</span>
                 <span className="ob-chip" style={{ background: r.tier.color, color: r.tier.ink }}>{r.tier.name}</span>
-                <span className="ob-res-pts">{r.points}</span>
+                <span className="ob-res-pts">{formatNum(r.points)}</span>
                 <span className="ob-res-said">{r.said !== null ? `${formatPct(r.said)} SAID IT` : ''}</span>
               </li>
             ))}
@@ -524,7 +524,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
                 <span className="ob-res-ask">{r.ask}</span>
                 <span className="ob-res-ans">{r.display ? r.display : <em>TIME!</em>}</span>
                 <span className="ob-chip" style={{ background: r.tier.color, color: r.tier.ink }}>{r.tier.name}</span>
-                <span className="ob-res-pts">{r.points}</span>
+                <span className="ob-res-pts">{formatNum(r.points)}</span>
                 <span className="ob-res-said" />
               </li>
             ))}
@@ -626,7 +626,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
           {!rv.miss && (
             <span className="ob-said">
               <b>{rv.display}</b>
-              <span className="ob-pts" ref={ptsRef}>+{rv.points}</span>
+              <span className="ob-pts" ref={ptsRef}>+{formatNum(rv.points)}</span>
             </span>
           )}
           {!rv.miss && (
