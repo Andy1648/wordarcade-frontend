@@ -42,11 +42,9 @@ html[data-kb] .wr-upcoming { display: none; }
 html[data-kb='short'] .wr-hero-sub,
 html[data-kb='short'] .wr-lane:not(.is-me) { display: none; }
 
-/* MINER */
-html[data-kb] .mn-root { height: calc(var(--vvh) - 16px); }
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  html[data-kb] .mn-root { height: var(--vvh); }
-}
+/* ODDBALL: the screen is the strip above the keyboard (the prompt, the clock and the field stay; the subline steps aside) */
+html[data-kb] .ob-root { height: var(--vvh); gap: 8px; }
+html[data-kb] .ob-root .ob-name-sub { display: none; }
 
 /* SAT / FRENCH RUSH: the pages cap at what the player can see */
 html[data-kb] .sr-brief-page { max-height: calc(var(--vvh) - 2 * clamp(12px, 2.5vh, 32px)); }
@@ -62,11 +60,6 @@ html[data-kb] .sr-screen { bottom: auto; height: var(--vvh); }
 html[data-kb] .sr-bank .sr-setup-sub,
 html[data-kb] .sr-bank-field:not(.grow) { display: none; }
 
-/* MINER on a phone: the lanes step aside while you type (the ask, the bell and your field stay); the race is back when the keyboard
-   goes down */
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  html[data-kb] .mn-race { display: none; }
-}
 /* JOIN ROOM on a short strip: JOIN and BACK share one row while you type, so YOUR NAME is never clipped by the page */
 html[data-kb] .fr-class-foot { flex-wrap: nowrap; }
 html[data-kb] .fr-class-foot .sr-btn { flex-basis: 0; }

@@ -195,7 +195,7 @@ const SHEET_WIPE_WORDS = { roll: 'ROLL', index: 'INDEX', gear: 'YOUR GEAR', gear
 
 let paidAsked = false; // PAID GEMS: the pick-up runs once a page load
 
-export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic, rooms = null, onRefreshRooms = null, onJoinPublicRoom = null, onWatchPublicRoom = null, onCreatePublic = null, playerName = '' }) {
+export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, onOddball, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic, rooms = null, onRefreshRooms = null, onJoinPublicRoom = null, onWatchPublicRoom = null, onCreatePublic = null, playerName = '' }) {
   // Once any navigation action fires we're about to transition away; lock the
   // buttons so a rapid second click can't double-fire. State resets naturally
   // because the component unmounts on the screen change.
@@ -1069,6 +1069,13 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // reads consistent across the menu. The PLAY button calls onChain/onFuse.
     evModeOpened(game.id); // analytics: a mode dialog opened
     bumpMenuPick(game.id); // the menu's first screen keeps the six modes you open most (progress/menuModes.js)
+    // ODDBALL (dec6): INSTANT START — no dialog, the card drops you straight into today's first prompt
+    // (a client-side solo mode: no room, no socket, nothing to choose).
+    if (game.id === 'oddball' && onOddball) {
+      setNavigating(true);
+      onOddball();
+      return;
+    }
     setDialog({ game, el });
   }
 

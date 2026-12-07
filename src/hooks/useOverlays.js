@@ -8,7 +8,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { SAT_RUSH_VIEW, SAT_RUSH_TRANSITION_WORD } from '../satRush/config';
 import { CHAIN_VIEW, CHAIN_TRANSITION_WORD, FUSE_VIEW, FUSE_TRANSITION_WORD } from '../solo/config';
 import { CG_ENTRY } from '../cg/cgEntry';
-import { DAILY_BLITZ_VIEW } from '../dailyBlitz/launch.js';
+import { ODDBALL_VIEW } from '../oddball/launch.js';
 import { playWipe, lastWipeResult } from '../lib/navWipe';
 import { peekStatsTab } from '../lib/statsTab';
 
@@ -28,7 +28,7 @@ const TRANSITION_WORDS = {
   leaderboard: 'LEADERBOARD',
   collection: 'COLLECTION',
   achievements: 'ACHIEVEMENTS',
-  [DAILY_BLITZ_VIEW]: 'DAILY BLITZ',
+  [ODDBALL_VIEW]: 'ODDBALL',
   [SAT_RUSH_VIEW]: SAT_RUSH_TRANSITION_WORD,
   [CHAIN_VIEW]: CHAIN_TRANSITION_WORD,
   [FUSE_VIEW]: FUSE_TRANSITION_WORD,
@@ -42,7 +42,7 @@ const NAV_DEPTH = {
   credits: 1, stats: 1, leaderboard: 1, shop: 1, collection: 1, achievements: 1,
   browse: 1, lobby: 1,
   room: 2, game: 2, 'cg-arm': 2,
-  [SAT_RUSH_VIEW]: 2, [CHAIN_VIEW]: 2, [FUSE_VIEW]: 2, [DAILY_BLITZ_VIEW]: 2,
+  [SAT_RUSH_VIEW]: 2, [CHAIN_VIEW]: 2, [FUSE_VIEW]: 2, [ODDBALL_VIEW]: 2,
 };
 
 export function useOverlays({ view, setView, sound, gameType }) {
@@ -122,6 +122,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
   const goToCredits = () => setView('credits');
   const goToSatRush = () => setView(SAT_RUSH_VIEW);
   const goToChain = () => setView(CHAIN_VIEW);
+  const goToOddball = () => setView(ODDBALL_VIEW);
   const goToFuse = () => setView(FUSE_VIEW);
 
   return {
@@ -135,6 +136,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
     goToCredits,
     goToSatRush,
     goToChain,
+    goToOddball,
     goToFuse,
   };
 }

@@ -16,7 +16,7 @@ import { boot as bootWheel, openWheel } from './support/wheelBoot.js';
 import { GAMES } from '../src/gameData.js';
 
 const SHOTS = process.env.DA_SHOTS || '';
-const MODES = ['word-bomb', 'category-blitz', 'sat-rush', 'miner', 'word-race', 'chain', 'fuse'];
+const MODES = ['word-bomb', 'category-blitz', 'sat-rush', 'word-race', 'chain', 'fuse'];
 // the modes with a painted card (gameData artLayers) — read from the data, so SAT RUSH / WORD RACE join when #603 lands
 const PAINTED = new Set(GAMES.filter((g) => g.artLayers).map((g) => g.id));
 
