@@ -54,6 +54,15 @@ export function getStarsV3() {
 export function saveStarsV3(n) {
   return set(STARS_KEY, String(int0(n)));
 }
+// BEST R (ascension, Andy's v2 "no gem windfalls"): the highest R any climb reached. On a re-climb only the rebirths PAST
+// it pay rebirth gems. Raised at every ascension (the climb being left) and read with the live R.
+export const BEST_R_KEY = `${S2_PREFIX}bestr`;
+export function getBestR() {
+  return SEASON2 ? int0(get(BEST_R_KEY)) : 0;
+}
+export function saveBestR(n) {
+  return set(BEST_R_KEY, String(int0(n)));
+}
 
 // ---- ACHIEVEMENT counters ---------------------------------------------------------------------------------
 export const COUNTERS = ['words', 'bots', 'mp', 'reb', 'epic', 'chain', 'power'];

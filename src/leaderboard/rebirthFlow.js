@@ -191,7 +191,7 @@ export function makeRebirthFlow(d) {
   function localAscend() {
     if (!d.applyAscend || !d.localAscendReady || !d.localAscendReady()) return { ok: false, reason: 'gate', mode: 'local' };
     const r = d.applyAscend(null);
-    return r && r.ok ? { ok: true, mode: 'local', stars: r.stars, added: r.added } : { ok: false, reason: 'gate', mode: 'local' };
+    return r && r.ok ? { ok: true, mode: 'local', stars: r.stars, added: r.added, rebirths: r.rebirths, headStart: r.headStart } : { ok: false, reason: 'gate', mode: 'local' };
   }
 
   /**
@@ -215,12 +215,15 @@ export function makeRebirthFlow(d) {
         let added = 0;
         let applied = false;
         if (d.applyAscend && (!p || d.localRebirths() === p.from)) {
-          const a = d.applyAscend(Number(res.stars));
+          // 095: the server also says where the new climb starts (the HEAD START R); land on it
+          const rb = Number(res.rebirths);
+          const a = d.applyAscend(Number(res.stars), Number.isFinite(rb) && rb >= 0 ? rb : null);
           added = (a && a.added) || 0;
           applied = !!(a && a.ok);
         }
         clearPending(PENDING_ASCEND_KEY);
-        return { ok: true, mode: 'server', stars: Number(res.stars), added, applied, replay: !!res.replay };
+        const headStart = Number.isFinite(Number(res.rebirths)) ? Number(res.rebirths) : 0;
+        return { ok: true, mode: 'server', stars: Number(res.stars), added, applied, replay: !!res.replay, rebirths: headStart, headStart };
       }
       if (res.reason !== 'offline' && res.reason !== 'rate') clearPending(PENDING_ASCEND_KEY);
       const { pending: _p, ...rest } = res;
@@ -291,6 +294,7 @@ export function rebirthRefusalText(res) {
     const n = Math.max(1, Number(res.need) - Number(res.have) || 1);
     return `PLAY ${formatNum(n)} MORE ${n === 1 ? 'WORD' : 'WORDS'} IN A GAME FIRST`;
   }
+  if (res.reason === 'off') return 'ASCENSION OPENS SOON'; // the server has not switched it on yet (pre-095)
   if (res.reason === 'rate') return 'TOO FAST — TRY AGAIN';
   if (res.reason === 'offline') return 'COULDN’T REACH THE SERVER — TRY AGAIN';
   return 'REBIRTH DIDN’T GO THROUGH — TRY AGAIN';

@@ -168,19 +168,22 @@ test('1,000 calls → at most the number of times the gate was legitimately met'
   assert.ok(srv.db.row.rebirths <= met);
 });
 
-test('ASCEND is HIDDEN in FINAL v2 (027): season 0 → season; season 2 → off (logged, idempotent) at any R', () => {
+test('ASCEND (095): season 0 → season; R ≥ 10 + 5·★ → ★ + 1, LV 1, R = head start (1 per 3 past the gate, max 5); idempotent', () => {
   assert.equal(decideAscend({ level: 5, rebirths: 12 }, { requestId: id(), season: 0 }, [], T0).result.reason, 'season');
-  for (const rebirths of [0, 9, 10, 40]) {
-    const out = decideAscend({ level: 5, rebirths, stars: 0 }, { requestId: id(), season: 2 }, [], T0);
-    assert.deepEqual(out.result, { ok: false, reason: 'off' });
-    assert.equal(out.row.rebirths, rebirths);
-    assert.ok(out.entry, 'an off refusal is logged (its id replays it)');
+  const g = decideAscend({ level: 5, rebirths: 9, stars: 0 }, { requestId: id(), season: 2 }, [], T0);
+  assert.deepEqual(g.result, { ok: false, reason: 'gate', need: 10, rebirths: 9 });
+  assert.ok(g.entry, 'a gate refusal is logged (its id replays it)');
+  for (const [rebirths, head] of [[10, 0], [12, 0], [13, 1], [16, 2], [40, 5]]) {
+    const out = decideAscend({ level: 5, rebirths, stars: 0, wins_per_word: 1e15 }, { requestId: id(), season: 2 }, [], T0);
+    assert.deepEqual(out.result, { ok: true, stars: 1, rebirths: head, level: 1 }, `R${rebirths}`);
+    assert.deepEqual([out.row.stars, out.row.rebirths, out.row.level, out.row.best_rebirths, out.row.wins_per_word], [1, head, 1, rebirths, 0]);
   }
   const srv = makeRebirthServer({ level: 77, rebirths: 25, stars: 3 });
   const rid = id();
-  assert.deepEqual(srv.ascend({ requestId: rid, season: 2 }, T0), { ok: false, reason: 'off' });
-  assert.deepEqual(srv.ascend({ requestId: rid, season: 2 }, T0 + 5 * SEC), { ok: false, reason: 'off', replay: true });
-  assert.deepEqual([srv.db.row.stars, srv.db.row.rebirths, srv.db.row.level], [3, 25, 77]);
+  assert.deepEqual(srv.ascend({ requestId: rid, season: 2 }, T0), { ok: true, stars: 4, rebirths: 0, level: 1 }, '★3 at R25 = the gate');
+  assert.deepEqual(srv.ascend({ requestId: rid, season: 2 }, T0 + 5 * SEC), { ok: true, stars: 4, rebirths: 0, level: 1, replay: true });
+  assert.deepEqual([srv.db.row.stars, srv.db.row.rebirths, srv.db.row.level], [4, 0, 1], 'a replay changes nothing');
+  assert.equal(srv.ascend({ requestId: id(), season: 2 }, T0 + 9 * SEC).reason, 'gate', 'the next one needs R30');
   // rebirth itself refuses an unknown season
   assert.equal(decideRebirth({ level: 999, rebirths: 0 }, { requestId: id(), season: 7 }, [], T0).result.reason, 'season');
 });

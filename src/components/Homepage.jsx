@@ -76,6 +76,7 @@ import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
 import MobileMenu from './MobileMenu';
+import { currentWorld } from '../theme/worlds';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
 import { mainFaceSrc, titleHeroSrc } from '../cast/mainFace.js';
@@ -1639,6 +1640,11 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             <span className="hp-face is-b" aria-hidden="true">TYPE A WORD</span>
             <span className="hp-face is-c" aria-hidden="true">TYPE A WORD</span>
           </div>
+          {/* ASCENSION WORLD (dec6): the world's name plate hangs under the wordmark (absolute inside the wrap — the
+              wrap's measured height never changes) */}
+          {s2State && s2State.stars > 0 && currentWorld() ? (
+            <div className="hp-world" data-testid="hp-world">★{formatNum(s2State.stars)} · {currentWorld().name}</div>
+          ) : null}
         </div>
 
         {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}

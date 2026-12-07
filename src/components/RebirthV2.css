@@ -101,6 +101,21 @@
 .rb2-r-after { font-size: var(--fs-k96); color: var(--k-lilac); -webkit-text-stroke-width: 8px; text-shadow: 7px 7px 0 var(--k-ink); }
 .rb2-arrow { flex: 0 0 auto; }
 .rb2-actions { display: flex; gap: 22px; margin-top: 8px; }
+/* ASCEND (dec6): the gold door to AscendScreen, beside the rebirth hold — appears only at R >= 10 + 5 x star */
+.rb2-ascend-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 220px; min-height: 76px; padding: 6px 18px;
+  font-family: 'Space Mono', ui-monospace, monospace; font-size: var(--fs-body); font-weight: 700;
+  color: #0d0618; background: #FFE94A;
+  border: 5px solid #b9a523; border-radius: 8px; box-shadow: 6px 6px 0 #000;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(.3, 1.5, .5, 1);
+}
+.rb2-ascend-btn:hover { transform: translateY(-3px) rotate(-1deg); }
+.rb2-ascend-btn:active { transform: translate(5px, 5px); box-shadow: 1px 1px 0 #000; }
+.rb2-ascend-btn:disabled { opacity: 0.5; cursor: default; }
+.rb2-ascend-t { font-family: 'Bungee', system-ui, sans-serif; font-size: var(--fs-panel); text-transform: uppercase; line-height: 1; }
+.rb2-ascend-s { font-size: var(--fs-body); letter-spacing: 0.04em; }
 .rb2-gate { display: flex; align-items: center; gap: 12px; width: 420px; max-width: 100%; }
 .rb2-gate-txt { flex: 0 0 auto; font-size: var(--fs-k18); color: var(--k-dim); white-space: nowrap; }
 .rb2-msg { min-height: 22px; font-size: var(--fs-k16); color: var(--k-yellow); text-align: center; }

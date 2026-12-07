@@ -11,6 +11,7 @@ const SQL_043 = read('043_drifting_bots.sql');
 const SQL_091 = read('091_econ_guard.sql');
 const SQL_092 = read('092_board_hide.sql');
 const SQL_093 = read('093_gem_budget_real.sql');
+const SQL_095 = read('095_ascension.sql');
 
 let PGlite = null;
 try {
@@ -292,4 +293,74 @@ test('091 impossible rows (nov30): R1000 four days after the name with 0.63 lett
   // going forward, a board write with an impossible letters shape hides the row
   await db.exec(`update public.profiles set lifetime_words = lifetime_words + 2000, submitted_at = now() where username = 'SHORTWORDS'`);
   assert.equal((await row(db, 'SHORTWORDS')).lb_hidden, true);
+});
+
+// 095 ASCENSION (Andy dec6): lb_ascend grants ★ + 1 at R >= 10 + 5·★ with a head start; the guard is ★-aware.
+// The honest line (nov21 fit): log10(wins/word) = 0.68 + 0.728·R, ×2 a ★ (+0.30103).
+const honest = (r, st = 0) => 10 ** (0.68 + 0.728 * r + 0.30103 * st);
+async function ascendDb() {
+  const db = await database();
+  await db.exec(SQL_093);
+  await db.exec(SQL_091);
+  await db.exec(`
+    create or replace function private.profile_for_secret(p_secret text) returns uuid language sql stable as
+      $$ select id from public.profiles where username = p_secret $$;
+    insert into public.profiles (username, level, rebirths, lifetime_words, lifetime_letters, wins_per_word, submitted_at)
+    values ('ASC20', 400, 20, 2500, 14000, ${honest(20)}, now() - interval '1 hour'),
+           ('ASC9', 160, 9, 900, 5000, ${honest(9)}, now() - interval '1 hour');`);
+  await db.exec(SQL_095);
+  return db;
+}
+const ascend = async (db, who, rid = null) =>
+  (await one(db, `select public.lb_ascend($1, coalesce($2::uuid, gen_random_uuid()), 2::smallint) as r`, [who, rid])).r;
+
+test('095 lb_ascend: below the gate refused; at R20 → ★1, LV1, head start R3, best R20, wins/word reset; replay changes nothing', { skip }, async () => {
+  const db = await ascendDb();
+  assert.deepEqual(await ascend(db, 'ASC9'), { ok: false, reason: 'gate', need: 10, rebirths: 9 });
+  const budget0 = Number((await one(db, `select private.gem_budget(id) b from public.profiles where username = 'ASC20'`)).b);
+  const rid = '00000000-0000-4000-8000-000000000095';
+  assert.deepEqual(await ascend(db, 'ASC20', rid), { ok: true, stars: 1, rebirths: 3, level: 1 });
+  const a = await row(db, 'ASC20');
+  assert.deepEqual([a.stars, a.rebirths, a.level, a.best_rebirths, Number(a.wins_per_word), a.lb_hidden], [1, 3, 1, 20, 0, false]);
+  assert.ok(a.ascended_at, 'stamped');
+  assert.deepEqual(await ascend(db, 'ASC20', rid), { ok: true, stars: 1, rebirths: 3, level: 1, replay: true });
+  assert.equal((await row(db, 'ASC20')).stars, 1, 'a replay grants nothing');
+  assert.deepEqual(await ascend(db, 'ASC20'), { ok: false, reason: 'gate', need: 15, rebirths: 3 });
+  // the gem budget keeps the best climb's rebirth term
+  const budget1 = Number((await one(db, `select private.gem_budget(id) b from public.profiles where username = 'ASC20'`)).b);
+  assert.ok(budget1 >= budget0, `budget ${budget1} >= ${budget0}`);
+  // the ceiling is ★-aware
+  assert.ok(Math.abs(Number((await one(db, `select private.wpw_cap_log10(3, 2) c`)).c) - (8 + 0.85 * 3 + 0.60206)) < 1e-9);
+  assert.equal(Number((await one(db, `select private.wpw_cap_log10(3) c`)).c), 8 + 0.85 * 3, 'the 1-arg form is kept');
+});
+
+test('095 guard: a stale tab after an ascension cannot raise R and is clamped, never hidden; the new climb passes; after the grace week a far-out claim hides', { skip }, async () => {
+  const db = await ascendDb();
+  await ascend(db, 'ASC20');
+  // a tab opened before the ascension writes the old climb (R20, its wins / word)
+  await db.exec(`update public.profiles set rebirths = 20, level = 400, wins_per_word = ${honest(20)}, lifetime_words = lifetime_words + 5,
+                   submitted_at = now() where username = 'ASC20'`);
+  let a = await row(db, 'ASC20');
+  assert.equal(a.rebirths, 3, 'no catch-up raise in the grace week');
+  assert.equal(a.lb_hidden, false, 'clamped, never hidden in the grace week');
+  assert.ok(log10(a.wins_per_word) <= 8 + 0.85 * 3 + 0.30103 + 1e-6, 'clamped to the ★1 R3 ceiling');
+  assert.equal(Number((await one(db, `select count(*) n from private.econ_audit where kind = 'rb_stale_ascend'`)).n), 1);
+  // the new climb's honest number passes untouched
+  await db.exec(`update public.profiles set level = 30, wins_per_word = ${honest(3, 1)}, submitted_at = now() + interval '1 minute'
+                  where username = 'ASC20'`);
+  a = await row(db, 'ASC20');
+  assert.ok(Math.abs(log10(a.wins_per_word) - log10(honest(3, 1))) < 1e-6);
+  // a week later, an impossible claim on the ascended row hides it (091 skipped every starred row)
+  await db.exec(`update public.profiles set ascended_at = now() - interval '8 days' where username = 'ASC20'`);
+  await db.exec(`update public.profiles set wins_per_word = 1e40, submitted_at = now() + interval '2 minutes' where username = 'ASC20'`);
+  a = await row(db, 'ASC20');
+  assert.equal(a.lb_hidden, true);
+  // the card is ★-aware too, and the review list reads
+  await db.exec(`insert into public.profile_showcase (profile_id, wins_per_word, base_wins, power)
+                  select id, 1e30, 10, 50 from public.profiles where username = 'ASC20'`);
+  const sc = await one(db, `select s.wins_per_word w from public.profile_showcase s join public.profiles p on p.id = s.profile_id where p.username = 'ASC20'`);
+  assert.ok(Math.log10(sc.w) <= 8 + 0.85 * 3 + 0.30103 + 1e-6);
+  assert.ok((await all(db, 'select username, stars, best_rebirths from private.econ_suspects')).some((r) => r.username === 'ASC20' && r.stars === 1 && r.best_rebirths === 20));
+  // re-runnable
+  await db.exec(SQL_095);
 });

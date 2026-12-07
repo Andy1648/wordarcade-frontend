@@ -26,7 +26,7 @@ const { STARS_KEY } = await import('./v3/store.js');
 const close = (a, b, grid, msg) => assert.ok(Math.abs(a - b) <= Math.max(grid, Math.abs(b) * 1e-9), `${msg}: chain ${a} vs paid ${b}`);
 const product = (c) => c.chips.reduce((p, k) => p * k.mult, c.base);
 
-test('SEASON2 (FINAL v2): REBIRTH 3^R, no STARS chip (ascension hidden); BASE × chips = the season-2 payout', () => {
+test('SEASON2: REBIRTH 3^R, a STARS ×2^★ chip once a ★ is earned (ascension, dec6); BASE × chips = the season-2 payout', () => {
   let n = 0;
   for (const [kt, rc, stars] of [[0, 0, 0], [1, 1, 0], [6, 9, 0], [3, 2, 4], [12, 7, 21]]) {
     mem.clear();
@@ -36,8 +36,10 @@ test('SEASON2 (FINAL v2): REBIRTH 3^R, no STARS chip (ascension hidden); BASE ×
     const b = statBoard();
     const w = statChain(b.wins, { v3: V3, stars });
     const x = statChain(b.xp, { v3: V3, stars });
-    assert.deepEqual(w.chips.map((c) => c.label), ['MODE', 'REBIRTH', 'MARK', 'BOOST']);
-    assert.deepEqual(x.chips.map((c) => c.label), ['POWER', 'REBIRTH', 'MARK', 'BOOST']);
+    const S = stars > 0 ? ['STARS'] : [];
+    assert.deepEqual(w.chips.map((c) => c.label), ['MODE', 'REBIRTH', ...S, 'MARK', 'BOOST']);
+    assert.deepEqual(x.chips.map((c) => c.label), ['POWER', 'REBIRTH', ...S, 'MARK', 'BOOST']);
+    if (stars > 0) assert.equal(w.chips[2].mult, 2 ** stars, 'STARS is ×2^★');
     assert.equal(w.chips[1].mult, V3.econ.rebirthMult(rc), 'REBIRTH is 3^R, ×5 a rebirth from R5');
     assert.equal(w.base, V3.econ.WINS_BASE, 'FINAL v2 WINS base: 10 a 5-letter word');
     assert.equal(x.base, V3.econ.XP_BASE, 'v3 XP base (econ.XP_BASE)');

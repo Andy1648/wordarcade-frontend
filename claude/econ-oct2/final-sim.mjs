@@ -38,7 +38,7 @@
 //   (a "—" cell: not reached before 75% of the horizon; a range cell R6–R7: ±20% of its nearest end). MEDIAN R1 = Andy's
 //   18–25 min hold (v3.1); every other cell = the v3.1 sim table (regression guards); FAST ≤ 2.5× the median's pace to every milestone both reach;
 //   SPAMMER's final R / level = the median's; no server grant below the v3 gate, not to LV 1, > 1 per call, or by a
-//   replay; no ascension (hidden).
+//   replay; no ascension (the R10 gate is far past the 10 h horizon — claude/ascension/ascend-sim.mjs measures the climbs).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -334,7 +334,7 @@ async function simulate(bot, hours = HOURS) {
       spam.calls += SPAM_CALLS;
       for (const rid of srv.ids.slice(-200)) srv.rpc('lb_rebirth', { p_secret: 'sim', p_request_id: rid, p_season: 2 });
       spam.replaysSent += Math.min(200, srv.ids.length);
-      // an ascension attempt is refused (hidden) and applies nothing
+      // an ascension attempt below the R10 gate is refused and applies nothing
       await flow.performAscend();
     }
   }
@@ -430,7 +430,7 @@ for (const r of results) {
   if (share > GAME_XP_MAX_SHARE) misses.push(`${r.bot}: games paid ${(share * 100).toFixed(1)}% of all XP (cap ${GAME_XP_MAX_SHARE * 100}%)`);
 }
 const stars = results.reduce((a, r) => a + r.final.stars + r.server.stored.stars, 0);
-if (stars) misses.push(`${stars} ★ granted — ascension is hidden in FINAL v3`);
+if (stars) misses.push(`${stars} ★ granted — no bot reaches the R10 ascension gate inside the CI horizon`);
 const violations = results.reduce((a, r) => a + r.server.violationCount, 0);
 if (violations) misses.push(`${violations} server violations (grant below the v3 gate / not to LV 1 / > 1 per call / by a replay / an ascension)`);
 

@@ -4,20 +4,21 @@
 // one-letter keys (that is what keeps them small); each swap object below names what it replaces. Imports the live
 // modules it extends — this chunk loads after them, so there is no cycle at evaluation time.
 import { powerPriceUnlockMult } from './unlocks.js';
-import { keyTierCost as keyTierCostV, doRebirth, getRebirths, getKeyTier, saveRebirths, saveKeyTier, saveProgress, rebirthThreshold, rebirthMult, roundWordXp, finiteCap } from '../xp.js';
+import { keyTierCost as keyTierCostV, doRebirth, getRebirths, getKeyTier, saveRebirths, saveKeyTier, saveProgress, rebirthThreshold, rebirthMult, roundWordXp, finiteCap, clearGrandfatheredGate } from '../xp.js';
+import { markRebirthWords } from '../rebirthWords.js';
 import { MARK_TIERS } from '../marks.js';
 import { POP_STYLES, SOUND_PACKS, getOwned, saveOwned, equip, itemById, isOwned } from '../shop.js';
-import { getWins } from '../wins.js';
+import { getWins, saveWins } from '../wins.js';
 import { loadGemState, saveGemState, tellBalance, grantGems } from '../gemsCore.js';
 import { statOf, mainMultOf, loadRollState, wornMarkId, markBaseXp, TIER_MAIN, TIER_PCT, ROLL_MARKS, statBaseValue, statHits } from '../markRollsCore.js';
 import { noteRebirthPerks } from '../markPerks.js'; // FIREBIRD's AFTERPARTY on the season-2 rebirth door
 import {
-  cosmeticGemPrice, popGemPrice, canAscend, starsForAscend, xpPerLetter as xpPerLetterV3, WINS_BASE, WORD_REF, powerXpMult,
+  cosmeticGemPrice, popGemPrice, canAscend, starsForAscend, starMult, ascendHeadStart, xpPerLetter as xpPerLetterV3, WINS_BASE, WORD_REF, powerXpMult,
   rebirthMult as rebirthMultV3, rebirthGate, powerCostAt, rebirthGems, LEVEL_UP, DROP_CHANCE, DROP_MIN, DROP_MAX, BOT_WIN, BOT_WIN_BY_DIFF,
   winnerPot, ROLL_PRICE, STREAK_BONUS, modeMult, MARK_MULT,
 } from './econ.js';
 import { needV3, creditXpV3 } from './curve.js';
-import { getStarsV3, saveStarsV3, mark2Id, saveMark2Id, bumpCounter, maxCounter, S2_PREFIX } from './store.js';
+import { getStarsV3, saveStarsV3, getBestR, saveBestR, mark2Id, saveMark2Id, bumpCounter, maxCounter, S2_PREFIX } from './store.js';
 import { bumpHeroWin } from '../../cast/heroWins.js';
 import { featureOpen } from './unlocks.js';
 import { unlistedEntry, ownsUnlistedId } from '../../unlisted/unlistedIds.js'; // a leaf
@@ -61,7 +62,7 @@ applyFinalMarkTiers();
 export const xpSwap = {
   a: needV3, // needAt: XP for the next level = 100 × 1.15^(level−1) (closed-form carry)
   b: powerXpMult, // keyXpMult: the KEY ladder ×1, 2, 5 … 1000, then ×2.15 a tier
-  c: (rc) => rebirthMultV3(rc), // rebirthPow: 3^R — the receipt's REBIRTH row (and the shop's ×N → ×N)
+  c: (rc) => rebirthMultV3(rc) * starMult(getStarsV3()), // rebirthPow: 3^R × 2^★ — the receipt's REBIRTH row (statBoard divides ★ back out for its STARS chip)
   /** levelXpPerLetter: (10 + mark base) × KEY × 3^R × MARK (× OVERDRIVE through the callers' boostMult). */
   d(keyTier, rebirthCount, markMult = 1, baseAdd) {
     return xpPerLetterV3({
@@ -69,7 +70,7 @@ export const xpSwap = {
       rebirths: fin(rebirthCount, getRebirths()),
       mark: pos(markMult, 1),
       markBase: baseAdd === undefined ? markBaseXp() : pos(baseAdd, 0),
-    }) * stockXpMult() * frenzyXpMult(); // the STOCK's +25% XP · 10 MIN, and a FRENZY's ×5 (×1 when none runs)
+    }) * starMult(getStarsV3()) * stockXpMult() * frenzyXpMult(); // ×2 per ★ (ascension), the STOCK's +25% XP · 10 MIN, a FRENZY's ×5
   },
   // modePower: the FINAL MODE table (WB / Blitz ×1 · RACE ×1.5 · CHAIN ×2 · SAT ×5 · FUSE ×1) — the receipt reads it
   j: (mode) => modeMult(mode),
@@ -85,7 +86,7 @@ export const xpSwap = {
     const len = Math.floor(pos(wordLength, 1));
     // a worn +N BASE WINS mark scales the base by (10 + N) / 10, exactly as the live receipt shows it (wins.wordWinsBase)
     const base = ((WINS_BASE * 10) / WORD_REF) * ((10 + pos(baseWinsAdd, 0)) / 10);
-    return roundWordXp(finiteCap(base * len * modeMult(mode) * rebirthMultV3(fin(rebirthCount, getRebirths())) * pos(bonusMult, 1)));
+    return roundWordXp(finiteCap(base * len * modeMult(mode) * rebirthMultV3(fin(rebirthCount, getRebirths())) * starMult(getStarsV3()) * pos(bonusMult, 1)));
   },
 };
 
@@ -106,22 +107,41 @@ export const starsSwap = {
   e: () => ({ keys: 0, forges: 0 }), // runAutomation: no AUTO-KEY / AUTO-FORGE (R2 unlocks AUTO ROLL)
 };
 
+// What an ASCENSION wipes besides level / R / POWER / wins (Andy nov13: "resets EVERYTHING except gear, gems and
+// achievements"). Kept: gear + both slots, gems, achievements + counters, cosmetics, the daily streak / wheel / quests /
+// contracts, the peak level (modes stay open) and the rebirth unlocks (open from ★1 — the approved v2 keep-list).
+export const ASCEND_WIPE_KEYS = Object.freeze([
+  'taw.winsCarry', // the wins tenths carry (→ taw.s2.winsCarry)
+  'taw.boost', `${S2_PREFIX}boost2`, // running boosts
+  'taw.overdrive', // OVERDRIVE timer + play meter (→ taw.s2.overdrive)
+  `${S2_PREFIX}stockfx`, // the shop's timed STOCK effects
+  'taw.frenzyUntil', // a running FUSE FRENZY
+  LV_GEMS_KEY, // the climb's level-gems peak (a new climb)
+]);
+
 /**
- * ASCEND — HIDDEN in FINAL v2 (econ.canAscend is always false; lb_ascend refuses). Kept for later: R = 10 + 5 × ★ →
- * rebirths and POWER → 0, level → 1, ★ + 1. `target` = the server's new ★ total (local
- * lands exactly on it), null = local. Returns { ok, stars, added } — ok:false below the ascension gate.
+ * ASCEND (dec6, Andy "build it"): R ≥ 10 + 5 × ★ → ★ + 1 (×2 XP and wins forever), a fresh climb — level 1, POWER 0,
+ * wins 0, boosts / OVERDRIVE / FRENZY off — and a HEAD START of 1 rebirth per 3 past the gate (max R5).
+ * `target` = the server's new ★ (local lands exactly on it), null = local. `rbTarget` = the server's head-start R
+ * (null = computed here, the same rule as lb_ascend). Returns { ok, stars, added, rebirths, headStart }.
  */
-export function ascend(target = null) {
+export function ascend(target = null, rbTarget = null) {
   const rb = getRebirths();
   const before = getStarsV3();
   if (target == null && !canAscend(rb, before)) return { ok: false, stars: before, added: 0 };
   // a granted ascension never LOWERS ★ (a stale-low board row's answer — rebirthFlow.grantTarget, BETTERTHANANDY oct19)
   const after = Number.isFinite(target) && target >= 0 ? Math.max(Math.floor(target), before + 1) : before + starsForAscend(rb, before);
+  const head = Number.isFinite(rbTarget) && rbTarget >= 0 ? Math.floor(rbTarget) : ascendHeadStart(rb, before);
+  saveBestR(Math.max(getBestR(), rb)); // the climb being left: re-climbing to it pays no rebirth gems again
   saveStarsV3(after);
-  saveRebirths(0);
+  saveRebirths(head);
   saveKeyTier(0); // POWER resets on ascension (it is kept through rebirths)
   saveProgress({ level: 1, intoLevel: 0 });
-  return { ok: true, stars: after, added: after - before };
+  saveWins(0);
+  clearGrandfatheredGate();
+  for (const k of ASCEND_WIPE_KEYS) { try { localStorage.removeItem(k); } catch { /* blocked */ } }
+  try { markRebirthWords(); } catch { /* the words mark is a nicety */ }
+  return { ok: true, stars: after, added: after - before, rebirths: head, headStart: head };
 }
 
 // ---- gemsCore.js (__v3): the v3 gem table --------------------------------------------------------------------------
@@ -152,7 +172,8 @@ export const gemsSwap = {
   },
   c: ROLL_PRICE, // ROLL_PRICE_GEMS: 75
   // noteRebirth: rebirthGems(rc) — 25 × R (Andy oct11); rebirthWithStars (xpSwap above) calls it
-  d: (rc) => (rebirthGems(rc) > 0 ? grantGems(rebirthGems(rc), 'rebirth', { detail: Number.isFinite(rc) ? `rb-${rc}` : null }) : 0),
+  // ASCENSION (v2 "no gem windfalls"): a re-climb pays rebirth gems only PAST the best R an earlier climb reached
+  d: (rc) => (rebirthGems(rc) > 0 && !(Number.isFinite(rc) && rc <= getBestR()) ? grantGems(rebirthGems(rc), 'rebirth', { detail: Number.isFinite(rc) ? `rb-${rc}` : null }) : 0),
 };
 /** gems.gameResultPayout in season 2: the live payout re-priced on the v3 table. */
 export const flatStreak = (livePayout) => (o) => {

@@ -3,8 +3,9 @@
 // all run the exact rule the database runs.
 //
 // SEASON 2 = PROGRESSION FINAL v3 (029_progression_final_v3.sql supersedes 027 / 026 / 022's season-2 branch): lb_rebirth
-// needs LEVEL ≥ 15 + 18·R on the stored row → rebirths + 1, level 1 (×3 is the client's multiplier); lb_ascend is
-// HIDDEN — it refuses every season-2 call ('off'). Season 0 (the live game) is unchanged.
+// needs LEVEL ≥ 15 + 18·R on the stored row → rebirths + 1, level 1 (×3 is the client's multiplier). lb_ascend (095,
+// Andy dec6 "build it"): R ≥ 10 + 5·★ → ★ + 1, level 1, rebirths = the HEAD START (1 per 3 past the gate, max 5).
+// Season 0 (the live game) is unchanged.
 //
 // KEEP IN SYNC WITH 021_server_rebirth.sql (season 0) and 029_progression_final_v3.sql (season 2): the same checks in the same order, the same constants. A change to one
 // is a change to both; src/leaderboard/rebirthRules.test.js pins the SQL text against these constants.
@@ -22,7 +23,7 @@
 //   * the board write (decideSubmitRR in submitRules.js) can no longer RAISE rebirths — they only rise here.
 //
 // THE CHECK ORDER (lb_rebirth):  bad id → (profile lookup + row lock) → REPLAY → RATE → SEASON → GATE → PACE → GRANT.
-// lb_ascend: bad id → REPLAY → RATE → SEASON (2 only) → GATE (≥ ASCEND_AT rebirths) → GRANT.
+// lb_ascend: bad id → REPLAY → RATE → SEASON (2 only) → OFF → GATE (≥ 10 + 5·★ rebirths) → GRANT.
 // Every result except bad_request and rate is logged under the request id.
 
 export const RATE_PER_SEC = 2; // logged calls per profile per rolling second
@@ -30,9 +31,11 @@ export const RB_WINDOW_SECS = 3600; // the pace window (020: 1 token / 5 min, 12
 export const RB_PER_WINDOW = 12; // granted rebirths allowed inside one window
 export const RB_PER_DAY = 20; // 094 (Andy nov26): granted rebirths allowed in any rolling 24 h (039 had 40)
 export const WORDS_PER_RB = 0; // 074 (Andy oct28 "remove the requirement that you need to type 10 words to rebirth"): no words gate (was 10 in 037, 25 in 035)
-export const ASCEND_AT = 10; // season 2 (hidden in FINAL v2 — lb_ascend refuses while ASCEND_ON is false): R ≥ 10 + 5 × ★ …
-export const ASCEND_STEP = 5; // … would add ONE ★
-export const ASCEND_ON = false; // FINAL v2: no ascension for now
+export const ASCEND_AT = 10; // season 2: R ≥ 10 + 5 × ★ …
+export const ASCEND_STEP = 5; // … adds ONE ★
+export const ASCEND_ON = true; // 095 (Andy dec6 "build it"); false = lb_ascend refuses 'off' (029)
+export const HEAD_START_PER = 3; // 095: every 3 rebirths past the gate = 1 starting rebirth in the new world …
+export const HEAD_START_MAX = 5; // … at most R5 (= v3/econ.js HEAD_START_PER / HEAD_START_MAX)
 export const LOG_KEEP_DAYS = 30; // request-log rows older than this are pruned (≫ the pace window)
 // season 0 — the live rule (019): LV 25 × (R+1)
 export const GATE0_BASE = 25;
@@ -63,6 +66,11 @@ export function serverGate(rebirths, season = 0) {
 /** Season 2: the rebirth count an ascension needs at `stars` — 10 + 5 × ★. */
 export function ascendGate(stars) {
   return ASCEND_AT + ASCEND_STEP * int(stars, 0);
+}
+/** 095: the R a new world starts on — 1 per HEAD_START_PER rebirths past the gate, at most HEAD_START_MAX. */
+export function ascendHeadStart(rebirths, stars) {
+  const over = int(rebirths, 0) - ascendGate(stars);
+  return over > 0 ? Math.min(HEAD_START_MAX, Math.floor(over / HEAD_START_PER)) : 0;
 }
 
 /** Log rows of this profile that are still inside `secs` of `now`. */
@@ -137,9 +145,9 @@ export function decideRebirth(row, { requestId, season = 0 } = {}, log = [], now
 }
 
 /**
- * public.lb_ascend, modelled (029). HIDDEN in FINAL v2: every season-2 call on a season-2 row is refused ('off')
- * (ASCEND_ON false). With it on: R ≥ 10 + 5 × ★ stored → stars + 1, rebirths = 0, level = 1. Same request log,
- * same idempotency and rate limit as lb_rebirth.
+ * public.lb_ascend, modelled (095). R ≥ 10 + 5 × ★ stored → stars + 1, level 1, rebirths = the head start,
+ * best_rebirths = the highest R any climb reached (the gem budget's rebirth term), wins_per_word 0 (the next board
+ * write sends the new climb's). ASCEND_ON false = 029's 'off'. Same request log, idempotency and rate limit as lb_rebirth.
  */
 export function decideAscend(row, { requestId, season = 0 } = {}, log = [], now = Date.now()) {
   const pre = prelude(row, requestId, 'ascend', log, now);
@@ -156,8 +164,9 @@ export function decideAscend(row, { requestId, season = 0 } = {}, log = [], now 
     result = { ok: false, reason: 'gate', need: ascendGate(st), rebirths: rb };
   } else {
     const stars = st + 1;
-    next = { ...row, stars, rebirths: 0, level: 1 };
-    result = { ok: true, stars, rebirths: 0, level: 1 };
+    const head = ascendHeadStart(rb, st);
+    next = { ...row, stars, rebirths: head, level: 1, best_rebirths: Math.max(int(row.best_rebirths, 0), rb), wins_per_word: 0 };
+    result = { ok: true, stars, rebirths: head, level: 1 };
   }
   return { result, row: next, entry: { request_id: requestId, action: 'ascend', result, created_at: now } };
 }

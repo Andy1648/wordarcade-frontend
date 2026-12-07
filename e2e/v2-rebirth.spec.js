@@ -4,7 +4,7 @@
 //      button is disabled (a second full hold does nothing); the server's answer lands R1 once — back to LV 1, KEY kept,
 //      +25 × R gems (Andy oct11);
 //   2. the server's stored level is below the gate (LV 15 at R0) → refused with "LV 10 / 15", nothing applied;
-//   3. at R10 there is no ASCEND (hidden in v2); the AUTO REBIRTH toggle (R2+) persists;
+//   3. at R10 the gold ASCEND door appears (095; the moment itself is v2-ascend.spec.js); AUTO REBIRTH (R2+) persists;
 //   4. the phone (390×844) gets the same screen and the same hold.
 // With the flag OFF the live REBIRTH view is untouched (server-rebirth.spec.js / rr-ready.spec.js cover it).
 import { test, expect } from '@playwright/test';
@@ -124,7 +124,7 @@ test('stored level below the gate → refused "LV 10 / 15", nothing applied, the
   await expect(screen.locator('[data-testid="rb2-now"]')).toHaveText('R0');
 });
 
-test('R10: no ASCEND (hidden in v2) — every unlock lit; AUTO REBIRTH toggles', async ({ page }) => {
+test('R10: the ASCEND door appears (095) — every unlock lit; AUTO REBIRTH toggles; nothing is sent until the hold', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   // an established season-2 row (submitted a minute ago) — a first submit would clamp R to the word count
   const row = { id: 'me-rb2', username: 'Holder', level: 1, rebirths: 10, lifetime_words: 0, lifetime_letters: 0, wins_per_word: 0, econ: 13, submitted_at: Date.now() - 60_000 };
@@ -132,7 +132,7 @@ test('R10: no ASCEND (hidden in v2) — every unlock lit; AUTO REBIRTH toggles',
   await expect(screen.locator('.rb2-ms')).toHaveCount(8);
   await expect(screen.locator('.rb2-ms.is-got')).toHaveCount(6); // R10: everything up to OVERDRIVE ×2 (R15 / R20 still ahead)
   await expect(screen.locator('.rb2-ms[data-unlock="ascend"]')).toHaveCount(0);
-  await expect(screen.locator('.rb2-ascend')).toHaveCount(0);
+  await expect(screen.locator('[data-testid="rb2-ascend"]')).toContainText('★1 · ×2 FOREVER');
   // AUTO REBIRTH (R2+): a toggle on this screen, kept in taw.s2.autoRebirth
   const auto = screen.locator('[data-testid="rb2-auto"]');
   await expect(auto).toHaveText('AUTO REBIRTH: OFF');

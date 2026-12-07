@@ -10,7 +10,9 @@
 //                                                                       CHAIN 4 · SAT 5 · FUSE 6 (+ FRENZY ×5)
 //   KEY (POWER)       DOUBLES: tier T is ×2^T (×1, ×2, ×4, ×8 …); T → T+1 costs 150 × 5^T wins; KEPT through rebirth
 //   REBIRTH           at LV 15 + 18·R → LV 1; ×3 XP & wins per rebirth, then ×4 (×15 every 5th), forever
-//   ASCENSION         none for now (hidden: canAscend is always false; lb_ascend refuses — 027)
+//   ASCENSION         OPTIONAL (Andy dec6 "build it"): at R ≥ 10 + 5·★ the player MAY ascend → ★ + 1, ×2 XP & wins
+//                     forever per ★, a fresh climb (level, R, POWER, wins reset; gear, gems, achievements kept) and a
+//                     head start of 1 rebirth per 3 past the gate (max R5). Measured: claude/ascension/ascend-sim.mjs
 //   GEMS              game-only: 1 in 15 game words drops 3–12 · bot win +18 · +15 per player beaten · streak +4 ·
 //                     achievements 40–200 · 75 a roll. Menu typing gives no gems.
 //
@@ -38,9 +40,16 @@ export const POWER_COST_BASE = 150; // wins for T0 → T1
 export const POWER_COST_STEP = 5; // × price per tier
 export const REBIRTH_GATE_BASE = 15; // R1 at LV15 … (v4: was 18 — CI-sim tuned for an 18–25 min first rebirth from menu keys only)
 export const REBIRTH_GATE_STEP = 18; // … then +18 levels a rebirth (R2 LV33, R5 LV105, R10 LV195; v4: was 20)
-export const ASCENSION_ON = false; // FINAL v2: no ascension for now (hidden)
-export const ASCEND_AT = 10; // kept for the hidden ascension (lb_ascend refuses while ASCENSION_ON is false)
-export const ASCEND_STEP = 5;
+export const ASCENSION_ON = true; // dec6 (Andy "build it"): optional ascension at R10, then every +5 rebirths
+export const ASCEND_AT = 10; // the first ascension needs R10 …
+export const ASCEND_STEP = 5; // … each later one 5 more rebirths (R15, R20 …)
+// ×2 XP and wins per ★, stacking forever (ascend-sim.mjs, the median: climbs 31 h → 35 → 33 … 15 h at A10 — each climb
+// back to the old gate in about half the time; ×1.5 grows to 172 h a climb, ×3 collapses to 4 h).
+export const STAR_STEP = 2;
+// HEAD START: rebirths past the gate are not lost — every 3 become 1 starting rebirth in the new world, max R5 (the
+// first JACKPOT). Ascending ON the gate gives none, and waiting for it never pays (3 extra rebirths ≈ 14 h for ≈ 0.2 h).
+export const HEAD_START_PER = 3;
+export const HEAD_START_MAX = 5;
 export const JACKPOT_GEMS = 100; // nov5: was 150, see REBIRTH_GEMS_CAP. // REBIRTH ROAD (Andy oct13): a JACKPOT rebirth (R5, R10 …) pays +150 on top — 2 rolls. 036's gem budget (250 a game word, 25 words a rebirth) covers it many times over
 // nov5 (paid gems must feel worth buying): 25 × R grew without limit — R40 paid 1,000 at once. Flat from R4; the most a rebirth pays is 200.
 // private.gem_budget still counts 25 × R: a ceiling on what the server trusts, so it stays (never refuses a gem already earned).
@@ -136,9 +145,14 @@ export function rebirthMult(rebirths) {
   const plain = r - early - jackpots;
   return fin(Math.pow(REBIRTH_STEP, early) * Math.pow(REBIRTH_JACKPOT, jackpots) * Math.pow(REBIRTH_STEP_LATE, plain));
 }
-/** ★ multiply nothing in FINAL v2 (ascension is hidden) — kept for the callers that still show it. */
-export function starMult() {
-  return 1;
+/** ×2 per ★ (STAR_STEP^★) on XP and wins — ascension's forever multiplier. */
+export function starMult(stars = 0) {
+  return fin(Math.pow(STAR_STEP, int0(stars)));
+}
+/** The rebirths a new world starts on when ascending at `rebirths` with `stars` ★: 1 per 3 past the gate, max 5. */
+export function ascendHeadStart(rebirths, stars = 0) {
+  const over = int0(rebirths) - ascendAt(stars);
+  return over > 0 ? Math.min(HEAD_START_MAX, Math.floor(over / HEAD_START_PER)) : 0;
 }
 /** XP per LETTER: 1 × (10 + markBase)/10 × 2^T × 3^R × MARK. `markBase` = a worn +N BASE XP mark (0 none) — sized
  *  against BASE 10, so it scales the base by (10 + N)/10 exactly as it did when the base was 10. */
@@ -166,15 +180,15 @@ export function rebirthGate(rebirths) {
 export function rebirthGems(rcAfter) {
   return Math.min(REBIRTH_GEMS_CAP, REBIRTH_GEMS_PER_R * int0(rcAfter)) + (isJackpotRebirth(rcAfter) ? JACKPOT_GEMS : 0);
 }
-/** The rebirth count an ascension would need at `stars` (hidden — see ASCENSION_ON). */
+/** The rebirth count the next ascension needs at `stars`: 10 + 5 × ★. */
 export function ascendAt(stars = 0) {
   return ASCEND_AT + ASCEND_STEP * int0(stars);
 }
-/** Can this save ascend? Never while ascension is hidden. */
+/** Can this save ascend (R ≥ 10 + 5 × ★)? */
 export function canAscend(rebirths, stars = 0) {
   return ASCENSION_ON && int0(rebirths) >= ascendAt(stars);
 }
-/** ★ an ascension adds: +1 when it can, else 0 (always 0 while hidden). */
+/** ★ an ascension adds: +1 when it can, else 0. */
 export function starsForAscend(rebirths, stars = 0) {
   return canAscend(rebirths, stars) ? 1 : 0;
 }

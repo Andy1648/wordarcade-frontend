@@ -29,6 +29,7 @@ import './theme/themes.css'
 import './theme/arcane.css'
 import './theme/artSlots.css'
 import { initTheme } from './theme/themes'
+import { applyWorld, readStarsRaw } from './theme/worlds'
 import { initReduceMotion } from './lib/reduceMotion'
 import { installArtLoad } from './lib/artLoad'
 import { initAnalytics, initSentry, captureException } from './lib/analytics'
@@ -84,6 +85,8 @@ try { installSwUpdateReload() } catch { /* never block startup */ }
 // Apply the persisted menu theme BEFORE React mounts, so the first paint is already in the
 // player's palette (no default-then-swap flash). Guarded internally; a blocked store → default.
 try { initTheme() } catch { /* never block startup */ }
+// ASCENSION WORLDS (dec6): the world is derived from the season-2 save's stars, painted before the first frame
+try { if (SEASON2) applyWorld(readStarsRaw()) } catch { /* never block startup */ }
 // REDUCE MOTION: the in-game toggle owns data-reduce-motion. index.html's one-line inline script sets it
 // pre-paint (so a player who turned it on never sees a frame of motion); this is the fallback.
 try { initReduceMotion() } catch { /* never block startup */ }
