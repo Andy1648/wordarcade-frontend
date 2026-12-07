@@ -1,5 +1,5 @@
 // e2e/v2-stats.spec.js — THE v2 STATS SCREEN (P8; claude/mockups/v2/Stats.dc.html) behind ?season2=1. A season-2 save
-// at R5 KEY 6 (no mark, no boost; a leftover ★1 that FINAL v2 ignores — ascension is hidden):
+// at R5 KEY 6 (no mark, no boost, no ★ — an ascended save's STARS ×2^★ chip is pinned by numbersAudit.s2.test.js):
 //   1. the TOTAL multiplier comes FIRST (Balatro-style): ×1,215 = 12,150 WINS / WORD, then the chain in FINAL v2's order
 //      BASE 10 · MODE ×1 · REBIRTH ×1,215 (3^4 × the R5 JACKPOT ×15) · MARK ×1 · BOOST ×1 — no STARS chip; the XP tab is KEY-first; the PRINTED
 //      chips multiply out to the PRINTED total (numbers audit, Andy item 5);
@@ -21,7 +21,7 @@ const SECRET = 'c7'.repeat(24);
 async function boot(page, { reduce = false, extra = null, rowOver = null } = {}) {
   await installBackendMock(page);
   await page.addInitScript(() => { window.__TAW_NO_ACHIEVEMENT_GRANT = true; });
-  const row = { id: 'me-st', username: 'Statter', level: 420, rebirths: 5, stars: 1, lifetime_words: 0, lifetime_letters: 0, wins_per_word: 0, econ: 13, ...rowOver };
+  const row = { id: 'me-st', username: 'Statter', level: 420, rebirths: 5, stars: 0, lifetime_words: 0, lifetime_letters: 0, wins_per_word: 0, econ: 13, ...rowOver };
   // the board row is the SERVER's copy of this player: since B3 (057) a device behind its row on rebirths at equal ★
   // ADOPTS the row's count, so a deeper / shallower save seeds a matching row (rowOver), never a contradicting one
   const shared = { rows: [row], secrets: new Map([[SECRET, row.id]]), saves: new Map() };
@@ -38,7 +38,6 @@ async function boot(page, { reduce = false, extra = null, rowOver = null } = {})
     localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: 420, f: 0.3, rc: 5, v: 10 }));
     localStorage.setItem('taw.s2.rebirths', '5');
     localStorage.setItem('taw.s2.keytier', '6');
-    localStorage.setItem('taw.s2.stars', '1');
     for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, v);
   }, { secret: SECRET, id: row.id, reduce, extra });
   await page.goto('/?portal=1&season2=1');
