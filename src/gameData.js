@@ -12,6 +12,7 @@
 // `node --test`, which is the repo's unit runner. See gameData.test.js.
 import { SAT_RUSH_ENABLED } from './satRush/config.js';
 import { WORD_RACE_ENABLED } from './race/config.js';
+import { ODDBALL_ART } from './oddball/art.js';
 
 const BASE_GAMES = [
   {
@@ -163,7 +164,7 @@ const FUSE_GAME = {
 const WORD_RACE_GAME = {
   id: 'word-race',
   artKey: 'WordRaceArt',
-  // nov2 (design audit: RACE was the one neon card still drawn in CSS / SVG): the painted 3-layer card like MINER —
+  // nov2 (design audit: RACE was the one neon card still drawn in CSS / SVG): the painted 3-layer card —
   // the neon starting-line stadium, the sprinting keycap racer, and flying keycaps + checkered scraps on hover
   artLayers: { bg: '/cards/race-bg-v2.webp', hero: '/cards/race-hero-v2.webp' }, // nov2 v2: a letter tile sprinting the track (v1 cut its feet off)
   name: 'WORD\nRACE',
@@ -179,21 +180,22 @@ const WORD_RACE_GAME = {
   enabled: true,
 };
 
-// MINER (Andy oct26) — the endless competitive rare-answer dig that replaced DAILY BLITZ. Painted card
-// (public/cards/miner-*.webp: the mine shaft, the miner, flying ore).
-const MINER_GAME = {
-  id: 'miner',
+// ODDBALL (dec6, replaced MINER — Andy: "the miner is horribly built … rebuilding"): the solo rare-answer game. Name the
+// answer nobody else will; the rarer it is, the more it scores. TODAY'S 6 (one shared set a day + a share card) and
+// ENDLESS. The card skips the mode dialog (Homepage handleOpenDialog): one tap and the first prompt is up.
+const ODDBALL_GAME = {
+  id: 'oddball',
   artKey: 'WordRaceArt',
-  artLayers: { bg: '/cards/miner-bg.webp', hero: '/cards/miner-hero.webp', fx: '/cards/miner-fx.webp' },
-  name: 'MINER',
-  description: 'RARER ANSWERS DIG DEEPER. FIRST TO THE CORE.',
-  baseColor: '#FFD23F',
-  iconBg: '#2a1a10',
-  badgeText: 'SOLO/MULTI', // takes bots: playable alone (Andy oct28)
+  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero },
+  name: 'ODDBALL',
+  description: 'NAME THE ANSWER NOBODY ELSE WILL.',
+  baseColor: '#C58BFF',
+  iconBg: '#2a0b4e',
+  badgeText: 'DAILY',
   badgeBg: '#000',
-  badgeColor: '#FFD23F',
+  badgeColor: '#C58BFF',
   textColor: '#000',
-  descColor: '#3b2410',
+  descColor: '#2a0b4e',
   enabled: true,
 };
 
@@ -202,7 +204,7 @@ const MINER_GAME = {
 export const GAMES = [
   ...BASE_GAMES,
   ...(SAT_RUSH_ENABLED ? [SAT_RUSH_GAME] : []),
-  MINER_GAME, // Andy oct27: MINER and SAT RUSH swapped - SAT RUSH back in slot 3
+  ODDBALL_GAME, // the slot MINER held (dec6)
   CHAIN_GAME,
   FUSE_GAME,
   ...(WORD_RACE_ENABLED ? [WORD_RACE_GAME] : []),

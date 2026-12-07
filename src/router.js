@@ -57,14 +57,16 @@ const PATH_TO_QUERY = {
   // race on-switch (race/config.js), `play=race` the launch intent App reads to send the EXISTING
   // quick match once the socket opens. No landing page: /race/play falls through to the SPA.
   '/race/play': 'race=1&play=race',
-  // MINER (miner/, Andy oct26): no landing page yet, so the SPA receives both; `play=miner` is the launch intent
-  // App reads to open CREATE ROOM for a MINER room (Andy oct28: no quick match).
-  '/miner': 'play=miner',
-  '/miner/play': 'play=miner',
-  // DAILY BLITZ was RETIRED for MINER (oct26): its old share links (/daily?s=share) open a mine instead. The
-  // /daily/answers + /daily/<n> SEO pages are server-rendered (api/daily-answers.js) and never reach the SPA.
-  '/daily': 'play=miner',
-  '/daily/play': 'play=miner',
+  // ODDBALL (oddball/, dec6 — replaced MINER): no landing page, so the SPA receives both; `oddball=1` is the launch
+  // intent (oddball/launch.js) that opens the game with no splash. The retired MINER and DAILY BLITZ paths (old
+  // share links: /miner/play, /daily?s=share) open ODDBALL too. The /daily/answers + /daily/<n> SEO pages are
+  // server-rendered (api/daily-answers.js, functions/daily) and never reach the SPA.
+  '/oddball': 'oddball=1',
+  '/oddball/play': 'oddball=1',
+  '/miner': 'oddball=1',
+  '/miner/play': 'oddball=1',
+  '/daily': 'oddball=1',
+  '/daily/play': 'oddball=1',
   // Fallback only (shadowed by the landing pages in production — see the note above).
   '/sat-rush': 'satRush=1&satrush=1',
   '/chain': 'chain=1',
@@ -99,6 +101,7 @@ const VIEW_TO_PATH = {
   'sat-rush': '/sat-rush/play',
   chain: '/chain/play',
   fuse: '/fuse/play',
+  oddball: '/oddball',
 };
 
 // SAT/CHAIN/FUSE view ids come from their config modules; keep this in sync via the constants the
@@ -197,5 +200,6 @@ export function viewIntentFromPath(pathname = window.location.pathname) {
   if (path === '/sat-rush/play' || path === '/sat-rush') return 'sat-rush';
   if (path === '/chain/play' || path === '/chain') return 'chain';
   if (path === '/fuse/play' || path === '/fuse') return 'fuse';
+  if (['/oddball', '/oddball/play', '/miner', '/miner/play', '/daily', '/daily/play'].includes(path)) return 'oddball';
   return null; // /room/* and anything else: leave the app as-is
 }

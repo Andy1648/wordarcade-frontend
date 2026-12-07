@@ -18,6 +18,7 @@ const CHIP = {
   'word-race': ['#FF4FA3', '#B32670'],
   chain: ['#FF4FA3', '#B32670'],
   fuse: ['#C58BFF', '#7A3CC0'],
+  oddball: ['#FFE94A', '#B5A21E'],
 };
 
 /**

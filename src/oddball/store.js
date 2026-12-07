@@ -1,4 +1,4 @@
-// dailyBlitz/store.js — what DAILY BLITZ keeps in this browser: TODAY's run (so a reload resumes it and a
+// oddball/store.js — what ODDBALL keeps in this browser: TODAY's run (so a reload resumes it and a
 // finished day shows its results instead of a replay) and the STREAK. Storage is injected (defaults to
 // localStorage) and every read/write is try/caught — a blocked store just means nothing persists.
 //
@@ -6,12 +6,12 @@
 // and the interrupted one counts as a miss, so refreshing can't buy a second look at a prompt.
 //
 // The streak math is the shared, tested one (daily/streak.js recordDailyResult / displayStreak — integer
-// day numbers, a replayed day never double-counts), under DAILY BLITZ's own key.
+// day numbers, a replayed day never double-counts), under ODDBALL's own key. (Moved from dailyBlitz/store.js with DAILY BLITZ's screen, dec6.)
 import { recordDailyResult, displayStreak, emptyDailyState } from '../daily/streak.js';
-import { PROMPTS } from './day.js';
+import { DAILY_COUNT as PROMPTS } from './engine.js';
 
-const RUN_KEY = 'taw.dailyBlitz.run';
-const STREAK_KEY = 'taw.dailyBlitz.streak';
+const RUN_KEY = 'taw.oddball.run';
+const STREAK_KEY = 'taw.oddball.streak';
 
 function store(s) {
   if (s) return s;
@@ -37,7 +37,7 @@ function write(s, key, value) {
   }
 }
 
-/** A fresh run for `day`. rows[i] = { key, display, prior, typed } once answered, { key: null } once missed. */
+/** A fresh run for `day`. rows[i] = { key, pct, display, typed, tier } once answered, { key: null } once missed. */
 export function newRun(day) {
   return { v: 1, day, started: 0, rows: [], done: false, sent: false, tallies: null };
 }
@@ -60,7 +60,7 @@ export function saveRun(run, s) {
 export function resumeAt(run) {
   const rows = run.rows.slice(0, PROMPTS);
   if (run.started > rows.length) {
-    while (rows.length < Math.min(run.started, PROMPTS)) rows.push({ key: null, display: null, prior: null, typed: '' });
+    while (rows.length < Math.min(run.started, PROMPTS)) rows.push({ key: null, display: null, pct: null, typed: '' });
   }
   const next = { ...run, rows }; // done stays finish()'s call: a day whose last prompts were all interrupted closes out on load
   return { run: next, at: rows.length };
@@ -81,4 +81,19 @@ export function finishDay(day, total, s) {
 /** The streak to show today (0 once a day was skipped). */
 export function currentStreak(today, s) {
   return displayStreak(loadStreak(s), today);
+}
+
+const BEST_KEY = 'taw.oddball.best';
+/** The best ENDLESS run this browser has had ({ total, answers }). */
+export function loadBest(s) {
+  const b = read(s, BEST_KEY);
+  return b && Number.isFinite(b.total) ? b : { total: 0, answers: 0 };
+}
+/** Keep an endless run if it beats the best. Returns { best, isNew }. */
+export function recordEndless(total, answers, s) {
+  const best = loadBest(s);
+  if (total <= best.total) return { best, isNew: false };
+  const next = { total, answers };
+  write(s, BEST_KEY, next);
+  return { best: next, isNew: true };
 }

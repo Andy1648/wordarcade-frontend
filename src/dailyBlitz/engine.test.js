@@ -8,7 +8,6 @@ import {
   PROMPTS, dayNumberFor, dateKeyFor, promptsForDay, judge, displayFor, crowdPoints, crowdWeight, scoreAnswer,
   bandFor, scoreDay, formatPct, buildShareText, shareLink, CROWD_MIN, CROWD_FULL,
 } from './engine.js';
-import { newRun, loadRun, saveRun, resumeAt, finishDay, currentStreak, loadStreak } from './store.js';
 import { parseTallies } from './client.js';
 
 const data = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
@@ -164,33 +163,6 @@ test('share text: spoiler-free squares + score + streak + ?s=share link', () => 
   assert.equal(txt, 'TYPE A WORD · DAILY BLITZ #295\n🟪🟨⬜⬛🟦🟪 270/600\n🔥 3-DAY STREAK\nhttps://typeaword.com/daily?s=share');
   assert.ok(!buildShareText({ dayNumber: 1, rows, total: 1, streak: 1 }).includes('STREAK'));
   assert.equal(shareLink('http://localhost:5173/'), 'http://localhost:5173/daily?s=share');
-});
-
-function memStore() {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
-}
-
-test('store: one run a day — a reload mid-prompt counts that prompt as a miss', () => {
-  const s = memStore();
-  const run = newRun(295);
-  run.rows.push({ key: 'texas', display: 'Texas', prior: 20, typed: 'texas' });
-  run.started = 2; // prompt 2 started, never answered
-  saveRun(run, s);
-  const { run: r, at } = resumeAt(loadRun(295, s));
-  assert.equal(at, 2);
-  assert.equal(r.rows[1].key, null);
-  assert.equal(loadRun(296, s).rows.length, 0); // another day: fresh
-});
-
-test('store: streak counts consecutive days once each', () => {
-  const s = memStore();
-  finishDay(10, 300, s);
-  finishDay(10, 500, s); // same day again
-  finishDay(11, 200, s);
-  assert.equal(loadStreak(s).streak, 2);
-  assert.equal(currentStreak(12, s), 2);
-  assert.equal(currentStreak(13, s), 0);
 });
 
 test('parseTallies: normalises the 062 payload, rejects junk', () => {

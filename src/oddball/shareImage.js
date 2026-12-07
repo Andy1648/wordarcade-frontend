@@ -1,8 +1,9 @@
-// dailyBlitz/shareImage.js — the DAILY BLITZ share card as a PNG (1080x1080), for the native share sheet /
-// a saved image. Spoiler-free like the text: the day, one square per prompt in its rarity colour, the score,
-// the streak, the link — never a category or an answer. The one piece of art is the Category Blitz brain
-// (real PNG art, /cards/cb-hero.webp); everything else is type and flat squares on the house palette.
-import { PROMPTS, MAX_POINTS, shareLink } from './engine.js';
+// oddball/shareImage.js — the ODDBALL daily share card as a PNG (1080x1080), for the native share sheet / a saved
+// image. Spoiler-free like the text: the day, one square per prompt in its TIER colour, the score, the streak, the
+// link — never a prompt or an answer. The one piece of art is the ODDBALL card hero (real painted art); everything
+// else is type and flat squares on the house palette. (Moved from dailyBlitz/shareImage.js, dec6.)
+import { DAILY_COUNT as PROMPTS, MAX_POINTS, shareLink } from './engine.js';
+import { ODDBALL_ART } from './art.js';
 import { formatNum } from '../format.js';
 
 const W = 1080;
@@ -50,7 +51,7 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
   ctx.fillStyle = '#1a0b2e';
   ctx.fillRect(60, 60, 936, 936);
   ctx.lineWidth = 12;
-  ctx.strokeStyle = '#1f6fc4';
+  ctx.strokeStyle = '#b32670';
   ctx.strokeRect(66, 66, 924, 924);
 
   const brain = await loadImage('/cards/cb-hero.webp');
@@ -77,7 +78,7 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
     const y = 560;
     ctx.fillStyle = '#000';
     ctx.fillRect(x + 8, y + 8, size, size);
-    ctx.fillStyle = r && r.band ? r.band.color : '#3a2a52';
+    ctx.fillStyle = r && r.tier ? r.tier.color : '#3a2a52';
     ctx.fillRect(x, y, size, size);
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#000';
@@ -91,7 +92,7 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
   ctx.textAlign = 'left';
   const scoreW = (() => { ctx.font = '400 120px Bungee, Impact, sans-serif'; return ctx.measureText(formatNum(total)).width; })();
   ctx.font = '400 56px Bungee, Impact, sans-serif';
-  strokeText(ctx, `/${PROMPTS * MAX_POINTS}`, W / 2 - 60 + scoreW / 2 + 10, 840, '#9fc8ff', 10);
+  strokeText(ctx, `/${PROMPTS * MAX_POINTS}`, W / 2 - 60 + scoreW / 2 + 10, 840, '#ffb3d9', 10);
 
   ctx.textAlign = 'center';
   ctx.font = '700 38px "Space Mono", monospace';

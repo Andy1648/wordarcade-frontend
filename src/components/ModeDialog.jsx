@@ -29,7 +29,6 @@ const MODE_KEY = {
   fuse: 'fuse',
   'word-race': 'race',
   'sat-rush': 'sat',
-  miner: 'miner',
 };
 
 function prefersReduced() {
@@ -144,9 +143,9 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   const art = game.artLayers || null;
   // WHAT IT PAYS (Andy oct10 "ABSOLUTELY know where the gems come from"; kept through design audit nov2 #4): ONE compact
   // row — the card's gem-friendly rating (1–3 lit gems, gemRating.js) and the base WINS / WORD (the same perWordRateNow
-  // the menu card prints; MINER banks on Blitz's rails, as ModeExample says). No sentence.
+  // the menu card prints; ODDBALL banks on Blitz's rails, as ModeExample says). No sentence.
   const gemsLit = GEM_RATING[game.id] || 0;
-  const rateNow = perWordRateNow({ mode: game.id === 'miner' ? 'category-blitz' : game.id });
+  const rateNow = perWordRateNow({ mode: game.id === 'oddball' ? 'category-blitz' : game.id });
   const overlay = (
     <div className="mode-dialog-overlay" role="presentation">
       <div className="mode-dialog-scrim" ref={scrimRef} onClick={handleClose} />
