@@ -22,6 +22,8 @@ import { KitBackButton, KitHoldButton, KitPill, KitIcon, FX, fx } from './kit/in
 import { kitPlay } from './kit/motion.js';
 import ShardBurst from './gains/ShardBurst.jsx';
 import AscendScreen from './AscendScreen.jsx';
+import SkillShop from './SkillShop.jsx';
+import { getInk } from '../progress/v3/skills';
 import { nextWorld } from '../theme/worlds';
 // the hex plate rests at rotate(-4deg) (RebirthV2.css): the slam keeps the tilt in every frame
 // THE JACKPOT MOMENT (REBIRTH ROAD, Andy oct13): R5, R10, R15 … — a gold stamp SLAMS over the stage, holds, and lifts
@@ -102,6 +104,7 @@ export default function RebirthV2({ onBack }) {
   const [msg, setMsg] = useState(null);
   const [charging, setCharging] = useState(false);
   const [ascendOpen, setAscendOpen] = useState(false); // dec6: the ASCEND moment (AscendScreen) over this screen
+  const [skillsOpen, setSkillsOpen] = useState(false); // dec6 phase 2: the ASCENSION SHOP (SkillShop)
   const busyRef = useRef(false);
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -279,6 +282,11 @@ export default function RebirthV2({ onBack }) {
             <span className="rb2-gate-txt">{ready ? `GATE LV ${formatNum(gate)} — READY` : needWords ? `QUEST: PLAY ${formatNum(WORDS_PER_REBIRTH)} WORDS IN A GAME` : `${formatNum(gate - level)} LEVELS TO GO`}</span>
           </div>
           <div className="rb2-cost" data-testid="rb2-cost">BACK TO LV 1 · KEY KEPT</div>
+          {stars > 0 && (
+            <button type="button" className="rb2-skills-btn" data-testid="rb2-skills" onClick={() => setSkillsOpen(true)}>
+              SKILLS · {formatNum(getInk())} INK
+            </button>
+          )}
           {autoOpen && (
             <button
               type="button"
@@ -340,6 +348,7 @@ export default function RebirthV2({ onBack }) {
         <span className="rb2-jack-s">{landed && econ ? `×${formatNum(econ.rebirthStep(landed))} · +${formatNum(econ.rebirthGems(landed))} GEMS` : ''}</span>
       </div>
       <ShardBurst ref={shardsRef} />
+      {skillsOpen && <SkillShop stars={stars} onClose={() => { setSkillsOpen(false); setS(readState()); }} />}
       {ascendOpen && (
         <AscendScreen
           stars={stars}

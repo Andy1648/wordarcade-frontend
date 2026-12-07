@@ -15,6 +15,7 @@ import { rebirthRefusalText } from '../leaderboard/rebirthFlow';
 import { nextWorld, announceWorld } from '../theme/worlds';
 import { wakeAscendAudio, ascendRiser, ascendDrop, ascendBoom } from '../audio/ascendSounds';
 import { formatNum } from '../format';
+import { inkForAscend } from '../progress/v3/skills';
 
 const HOLD_MS = 2200;
 const WORD = 'ASCEND';
@@ -218,7 +219,7 @@ export default function AscendScreen({ stars, rebirths, econ, touch, onClose, on
       <img className="asc-burst" src="/fx/burst-win.webp" alt="" ref={(e) => { el.current.burst = e; }} />
       <div className="asc-stamp" ref={(e) => { el.current.stamp = e; }} aria-hidden="true">
         <span className="asc-stamp-t">★{formatNum(s.landed ? s.landed.stars : stars + 1)} {landedWorld ? landedWorld.name : world ? world.name : ''}</span>
-        <span className="asc-stamp-s">×2 FOREVER{s.landed && s.landed.head ? ` · START AT R${formatNum(s.landed.head)}` : ''}</span>
+        <span className="asc-stamp-s">×2 FOREVER · +{formatNum(inkForAscend(s.landed ? s.landed.stars : stars + 1))} INK{s.landed && s.landed.head ? ` · START AT R${formatNum(s.landed.head)}` : ''}</span>
       </div>
     </div>
   );

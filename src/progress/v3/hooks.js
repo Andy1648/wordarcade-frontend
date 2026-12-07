@@ -25,6 +25,7 @@ import { unlistedEntry, ownsUnlistedId } from '../../unlisted/unlistedIds.js'; /
 import { hardestBot } from '../botDiff.js';
 import { liveRankV3 } from './ranks.js';
 import { stockXpMult } from './stock.js'; // the SHOP's STOCK timed effects (P3)
+import { overchargeMult, hasSkill, grantInk, inkForAscend } from './skills.js'; // the ASCENSION SHOP (phase 2)
 import { takeLevelChests } from './levelChest.js'; // LEVEL CHESTS: every 5th level of a climb (Andy oct22)
 import { readBoostSlot } from '../boost.js';
 import { frenzyXpMult } from '../frenzy.js'; // FUSE FRENZY = ×5 XP per key for 5 min in season 2 (Andy oct8)
@@ -70,7 +71,7 @@ export const xpSwap = {
       rebirths: fin(rebirthCount, getRebirths()),
       mark: pos(markMult, 1),
       markBase: baseAdd === undefined ? markBaseXp() : pos(baseAdd, 0),
-    }) * starMult(getStarsV3()) * stockXpMult() * frenzyXpMult(); // ×2 per ★ (ascension), the STOCK's +25% XP · 10 MIN, a FRENZY's ×5
+    }) * starMult(getStarsV3()) * stockXpMult() * frenzyXpMult() * overchargeMult(); // ×2 per ★ (ascension), the STOCK's +25% XP · 10 MIN, a FRENZY's ×5, OVERCHARGE ×3
   },
   // modePower: the FINAL MODE table (WB / Blitz ×1 · RACE ×1.5 · CHAIN ×2 · SAT ×5 · FUSE ×1) — the receipt reads it
   j: (mode) => modeMult(mode),
@@ -104,7 +105,13 @@ export const starsSwap = {
     noteRebirthPerks(); // FIREBIRD's AFTERPARTY (GEAR EXPANSION oct21)
     return { rc, stars: 0 };
   },
-  e: () => ({ keys: 0, forges: 0 }), // runAutomation: no AUTO-KEY / AUTO-FORGE (R2 unlocks AUTO ROLL)
+  /** runAutomation: the ASCENSION SHOP's AUTO POWER buys POWER on every menu return (no AUTO-FORGE in season 2). */
+  e: ({ buyKey, cap = 500 } = {}) => {
+    if (!hasSkill('autoPower') || typeof buyKey !== 'function') return { keys: 0, forges: 0 };
+    let keys = 0;
+    while (keys < cap && buyKey().ok) keys += 1;
+    return { keys, forges: 0 };
+  },
 };
 
 // What an ASCENSION wipes besides level / R / POWER / wins (Andy nov13: "resets EVERYTHING except gear, gems and
@@ -141,7 +148,9 @@ export function ascend(target = null, rbTarget = null) {
   clearGrandfatheredGate();
   for (const k of ASCEND_WIPE_KEYS) { try { localStorage.removeItem(k); } catch { /* blocked */ } }
   try { markRebirthWords(); } catch { /* the words mark is a nicety */ }
-  return { ok: true, stars: after, added: after - before, rebirths: head, headStart: head };
+  const ink = after > before ? inkForAscend(after) : 0; // the ASCENSION SHOP's INK: 2 + the new ★
+  if (ink) grantInk(ink);
+  return { ok: true, stars: after, added: after - before, rebirths: head, headStart: head, ink };
 }
 
 // ---- gemsCore.js (__v3): the v3 gem table --------------------------------------------------------------------------
