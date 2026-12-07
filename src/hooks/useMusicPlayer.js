@@ -11,6 +11,7 @@
 // quiet (0.3) or ducked in-game (0.15). That's what makes the beat sync punchy.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { currentWorld } from '../theme/worlds';
 
 const DEFAULT_VOLUME = 0.3;
 
@@ -59,6 +60,15 @@ export function useMusicPlayer() {
   const prevSpectrumRef = useRef(null);
   // Active volume-fade interval (so a new fade cancels the old).
   const fadeRef = useRef(null);
+  // ASCENSION WORLDS (dec6): a painted world (★1+) plays its SYNTHESIZED track (lazy src/audio/worldMusic.js) through
+  // the same analyser + gain instead of the mp3. { track, handle } while it runs; playingRef mirrors isPlaying.
+  const synthRef = useRef(null);
+  const playingRef = useRef(false);
+  const stopSynth = useCallback(() => {
+    const cur = synthRef.current;
+    synthRef.current = null;
+    if (cur && cur.handle) cur.handle.stop();
+  }, []);
 
   // THE ELEMENT IS CREATED ON THE FIRST GESTURE, NOT DURING RENDER.
   //
@@ -114,6 +124,8 @@ export function useMusicPlayer() {
         }
         audioRef.current = null;
       }
+      if (synthRef.current && synthRef.current.handle) synthRef.current.handle.stop();
+      synthRef.current = null;
       const ctx = audioCtxRef.current;
       if (ctx) {
         try {
@@ -126,21 +138,18 @@ export function useMusicPlayer() {
     };
   }, []);
 
-  // Build the AudioContext + analyser + gain once (a MediaElementSource can only
-  // be created once per element) and resume the context. Safe to call again.
-  const ensureAnalyser = useCallback(() => {
+  // Build the AudioContext + analyser + gain once (shared by the mp3 and a world's synth track) and resume the context.
+  // Returns the context (null without Web Audio). Safe to call again.
+  const ensureGraph = useCallback(() => {
     try {
-      const audio = audioRef.current;
-      if (!audio) return;
       if (!audioCtxRef.current) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
+        if (!AC) return null;
         audioCtxRef.current = new AC();
       }
       const ctx = audioCtxRef.current;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      if (!sourceRef.current) {
-        const source = ctx.createMediaElementSource(audio);
+      if (!gainRef.current) {
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         // Low smoothing keeps percussive transients sharp frame-to-frame, which
@@ -148,21 +157,37 @@ export function useMusicPlayer() {
         analyser.smoothingTimeConstant = 0.2;
         const gain = ctx.createGain();
         gain.gain.value = mutedRef.current ? 0 : volumeRef.current;
-        // Analyser is a pre-gain tap (full amplitude); gain feeds the speakers.
-        source.connect(analyser);
-        source.connect(gain);
         gain.connect(ctx.destination);
-        // The element is now full-volume; the gain node owns loudness.
-        audio.volume = 1;
-        sourceRef.current = source;
         analyserRef.current = analyser;
         gainRef.current = gain;
         freqRef.current = new Uint8Array(analyser.frequencyBinCount);
       }
+      return ctx;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Wire the mp3 element into the graph (a MediaElementSource can only be created once per element): the analyser is
+  // a pre-gain tap (full amplitude); the gain feeds the speakers.
+  const ensureAnalyser = useCallback(() => {
+    try {
+      const audio = audioRef.current;
+      if (!audio) return;
+      const ctx = ensureGraph();
+      if (!ctx) return;
+      if (!sourceRef.current) {
+        const source = ctx.createMediaElementSource(audio);
+        source.connect(analyserRef.current);
+        source.connect(gainRef.current);
+        // The element is now full-volume; the gain node owns loudness.
+        audio.volume = 1;
+        sourceRef.current = source;
+      }
     } catch {
       // Analysis is optional - never let it break playback.
     }
-  }, []);
+  }, [ensureGraph]);
 
   // Live frequency snapshot. Bands are normalized 0..1 (byte value / 255).
   // `flux` is the spectral flux over the percussive low-mid range (bins 0-32):
@@ -221,6 +246,29 @@ export function useMusicPlayer() {
   // Start playback. Browsers reject play() outside a user gesture, so the
   // promise rejection is swallowed - the caller wires this to a real click.
   const play = useCallback(async () => {
+    // ASCENSION WORLD: a painted world plays its synthesized track instead of the mp3 (never fetched for it)
+    const world = currentWorld();
+    if (world && world.music) {
+      const ctx = ensureGraph();
+      if (ctx) {
+        if (audioRef.current) {
+          try { audioRef.current.pause(); } catch { /* no-op */ }
+        }
+        applyVolume();
+        if (!synthRef.current || synthRef.current.track !== world.music) {
+          stopSynth();
+          const mine = { track: world.music, handle: null };
+          synthRef.current = mine;
+          import('../audio/worldMusic.js').then((m) => {
+            if (synthRef.current === mine) mine.handle = m.startWorldMusic(ctx, [analyserRef.current, gainRef.current], world.music);
+          }).catch(() => {});
+        }
+        playingRef.current = true;
+        setIsPlaying(true);
+        return;
+      }
+    }
+    stopSynth();
     // Creates the element on the first call — this is the gesture that both allows
     // playback AND is the first moment the bytes are actually wanted.
     const audio = ensureAudio();
@@ -240,23 +288,37 @@ export function useMusicPlayer() {
     applyVolume();
     try {
       await audio.play();
+      playingRef.current = true;
       setIsPlaying(true);
     } catch {
       // Autoplay blocked (no gesture yet) - stay silent and try again later.
+      playingRef.current = false;
       setIsPlaying(false);
     }
-  }, [ensureAudio, ensureAnalyser, applyVolume]);
+  }, [ensureAudio, ensureAnalyser, ensureGraph, applyVolume, stopSynth]);
 
   const pause = useCallback(() => {
+    stopSynth();
+    playingRef.current = false;
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio) {
+      setIsPlaying(false);
+      return;
+    }
     try {
       audio.pause();
     } catch {
       /* no-op */
     }
     setIsPlaying(false);
-  }, []);
+  }, [stopSynth]);
+
+  // After an ascension the world changes mid-session (theme/worlds.js announceWorld): a playing track switches.
+  useEffect(() => {
+    const onWorld = () => { if (playingRef.current) play(); };
+    window.addEventListener('taw:world', onWorld);
+    return () => window.removeEventListener('taw:world', onWorld);
+  }, [play]);
 
   // Set the intended volume (applies immediately unless muted, in which case the
   // level is remembered and restored on unmute).

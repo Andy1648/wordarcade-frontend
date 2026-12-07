@@ -29,6 +29,22 @@
   background-image: linear-gradient(165deg, #241436 0%, #160c24 48%, #0f0819 100%);
 }
 
+/* ---- ASCENSION WORLD (theme/worlds.js): the painted backdrop of the world the player ascended to. A real asset
+   (ART VS MOTION); static — the beat overlays above it still pulse. The alley's own decor (pipe, crack, tags, drips)
+   belongs to the ARCADE (★0), so it steps out. */
+.wall-world {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: var(--world-bg) center / cover no-repeat;
+}
+html[data-world] .wall-world { display: block; }
+html[data-world] .wall-bricks,
+html[data-world] .wall-pipe,
+html[data-world] .wall-crack,
+html[data-world] .wall-layer-mid,
+html[data-world] .wall-layer-front { display: none; }
+
 /* The single permitted environmental gradient: the alley darkens toward the
    ground. */
 .wall-floor-shade {

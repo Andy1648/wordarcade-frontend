@@ -71,10 +71,10 @@ const flow = makeRebirthFlow({
   localReady: () => isRebirthReadyNow(),
   applyLocal: applyLocalRebirth,
   season: () => (SEASON2 ? 2 : 0),
-  // ASCEND: `target` = the server's new ★ total, null = local (+1 ★)
+  // ASCEND: `target` = the server's new ★ total, null = local (+1 ★); `rb` = the server's head-start R (095)
   // FINAL: R ≥ 10 + 5 × ★ (V3.econ.canAscend — the season chunk is installed whenever SEASON2 is on)
   localAscendReady: () => SEASON2 && (getRebirths() || 0) >= ASCEND_AT && (!V3.econ || V3.econ.canAscend(getRebirths() || 0, V3.store ? V3.store.getStarsV3() : 0)),
-  applyAscend: (target) => V3.hooks.ascend(target),
+  applyAscend: (target, rb) => V3.hooks.ascend(target, rb),
 });
 // client.js's submitStats skips a push while a request id is stored (in flight or unanswered): that push would carry
 // the old, lower count, which the board reads as a RESET.

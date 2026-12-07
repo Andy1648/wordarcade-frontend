@@ -398,6 +398,9 @@ function WallScene({ intensity = 'calm', resetKey }) {
       <div className="wall-parallax-layer wall-layer-deep">
         {/* Brick courses + mortar, painted first, behind everything. */}
         <div className="wall-bricks" />
+        {/* ASCENSION WORLD (dec6): the painted world backdrop (theme/worlds.js) over the bricks; shown only under
+            html[data-world] (★1+), and the alley's decor steps back so the painting reads. */}
+        <div className="wall-world" />
         {/* The one allowed environmental gradient: a subtle darkening toward the
             bottom of the alley. */}
         <div className="wall-floor-shade" />

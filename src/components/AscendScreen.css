@@ -1,0 +1,188 @@
+/* AscendScreen.css — the ASCENSION moment (see AscendScreen.jsx). House look: flat fills, coloured outlines, hard black
+   shadows, Bungee display. Sits over the REBIRTH screen (inside .rb2), so it joins that overlay — no new fixed UI.
+   Resting poses + short transitions only; the charge is per-frame transform writes, the landing is WAAPI one-shots. */
+.asc {
+  /* a full-screen dialog over the REBIRTH dialog (the .rb2 content scrolls on a phone: absolute would let it show
+     through below the fold) */
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.4vh, 14px);
+  padding: 12px 16px 16px;
+  background: #0d0618;
+  color: #fff;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.asc-glow { position: absolute; inset: 0; background: rgba(46, 255, 224, 0.16); opacity: 0; pointer-events: none; }
+.asc-head { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 56px; }
+.asc-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.asc-word { display: flex; gap: 4px; }
+.asc-word span {
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: var(--fs-h1);
+  text-transform: uppercase;
+  line-height: 0.98;
+  color: #3a2160;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  transition: color 120ms linear, transform 160ms cubic-bezier(.3, 1.6, .5, 1);
+}
+.asc-word span.on { color: #FFE94A; transform: translateY(-5px) rotate(-3deg); }
+
+.asc-orb-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  min-width: var(--tap-min, 44px);
+  min-height: var(--tap-min, 44px);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.asc-orb { position: relative; display: block; width: clamp(140px, 30vh, 250px); aspect-ratio: 1; }
+.asc-world {
+  position: absolute;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  object-fit: cover;
+  border-radius: 50%;
+  object-position: 50% 78%; /* the skyline, not the calm sky the menu needs */
+  border: 5px solid #13a593;
+}
+.asc-orb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.asc-name { display: flex; align-items: center; gap: 10px; }
+.asc-star {
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: var(--fs-panel);
+  text-transform: uppercase;
+  color: #0d0618;
+  background: #FFE94A;
+  border: 4px solid #b9a523;
+  border-radius: 8px;
+  padding: 0 10px;
+  box-shadow: 3px 3px 0 #000;
+}
+.asc-world-name {
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: var(--fs-h2);
+  text-transform: uppercase;
+  color: #2EFFE0;
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+}
+.asc-mult {
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: var(--fs-panel);
+  text-transform: uppercase;
+  color: #FF4FA3;
+  -webkit-text-stroke: 2px #000;
+  paint-order: stroke fill;
+}
+.asc-mult-total { color: #FFE94A; }
+
+.asc-rows { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.asc-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.asc-row-tag {
+  min-width: 70px;
+  padding: 2px 8px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: #0d0618;
+  border-radius: 6px;
+}
+.asc-row--keep .asc-row-tag { background: #2EFFE0; }
+.asc-row--reset .asc-row-tag { background: #FF6B3D; }
+.asc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: #1a0b2e;
+  border: 3px solid #3a2160;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 #000;
+}
+.asc-row--keep .asc-chip { border-color: #13a593; }
+.asc-row--reset .asc-chip { border-color: #a83d1c; opacity: 0.85; }
+.asc-chip img { width: 26px; height: 26px; object-fit: contain; }
+.asc-head-start {
+  padding: 2px 12px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: #0d0618;
+  background: #FFE94A;
+  border: 3px solid #b9a523;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  transform: rotate(-2deg);
+}
+.asc-hint { margin: 0; font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.08em; color: #cdbfe6; min-height: 1.6em; }
+.asc-key {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 14px;
+  color: #0d0618;
+  background: #fff;
+  border: 3px solid #b9a8d6;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #000;
+}
+.asc-msg { min-height: 1.4em; font-size: var(--fs-body); font-weight: 700; color: #FF6B3D; text-align: center; }
+
+.asc-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+.asc-burst {
+  position: absolute; left: 50%; top: 44%;
+  width: min(80vw, 520px); height: auto; aspect-ratio: 1;
+  object-fit: contain; opacity: 0; pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+.asc-stamp {
+  position: absolute; left: 50%; top: 44%;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 22px 10px;
+  background: #2EFFE0;
+  border: 6px solid #13a593;
+  border-radius: 8px;
+  box-shadow: 8px 8px 0 #000;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  white-space: nowrap;
+}
+.asc-stamp-t {
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-size: var(--fs-h2);
+  text-transform: uppercase;
+  color: #0d0618;
+}
+.asc-stamp-s { font-size: var(--fs-body); font-weight: 700; color: #0d0618; letter-spacing: 0.06em; }
+
+@media (max-width: 520px) {
+  .asc-head { flex-direction: column; gap: 8px; }
+  .asc-back { position: static; transform: none; align-self: flex-start; }
+  .asc-word span { font-size: var(--fs-h2); }
+  .asc-row-tag { min-width: 0; }
+  .asc-chip { padding: 2px 6px 2px 2px; }
+  .asc-chip img { width: 22px; height: 22px; }
+  .asc-stamp { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
+}
+@media (max-height: 640px) {
+  .asc-orb { width: clamp(120px, 26vh, 200px); }
+}

@@ -72,7 +72,7 @@ test('econ-13 guard: a season-2 rebirth / ascension needs a season-2 row', () =>
   assert.equal(decideRebirth(s1, { requestId: UUID(1), season: 2 }, [], T0).result.reason, 'season');
   assert.equal(decideAscend(s1, { requestId: UUID(2), season: 2 }, [], T0).result.reason, 'season');
   const s2 = { ...s1, econ: 13 };
-  assert.equal(decideAscend(s2, { requestId: UUID(3), season: 2 }, [], T0).result.reason, 'off'); // FINAL v2 (027): ascension hidden
+  assert.equal(decideAscend(s2, { requestId: UUID(3), season: 2 }, [], T0).result.ok, true); // 095: R12 ≥ R10 on a season-2 row
   assert.equal(decideRebirth({ ...s2, level: 100, rebirths: 0 }, { requestId: UUID(4), season: 2 }, [], T0).result.ok, true);
   // 021 callers that carry no econ are unchanged; season 0 never needs it
   assert.equal(decideRebirth({ level: 100, rebirths: 0 }, { requestId: UUID(5), season: 2 }, [], T0).result.ok, true);
@@ -124,7 +124,7 @@ test('022 SQL mirrors decideSubmitS2 + the econ-13 guard; board ★ → R → le
   assert.match(s, /'econ', 12/);
 });
 
-test('performAscend: the server refuses (ascension hidden, 027) → nothing applied; single flight; local fallback is the injected gate', async () => {
+test('performAscend (095): granted once (single flight), lands on the server ★ + head start; local fallback is the injected gate', async () => {
   const store = new Map();
   const st = { level: 1, rebirths: 10, stars: 0 };
   const srv = makeRebirthServer({ level: 1, rebirths: 10, stars: 0, econ: 13 });
@@ -141,22 +141,24 @@ test('performAscend: the server refuses (ascension hidden, 027) → nothing appl
     newId: () => UUID(++k),
     season: () => 2,
     localAscendReady: () => st.rebirths >= 10,
-    applyAscend: (target) => {
+    applyAscend: (target, rb) => {
       const before = st.stars;
-      st.stars = Number.isFinite(target) ? target : st.stars + st.rebirths - 9;
-      st.rebirths = 0;
-      return { ok: true, stars: st.stars, added: st.stars - before };
+      st.stars = Number.isFinite(target) ? target : st.stars + 1;
+      st.rebirths = Number.isFinite(rb) ? rb : 0;
+      return { ok: true, stars: st.stars, added: st.stars - before, rebirths: st.rebirths, headStart: st.rebirths };
     },
   });
   const f = mk(true);
   const [a, b] = await Promise.all([f.performAscend(), f.performAscend()]);
-  assert.deepEqual([a.ok, a.reason], [false, 'off']);
+  assert.deepEqual([a.ok, a.mode, a.stars, a.added, a.headStart], [true, 'server', 1, 1, 0]);
   assert.deepEqual([b.ok, b.reason], [false, 'pending'], 'single flight');
-  assert.deepEqual([st.stars, st.rebirths, srv.db.row.stars, srv.db.row.rebirths], [0, 10, 0, 10], 'a refusal applies nothing');
+  assert.deepEqual([st.stars, st.rebirths, srv.db.row.stars, srv.db.row.rebirths], [1, 0, 1, 0]);
+  const again = await f.performAscend();
+  assert.deepEqual([again.ok, again.reason, st.stars], [false, 'gate', 1], 'R0 cannot ascend again');
   // local mode (no profile / 022 not live)
   st.rebirths = 12;
   const loc = await mk(false).performAscend();
-  assert.deepEqual([loc.ok, loc.mode, loc.added], [true, 'local', 3]);
+  assert.deepEqual([loc.ok, loc.mode, loc.added], [true, 'local', 1]);
 });
 
 test('serverRebirth.js keeps ASCEND_AT as a literal equal to v3/econ.js (an import would drag ~19 KB eager)', async () => {

@@ -21,6 +21,8 @@ import './RebirthV2.css';
 import { KitBackButton, KitHoldButton, KitPill, KitIcon, FX, fx } from './kit/index.js';
 import { kitPlay } from './kit/motion.js';
 import ShardBurst from './gains/ShardBurst.jsx';
+import AscendScreen from './AscendScreen.jsx';
+import { nextWorld } from '../theme/worlds';
 // the hex plate rests at rotate(-4deg) (RebirthV2.css): the slam keeps the tilt in every frame
 // THE JACKPOT MOMENT (REBIRTH ROAD, Andy oct13): R5, R10, R15 … — a gold stamp SLAMS over the stage, holds, and lifts
 // away. One finite transform/opacity one-shot on a node that rests invisible.
@@ -36,7 +38,7 @@ import { V3 } from '../progress/season';
 import { loadProgress, getRebirths, rebirthThreshold, rebirthMult } from '../progress/xp';
 import { takeRebirthNow } from '../progress/rebirthNow';
 import { rebirthWordsShort, WORDS_PER_REBIRTH } from '../progress/rebirthWords';
-import { performRebirth, performAscend, warmRebirth } from '../leaderboard/serverRebirth';
+import { performRebirth, warmRebirth } from '../leaderboard/serverRebirth';
 import { rebirthRefusalText } from '../leaderboard/rebirthFlow';
 import { emblemSrc } from '../progress/rebirthEmblem.js';
 import { rebirth as evRebirth, refreshSessionProps } from '../lib/events.js';
@@ -99,6 +101,7 @@ export default function RebirthV2({ onBack }) {
   const [busy, setBusy] = useState(false); // a lb_rebirth / lb_ascend request is in flight
   const [msg, setMsg] = useState(null);
   const [charging, setCharging] = useState(false);
+  const [ascendOpen, setAscendOpen] = useState(false); // dec6: the ASCEND moment (AscendScreen) over this screen
   const busyRef = useRef(false);
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -173,31 +176,16 @@ export default function RebirthV2({ onBack }) {
     boom(jack);
   };
 
-  const doAscend = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setMsg(null);
-    let res;
-    try {
-      res = await performAscend();
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-    setS(readState());
-    if (!res || !res.ok) {
-      setMsg(rebirthRefusalText(res));
-      return;
-    }
-    sndRebirth();
-    setMsg(`ASCENDED — ★${formatNum(res.stars)} (+${formatNum(res.added || 0)} ★)`);
-    boom();
-  };
 
   const { level, rebirths, stars, gate, auto, ready, levelReady, wordsShort } = s;
   const econ = V3.econ;
   const canAscend = !!(econ && econ.canAscend(rebirths, stars));
+  // the next world's painting is in the ASCEND orb: fetch it while the door is on screen
+  useEffect(() => {
+    if (!canAscend) return;
+    const w = nextWorld(stars);
+    if (w) { const im = new Image(); im.src = w.bg; }
+  }, [canAscend, stars]);
   const jackpot = !!(econ && econ.isJackpotRebirth && econ.isJackpotRebirth(rebirths + 1)); // the NEXT rebirth is a JACKPOT
   // the JACKPOT the last rebirth landed on (for the stamp's text — it plays right after the rebirth)
   const landed = econ && econ.isJackpotRebirth && econ.isJackpotRebirth(rebirths) ? rebirths : null;
@@ -261,7 +249,7 @@ export default function RebirthV2({ onBack }) {
               label={holdLabel}
               holdingLabel="HOLD…"
               sub={holdSub}
-              width={narrow ? 320 : canAscend ? 250 : 420}
+              width={narrow ? 320 : canAscend ? 300 : 420}
               labelSize={canAscend || narrow ? 24 : 30}
               disabled={busy || !ready}
               aria-busy={busy}
@@ -273,23 +261,17 @@ export default function RebirthV2({ onBack }) {
               }}
             />
             {canAscend && (
-              <KitHoldButton
-                tone="gold"
-                className="rb2-ascend"
-                label={busy ? 'ASCENDING…' : 'HOLD TO ASCEND'}
-                holdingLabel="HOLD…"
-                sub={`+${formatNum(econ.starsForAscend(rebirths, stars))} ★ · R → 0`}
-                width={narrow ? 320 : 250}
-                labelSize={24}
+              <button
+                type="button"
+                className="rb2-ascend-btn"
+                data-testid="rb2-ascend"
                 disabled={busy}
-                aria-busy={busy}
-                ariaLabel={`Hold to ascend for ${econ.starsForAscend(rebirths, stars)} star`}
-                confirmText={`+${formatNum(econ.starsForAscend(rebirths, stars))} ★`}
-                onConfirm={() => {
-                  setCharging(false);
-                  doAscend();
-                }}
-              />
+                onClick={() => setAscendOpen(true)}
+                aria-label={`Ascend to star ${stars + 1}`}
+              >
+                <span className="rb2-ascend-t">ASCEND</span>
+                <span className="rb2-ascend-s">★{formatNum(stars + 1)} · ×2 FOREVER</span>
+              </button>
             )}
           </div>
           {/* Andy oct22 "5 bars … and then 0/5 again": the gate says what it is ONCE — the button's sub carries the count */}
@@ -323,7 +305,8 @@ export default function RebirthV2({ onBack }) {
           {econ && econ.rebirthGems(rebirths + 1) > 0 ? <GetRow icon="gems" label="GEMS" tone="cyan" value={`+${formatNum(econ.rebirthGems(rebirths + 1))}`} /> : null}
           <GetRow icon="power" label="POWER" tone="gold" value="KEPT" />
           <GetRow icon="levels" label="LEVELS" tone="hot" value="→ LV 1" />
-          {stars > 0 && <div className="rb2-stars">★{formatNum(stars)} · ×{formatNum(1 + stars)} ON EVERYTHING</div>}
+          {stars > 0 && <div className="rb2-stars">★{formatNum(stars)} · ×{formatNum(econ && econ.starMult ? econ.starMult(stars) : 2 ** stars)} XP + WINS FOREVER</div>}
+          {econ && econ.ASCENSION_ON && !canAscend && rebirths >= 5 && <div className="rb2-stars">ASCEND AT R{formatNum(econ.ascendAt(stars))}</div>}
         </section>
 
         <section className="rb2-track" aria-label="Unlocks">
@@ -357,6 +340,16 @@ export default function RebirthV2({ onBack }) {
         <span className="rb2-jack-s">{landed && econ ? `×${formatNum(econ.rebirthStep(landed))} · +${formatNum(econ.rebirthGems(landed))} GEMS` : ''}</span>
       </div>
       <ShardBurst ref={shardsRef} />
+      {ascendOpen && (
+        <AscendScreen
+          stars={stars}
+          rebirths={rebirths}
+          econ={econ}
+          touch={narrow}
+          onClose={() => { setAscendOpen(false); setS(readState()); }}
+          onDone={() => { setAscendOpen(false); setS(readState()); onBackRef.current && onBackRef.current(); }}
+        />
+      )}
     </div>
   );
 }

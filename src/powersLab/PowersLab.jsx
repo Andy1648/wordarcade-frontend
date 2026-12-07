@@ -133,12 +133,12 @@ export default function PowersLab() {
       return;
     }
     play(el, [
-      { opacity: 0, transform: 'translate(-50%,-50%) scale(1.8) rotate(-8deg)' },
+      { opacity: 0, transform: 'translate(-50%,-50%) scale(1.8) rotate(-8deg)', easing: 'cubic-bezier(.2,1.3,.4,1)' },
       { opacity: 1, transform: 'translate(-50%,-50%) scale(0.94) rotate(-4deg)', offset: 0.18 },
       { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)', offset: 0.26 },
       { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)', offset: 0.8 },
       { opacity: 0, transform: 'translate(-50%,-60%) scale(1) rotate(-4deg)' },
-    ], { duration: 1000, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+    ], { duration: 1000 });
   };
 
   // a pool of 3 score pops

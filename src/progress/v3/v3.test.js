@@ -61,7 +61,8 @@ test('XP per letter = 1 × 2^T × 3^R × MARK (FINAL v3) — a menu key ×0.2, w
   near(X.keyXpMult(11), 2 ** 11);
   near(X.levelXpPerLetter(0, 0, 1, 20), 3); // a MYTHIC +20 BASE mark: ×(10 + 20)/10, never 1 + 20
   ST3.saveStarsV3(2);
-  near(X.levelXpPerLetter(0, 0, 1, 0), 1); // ★ multiply nothing (ascension hidden)
+  near(X.levelXpPerLetter(0, 0, 1, 0), 4); // ×2 per ★ (ascension, dec6): ★2 = ×4
+  ST3.saveStarsV3(0);
   near(E.xpPerLetter({ power: 2, rebirths: 3, mark: 1.1 }), 4 * 27 * 1.1);
   assert.equal(X.xpPerInput({ mode: 'menu', keyTier: 0, rebirthCount: 0, markMult: 1, baseAdd: 0 }), 1, 'a menu key pays 1 at the start');
   assert.ok(Number.isFinite(X.levelXpPerLetter(5000, 5000, 1, 0)), 'finite at absurd tiers');
@@ -135,16 +136,36 @@ test('REBIRTH: at LV 15 + 18·R → LV 1, ×3, KEY kept, +25 × R gems (Andy oct
   assert.deepEqual(STARS.runAutomation({ buyKey: () => ({ ok: true }) }), { keys: 0, forges: 0 });
 });
 
-test('ASCENSION is HIDDEN (FINAL v2): no save can ascend locally, at any R', () => {
+test('ASCENSION (dec6): R ≥ 10 + 5·★ → ★ + 1, ×2 XP and wins per ★, a fresh climb, head start 1 per 3 past the gate', () => {
   reset();
-  assert.equal(E.ASCENSION_ON, false);
-  for (const rb of [9, 10, 15, 40]) {
-    X.saveRebirths(rb);
-    assert.equal(S.V3.hooks.ascend().ok, false, `R${rb}`);
-    assert.equal(E.canAscend(rb, 0), false);
-    assert.equal(E.starsForAscend(rb, 0), 0);
-  }
-  assert.equal(ST3.getStarsV3(), 0);
+  assert.equal(E.ASCENSION_ON, true);
+  assert.deepEqual([9, 10, 15].map((r) => E.canAscend(r, 0)), [false, true, true]);
+  assert.deepEqual([14, 15].map((r) => E.canAscend(r, 1)), [false, true]);
+  assert.deepEqual([10, 12, 13, 16, 40].map((r) => E.ascendHeadStart(r, 0)), [0, 0, 1, 2, 5]);
+  assert.deepEqual([0, 1, 3].map((st) => E.starMult(st)), [1, 2, 8]);
+  X.saveRebirths(9);
+  assert.equal(S.V3.hooks.ascend().ok, false, 'R9 is below the gate');
+  // a climb to R16 with POWER, wins, a level and a boost running
+  X.saveRebirths(16);
+  X.saveKeyTier(7);
+  X.saveProgress({ level: 40, frac: 0.5 });
+  W.saveWins(5e9);
+  mem.set('taw.boost', '{"x":1}');
+  const r = S.V3.hooks.ascend();
+  assert.deepEqual([r.ok, r.stars, r.added, r.rebirths], [true, 1, 1, 2]);
+  assert.deepEqual([ST3.getStarsV3(), X.getRebirths(), X.getKeyTier(), X.loadProgress().level, W.getWins()], [1, 2, 0, 1, 0]);
+  assert.equal(mem.get('taw.boost'), undefined, 'boosts end');
+  assert.equal(ST3.getBestR(), 16, 'the climb left is the best R');
+  // ×2 on a menu key and on a word's wins
+  near(X.levelXpPerLetter(0, 0, 1, 0), 2);
+  // rebirth gems: a re-climb pays only past the best R (16)
+  const gems0 = G.getGems();
+  X.saveRebirths(15);
+  STARS.rebirthWithStars();
+  assert.equal(G.getGems(), gems0, 'R16 again: no gems (already paid in the first climb)');
+  X.saveProgress({ level: 400, frac: 0 });
+  STARS.rebirthWithStars();
+  assert.ok(G.getGems() > gems0, 'R17: past the best, pays');
 });
 
 test('UNLOCKS: start ROLL + INDEX · R1 AUTO ROLL · R2 AUTO REBIRTH · R5 2nd MARK · R7 LUCK ×1.25 (no ASCEND) (pure + live)', () => {

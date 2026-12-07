@@ -110,7 +110,7 @@ test('FINAL v2: BASE × every chip = TOTAL (exact AND as printed) = the payout =
         const by = Object.fromEntries(c.chips.map((k) => [k.id, k.mult]));
         assert.equal(by.mode, modeX, `${tag}: MODE`);
         assert.equal(by.rebirth, E.rebirthMult(st.r), `${tag}: REBIRTH 3^R (×5 from R5)`);
-        assert.equal(by.ascend, undefined, `${tag}: no STARS chip (ascension hidden)`);
+        assert.equal(by.ascend, st.s > 0 ? 2 ** st.s : undefined, `${tag}: STARS ×2^★ once a ★ is earned (ascension, dec6)`);
         const fm = finalMark(mark, key);
         const idx = indexMult(loadRollState());
         assert.ok(Math.abs(by.mark - fm.wins) < 1e-9, `${tag}: MARK is FINAL's tier ×${fm.wins} (was ${by.mark})`);
@@ -124,7 +124,7 @@ test('FINAL v2: BASE × every chip = TOTAL (exact AND as printed) = the payout =
         // 3. the payout
         assert.equal(c.total, perWordRateNow({ mode: key }).rate, `${tag}: TOTAL is the payout`);
         // 4. FINAL's formula (whole-XP grid: a word is whole tenths of a win)
-        const final = E.winsPerWord({ length: 5, mode: id, rebirths: st.r, stars: st.s, mark: fm.wins * idx, markBase: fm.winsBase });
+        const final = E.winsPerWord({ length: 5, mode: id, rebirths: st.r, mark: fm.wins * idx, markBase: fm.winsBase }) * E.starMult(st.s);
         assert.equal(c.total, roundWordXp(final * 10) / 10, `${tag}: TOTAL is FINAL's formula`);
         // the REAL bank: three 5-letter words clear the gate and pay 3 × TOTAL (tenths carried)
         const before = getWins();
@@ -151,7 +151,7 @@ test('FINAL v3: XP / LETTER chain — BASE 1 × (10 + N)/10 × KEY 2^T × REBIRT
       assert.equal(c.base, (10 + fm.xpBase) / 10, `${tag}: BASE (1, a +N BASE mark sized against 10)`);
       assert.equal(by.power, 2 ** st.p, `${tag}: KEY 2^T`);
       assert.equal(by.rebirth, E.rebirthMult(st.r), `${tag}: REBIRTH 3^R (×5 from R5)`);
-      assert.equal(by.ascend, undefined, `${tag}: no STARS chip`);
+      assert.equal(by.ascend, st.s > 0 ? 2 ** st.s : undefined, `${tag}: STARS ×2^★ once a ★ is earned`);
       assert.ok(Math.abs(by.mark - fm.xp) < 1e-9, `${tag}: MARK is FINAL's tier ×${fm.xp} (was ${by.mark})`);
       relClose(c.chips.reduce((p, k) => p * k.mult, c.base), c.total, 1e-9, `${tag} exact`);
       const shown = c.chips.reduce((p, k) => p * shownNum(boardMult(k.mult)), shownNum(formatStatRate(c.base)));
@@ -159,7 +159,7 @@ test('FINAL v3: XP / LETTER chain — BASE 1 × (10 + N)/10 × KEY 2^T × REBIRT
       relClose(shownNum(formatStatRate(c.total)), shown, sfx(c) + 0.004, `${tag} as printed`); // the printed TOTAL is 3 sig. figs from 10,000
       assert.equal(c.total, letterXpNow(), `${tag}: TOTAL is letterXpNow`);
       const idx = indexMult(loadRollState());
-      const final = E.xpPerLetter({ power: st.p, rebirths: st.r, stars: st.s, mark: fm.xp * idx, markBase: fm.xpBase });
+      const final = E.xpPerLetter({ power: st.p, rebirths: st.r, mark: fm.xp * idx, markBase: fm.xpBase }) * E.starMult(st.s);
       relClose(c.total, final, 1e-12, `${tag}: TOTAL is FINAL's formula`);
       // v4 "SIMPLE": a MENU key credits exactly TOTAL (the full rate, unrounded); a game letter credits nothing
       relClose(xpPerInput({ mode: 'menu', markMult: markXpBoost() }), c.total, 1e-12, `${tag}: one menu key credits TOTAL`);

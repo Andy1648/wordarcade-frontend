@@ -120,7 +120,7 @@ test('029 SQL mirrors finalRules.js + rebirthRules.js season 2: constants, order
   assert.doesNotMatch(s, /\bgrant [a-z, ]+ on (table )?public\.rebirth_requests/i);
 });
 
-test('JS rule == SQL rule on a FINAL v3 climb: R0 → R10, each at LV 15 + 18·R → LV 1; ascension refused', () => {
+test('JS rule == SQL rule on a FINAL v3 climb: R0 → R10, each at LV 15 + 18·R → LV 1; then the R10 ascension (095)', () => {
   let r = { level: 1, rebirths: 0, stars: 0, econ: 13 };
   let n = 0;
   const log = [];
@@ -135,5 +135,5 @@ test('JS rule == SQL rule on a FINAL v3 climb: R0 → R10, each at LV 15 + 18·R
   }
   assert.deepEqual([0, 1, 4, 9].map((x) => serverGate(x, 2)), [15, 33, 87, 177]);
   const asc = decideAscend(r, { requestId: UUID(++n), season: 2 }, [], (now += 1e6));
-  assert.deepEqual([asc.result.reason, asc.row.stars, asc.row.rebirths], ['off', 0, 10]);
+  assert.deepEqual([asc.result.ok, asc.row.stars, asc.row.rebirths, asc.row.level], [true, 1, 0, 1]);
 });
