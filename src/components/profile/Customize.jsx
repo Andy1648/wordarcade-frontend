@@ -6,6 +6,10 @@
 import { useEffect, useRef, useState } from 'react';
 import HeroPicker from '../../cast/HeroPicker.jsx';
 import KitPicker from '../../cast/KitPicker.jsx';
+import LookStage from '../../cast/LookStage.jsx';
+import { heroById, CAST } from '../../cast/cast.js';
+import { kitById } from '../../cast/kit.js';
+import FitText from '../kit/FitText.jsx';
 import ShopV2Looks from '../ShopV2Looks.jsx';
 import { MenuXpFx } from '../MenuXp';
 import { menuTier } from '../../progress/menuTier';
@@ -29,6 +33,8 @@ export default function Customize({ hero, kit, onKit, onEquip, onBought, tab0 = 
   useEffect(() => subscribeGems((v) => setGems(typeof v === 'number' ? v : getGems())), []);
   useEffect(() => setNote(null), [tab]);
   const looks = tab === 'pop';
+  const h = heroById(hero) || CAST[0];
+  const wornFrame = kit.frame ? kitById(kit.frame) : null;
   // the shop's COSMETICS dot (v3/shopDots.js): the looks you can now afford are SEEN once this shelf shows them
   useEffect(() => { if (looks && V3.dots) V3.dots.markLooksSeen(gems); }, [looks, gems]);
   return (
@@ -39,8 +45,20 @@ export default function Customize({ hero, kit, onKit, onEquip, onBought, tab0 = 
         ))}
       </div>
       <div className="cz-body">
-        {tab === 'hero' ? <HeroPicker current={hero} onEquip={onEquip} onBought={onBought} tapEquips /> : null}
-        {tab === 'frame' ? <KitPicker key={tab} hero={hero} kit={kit} onKit={onKit} slot0={tab} bare /> : null}
+        {tab === 'hero' ? (
+          // nov30 rework: the same try-on stage as FRAME — your hero in the frame you wear, live — beside the hero grid
+          <div className="cz-split is-hero">
+            <div className="cz-stagecol">
+              <LookStage hero={hero} frame={kit.frame} />
+              <div className="skp-info cz-cap" style={{ '--sk-c': h.color }}>
+                <FitText className="skp-name">{h.name}</FitText>
+                <span className="skp-tag">YOUR MAIN{wornFrame ? ` · ${wornFrame.name} FRAME` : ''}</span>
+              </div>
+            </div>
+            <div className="cz-list"><HeroPicker current={hero} onEquip={onEquip} onBought={onBought} tapEquips /></div>
+          </div>
+        ) : null}
+        {tab === 'frame' ? <KitPicker key={tab} hero={hero} kit={kit} onKit={onKit} /> : null}
         {looks ? (
           <div className="cz-looks">
             {tab === 'pop' ? <div className="sp2-tryfx" aria-hidden="true"><MenuXpFx ref={tryFxRef} menuTier={tryTier} /></div> : null}

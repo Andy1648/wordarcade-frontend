@@ -17,7 +17,7 @@ const SIZES = [[1536, 864], [1366, 768], [1366, 657], [1366, 650], [1280, 600], 
 const ALLOW = [
   ['.lb2-scroll', 'the leaderboard: the TOP 50'],
   ['.mx-grid', 'the gear INDEX: every gear'],
-  ['.cz.is-hero .cz-body:not(:has(.hpv))', 'CUSTOMIZE · HERO: every hero (oct28: the card stays put, the grid scrolls)'],
+  ['.cz.is-hero .cz-list:not(:has(.hpv))', 'CUSTOMIZE · HERO: every hero (oct28: the card stays put, the grid scrolls; nov30: beside the try-on stage)'],
   ['.cz:is(.is-pop, .is-sound) .cz-body', 'CUSTOMIZE · POP STYLE / SOUND: every look'],
   ['.sp2-grid', 'the UPGRADES stock: more boosts below ("SCROLL FOR MORE")'],
   ['.ppp-window-scroll', 'the Category Blitz pack picker (Andy\'s named exception)'],
@@ -29,6 +29,7 @@ const ALLOW = [
 const ALLOW_PHONE = [
   ['.hp-m-modes', 'the phone menu MODE ROWS (64px tap rows) — nov9: the menu holds still, only the modes scroll'],
   ['.cz-body', 'CUSTOMIZE on a phone: the tab under the strip (oct28 — the card stays put)'],
+  ['.skp-list', 'CUSTOMIZE · FRAME on a phone: the frame tiles under the try-on stage (nov30)'],
   ['.sp2', 'the UPGRADES page (nov9: under a pinned header)'],
   ['.pn', 'the patch notes'],
   ['.pn-scroll', 'the patch notes: the notes scroll INSIDE the sheet, COLLECT under them (overlap audit oct29)'],
