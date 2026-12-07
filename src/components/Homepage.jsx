@@ -79,7 +79,8 @@ import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
 import MobileMenu from './MobileMenu';
 import { currentWorld } from '../theme/worlds';
-import { hasSkill } from '../progress/v3/skills';
+// ASCENSION SHOP: owns OVERCHARGE? read raw — importing v3/skills.js here would put it in the eager payload (ratchet)
+const ownsOvercharge = () => { try { return (localStorage.getItem('taw.s2.skills') || '').includes('"overcharge"'); } catch { return false; } };
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
 import { mainFaceSrc, titleHeroSrc } from '../cast/mainFace.js';
@@ -1556,7 +1557,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       frac={barLive ? xpProgress.frac : barFrom.frac}
       need={barLive ? xpProgress.cost : needAt(barFrom.level)}
       lvInside={SEASON2}
-      lead={SEASON2 && hasSkill('overcharge') ? <><Suspense fallback={null}><OverchargeKey isBlocked={() => dialogOpenRef.current} /></Suspense>{rankPlate}</> : rankPlate}
+      lead={SEASON2 && ownsOvercharge() ? <><Suspense fallback={null}><OverchargeKey isBlocked={() => dialogOpenRef.current} /></Suspense>{rankPlate}</> : rankPlate}
       goal={xpGoal}
       kit={barSkin}
     />
