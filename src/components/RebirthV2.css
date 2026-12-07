@@ -116,6 +116,17 @@
 .rb2-ascend-btn:disabled { opacity: 0.5; cursor: default; }
 .rb2-ascend-t { font-family: 'Bungee', system-ui, sans-serif; font-size: var(--fs-panel); text-transform: uppercase; line-height: 1; }
 .rb2-ascend-s { font-size: var(--fs-body); letter-spacing: 0.04em; }
+/* phase 2: the ASCENSION SHOP door (★1+) */
+.rb2-skills-btn {
+  min-height: var(--tap-min, 44px);
+  margin-top: 8px;
+  padding: 0 16px;
+  font-family: 'Space Mono', ui-monospace, monospace; font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.06em;
+  color: #fff; background: #1a0b2e;
+  border: 4px solid #9A1AFF; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.rb2-skills-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
 .rb2-gate { display: flex; align-items: center; gap: 12px; width: 420px; max-width: 100%; }
 .rb2-gate-txt { flex: 0 0 auto; font-size: var(--fs-k18); color: var(--k-dim); white-space: nowrap; }
 .rb2-msg { min-height: 22px; font-size: var(--fs-k16); color: var(--k-yellow); text-align: center; }

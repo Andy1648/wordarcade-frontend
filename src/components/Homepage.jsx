@@ -15,6 +15,8 @@ import { KitXpBar } from './kit/KitXpBar.jsx';
 import { useMenuRoomsPoll } from './menuRoomsPoll.js';
 // OPEN ROOMS (nov2): the panel / chip are a lazy chunk (payload ratchet), mounted once the first public_rooms reply lands
 const MenuRooms = lazyWithReload(() => import('./MenuRooms.jsx'), 'MenuRooms');
+// ASCENSION SHOP (phase 2): the OVERCHARGE keycap, only for a player who owns it (lazy: everyone else never loads it)
+const OverchargeKey = lazyWithReload(() => import('./OverchargeKey.jsx'), 'OverchargeKey');
 import { MenuIcons, MenuUtility, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
 import { useXpCapture } from '../progress/useXpCapture';
 import { letterXpNow } from '../progress/letterXp';
@@ -77,6 +79,7 @@ import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
 import MobileMenu from './MobileMenu';
 import { currentWorld } from '../theme/worlds';
+import { hasSkill } from '../progress/v3/skills';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
 import { mainFaceSrc, titleHeroSrc } from '../cast/mainFace.js';
@@ -1553,7 +1556,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       frac={barLive ? xpProgress.frac : barFrom.frac}
       need={barLive ? xpProgress.cost : needAt(barFrom.level)}
       lvInside={SEASON2}
-      lead={rankPlate}
+      lead={SEASON2 && hasSkill('overcharge') ? <><Suspense fallback={null}><OverchargeKey isBlocked={() => dialogOpenRef.current} /></Suspense>{rankPlate}</> : rankPlate}
       goal={xpGoal}
       kit={barSkin}
     />

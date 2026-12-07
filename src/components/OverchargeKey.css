@@ -1,0 +1,37 @@
+/* OverchargeKey.css — the OVERCHARGE keycap in the XP bar's lead (see OverchargeKey.jsx). A real-looking SPACE key:
+   white cap, a hard 0 5px shadow it sinks onto while held, a fill bar along the bottom (scaleX only). */
+.oc-key {
+  position: relative;
+  flex: none;
+  min-width: 96px;
+  min-height: var(--tap-min, 44px);
+  margin-right: 8px;
+  padding: 0 10px 6px;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #0d0618;
+  background: #fff;
+  border: 3px solid #b9a8d6;
+  border-radius: 8px;
+  box-shadow: 0 5px 0 #000;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 90ms ease-out;
+}
+.oc-key.is-holding { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+.oc-key.is-active { background: #2EFFE0; border-color: #13a593; }
+.oc-key.is-cooldown { background: #3a2160; border-color: #24113f; color: #cdbfe6; cursor: default; }
+.oc-label { position: relative; }
+.oc-bar { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.18); overflow: hidden; }
+.oc-rest, .oc-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); }
+.oc-rest { background: #9A1AFF; }
+.is-active .oc-rest { background: #0d0618; }
+.oc-fill { background: #FF4FA3; }
+@media (max-width: 520px) {
+  .oc-key { min-width: 64px; padding: 0 4px 6px; margin-right: 4px; letter-spacing: 0; }
+}

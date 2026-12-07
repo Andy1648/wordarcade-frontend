@@ -15,13 +15,13 @@ const SECRET = 'a'.repeat(48);
 test.use({ reducedMotion: process.env.SHOT_DIR ? 'no-preference' : 'reduce' });
 const shot = async (page, name) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 
-async function boot(page, { rebirths, stars = 0 }) {
+async function boot(page, { rebirths, stars = 0, ink = 0 }) {
   await installBackendMock(page);
   await page.addInitScript(() => { window.__TAW_NO_ACHIEVEMENT_GRANT = true; });
   const row = { id: 'me-asc', username: 'Climber', level: 1, rebirths, stars, lifetime_words: 4000, lifetime_letters: 22000, wins_per_word: 0, econ: 13, submitted_at: Date.now() - 60_000 };
   const shared = { rows: [row], secrets: new Map([[SECRET, row.id]]), saves: new Map() };
   const board = await mockBoard(page, [], { caps: true, shared, econ: true, boardEcon: true, rebirth: {}, season2: true });
-  await page.addInitScript(({ secret, id, rebirths, stars }) => {
+  await page.addInitScript(({ secret, id, rebirths, stars, ink }) => {
     if (sessionStorage.getItem('asc.seeded')) return;
     sessionStorage.setItem('asc.seeded', '1');
     localStorage.setItem('taw.seenMenu', '1');
@@ -36,7 +36,8 @@ async function boot(page, { rebirths, stars = 0 }) {
     localStorage.setItem('taw.s2.gems', JSON.stringify({ bal: 777 }));
     localStorage.setItem('taw.mastery', JSON.stringify({ 'word-bomb': 30 }));
     if (stars) localStorage.setItem('taw.s2.stars', String(stars));
-  }, { secret: SECRET, id: row.id, rebirths, stars });
+    if (ink) localStorage.setItem('taw.s2.ink', String(ink));
+  }, { secret: SECRET, id: row.id, rebirths, stars, ink });
   await page.goto('/?portal=1&season2=1');
   await navControl(page, 'rebirth').click();
   const screen = page.locator('.rb2');
@@ -116,3 +117,51 @@ test('phone 390×844: hold the orb; no horizontal overflow; one ascension', asyn
   await expect(page.locator('.rb2')).toHaveCount(0, { timeout: 10_000 });
   await shot(page, 'menu-neon-city-390');
 });
+
+// ---- phase 2: the ASCENSION SHOP ---------------------------------------------------------------------------------------
+async function bootShop(page, size) {
+  await page.setViewportSize(size);
+  const { screen } = await boot(page, { rebirths: 3, stars: 1, ink: 5 });
+  return screen;
+}
+
+for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`${size.width}: SKILLS — 5 INK buys AUTO POWER (2) + OVERCHARGE (3); the next world's skill is chained; the menu SPACE key fires ×3`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const screen = await bootShop(page, size);
+    await screen.locator('[data-testid="rb2-skills"]').click();
+    const sk = page.locator('.sk');
+    await expect(sk).toBeVisible();
+    await expect(sk.locator('[data-testid="sk-ink"]')).toContainText('5');
+    await expect(sk.locator('[data-skill="slingshot"]')).toHaveClass(/is-locked/);
+    await shot(page, `skills-${size.width}`);
+    await sk.locator('[data-skill="autoPower"] .sk-buy-btn').click();
+    await sk.locator('[data-skill="overcharge"] .sk-buy-btn').click();
+    await expect(sk.locator('[data-skill="autoPower"]')).toHaveClass(/is-owned/);
+    await expect(sk.locator('[data-skill="overcharge"]')).toHaveClass(/is-owned/);
+    await expect(sk.locator('[data-testid="sk-ink"]')).toContainText('0');
+    await shot(page, `skills-owned-${size.width}`);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taw.s2.skills')))).toEqual(['autoPower', 'overcharge']);
+    // back to the menu: the SPACE keycap sits by the XP bar; a 1.4 s hold fires ×3
+    await sk.locator('.sk-back').click();
+    await page.locator('.rb2-back').click();
+    const key = page.locator('[data-testid="oc-key"]');
+    await expect(key).toBeVisible({ timeout: 10_000 });
+    await expect(key).toHaveText('SPACE');
+    await shot(page, `menu-space-key-${size.width}`);
+    if (size.width > 600) {
+      await page.keyboard.down(' ');
+      await page.waitForTimeout(1500);
+      await page.keyboard.up(' ');
+    } else {
+      const b = await key.boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(1500);
+      await page.mouse.up();
+    }
+    await expect(key).toHaveClass(/is-active/);
+    await expect(key).toContainText('×3');
+    await shot(page, `menu-overcharge-${size.width}`);
+  });
+}

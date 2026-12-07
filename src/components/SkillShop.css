@@ -1,0 +1,120 @@
+/* SkillShop.css — the ASCENSION SHOP (see SkillShop.jsx). House look; a full-screen dialog over the REBIRTH dialog. */
+.sk {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 18px;
+  background: #0d0618;
+  color: #fff;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  overflow-y: auto;
+}
+.sk-head { position: relative; width: 100%; max-width: 980px; display: flex; align-items: center; justify-content: center; min-height: 56px; }
+.sk-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+.sk-title {
+  margin: 0;
+  font-family: 'Bungee', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: var(--fs-h1);
+  text-transform: uppercase;
+  line-height: 0.98;
+  color: #2EFFE0;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  transform: rotate(-2deg);
+}
+.sk-ink {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 12px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: #fff;
+  background: #1a0b2e;
+  border: 4px solid #9A1AFF;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+}
+.sk-ink b { color: #FFE94A; }
+.sk-sub { margin: 0; font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.12em; color: #cdbfe6; }
+.sk-grid { width: 100%; max-width: 980px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.sk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 14px;
+  text-align: center;
+  background: #1a0b2e;
+  border: 4px solid #3a2160;
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 #000;
+  overflow: hidden;
+}
+.sk-card.kind-meta { border-color: #b9a523; }
+.sk-card.kind-hold { border-color: #13a593; }
+.sk-card.kind-tap { border-color: #b8306f; }
+.sk-card.is-owned { background: #10261f; }
+.sk-card.is-locked .sk-name, .sk-card.is-locked .sk-line, .sk-card.is-locked .sk-icon { opacity: 0.4; }
+.sk-kind {
+  padding: 0 8px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #0d0618;
+  border-radius: 6px;
+  background: #cdbfe6;
+}
+.kind-meta .sk-kind { background: #FFE94A; }
+.kind-hold .sk-kind { background: #2EFFE0; }
+.kind-tap .sk-kind { background: #FF4FA3; }
+.sk-icon { width: 64px; height: 64px; object-fit: contain; }
+.sk-icon--blank { display: block; border-radius: 50%; background: #24113f; border: 3px solid #3a2160; width: 56px; height: 56px; }
+.sk-name { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.04em; }
+.sk-line { min-height: 2.8em; font-size: var(--fs-label); line-height: 1.35; color: #e5dcf5; }
+.sk-buy-btn {
+  min-height: var(--tap-min, 44px);
+  min-width: 120px;
+  padding: 0 16px;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 4px solid #13a593;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.sk-buy-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.sk-buy-btn:disabled { background: #3a2160; border-color: #24113f; color: #cdbfe6; cursor: default; }
+.sk-owned, .sk-soon, .sk-lock {
+  min-height: var(--tap-min, 44px);
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border-radius: 8px;
+}
+.sk-owned { color: #0d0618; background: #7dff4a; border: 4px solid #3f9a1c; transform: rotate(-3deg); box-shadow: 3px 3px 0 #000; }
+.sk-soon { color: #cdbfe6; border: 3px dashed #3a2160; }
+/* the world that opens it reads ON TOP of the chains */
+.sk-lock { position: relative; z-index: 2; color: #FFE94A; background: #0d0618; border: 3px solid #b9a523; box-shadow: 3px 3px 0 #000; }
+
+@media (max-width: 760px) {
+  .sk-head { flex-direction: column; gap: 6px; }
+  .sk-back, .sk-ink { position: static; transform: none; }
+  .sk-back { align-self: flex-start; }
+  .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sk-title { font-size: var(--fs-h2); }
+  .sk-icon { width: 48px; height: 48px; }
+}
