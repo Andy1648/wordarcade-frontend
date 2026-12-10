@@ -37,7 +37,8 @@
   .sat-app .sr-hcell:nth-child(3) { border-right: 0; }
   .sat-app .sr-hcell:nth-child(4) { grid-area: 2 / 2 / 3 / 4; border-right: 0; min-height: 44px; }
   .sat-app .sr-hud-ctl { grid-area: 2 / 1; border-right: 2px solid var(--ink); }
-  .sat-app .sr-hud-exit { flex: 1 1 auto; justify-content: center; border-right: 0; }
+  .sat-app .sr-hud-exit { flex: 1 1 auto; justify-content: center; border-right: 0; letter-spacing: 0; }
+  .sat-app .sr-hud-ctl .sr-hud-exit { padding: 0 0 0 4px; }
 }
 
 /* ---- MILESTONES on the strip: one-shots on a number that has just changed (the node is keyed by it) ---- */
@@ -82,6 +83,19 @@
 }
 /* the WANTED banner's focus lines stop at the poster's edge */
 .sat-app .sr-cardframe { overflow: clip; }
+@media (max-width: 520px) {
+  .sat-app .sr-card.deep .sr-cardframe { box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 6px var(--ink); }
+  /* the longest clues: the FIT LADDER (WordCard.jsx) takes the lineup's caption row, then a little of the chips'
+     height, before a line of the clue is cut. A chip is never under the 44px touch floor. */
+  .sat-app .sr-cardframe:has(.sr-fields.fit-3) .sr-lineup-head { display: none; }
+  .sat-app .sr-cardframe:has(.sr-fields.fit-4) .sr-suspect,
+  .sat-app .sr-cardframe:has(.sr-fields.fit-4) .sr-suspect-btn { min-height: 52px; }
+  .sat-app .sr-cardframe:has(.sr-fields.fit-5) .sr-suspect,
+  .sat-app .sr-cardframe:has(.sr-fields.fit-5) .sr-suspect-btn { min-height: 44px; padding-block: 2px; }
+}
+.sat-app .sr-card .sr-fields.fit-4 .sr-sentence { font-size: max(16px, var(--fs-label)); line-height: 1.2; }
+.sat-app .sr-card .sr-fields.fit-5 { gap: 2px; padding-block: 2px; }
+.sat-app .sr-card .sr-fields.fit-5 :is(.sr-sentence, .sr-gloss, .sr-root) { line-height: 1.14; }
 /* ESCAPED sits in the masthead row instead of across its edge */
 .sat-app .sr-card .sr-masthead .sr-escaped { top: 50%; white-space: nowrap; padding: 4px 14px; transform: translate(0, -50%) rotate(-1.5deg); }
 
