@@ -6,6 +6,7 @@
 // compute the TYPED answer's keys the same way: answerKey (dailyBlitz/answerKey.js, already a verbatim port) plus a
 // verbatim port of foldKey / phraseKeys below. judge.fixture.json pins the two against the server's onList.
 import { answerKey } from '../dailyBlitz/answerKey.js';
+import { tidy } from './slug.js';
 
 // ---- verbatim ports of chain-reaction-backend/blitzLists.js (foldKey / wordForms / phraseKeys) ----
 const NO_FOLD = new Set(['chaos', 'xboxones', 'gtavcs']);
@@ -60,9 +61,11 @@ export function phraseKeys(s) {
  *    an on-list answer the canon doesn't rank gets pct null (scored as a mid-list deep cut)
  * -> { ok: false, reason: 'too_short' | 'not_on_list' }
  */
-export function judge(list, typed) {
+export function judge(list, raw) {
+  const typed = list && list.t ? tidy(raw) : raw;
   const exact = answerKey(typed);
-  if (exact.length < 2) return { ok: false, reason: 'too_short' };
+  // one letter is a typo, unless it is the answer (the programming languages C and R)
+  if (exact.length < 2 && !(list && list.t && exact && list.k[exact] !== undefined)) return { ok: false, reason: 'too_short' };
   if (!list || !list.k) return { ok: false, reason: 'not_on_list' };
   const k = list.k;
   // a list's JUNK is refused by its exact key (blitzLists.js keeps junk keys that are not also answers)
@@ -80,9 +83,13 @@ export function judge(list, typed) {
       }
     }
   }
+  if (idx === undefined && list.t) { // "mako shark" on SHARKS is "mako": the topic's own word at the end is optional
+    const m = /^(.*\S)\s+(\S+)$/.exec(String(typed).trim());
+    if (m && list.t.includes(foldKey(answerKey(m[2])))) return judge({ ...list, t: [] }, m[1]);
+  }
   if (idx === undefined) return { ok: false, reason: 'not_on_list' };
   const n = Math.max(1, list.n || 0);
-  return { ok: true, idx, display: list.d[idx] || String(typed).trim(), pct: idx < list.n ? idx / n : null };
+  return { ok: true, idx, display: list.d[idx] || String(raw).trim(), pct: idx < list.n ? idx / n : null };
 }
 
 /** A deep cut from the list to show at the reveal ("YOU COULD'VE SAID …"): the recognisable end of the rare band. */
@@ -94,4 +101,23 @@ export function deepCut(list, rng = Math.random, skip = -1) {
   for (let i = from; i < Math.min(to, list.n); i++) if (i !== skip && list.d[i] && list.d[i].length >= 3) pool.push(i);
   if (!pool.length) return null;
   return list.d[pool[Math.floor(rng() * pool.length)]];
+}
+
+/**
+ * ONE letter off a real answer (a missed, extra, wrong or swapped letter; same first letter, 5+ letters) -> that answer,
+ * else null. The screen OFFERS it ("Did you mean Pepperoni? Press Enter"): never a silent accept or a flat reject.
+ */
+export function nearMiss(list, typed) {
+  const t = answerKey(list && list.t ? tidy(typed) : typed);
+  if (!list || !list.k || t.length < 5) return null;
+  for (const k of Object.keys(list.k)) {
+    if (Math.abs(k.length - t.length) > 1 || k[0] !== t[0]) continue;
+    let i = 0;
+    while (i < k.length && k[i] === t[i]) i += 1;
+    const a = k.slice(i);
+    const b = t.slice(i);
+    const swapped = a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2);
+    if (a.slice(1) === b || a === b.slice(1) || a.slice(1) === b.slice(1) || swapped) return list.d[list.k[k]] || null;
+  }
+  return null;
 }

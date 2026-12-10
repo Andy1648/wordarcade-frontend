@@ -186,11 +186,11 @@ const WORD_RACE_GAME = {
 const ODDBALL_GAME = {
   id: 'oddball',
   artKey: 'WordRaceArt',
-  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '-19%', heroScale: 0.74 },
+  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '0%', heroScale: 1 },
   name: 'ODDBALL',
   cardName: 'ODD\nBALL', // seven letters clip the card bar at one line; two lines like WORD / BOMB
   description: 'NAME THE ANSWER NOBODY ELSE WILL.',
-  baseColor: '#C58BFF',
+  baseColor: '#12B7C4',
   iconBg: '#2a0b4e',
   badgeText: 'DAILY',
   badgeBg: '#000',
@@ -200,16 +200,19 @@ const ODDBALL_GAME = {
   enabled: true,
 };
 
-// SAT RUSH (when enabled) keeps slot 3; CHAIN + FUSE are the new slots 4 and 5,
-// so the stagger/rotation rules keyed to those slots land on the new cards.
+// WORD BOMB, CATEGORY BLITZ, ODDBALL, then SAT RUSH and the solo modes.
 export const GAMES = [
   ...BASE_GAMES,
+  ODDBALL_GAME, // always the 3rd card (Andy dec9): ALWAYS_SHOWN below keeps it there
   ...(SAT_RUSH_ENABLED ? [SAT_RUSH_GAME] : []),
-  ODDBALL_GAME, // the slot MINER held (dec6)
   CHAIN_GAME,
   FUSE_GAME,
   ...(WORD_RACE_ENABLED ? [WORD_RACE_GAME] : []),
 ];
+
+// The modes the desktop menu's six never drop, whatever you play most (progress/menuModes.js): the first three, so
+// ODDBALL is the 3rd card for everyone.
+export const ALWAYS_SHOWN = ['word-bomb', 'category-blitz', 'oddball'];
 
 // THE FEATURED MODE, DERIVED — the same flag GameCard reads to draw the ribbon, so the menu
 // cannot point at one card and quote another. The XP-bar hint under the bar ("N WORDS TO LEVEL

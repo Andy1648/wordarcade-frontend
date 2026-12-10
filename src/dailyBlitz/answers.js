@@ -7,6 +7,7 @@
 // once that moment has passed everywhere, so no time zone can ever read the answers to its live puzzle.
 import { promptsForDay, PROMPTS, CROWD_MIN, formatPct, priorPct } from './engine.js';
 import { dateKeyFor } from './day.js';
+import { mixForDay } from '../oddball/mix.js';
 import { formatNum } from '../format.js';
 
 const DAY_MS = 86400000;
@@ -14,6 +15,12 @@ const EPOCH = Date.UTC(2026, 0, 1); // #1 (day.js)
 const LAST_ZONE_MS = 12 * 3600000; // UTC-12 is the last place a calendar date ends
 export const LAUNCH_DAY = 295; // 2026-10-22, the day DAILY BLITZ shipped (PR #490) — no pages before it
 const SITE = 'https://typeaword.com';
+/**
+ * The first day whose page shows ODDBALL's own six (oddball/mix.js). Days before it were played on the DAILY BLITZ pool.
+ * SET THIS TO THE DAY AFTER ODDBALL v2 GOES LIVE (the live day itself is played half on each).
+ */
+export const MIX_FROM = 346; // 2026-12-12
+export const listsForDay = (n) => (n >= MIX_FROM ? mixForDay(n) : promptsForDay(n));
 
 /** The newest day whose puzzle is over in EVERY time zone (its answers may be shown). */
 export function latestPublishedDay(nowMs = Date.now()) {
@@ -44,12 +51,13 @@ function shortDate(n) {
 /**
  * The page model for day `n`: per prompt, the most-said answers (the real tallies when the day had >= CROWD_MIN
  * plays, else the list's most familiar answers with the prior's ESTIMATED share, labelled "~") and a few rare
- * valid answers. `tallies` = client.js parseTallies() shape or null.
+ * valid answers. `tallies` = client.js parseTallies() shape or null. `data` = data.json, `odd` = oddAnswers.json (the
+ * ODDBALL lists data.json doesn't hold: their best-known and rarest answers, `n` in all).
  */
-export function buildAnswers(n, data, tallies = null) {
+export function buildAnswers(n, data, tallies = null, odd = null) {
   const plays = tallies && tallies.plays >= CROWD_MIN ? tallies.plays : 0;
-  const prompts = promptsForDay(n).slice(0, PROMPTS).map((name, i) => {
-    const cat = data && data.cats ? data.cats[name] : null;
+  const prompts = listsForDay(n).slice(0, PROMPTS).map((name, i) => {
+    const cat = (data && data.cats && data.cats[name]) || (odd && odd[name]) || null;
     const list = cat ? cat.a : [];
     const byKey = new Map(list.map(([k, d, p]) => [k, { key: k, display: d, prior: p }]));
     const keys = list.map((r) => r[0]);
@@ -77,7 +85,7 @@ export function buildAnswers(n, data, tallies = null) {
     const rare = [...byKey.values()].filter((r) => !shown.has(r.display) && !nickname(r))
       .sort((a, b) => b.prior - a.prior || tieHash(`${n}|${name}|${a.key}`) - tieHash(`${n}|${name}|${b.key}`))
       .filter((r) => (seenRare.has(r.display) ? false : seenRare.add(r.display))).slice(0, 4);
-    const total = new Set(list.map((r) => r[1])).size;
+    const total = (cat && cat.n) || new Set(list.map((r) => r[1])).size;
     return { name, said, estimated, rare, total };
   });
   return { n, dateKey: dateKeyFor(n), plays, prompts };

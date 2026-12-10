@@ -28,7 +28,7 @@ export async function fetchDayTallies(n, env = (typeof process !== 'undefined' &
 }
 
 /** Pure-ish core (tests call it): -> { status, headers, body }. */
-export async function renderRequest({ path, nowMs = Date.now(), tallies = fetchDayTallies, dataJson }) {
+export async function renderRequest({ path, nowMs = Date.now(), tallies = fetchDayTallies, dataJson, oddJson = null }) {
   const m = /^\/daily\/(?:answers\/?|(\d{1,5})\/?)$/.exec(path || '');
   const latest = latestPublishedDay(nowMs);
   const n = m && m[1] ? Number(m[1]) : latest;
@@ -40,7 +40,7 @@ export async function renderRequest({ path, nowMs = Date.now(), tallies = fetchD
     };
   }
   const t = await tallies(n);
-  const html = renderAnswersPage(buildAnswers(n, dataJson, t), { nowMs, canonicalPath: m[1] ? `/daily/${n}` : '/daily/answers' });
+  const html = renderAnswersPage(buildAnswers(n, dataJson, t, oddJson), { nowMs, canonicalPath: m[1] ? `/daily/${n}` : '/daily/answers' });
   return {
     status: 200,
     headers: {

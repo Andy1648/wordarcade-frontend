@@ -60,3 +60,21 @@ export const EXTRA_ASK = {
   'WNBA teams': 'WNBA TEAM',
   'DreamWorks animated films': 'DREAMWORKS MOVIE',
 };
+
+// The 60 ODDBALL-only topics (oddball-niche.json): slug -> the list's name (its file, the reject log, the answers pages).
+export const NICHE_NAME = {
+  manga: 'Manga series', anime: 'Anime shows', 'car-model': 'Car models', shark: 'Sharks', wrestler: 'Pro wrestlers',
+  youtuber: 'YouTubers', programming: 'Programming languages', element: 'Chemical elements', volcano: 'Volcanoes',
+  river: 'Rivers', desert: 'Deserts', island: 'Islands', currency: 'Currencies', font: 'Fonts', philosopher: 'Philosophers',
+  painter: 'Painters', kpop: 'K-pop groups', horror: 'Horror movies', sitcom: 'Sitcoms', os: 'Operating systems',
+  mushroom: 'Mushrooms', whale: 'Whales and dolphins', cat: 'Cat breeds', horse: 'Horse breeds', f1driver: 'F1 drivers',
+  battle: 'Famous battles', constellation: 'Constellations', phobia: 'Phobias', airline: 'Airlines', castle: 'Castles',
+  bridge: 'Famous bridges', chessplayer: 'Chess players', inventor: 'Inventors', comedian: 'Stand-up comedians',
+  explorer: 'Explorers', mineral: 'Gemstones and minerals', soccer: 'Soccer players', nbaplayer: 'NBA players',
+  'god-egypt': 'Egyptian gods', 'space-mission': 'Space missions and probes', brawler: 'Brawl Stars brawlers',
+  elden: 'Elden Ring bosses', hollow: 'Hollow Knight bosses', terraria: 'Terraria bosses', balatro: 'Balatro jokers',
+  codmap: 'Call of Duty maps', clash: 'Clash Royale cards', undertale: 'Undertale monsters and bosses',
+  gd: 'Geometry Dash levels', roblox: 'Roblox games', fnaf: 'FNAF animatronics', language: 'Languages',
+  empire: 'Empires from history', martial: 'Martial arts', sauce: 'Sauces', soup: 'Soups', cryptid: 'Cryptids',
+  'comic-villain': 'Comic book villains', dinosaur: 'Dinosaurs', musical: 'Broadway musicals',
+};

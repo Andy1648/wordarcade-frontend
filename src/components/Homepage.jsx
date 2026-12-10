@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { lazyWithReload } from '../lib/chunkReload';
 import OverlaySkeleton from './OverlaySkeleton';
 import { rollsEnabled } from '../progress/rollsFlag';
-import { GAMES, FEATURED_GAME } from '../gameData';
+import { GAMES, ALWAYS_SHOWN } from '../gameData';
 import { pickMenuModes, readMenuPicks, bumpMenuPick, MENU_CARD_MAX } from '../progress/menuModes.js';
 import { masteryWords } from '../progress/mastery.js';
 import { useSound } from '../contexts/SoundContext';
@@ -212,7 +212,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const [menuModes] = useState(() => {
     const words = {};
     for (const g of GAMES) { try { words[g.id] = masteryWords(g.id); } catch { words[g.id] = 0; } }
-    return pickMenuModes({ games: GAMES, picks: readMenuPicks(), words, pinned: [FEATURED_GAME.id], max: MENU_CARD_MAX });
+    return pickMenuModes({ games: GAMES, picks: readMenuPicks(), words, pinned: ALWAYS_SHOWN, max: MENU_CARD_MAX });
   });
   // every mode is on the grid: the six most-opened first (they fill the first screen), the rest in the rows below —
   // the cards area scrolls down to them (Andy nov25 "make it scrollable downwards")
