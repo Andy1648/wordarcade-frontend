@@ -180,3 +180,75 @@ test('ODDBALL ENDLESS: a rare answer keeps your lives, SKIP costs one, three end
   await expect(root).toHaveAttribute('data-phase', 'over');
   expect(errors).toEqual([]);
 });
+
+// every button on screen is whole, 44px tall or more and not cutting its own label; nothing scrolls (390x470 = a phone with
+// its keyboard up)
+for (const [width, height] of [[1366, 768], [390, 844], [390, 470]]) {
+  test(`ODDBALL at ${width}x${height}: every button fits at every step, a tap keeps the keyboard, a late Enter keeps the card`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height });
+    await installBackendMock(page);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const root = page.getByTestId('oddball');
+    const input = page.getByTestId('oddball-input');
+    const go = page.getByTestId('oddball-go');
+    const fits = async (step) => {
+      await page.waitForTimeout(500); // entrances land, the press squash settles
+      const bad = await page.evaluate(() => {
+        const out = [...document.querySelectorAll('.ob-root button, .ob-root input')]
+          .filter((e) => e.offsetParent && !e.closest('.ob-scroll'))
+          .map((e) => {
+            const r = e.getBoundingClientRect();
+            const why = [];
+            if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) why.push('off screen');
+            if (r.height < 43.5) why.push(`${r.height}px tall`);
+            if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1) why.push('label cut');
+            return why.length ? `${e.getAttribute('aria-label') || e.textContent}: ${why.join(', ')}` : '';
+          }).filter(Boolean);
+        const d = document.scrollingElement;
+        if (d.scrollWidth > innerWidth || d.scrollHeight > innerHeight) out.push(`the page scrolls (${d.scrollWidth}x${d.scrollHeight})`);
+        return out;
+      });
+      expect(bad, step).toEqual([]);
+    };
+    await page.goto('/oddball');
+    await expect(root).toHaveAttribute('data-phase', 'title', { timeout: 20000 });
+    await fits('title');
+    await page.getByRole('button', { name: /^PLAY/ }).click();
+    await expect(input).toHaveAttribute('placeholder', 'Your answer');
+    await expect(page.locator('.ob-clock')).toHaveText('20'); // it waits while you read
+    await fits('ask');
+    const L = list(dailyLists(dayNumberFor(todayKey()))[0]);
+    await input.fill(L.d[Math.floor(L.d.length * 0.8)]);
+    await go.click();
+    await expect(root).toHaveAttribute('data-phase', 'fly');
+    await expect(input).toBeFocused();
+    await input.fill(L.d[0]);
+    await expect(go).toHaveText('BOUNCE');
+    await fits('in the air');
+    await go.click();
+    await expect(page.locator('.ob-msg')).toContainText('bounces on landing');
+    await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
+    await page.keyboard.press('Enter');
+    await expect(root).toHaveAttribute('data-phase', 'reveal');
+    await fits('landed');
+    await page.getByRole('button', { name: 'Pause or leave' }).click();
+    await fits('paused');
+    await page.getByRole('button', { name: 'KEEP PLAYING' }).click();
+    for (let i = 1; i < 6; i += 1) {
+      await page.waitForTimeout(550);
+      await go.click();
+      await expect(root).toHaveAttribute('data-phase', 'play');
+      await expect(input).toHaveAttribute('placeholder', 'Your answer');
+      await go.click(); // SKIP
+      await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
+    }
+    await expect(go).toHaveText('SEE RESULT');
+    await page.waitForTimeout(550);
+    await go.click();
+    await expect(root).toHaveAttribute('data-phase', 'results');
+    await fits('result');
+    expect(errors).toEqual([]);
+  });
+}
