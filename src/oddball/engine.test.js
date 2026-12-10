@@ -61,7 +61,7 @@ test('share text is spoiler-free and links back', () => {
   const rows = scoreDaily([{ key: 'a', pct: 0.99 }, { key: null }, { key: 'b', pct: 0 }, { key: 'c', pct: 0.3 }, { key: 'd', pct: 0.6 }, { key: 'e', pct: 0.85 }]).rows;
   const t = dailyShareText({ dayNumber: 340, rows, total: 412, streak: 3, origin: 'https://typeaword.com' });
   assert.match(t, /ODDBALL #340/);
-  assert.match(t, /⭐⬛⬜🟦🟪🟨 412\/600/);
+  assert.match(t, /⭐⬛⬜🟦🟪🟨 4,120 m/);
   assert.match(t, /3-DAY STREAK/);
   assert.ok(t.endsWith('https://typeaword.com/oddball?s=share'));
   assert.equal(shareLink('http://localhost:5173/'), 'http://localhost:5173/oddball?s=share');

@@ -1,8 +1,8 @@
 // oddball/shareImage.js — the ODDBALL daily share card as a PNG (1080x1080), for the native share sheet / a saved
 // image. Spoiler-free like the text: the day, one square per prompt in its TIER colour, the score, the streak, the
-// link — never a prompt or an answer. The one piece of art is the ODDBALL card hero (real painted art); everything
-// else is type and flat squares on the house palette. (Moved from dailyBlitz/shareImage.js, dec6.)
-import { DAILY_COUNT as PROMPTS, MAX_POINTS, shareLink } from './engine.js';
+// link — never a prompt or an answer. The picture is the card's own pixel scene (cannon, hero, volcano) with the score
+// on it. `total` = the FIRST answers' distance in metres, like the text share.
+import { DAILY_COUNT as PROMPTS, shareLink } from './engine.js';
 import { ODDBALL_ART } from './art.js';
 import { formatNum } from '../format.js';
 
@@ -21,7 +21,7 @@ function loadImage(src) {
 function strokeText(ctx, text, x, y, fill, stroke = 12) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = stroke;
-  ctx.strokeStyle = '#000';
+  ctx.strokeStyle = '#140826';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = fill;
   ctx.fillText(text, x, y);
@@ -31,11 +31,9 @@ function strokeText(ctx, text, x, y, fill, stroke = 12) {
 export async function renderShareImage({ dayNumber, rows = [], total = 0, streak = 0, origin } = {}) {
   if (typeof document === 'undefined') return null;
   try {
-    if (document.fonts && document.fonts.load) {
-      await Promise.all([document.fonts.load('80px Bungee'), document.fonts.load('700 40px "Space Mono"')]);
-    }
+    if (document.fonts && document.fonts.load) await document.fonts.load("80px 'Jersey 10'");
   } catch {
-    /* fonts unavailable — the fallback face still draws */
+    /* font unavailable — the fallback face still draws */
   }
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -43,63 +41,41 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // the page + one panel (flat fills, a coloured outline, the hard black offset shadow)
-  ctx.fillStyle = '#0d0618';
+  // the scene, edge to edge (640x960 art drawn at 1080 wide; its sky sits behind the title, its grass behind the score)
+  ctx.fillStyle = '#0db5c0';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#000';
-  ctx.fillRect(84, 84, 936, 936);
-  ctx.fillStyle = '#1a0b2e';
-  ctx.fillRect(60, 60, 936, 936);
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#b32670';
-  ctx.strokeRect(66, 66, 924, 924);
-
-  const brain = await loadImage('/cards/cb-hero.webp');
-  if (brain) ctx.drawImage(brain, 700, 96, 260, 390);
+  ctx.imageSmoothingEnabled = false;
+  const [bg, hero] = await Promise.all([loadImage(ODDBALL_ART.bg), loadImage(ODDBALL_ART.hero)]);
+  if (bg) ctx.drawImage(bg, 0, 120, 640, 640, 0, 0, W, H);
+  if (hero) ctx.drawImage(hero, 0, 120, 640, 640, 150, 20, 900, 900);
 
   ctx.textBaseline = 'alphabetic';
+  const font = (px) => { ctx.font = `400 ${px}px 'Jersey 10', 'Space Mono', monospace`; };
   ctx.textAlign = 'left';
-  ctx.font = '400 64px Bungee, Impact, sans-serif';
-  strokeText(ctx, 'TYPE A WORD', 120, 200, '#FF4FA3');
-  ctx.font = '400 92px Bungee, Impact, sans-serif';
-  strokeText(ctx, 'DAILY', 120, 320, '#3DA8FF', 14);
-  strokeText(ctx, 'BLITZ', 120, 420, '#3DA8FF', 14);
-  ctx.font = '700 44px "Space Mono", monospace';
-  ctx.fillStyle = '#FFE94A';
-  ctx.fillText(`#${dayNumber}`, 124, 490);
+  font(190);
+  strokeText(ctx, 'ODDBALL', 48, 170, '#FFE94A', 22);
+  font(80);
+  strokeText(ctx, `#${dayNumber}`, 54, 250, '#fff', 14);
 
-  // the squares
-  const size = 118;
-  const gap = 20;
+  // the score panel: distance, one square per prompt, streak, link
+  ctx.fillStyle = '#140826';
+  ctx.fillRect(40, 720, 1000, 320);
+  ctx.textAlign = 'center';
+  font(170);
+  ctx.fillStyle = '#FFE94A';
+  ctx.fillText(`${formatNum(total)} m`, W / 2, 850);
+  const size = 70;
+  const gap = 14;
   const x0 = (W - (PROMPTS * size + (PROMPTS - 1) * gap)) / 2;
   for (let i = 0; i < PROMPTS; i++) {
     const r = rows[i];
-    const x = x0 + i * (size + gap);
-    const y = 560;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(x + 8, y + 8, size, size);
-    ctx.fillStyle = r && r.tier ? r.tier.color : '#3a2a52';
-    ctx.fillRect(x, y, size, size);
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = '#000';
-    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+    ctx.fillStyle = r && r.tier ? r.tier.color : '#4a3a66';
+    ctx.fillRect(x0 + i * (size + gap), 878, size, size);
   }
-
-  ctx.textAlign = 'center';
-  ctx.font = '400 120px Bungee, Impact, sans-serif';
-  strokeText(ctx, formatNum(total), W / 2 - 60, 840, '#fff', 16);
-  ctx.font = '400 56px Bungee, Impact, sans-serif';
-  ctx.textAlign = 'left';
-  const scoreW = (() => { ctx.font = '400 120px Bungee, Impact, sans-serif'; return ctx.measureText(formatNum(total)).width; })();
-  ctx.font = '400 56px Bungee, Impact, sans-serif';
-  strokeText(ctx, `/${PROMPTS * MAX_POINTS}`, W / 2 - 60 + scoreW / 2 + 10, 840, '#ffb3d9', 10);
-
-  ctx.textAlign = 'center';
-  ctx.font = '700 38px "Space Mono", monospace';
-  ctx.fillStyle = '#FF6B3D';
-  if (streak >= 2) ctx.fillText(`${streak}-DAY STREAK`, W / 2, 900);
-  ctx.fillStyle = '#2EFFE0';
-  ctx.fillText(shareLink(origin).replace(/^https?:\/\//, '').replace(/\?.*$/, ''), W / 2, 960);
+  font(54);
+  ctx.fillStyle = '#fff';
+  const link = shareLink(origin).replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+  ctx.fillText(streak >= 2 ? `${streak}-day streak · ${link}` : link, W / 2, 1012);
 
   return new Promise((resolve) => {
     try {

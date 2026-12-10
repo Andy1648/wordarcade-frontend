@@ -54,8 +54,9 @@ const MODES = {
     await page.goto('/?fuse=1&portal=1');
     await page.locator('.solo-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
-  oddball: { input: '.ob-input', keep: ['[data-testid="oddball-ask"]'], settle: 600, go: async (page) => {
+  oddball: { input: '.ob-input', keep: ['[data-testid="oddball-ask"]', '.ob-clock'], settle: 600, go: async (page) => {
     await page.goto('/oddball');
+    await page.getByRole('button', { name: /TODAY'S 6/ }).click();
     await page.locator('.ob-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
   // FRENCH RUSH fields: the WORD BANK search and JOIN ROOM (SAT / FRENCH play itself never opens a keyboard on a phone: tap mode)

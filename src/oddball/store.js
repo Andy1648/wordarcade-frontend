@@ -9,6 +9,7 @@
 // day numbers, a replayed day never double-counts), under ODDBALL's own key. (Moved from dailyBlitz/store.js with DAILY BLITZ's screen, dec6.)
 import { recordDailyResult, displayStreak, emptyDailyState } from '../daily/streak.js';
 import { DAILY_COUNT as PROMPTS } from './engine.js';
+import { METRES } from './flight.js';
 
 const RUN_KEY = 'taw.oddball.run';
 const STREAK_KEY = 'taw.oddball.streak';
@@ -37,7 +38,7 @@ function write(s, key, value) {
   }
 }
 
-/** A fresh run for `day`. rows[i] = { key, pct, display, typed, tier } once answered, { key: null } once missed. */
+/** A fresh run for `day`. rows[i] = { key, pct, display, typed, idx, got (metres, bounces in), b (bounces) } once answered, { key: null } once missed. */
 export function newRun(day) {
   return { v: 1, day, started: 0, rows: [], done: false, sent: false, tallies: null };
 }
@@ -83,11 +84,16 @@ export function currentStreak(today, s) {
   return displayStreak(loadStreak(s), today);
 }
 
-const BEST_KEY = 'taw.oddball.best';
-/** The best ENDLESS run this browser has had ({ total, answers }). */
+const BEST_KEY = 'taw.oddball.best2'; // metres (v2)
+const OLD_BEST_KEY = 'taw.oddball.best'; // v1 kept points: the same run is points x 10 metres
+const DAY_BEST_KEY = 'taw.oddball.bestDay';
+const asBest = (b) => (b && Number.isFinite(b.total) ? { total: b.total, answers: b.answers || 0 } : null);
+/** The best ENDLESS run this browser has had ({ total (metres), answers }). */
 export function loadBest(s) {
-  const b = read(s, BEST_KEY);
-  return b && Number.isFinite(b.total) ? b : { total: 0, answers: 0 };
+  const b = asBest(read(s, BEST_KEY));
+  if (b) return b;
+  const old = asBest(read(s, OLD_BEST_KEY));
+  return old ? { total: old.total * METRES, answers: old.answers } : { total: 0, answers: 0 };
 }
 /** Keep an endless run if it beats the best. Returns { best, isNew }. */
 export function recordEndless(total, answers, s) {
@@ -96,4 +102,15 @@ export function recordEndless(total, answers, s) {
   const next = { total, answers };
   write(s, BEST_KEY, next);
   return { best: next, isNew: true };
+}
+/** The furthest a DAILY has flown, in metres (the BEST flag in the world). */
+export function loadDayBest(s) {
+  const b = asBest(read(s, DAY_BEST_KEY));
+  return b ? b.total : 0;
+}
+export function recordDayBest(total, s) {
+  const best = loadDayBest(s);
+  if (total <= best) return { best, isNew: false };
+  write(s, DAY_BEST_KEY, { total });
+  return { best: total, isNew: true };
 }

@@ -1,18 +1,20 @@
 // oddball/engine.js — ODDBALL (dec6, replaces MINER): "name the answer nobody else will". PURE: no React, no DOM, no
 // timers, no storage. Everything here runs under `node --test`.
 //
-// THE GAME. A prompt ("A PIZZA TOPPING"), a short clock, ONE answer. It must be on the curated Blitz list
-// (judge.js); the RARER it is, the more it scores and the rarer the tier it cracks open:
+// THE GAME (v2, dec9: the cannon). A prompt ("PIZZA TOPPING"), a short clock, ONE answer. It must be on the curated
+// Blitz list (judge.js); the RARER it is, the more points it is worth and the further it fires your hero (flight.js,
+// points x 10 m) through a world with no end:
 //   COMMON 10-29 · UNCOMMON 30-49 · RARE 50-69 · EPIC 70-84 · LEGENDARY 85-99 · ODDBALL 100
-// RARITY: the answer's place in blitzCanon.json (best-known first — the order MINER dug by). In the DAILY it is
-// replaced by the real crowd once the day has players: "4% OF PLAYERS SAID IT" (dailyBlitz's 062 tallies), and an
-// answer only YOU gave on a busy day is an ODDBALL.
+// RARITY: the answer's place in blitzCanon.json (best-known first). The DAILY adds what the crowd said once the day has
+// players ("4% SAID IT", dailyBlitz's 062 tallies) as a fact beside the answer; the distance you flew never changes.
 //
-// TWO WAYS TO PLAY:
+// TWO WAYS TO PLAY ALONE:
 //   DAILY   — TODAY'S 6: the same six prompts for everyone (dailyBlitz/engine promptsForDay — the DAILY BLITZ pool, so
-//             the 062 tallies and the /daily/answers pages keep lining up), 20 s each, max 600, one go per day, a
-//             spoiler-free share (score + six tier squares + link) and a streak.
+//             the 062 tallies and the /daily/answers pages keep lining up), 20 s each, one go per day, a spoiler-free
+//             share (six tier squares + your FIRST answers' distance + link) and a streak.
 //   ENDLESS — random prompts from the big deck, 15 s each, 3 lives (a blank clock costs one), never once-a-day.
+import { formatNum } from '../format.js';
+import { METRES } from './flight.js';
 import { crowdPoints, crowdWeight, CROWD_MIN, promptsForDay, dayNumberFor } from '../dailyBlitz/engine.js';
 
 export { dayNumberFor, CROWD_MIN };
@@ -23,15 +25,15 @@ export const ENDLESS_LIVES = 3;
 export const MAX_POINTS = 100;
 
 // The tiers. `min` = lowest points; `glyph` = the share square; `weight` = the payout weight banked on the Blitz
-// rails (payout.js) — MINER's ×1..×8 range.
+// rails (payout.js) — MINER's ×1..×8 range; `deep` = the shade that carries white text on the pixel screens.
 export const TIERS = [
-  { id: 'miss', name: 'MISS', min: -Infinity, glyph: '⬛', color: '#3a2a52', ink: '#fff', weight: 0 },
-  { id: 'common', name: 'COMMON', min: 1, glyph: '⬜', color: '#F0EAD9', ink: '#1a0b2e', weight: 1 },
-  { id: 'uncommon', name: 'UNCOMMON', min: 30, glyph: '🟩', color: '#2EFFE0', ink: '#06302b', weight: 2 },
-  { id: 'rare', name: 'RARE', min: 50, glyph: '🟦', color: '#3DA8FF', ink: '#04203d', weight: 4 },
-  { id: 'epic', name: 'EPIC', min: 70, glyph: '🟪', color: '#9A1AFF', ink: '#fff', weight: 6 },
-  { id: 'legendary', name: 'LEGENDARY', min: 85, glyph: '🟨', color: '#FFE94A', ink: '#2a2100', weight: 8 },
-  { id: 'oddball', name: 'ODDBALL', min: 100, glyph: '⭐', color: '#FF4FA3', ink: '#fff', weight: 8 },
+  { id: 'miss', name: 'MISS', min: -Infinity, glyph: '⬛', color: '#3a2a52', deep: '#4a3a66', ink: '#fff', weight: 0 },
+  { id: 'common', name: 'COMMON', min: 1, glyph: '⬜', color: '#F0EAD9', deep: '#6b5a86', ink: '#1a0b2e', weight: 1 },
+  { id: 'uncommon', name: 'UNCOMMON', min: 30, glyph: '🟩', color: '#2EFFE0', deep: '#0d9c8c', ink: '#06302b', weight: 2 },
+  { id: 'rare', name: 'RARE', min: 50, glyph: '🟦', color: '#3DA8FF', deep: '#2467d8', ink: '#04203d', weight: 4 },
+  { id: 'epic', name: 'EPIC', min: 70, glyph: '🟪', color: '#9A1AFF', deep: '#9a1aff', ink: '#fff', weight: 6 },
+  { id: 'legendary', name: 'LEGENDARY', min: 85, glyph: '🟨', color: '#FFE94A', deep: '#b87400', ink: '#2a2100', weight: 8 },
+  { id: 'oddball', name: 'ODDBALL', min: 100, glyph: '⭐', color: '#FF4FA3', deep: '#e0187a', ink: '#fff', weight: 8 },
 ];
 export const TIER = Object.fromEntries(TIERS.map((t) => [t.id, t]));
 
@@ -134,21 +136,21 @@ export function shareLink(origin = 'https://typeaword.com') {
 /**
  * The spoiler-free daily share: never names a prompt or an answer.
  *   TYPE A WORD · ODDBALL #340
- *   ⭐🟪⬜🟦⬛🟨 412/600
+ *   ⭐🟪⬜🟦⬛🟨 4,120 m      (FIRST answers only, so two players' lines compare; bounces stay on your own screen)
  *   🔥 3-DAY STREAK
  *   https://typeaword.com/oddball?s=share
  */
 export function dailyShareText({ dayNumber, rows = [], total = 0, streak = 0, origin } = {}) {
   const squares = rows.map((r) => (r && r.tier ? r.tier : tierFor(r && r.points)).glyph).join('');
-  const lines = [`TYPE A WORD · ODDBALL #${dayNumber}`, `${squares} ${total}/${DAILY_COUNT * MAX_POINTS}`];
+  const lines = [`TYPE A WORD · ODDBALL #${dayNumber}`, `${squares} ${formatNum(total * METRES)} m`];
   if (streak >= 2) lines.push(`🔥 ${streak}-DAY STREAK`);
   lines.push(shareLink(origin));
   return lines.join('\n');
 }
 
-/** The endless share: score, answers, the rarest tier hit. */
+/** The endless share: distance in metres, answers, the rarest tier hit. */
 export function endlessShareText({ total = 0, answers = 0, bestTier = null, origin } = {}) {
-  const lines = [`TYPE A WORD · ODDBALL ENDLESS`, `${total} PTS · ${answers} ANSWERS`];
+  const lines = [`TYPE A WORD · ODDBALL ENDLESS`, `${formatNum(total)} m · ${answers} ANSWERS`];
   if (bestTier && bestTier.id !== 'miss') lines.push(`RAREST: ${bestTier.glyph} ${bestTier.name}`);
   lines.push(shareLink(origin));
   return lines.join('\n');

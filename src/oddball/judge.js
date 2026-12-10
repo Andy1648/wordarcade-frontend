@@ -95,3 +95,22 @@ export function deepCut(list, rng = Math.random, skip = -1) {
   if (!pool.length) return null;
   return list.d[pool[Math.floor(rng() * pool.length)]];
 }
+
+/**
+ * ONE letter off a real answer (a missed, extra, wrong or swapped letter; same first letter, 5+ letters) -> that answer,
+ * else null. The screen OFFERS it ("Did you mean Pepperoni? Press Enter"): never a silent accept or a flat reject.
+ */
+export function nearMiss(list, typed) {
+  const t = answerKey(typed);
+  if (!list || !list.k || t.length < 5) return null;
+  for (const k of Object.keys(list.k)) {
+    if (Math.abs(k.length - t.length) > 1 || k[0] !== t[0]) continue;
+    let i = 0;
+    while (i < k.length && k[i] === t[i]) i += 1;
+    const a = k.slice(i);
+    const b = t.slice(i);
+    const swapped = a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2);
+    if (a.slice(1) === b || a === b.slice(1) || a.slice(1) === b.slice(1) || swapped) return list.d[list.k[k]] || null;
+  }
+  return null;
+}
