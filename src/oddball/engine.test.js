@@ -2,15 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIERS, tierFor, priorPoints, rarerThan, scoreAnswer, scoreDaily, nextEndless, dailyLists, dailyShareText,
+  TIERS, tierFor, priorPoints, rarerThan, scoreAnswer, scoreDaily, dailyLists, dailyShareText,
   endlessShareText, shareLink, DAILY_COUNT, CROWD_MIN,
 } from './engine.js';
 import { newRun, loadRun, saveRun, resumeAt, finishDay, currentStreak, loadStreak, loadBest, recordEndless } from './store.js';
 import { bankOddballAnswer } from './payout.js';
 
-import { existsSync, readFileSync } from 'node:fs';
-const deck = JSON.parse(readFileSync(new URL('./deck.json', import.meta.url), 'utf8'));
+import { existsSync } from 'node:fs';
 import { listSlug } from './slug.js';
+import { promptsForDay } from '../dailyBlitz/engine.js';
 
 test('tiers climb with points and every prior band lands in its own tier', () => {
   assert.equal(tierFor(0).id, 'miss');
@@ -41,20 +41,10 @@ test('the daily is six real lists, the same for everyone, and every list file ex
   assert.equal(a.length, DAILY_COUNT);
   assert.deepEqual(dailyLists(340), a);
   for (const n of a) assert.ok(existsSync(new URL(`./lists/${listSlug(n)}.json`, import.meta.url)), n);
-  for (const n of deck.endless) assert.ok(existsSync(new URL(`./lists/${listSlug(n)}.json`, import.meta.url)), n);
-  assert.ok(deck.endless.length > 200);
-});
-
-test('endless never repeats a list until the deck runs out', () => {
-  const used = new Set();
-  const seen = new Set();
-  for (let i = 0; i < deck.endless.length; i++) {
-    const n = nextEndless(deck.endless, used);
-    assert.ok(!seen.has(n));
-    seen.add(n);
-    used.add(n);
-  }
-  assert.ok(nextEndless(deck.endless, used));
+  // a day begun before the mix shipped finishes on the six it started with; an untouched one gets the new six
+  assert.deepEqual(dailyLists(340, { rows: [{ key: 'a' }] }), promptsForDay(340));
+  assert.deepEqual(dailyLists(340, { rows: [] }), a);
+  assert.deepEqual(dailyLists(340, { ...newRun(340), rows: [{ key: 'a' }] }), a);
 });
 
 test('share text is spoiler-free and links back', () => {

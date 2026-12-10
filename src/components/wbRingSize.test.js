@@ -7,7 +7,7 @@
 // board ceiling that overrules the 220px floor on a phone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ringDiameter, WB_RING_MIN, WB_RING_MAX, WB_RING_OF_STAGE } from './wbRingSize.js';
+import { ringDiameter, seatPlan, WB_RING_MIN, WB_RING_MAX, WB_RING_OF_STAGE } from './wbRingSize.js';
 
 // A laptop board: 1227x745, bounded by the HEIGHT its rows leave, not by the 0.72 design size.
 const LAPTOP = {
@@ -156,4 +156,9 @@ test('phone: the ring never exceeds the row between the prompt and the input', (
 test('phone: never wider than the content box, never negative', () => {
   assert.ok(ringDiameter({ ...PHONE_390, contentH: 100 }) === 0);
   assert.ok(ringDiameter(PHONE_390) <= PHONE_390.contentW);
+});
+
+test('seats step down with the row: full ring or grid, then four across, then plates only', () => {
+  assert.deepEqual([400, 284, 283, 176, 175, 40].map((h) => seatPlan(h, 'rails')), ['full', 'full', 'wide', 'wide', 'bare', 'bare']);
+  assert.deepEqual([414, 262, 261, 196, 195, 72].map((h) => seatPlan(h, 'phone')), ['full', 'full', 'wide', 'wide', 'bare', 'bare']);
 });

@@ -12,12 +12,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { localDateKey } from '../daily/dailySeed.js';
 import {
-  DAILY_COUNT, DAILY_MS, ENDLESS_LIVES, LEAD_MS, endlessMs, costsLife, TIER, dayNumberFor, dailyLists, nextEndless,
+  DAILY_COUNT, DAILY_MS, ENDLESS_LIVES, LEAD_MS, endlessMs, costsLife, TIER, dayNumberFor, dailyLists,
   priorPoints, tierFor, rarerThan, scoreDaily, formatPct, dailyShareText, endlessShareText, CROWD_MIN,
 } from './engine.js';
 import { METRES, gainFor } from './flight.js';
 import { judge, deepCut, nearMiss } from './judge.js';
-import { loadList, askFor, ENDLESS_DECK } from './lists.js';
+import { loadList, askFor } from './lists.js';
+import { dealNext } from './mix.js';
+import { tidy } from './slug.js';
 import { loadRun, saveRun, resumeAt, finishDay, currentStreak, loadBest, recordEndless, loadDayBest, recordDayBest } from './store.js';
 import { bankOddballAnswer } from './payout.js';
 import { answerKey } from '../dailyBlitz/answerKey.js';
@@ -57,7 +59,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
   const today = useMemo(() => {
     const dateKey = localDateKey();
     const day = dayNumberFor(dateKey);
-    return { dateKey, day, lists: dailyLists(day) };
+    return { dateKey, day, lists: dailyLists(day, loadRun(day)) };
   }, []);
   const hero = useMemo(() => heroById(readMain()) || heroById('riot'), []);
   const heroName = hero.name || 'RIOT';
@@ -98,7 +100,8 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
   const pausedRef = useRef(false);
   const fresh = useRef(true); // the first prompt of a run says how the clock works
   const turn = useRef(null); // { used, got, word, points, pct, idx, bounces, queued }
-  const usedLists = useRef(new Set());
+  const usedLists = useRef(new Set()); // endless prompts seen this visit
+  const dealt = useRef([]); // and in this run, in order
   const nextName = useRef(null);
   const pay = useRef({ words: 0, weight: 0 }); // the Blitz-rails payout gate (per run)
   const dbData = useRef(null); // DAILY BLITZ data.json (its keys = the 062 tally keys the answers pages read)
@@ -220,7 +223,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
       const kd = answerKey(display);
       if (cat.a.some((row) => row[0] === kd)) return kd;
     }
-    return answerKey(display).slice(0, 48) || null;
+    return answerKey(listRef.current && listRef.current.t ? tidy(display) : display).slice(0, 48) || 'other'; // null is a miss
   }
 
   const say = (msg, bad = false) => setNote({ msg, bad });
@@ -356,8 +359,8 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
     });
     setText('');
     say('');
-    revealedAt.current = Date.now();
     if (inputRef.current) inputRef.current.blur();
+    revealedAt.current = Date.now();
     setPhase('reveal');
     sndTada(Math.ceil(t.points / 17));
     // the next prompt's list loads while the card is up
@@ -365,8 +368,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
     if (modeRef.current === 'daily') {
       if (runRef.current.rows.length < DAILY_COUNT) nextName.current = today.lists[runRef.current.rows.length];
     } else if (endlessRef.current.lives > 0) {
-      nextName.current = nextEndless(ENDLESS_DECK, usedLists.current);
-      usedLists.current.add(nextName.current);
+      nextName.current = dealNext(usedLists.current, dealt.current);
     }
     if (nextName.current) loadList(nextName.current).catch(() => {});
   }
@@ -384,6 +386,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
   useEffect(() => {
     if (phase === 'fly') pop(liveRef.current);
     if (phase !== 'reveal') return undefined;
+    revealedAt.current = Date.now(); // again, now the card is drawn: a slow device gets the whole guard
     if (goRef.current) goRef.current.focus({ preventScroll: true });
     const onKey = (e) => { // Enter anywhere is NEXT (a button under the focus keeps its own Enter)
       if (e.key !== 'Enter' || pausedRef.current || (e.target && e.target.closest && e.target.closest('button'))) return;
@@ -427,9 +430,8 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
   }
 
   function startEndless() {
-    usedLists.current = new Set();
-    const name = nextEndless(ENDLESS_DECK, usedLists.current);
-    usedLists.current.add(name);
+    dealt.current = [];
+    const name = dealNext(usedLists.current, dealt.current);
     setEndless({ lives: ENDLESS_LIVES, total: 0, answers: 0, best: null, rows: [] });
     setNewBest(false);
     begin('endless', name);

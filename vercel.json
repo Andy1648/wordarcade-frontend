@@ -9,7 +9,7 @@
   },
   "functions": {
     "api/daily-answers.js": {
-      "includeFiles": "src/dailyBlitz/data.json"
+      "includeFiles": "src/dailyBlitz/*.json"
     }
   },
   "rewrites": [

@@ -7402,6 +7402,30 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
 }
 
+/* SHORT BOARDS (dec9: the plates ran over the typing box) - wbRingSize.js seatPlan() writes data-seats from the height really
+   left between the prompt and the input. Four columns take half the height of two; `bare` also drops the bomb and the side
+   lists, which is all a landscape phone or an open keyboard has room for. */
+.game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(var(--wb-cols, 4), minmax(0, 1fr)); }
+.game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(48px, calc((var(--wb-rowh) - 128px) / 1.15), 150px); }
+@media (max-width: 700px) {
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - 146px) / 1.15), 90px); }
+}
+@media (min-width: 701px) {
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { width: min(calc(var(--wb-contentw) - 2 * var(--wb-rail) - 44px), 760px); } /* between the two side lists, never under them */
+}
+.game-stage--wb[data-seats='bare'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up { width: 100%; max-width: calc(190px * var(--wb-cols, 4)); justify-self: center; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-core { display: none; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-ring-seats { gap: 4px; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { font-size: var(--fs-label); line-height: 13px; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
+/* the reject line has no row of its own here: it shows over the seats for its moment, never over the typing box */
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .wb-bottombar { position: relative; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need
    to feel benefits of playing)") =====
    The HITS count above the field climbs a size per tier; the category card takes the tier colour (a flat wash on a pseudo-element,

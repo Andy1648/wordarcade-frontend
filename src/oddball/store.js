@@ -40,7 +40,7 @@ function write(s, key, value) {
 
 /** A fresh run for `day`. rows[i] = { key, pct, display, typed, idx, got (metres, bounces in), b (bounces) } once answered, { key: null } once missed. */
 export function newRun(day) {
-  return { v: 1, day, started: 0, rows: [], done: false, sent: false, tallies: null };
+  return { v: 1, mix: 1, day, started: 0, rows: [], done: false, sent: false, tallies: null };
 }
 
 /** Today's run (or a fresh one when the stored run is another day's / corrupt). */
