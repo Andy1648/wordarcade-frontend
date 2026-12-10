@@ -37,7 +37,7 @@ test('the splash hero is the small title cut and reserves its box before the ima
   const img = page.locator('.splash-hero');
   await expect(img).toBeVisible();
   const chosen = await img.evaluate((el) => el.currentSrc);
-  expect(chosen, `currentSrc was ${chosen}`).toMatch(/\/cast\/riot-title\.webp$/);
+  expect(chosen, `currentSrc was ${chosen}`).toMatch(/\/cast\/bomb-title\.webp$/);
   // width/height attributes present => the browser knows the aspect ratio up front.
   const attrs = await img.evaluate((el) => ({ w: el.getAttribute('width'), h: el.getAttribute('height'), nw: el.naturalWidth, nh: el.naturalHeight }));
   expect(attrs).toEqual({ w: '384', h: '384', nw: 384, nh: 384 });
