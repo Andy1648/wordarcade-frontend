@@ -1,17 +1,18 @@
-// oddball/OddballGame.jsx — ODDBALL v2 (dec9, Andy on the prototype: "love it"): NAME WHAT NOBODY ELSE WOULD, AND YOUR
-// HERO IS FIRED OUT OF A CANNON. The rarer the answer, the further you fly, through a pixel world with no end. A second
-// answer typed in the air bounces you. TODAY'S 6 (+ share) and ENDLESS; both play alone, on the client, with no account.
+// oddball/OddballGame.jsx — ODDBALL v3 (dec9, Andy on the prototype: "love it"; then "make sure the buttons make sense"): NAME WHAT NOBODY ELSE WOULD, AND YOUR
+// HERO IS FIRED OUT OF A CANNON. The rarer the answer, the further you fly, through a pixel world with no end. ONE
+// more answer typed in the air bounces you. PLAY (today's 6, + share) and ENDLESS play alone, on the client, no account.
 //
 // A lazy chunk (App.jsx). Each prompt loads ONE list file (lists.js), answers are judged here (judge.js), and the only
 // network call is the one daily tally submit at the end (dailyBlitz/client.js, it never blocks).
 //
-// phase: title -> play (type) -> fly (in the air: bounce) -> reveal (the landing card, NEXT) -> results | over.
+// phase: title -> play (type) -> fly (in the air: one bounce) -> reveal (the landing card, NEXT) -> results | over.
+// ONE main button at any moment, and Enter does the same: SKIP (empty box, click only) / FIRE / YES / BOUNCE / NEXT.
 // world.js draws; this file owns the rules. Distance is saved the moment a shot is fired, so a reload can't replay it.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { localDateKey } from '../daily/dailySeed.js';
 import {
-  DAILY_COUNT, DAILY_MS, ENDLESS_MS, ENDLESS_LIVES, TIER, dayNumberFor, dailyLists, nextEndless,
+  DAILY_COUNT, DAILY_MS, ENDLESS_LIVES, LEAD_MS, endlessMs, costsLife, TIER, dayNumberFor, dailyLists, nextEndless,
   priorPoints, tierFor, rarerThan, scoreDaily, formatPct, dailyShareText, endlessShareText, CROWD_MIN,
 } from './engine.js';
 import { METRES, gainFor } from './flight.js';
@@ -27,10 +28,13 @@ import { track } from '../lib/analytics.js';
 import { formatNum } from '../format';
 import { heroById, readMain } from '../cast/cast.js';
 import { SHARE_ARRIVAL } from './launch.js';
-import { AnswerBar, LandingCard, bouncesText, fmtM, pop, shake, useWorld, whyLine } from './stage.jsx';
+import {
+  AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, ResultRow, TopBar, fmtM, goLabel, logReject, pop, shake, useWorld, whyLine,
+} from './stage.jsx';
 import './Oddball.css';
 
-const REVEAL_GUARD_MS = 350; // an Enter meant for a bounce can't skip the card it just opened
+const REVEAL_GUARD_MS = 500; // a late Enter from typing can't skip the card it just opened
+const READ_IT = 'Read it. The clock starts when you type';
 const ME = 'me';
 
 function msToMidnight(now = new Date()) {
@@ -42,11 +46,10 @@ function formatLeft(ms) {
   const h = Math.floor(m / 60);
   return h > 0 ? `${h}h ${m % 60}m` : `${m}m`;
 }
-const logRejected = (word, ctx) => {
-  import('../telemetry/rejectLog.js').then((m) => m.noteReject(word, 'blitz', ctx)).catch(() => {});
-};
 /** Metres a saved daily row flew (a row from before v2 has only its points). */
 const rowMetres = (r) => (r && r.key ? (Number.isFinite(r.got) ? r.got : priorPoints(r.pct) * METRES) : 0);
+/** "Kyrgyzstan + Cambodia": the answer, and the one that bounced it. */
+const rowTitle = (r) => (r && r.display ? r.display + (r.second ? ` + ${r.second}` : '') : 'No answer');
 const flown = (rows) => rows.reduce((s, r) => s + rowMetres(r), 0);
 
 export default function OddballGame({ onExit, audioSlot = null }) {
@@ -74,6 +77,10 @@ export default function OddballGame({ onExit, audioSlot = null }) {
   const [endless, setEndlessState] = useState(null); // { lives, total (m), answers, best, rows }
   const [best, setBest] = useState(() => loadBest());
   const [newBest, setNewBest] = useState(false);
+  const [sure, setSure] = useState(''); // the near miss on offer: submitting it again is a YES
+  const [spent, setSpent] = useState(false); // the one bounce is used (or the shot was a dud)
+  const [paused, setPausedState] = useState(false);
+  const [misses, setMisses] = useState([]); // { word, list } refused this run
 
   // live mirrors: the world and the timers call back outside React's render
   const runRef = useRef(run);
@@ -87,13 +94,14 @@ export default function OddballGame({ onExit, audioSlot = null }) {
   const setPhase = (p) => { phaseRef.current = p; setPhaseState(p); };
   const setList = (l) => { listRef.current = l; setListState(l); };
 
+  const pausedRef = useRef(false);
+  const fresh = useRef(true); // the first prompt of a run says how the clock works
   const turn = useRef(null); // { used, got, word, points, pct, idx, bounces, queued }
   const usedLists = useRef(new Set());
   const nextName = useRef(null);
   const pay = useRef({ words: 0, weight: 0 }); // the Blitz-rails payout gate (per run)
   const dbData = useRef(null); // DAILY BLITZ data.json (its keys = the 062 tally keys the answers pages read)
-  const timers = useRef({ tick: 0, end: 0 });
-  const deadline = useRef(0);
+  const clock = useRef({ timer: 0, lead: 0, left: 0, last: 0 });
   const revealedAt = useRef(0);
   const finishedHere = useRef(false);
   const loadToken = useRef(0);
@@ -112,10 +120,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     distance: (m) => { if (odoRef.current) odoRef.current.textContent = fmtM(m); },
   });
 
-  const clearTimers = () => {
-    clearInterval(timers.current.tick);
-    clearTimeout(timers.current.end);
-  };
+  const clearTimers = () => clearInterval(clock.current.timer);
   const stand = (m) => world.current.setActors([{ id: ME, name: heroName, hero: hero.id, you: true, m }]);
   useEffect(() => {
     stand(0);
@@ -129,24 +134,41 @@ export default function OddballGame({ onExit, audioSlot = null }) {
   }, []);
 
   // ---- a prompt ----
+  /** Three seconds to read it (the first key ends them), then the seconds run. Paused = neither moves. */
   function startClock(ms) {
     clearTimers();
-    deadline.current = Date.now() + ms;
+    const c = clock.current;
+    Object.assign(c, { lead: LEAD_MS, left: ms, last: performance.now() });
     let shown = Math.ceil(ms / 1000);
     setSecs(shown);
-    timers.current.tick = setInterval(() => {
-      const n = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
-      if (n === shown) return;
-      shown = n;
-      setSecs(n);
-      if (n <= 5 && n > 0) sndTick();
+    c.timer = setInterval(() => {
+      const now = performance.now();
+      const dt = now - c.last;
+      c.last = now;
+      if (pausedRef.current || phaseRef.current !== 'play') return;
+      if (c.lead > 0) {
+        c.lead -= dt;
+        if (c.lead <= 0) startNow();
+        return;
+      }
+      c.left -= dt;
+      const n = Math.max(0, Math.ceil(c.left / 1000));
+      if (n !== shown) {
+        shown = n;
+        setSecs(n);
+        if (n <= 5 && n > 0) sndTick();
+      }
+      if (c.left <= 0) fire(null);
     }, 100);
-    timers.current.end = setTimeout(() => { if (phaseRef.current === 'play') fire(null); }, ms);
+  }
+  function startNow() {
+    clock.current.lead = 0;
+    setNote((n) => (n.msg === READ_IT ? { msg: '', bad: false } : n));
   }
 
   const openPrompt = useCallback((name) => {
     const token = ++loadToken.current;
-    turn.current = { used: new Set(), got: 0, word: '', points: 0, pct: null, idx: -1, bounces: 0, queued: null };
+    turn.current = { used: new Set(), got: 0, word: '', points: 0, pct: null, idx: -1, bounces: 0, queued: null, second: '', skipped: false };
     nameRef.current = name;
     setListName(name);
     setList(null);
@@ -154,7 +176,10 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     setText('');
     setLanding(null);
     setLive('');
-    setNote({ msg: 'Rarer answers fly further', bad: false });
+    setSure('');
+    setSpent(false);
+    setNote({ msg: fresh.current ? READ_IT : '', bad: false });
+    fresh.current = false;
     setPhase('play');
     world.current.aim();
     loadList(name)
@@ -170,7 +195,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
       setRun(r);
       saveRun(r);
     }
-    startClock(mode === 'endless' ? ENDLESS_MS : DAILY_MS);
+    startClock(mode === 'endless' ? endlessMs(endlessRef.current.rows.length) : DAILY_MS);
     pop(askRef.current);
     if (inputRef.current && document.activeElement !== inputRef.current) inputRef.current.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,29 +224,37 @@ export default function OddballGame({ onExit, audioSlot = null }) {
 
   const say = (msg, bad = false) => setNote({ msg, bad });
 
-  function submit(e) {
-    if (e) e.preventDefault();
+  /** The one button, or Enter in the field (byKey). Enter never skips: it hints. */
+  function submit(byKey) {
     if (phaseRef.current === 'reveal') { advance(); return; }
     const t = turn.current;
     const typed = text.trim();
-    if (!typed || !listRef.current || !t) return;
     const air = phaseRef.current === 'fly';
-    if (phaseRef.current !== 'play' && !(air && t.points)) return;
-    if (air && t.queued) { say('One bounce at a time. It goes when you land'); return; } // the text stays for the next one
+    if (!t || !listRef.current || (!air && phaseRef.current !== 'play')) return;
+    if (!typed || (air && (t.queued || t.bounces || !t.points))) {
+      if (!byKey) {
+        if (air) world.current.skip();
+        else fire(null, true);
+      } else if (!air) say('Type an answer, or press SKIP', true);
+      return;
+    }
     const r = judge(listRef.current, typed);
     if (!r.ok || t.used.has(r.idx)) {
       const near = !r.ok && r.reason !== 'too_short' ? nearMiss(listRef.current, typed) : null;
       if (near) { // one letter off: offered, never silently taken or thrown away
         setText(near);
-        say(`Did you mean ${near}? Press Enter`, true);
+        setSure(near);
+        say(`Did you mean ${near}?`, true);
         sndMaybe();
         return;
       }
-      if (r.ok) say('You already used that one', true);
+      if (r.ok) say('Already used that one', true);
       else if (r.reason === 'too_short') say('Type a real answer', true);
       else {
         say(`"${typed.slice(0, 22)}" isn't on the list. Try another`, true);
-        logRejected(typed, nameRef.current);
+        logReject(typed, nameRef.current);
+        const miss = { word: typed, list: nameRef.current };
+        setMisses((m) => (m.some((x) => x.word === typed) ? m : [...m, miss]));
       }
       sndWordRejected();
       shake(barRef.current);
@@ -231,24 +264,30 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     t.used.add(r.idx);
     const a = { word: r.display, typed, points: priorPoints(r.pct), pct: r.pct, idx: r.idx };
     setText('');
+    setSure('');
     if (air) {
       t.queued = a;
-      say(`${a.word}! Bounce ready`);
+      setSpent(true);
+      say(`${a.word}! ${heroName} bounces on landing`);
       sndLoaded();
     } else fire(a);
   }
 
-  /** The shot (a = null: the clock ran out, a dud). */
-  function fire(a) {
+  /** The shot (a = null: the clock ran out or SKIP, a dud). */
+  function fire(a, skipped = false) {
     clearTimers();
     const t = turn.current;
     const pts = a ? a.points : 0;
     const tier = tierFor(pts);
     t.got = gainFor(pts);
+    t.skipped = skipped;
     if (a) Object.assign(t, { word: a.word, points: pts, pct: a.pct, idx: a.idx });
     setPhase('fly');
     setLive(a ? a.word : 'Dud!');
-    say(a ? `Keep ${heroName} in the air!` : '');
+    setText('');
+    setSure('');
+    setSpent(!a);
+    say(a ? `Type one more and ${heroName} bounces` : '');
     sndBoom();
     world.current.shoot(ME, { points: pts });
     if (a) bank(a.word, tier);
@@ -264,29 +303,30 @@ export default function OddballGame({ onExit, audioSlot = null }) {
       const s = endlessRef.current;
       setEndless({
         ...s,
-        lives: a ? s.lives : s.lives - 1,
+        lives: costsLife(pts) ? s.lives - 1 : s.lives,
         total: s.total + t.got,
         answers: s.answers + (a ? 1 : 0),
         best: a && (!s.best || pts > s.best.points) ? { tier, points: pts } : s.best,
-        rows: [...s.rows, { ask: askFor(name), display: a ? a.word : null, tier, got: t.got, b: 0 }],
+        rows: [...s.rows, { list: name, display: a ? a.word : null, tier, got: t.got, b: 0 }],
       });
     }
   }
 
-  /** A queued answer goes on landing: 40% of its distance, and it banks like a plain COMMON answer, never more. */
+  /** The queued answer goes off on landing: 40% of its distance, and it banks like a plain COMMON answer, never more. */
   function bounce(a) {
     const t = turn.current;
     t.queued = null;
-    t.bounces += 1;
-    const gain = gainFor(a.points, t.bounces);
+    t.bounces = 1;
+    t.second = a.word;
+    const gain = gainFor(a.points, 1);
     t.got += gain;
-    world.current.shoot(ME, { points: a.points, n: t.bounces });
+    world.current.shoot(ME, { points: a.points, n: 1 });
     setLive(a.word);
     pop(liveRef.current);
-    say(`Bounce x${t.bounces}! Keep going`);
-    sndTada(t.bounces + 1);
+    say('Bounce!');
+    sndTada(2);
     bank(a.word, TIER.common);
-    const addTo = (rows) => rows.map((r, i) => (i === rows.length - 1 ? { ...r, got: t.got, b: t.bounces } : r));
+    const addTo = (rows) => rows.map((r, i) => (i === rows.length - 1 ? { ...r, got: t.got, b: 1, second: a.word } : r));
     if (modeRef.current === 'daily') {
       const next = { ...runRef.current, rows: addTo(runRef.current.rows) };
       setRun(next);
@@ -303,12 +343,15 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     sndLand();
     if (t.queued) { bounce(t.queued); return; }
     const cut = t.points < 70 && listRef.current ? deepCut(listRef.current, Math.random, t.idx) : null;
+    const lostLife = modeRef.current === 'endless' && costsLife(t.points);
+    const lives = lostLife ? endlessRef.current.lives : 0;
+    const livesLeft = lives > 1 ? `${lives} lives left` : lives ? '1 life left' : 'Out of lives';
     setLanding({
       tier: tierFor(t.points),
       got: t.got,
-      word: t.points ? t.word : 'Out of time',
+      word: t.points ? t.word : t.skipped ? 'Skipped' : 'Out of time',
       why: whyLine({ points: t.points, rarer: rarerThan(t.pct) }),
-      extra: t.bounces ? bouncesText(t.bounces) : cut ? `${t.points ? 'Would go further' : 'Could have said'}: ${cut}` : '',
+      extra: lostLife ? `${t.points ? 'Too common. ' : ''}${livesLeft}` : t.second ? `${t.second} bounced it further` : cut ? `${t.points ? 'Would go further' : 'Could have said'}: ${cut}` : '',
     });
     setText('');
     say('');
@@ -342,7 +385,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     if (phase !== 'reveal') return undefined;
     if (goRef.current) goRef.current.focus({ preventScroll: true });
     const onKey = (e) => { // Enter anywhere is NEXT (a button under the focus keeps its own Enter)
-      if (e.key !== 'Enter' || (e.target && e.target.closest && e.target.closest('button'))) return;
+      if (e.key !== 'Enter' || pausedRef.current || (e.target && e.target.closest && e.target.closest('button'))) return;
       e.preventDefault();
       advance();
     };
@@ -356,6 +399,9 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     clearTimers();
     pay.current = { words: 0, weight: 0 };
     setEarned(0);
+    setMisses([]);
+    setNewBest(false);
+    fresh.current = true;
     setShareNote('');
     modeRef.current = kind;
     stand(kind === 'daily' ? flown(runRef.current.rows) : 0);
@@ -389,9 +435,32 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     track('oddball_endless_start', {});
   }
 
-  /** ← : out of a run. A daily prompt already on the clock counts as fired blank, exactly like a reload. */
+  /** Solo only. The clock, the flight and the prompt all stop; the card that covers them is solid. */
+  function setPaused(on) {
+    pausedRef.current = on;
+    setPausedState(on);
+    world.current.pause(on);
+    if (on) return;
+    requestAnimationFrame(() => {
+      const el = phaseRef.current === 'reveal' ? goRef.current : inputRef.current;
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+  useEffect(() => {
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && ['play', 'fly', 'reveal'].includes(phaseRef.current)) setPaused(!pausedRef.current);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** LEAVE / HOME: out of a run, back to the title. A daily prompt already on the clock counts as fired blank, exactly like a reload. */
   function toTitle() {
     clearTimers();
+    pausedRef.current = false;
+    setPausedState(false);
+    world.current.pause(false);
     setShareNote('');
     loadToken.current += 1;
     if (modeRef.current === 'daily' && phaseRef.current === 'play') {
@@ -473,17 +542,18 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     }
     try {
       await navigator.clipboard.writeText(shareText);
-      setShareNote('Copied. Paste it anywhere');
+      setShareNote('COPIED');
     } catch {
-      setShareNote('Copy failed');
+      setShareNote('COPY FAILED');
     }
+    setTimeout(() => setShareNote(''), 1600);
   }
 
   // ================================== RENDER ==================================
   const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
   const playing = phase === 'play' || phase === 'fly' || phase === 'reveal';
-  const at = Math.min(run.rows.length + (phase === 'play' ? 1 : 0), DAILY_COUNT);
-  const left = DAILY_COUNT - run.rows.length;
+  const tiers = run.rows.map((x) => tierFor(x && x.key ? priorPoints(x.pct) : 0));
+  const leftToday = DAILY_COUNT - run.rows.length;
 
   const dailyEnd = () => {
     const scored = scoreDaily(run.rows, null); // the flight's own points: the crowd is a fact beside them
@@ -493,7 +563,6 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     const plays = run.tallies ? run.tallies.plays : 0;
     const shareText = dailyShareText({ dayNumber: today.day, rows: scored.rows, total: scored.total, streak, origin });
     const notes = [
-      total > first && `${fmtM(first)} on first answers, ${fmtM(total - first)} bounced.`,
       streak >= 2 && `${streak}-day streak.`,
       plays >= CROWD_MIN && `${formatNum(plays)} players today.`,
       earned > 0 && `+${formatNum(earned)} WINS.`,
@@ -503,34 +572,39 @@ export default function OddballGame({ onExit, audioSlot = null }) {
       <div className="ob-end">
         <span className="ob-end-k">{heroName} flew{newBest && <em>New best!</em>}</span>
         <span className="ob-end-total" data-testid="oddball-total">{fmtM(total)}</span>
-        <ol className="ob-rows">
-          {scored.rows.map((r, i) => {
-            const b = run.rows[i].b;
-            const said = crowd[i].said;
-            return (
-              <li key={i} style={{ '--z': r.tier.deep }}>
-                <b>{r.display || 'Dud'}</b>
-                <em>{fmtM(rowMetres(run.rows[i]))}</em>
-                <span>{askFor(today.lists[i]).toLowerCase()}{b ? `, ${bouncesText(b)}` : ''}{said !== null ? `, ${formatPct(said)} said it` : ''}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="ob-end-note">{notes.join(' ')}</p>
+        <div className="ob-scroll">
+          <ol className="ob-rows">
+            {scored.rows.map((r, i) => {
+              const said = crowd[i].said;
+              return (
+                <ResultRow
+                  key={i}
+                  color={r.tier.deep}
+                  title={rowTitle(run.rows[i])}
+                  got={rowMetres(run.rows[i])}
+                  sub={`${askFor(today.lists[i]).toLowerCase()}${said !== null ? `, ${formatPct(said)} said it` : ''}`}
+                  listName={today.lists[i]}
+                />
+              );
+            })}
+          </ol>
+          <p className="ob-end-note">{notes.join(' ')}</p>
+          <MissList misses={misses} />
+        </div>
         <div className="ob-btns">
           <button
             type="button"
-            className="ob-btn is-cyan"
+            className="ob-btn"
             onClick={() => {
               track('oddball_share', { kind: 'daily', day: today.day });
               doShare(shareText, async () => (await import('./shareImage.js')).renderShareImage({ dayNumber: today.day, rows: scored.rows, total: first, streak, origin }));
             }}
           >
-            SHARE
+            {shareNote || 'SHARE'}
           </button>
-          <button type="button" className="ob-btn" onClick={startEndless}>PLAY ENDLESS</button>
+          <button type="button" className="ob-btn is-cyan" onClick={startEndless}>KEEP GOING</button>
+          <button type="button" className="ob-btn is-pale" onClick={toTitle}>HOME</button>
         </div>
-        {shareNote && <p className="ob-share-note" role="status">{shareNote}</p>}
       </div>
     );
   };
@@ -540,18 +614,15 @@ export default function OddballGame({ onExit, audioSlot = null }) {
       <span className="ob-end-k">{heroName} flew</span>
       <span className="ob-end-total" data-testid="oddball-total">{fmtM(endless.total)}</span>
       <span className="ob-end-k">{newBest ? <em>New best!</em> : `Your best: ${fmtM(best.total)}`}</span>
-      <ol className="ob-rows">
-        {endless.rows.slice(-5).map((r, i) => (
-          <li key={i} style={{ '--z': r.tier.deep }}>
-            <b>{r.display || 'Dud'}</b>
-            <em>{fmtM(r.got)}</em>
-            <span>{r.ask.toLowerCase()}{r.b ? `, ${bouncesText(r.b)}` : ''}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="ob-end-note">
-        {endless.answers} answers{endless.best ? `, rarest ${endless.best.tier.name.toLowerCase()}` : ''}{earned > 0 ? `. +${formatNum(earned)} WINS` : ''}
-      </p>
+      <div className="ob-scroll">
+        <ol className="ob-rows">
+          {endless.rows.map((r, i) => (
+            <ResultRow key={i} color={r.tier.deep} title={rowTitle(r)} got={r.got} sub={askFor(r.list).toLowerCase()} listName={r.list} />
+          ))}
+        </ol>
+        {earned > 0 && <p className="ob-end-note">+{formatNum(earned)} WINS</p>}
+        <MissList misses={misses} />
+      </div>
       <div className="ob-btns">
         <button type="button" className="ob-btn" onClick={startEndless} autoFocus>PLAY AGAIN</button>
         <button
@@ -562,11 +633,10 @@ export default function OddballGame({ onExit, audioSlot = null }) {
             doShare(endlessShareText({ total: endless.total, answers: endless.answers, bestTier: endless.best && endless.best.tier, origin }), null);
           }}
         >
-          SHARE
+          {shareNote || 'SHARE'}
         </button>
-        <button type="button" className="ob-btn is-pale" onClick={playDaily}>TODAY&apos;S 6</button>
+        <button type="button" className="ob-btn is-pale" onClick={toTitle}>HOME</button>
       </div>
-      {shareNote && <p className="ob-share-note" role="status">{shareNote}</p>}
     </div>
   );
 
@@ -574,35 +644,35 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     <div className="ob-root" ref={rootRef} data-testid="oddball" data-phase={phase} data-mode={mode} data-hero={hero.id}>
       <canvas className="ob-world" ref={canvasRef} aria-hidden="true" />
 
-      <div className="ob-top">
-        <button type="button" className="ob-back" onClick={phase === 'title' ? onExit : toTitle} aria-label={phase === 'title' ? 'Back to the menu' : 'Back'}>←</button>
-        {playing && (
-          <span className="ob-run">
-            <b ref={odoRef} className="ob-odo" data-testid="oddball-odo" />
-            {mode === 'daily' ? <i>{at} of {DAILY_COUNT}</i> : endless && (
-              <span className="ob-lives" aria-label={`${endless.lives} lives`}>
-                {Array.from({ length: ENDLESS_LIVES }, (_, i) => (
-                  <img key={i} src={i < endless.lives ? '/fx/heart.webp' : '/fx/heart-empty.webp'} alt="" draggable="false" />
-                ))}
-              </span>
-            )}
+      <TopBar
+        left={phase === 'title'
+          ? <IconButton icon="back" label="Back to the menu" onClick={onExit} />
+          : playing && <IconButton icon="pause" label="Pause or leave" onClick={() => setPaused(true)} />}
+        odoRef={playing ? odoRef : null}
+        audio={audioSlot}
+      >
+        {playing && mode === 'daily' && <Pips tiers={tiers} at={phase === 'play' ? run.rows.length : -1} count={DAILY_COUNT} />}
+        {playing && mode === 'endless' && endless && (
+          <span className="ob-lives" role="img" aria-label={`${endless.lives} lives left`}>
+            {Array.from({ length: ENDLESS_LIVES }, (_, i) => (
+              <img key={i} src={i < endless.lives ? '/fx/heart.webp' : '/fx/heart-empty.webp'} alt="" draggable="false" />
+            ))}
           </span>
         )}
-        <span className="ob-audio">{audioSlot}</span>
-      </div>
+      </TopBar>
 
       {phase === 'title' && (
         <div className="ob-title">
           <h1>ODDBALL</h1>
           <p>Name something nobody else would. The rarer it is, the further {heroName} flies.</p>
+          <button type="button" className="ob-btn is-main" onClick={playDaily} autoFocus>
+            {run.done ? "SEE TODAY'S RESULT" : 'PLAY'}
+            <small>{run.done ? `You flew ${fmtM(flown(run.rows))}` : leftToday < DAILY_COUNT ? `${leftToday} of today's 6 left` : `today's 6 prompts${streak >= 2 ? `, ${streak}-day streak` : ''}`}</small>
+          </button>
           <div className="ob-btns">
-            <button type="button" className="ob-btn is-big" onClick={playDaily} autoFocus>
-              TODAY&apos;S 6
-              <small>{run.done ? `You flew ${fmtM(flown(run.rows))}` : left < DAILY_COUNT ? `${left} left` : streak >= 2 ? `${streak}-day streak` : 'Same six for everyone'}</small>
-            </button>
-            <button type="button" className="ob-btn is-big is-pink" onClick={startEndless}>
+            <button type="button" className="ob-btn is-big is-cyan" onClick={startEndless}>
               ENDLESS
-              <small>{best.total > 0 ? `Best ${fmtM(best.total)}` : 'Three lives'}</small>
+              <small>{best.total > 0 ? `best ${fmtM(best.total)}` : '3 lives'}</small>
             </button>
           </div>
         </div>
@@ -612,7 +682,6 @@ export default function OddballGame({ onExit, audioSlot = null }) {
         <div className="ob-prompt" ref={askRef}>
           <span className="ob-name-k">Name one</span>
           <h1 className="ob-ask" data-testid="oddball-ask">{listName ? askFor(listName) : '…'}</h1>
-          <span className={`ob-clock${secs <= 5 ? ' is-low' : ''}`} aria-label={`${secs} seconds left`}>{secs}</span>
         </div>
       )}
       {phase === 'fly' && <div className="ob-live" ref={liveRef}>{live}</div>}
@@ -625,15 +694,30 @@ export default function OddballGame({ onExit, audioSlot = null }) {
           goRef={goRef}
           phase={phase}
           text={text}
-          onText={(v) => { setText(v); if (note.bad) say(''); }}
+          onText={(v) => {
+            setText(v);
+            startNow();
+            if (sure && v !== sure) setSure('');
+            if (note.bad) say('');
+          }}
+          clock={phase === 'play' ? secs : null}
+          spent={phase === 'fly' && spent}
           onSubmit={submit}
           msg={note.msg}
           bad={note.bad}
-          placeholder={loadErr ? 'Could not load. Check your connection' : !list ? 'Loading…' : phase === 'fly' ? 'One more = bounce' : 'Type one answer'}
-          go={phase === 'fly' ? 'BOUNCE' : phase === 'reveal' ? (nextName.current ? 'NEXT' : 'RESULT') : 'FIRE'}
+          placeholder={loadErr ? 'Could not load. Check your connection' : !list ? 'Loading…' : phase === 'fly' ? 'One more' : 'Your answer'}
+          go={phase === 'reveal' ? (nextName.current ? 'NEXT' : 'SEE RESULT') : goLabel({ phase, text, sure, spent })}
         />
       )}
 
+      {paused && (
+        <PauseCard
+          title="Paused"
+          text={mode === 'endless' ? 'Leaving ends this run.' : phase === 'play' ? 'Leaving uses up this prompt.' : 'Your distance is saved.'}
+          onResume={() => setPaused(false)}
+          onLeave={toTitle}
+        />
+      )}
       {phase === 'results' && dailyEnd()}
       {phase === 'over' && endless && endlessEnd()}
     </div>

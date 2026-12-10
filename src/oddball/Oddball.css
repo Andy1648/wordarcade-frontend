@@ -1,4 +1,4 @@
-/* Oddball.css — ODDBALL v2 (dec9): the pixel world fills the screen and the words sit on it. Prompt on top, the flight in
+/* Oddball.css — ODDBALL v3 (dec9): the pixel world fills the screen and the words sit on it. Prompt on top, the flight in
    the middle, one bar at the bottom. Ink #140826, yellow, flat fills, square corners, one hard drop: the look Andy signed
    off on the prototype. Jersey 10 (OFL, self-hosted, only this chunk loads it). It FITS: no scroll at 1366x768, 390x844,
    360x640 or above a phone keyboard. Every size is a --fs-* token; motion is one-shot WAAPI from the component. */
@@ -31,33 +31,35 @@
   pointer-events: none;
 }
 .ob-top > * { pointer-events: auto; }
-.ob-audio { grid-column: 3; justify-self: end; }
+.ob-audio { grid-column: 3; justify-self: end; align-self: start; }
 .ob-back {
-  justify-self: start;
-  width: 48px; height: 48px; padding: 0;
-  background: var(--yel); color: var(--ink);
+  justify-self: start; align-self: start;
+  width: 48px; height: 48px; padding: 8px;
+  background: var(--ink); color: #fff;
   border: 4px solid var(--ink); border-radius: 0;
-  box-shadow: 0 4px 0 var(--ink);
-  font: inherit; font-size: var(--fs-panel); line-height: 1;
   cursor: pointer;
 }
-.ob-back:active { transform: translateY(4px); box-shadow: none; }
-.ob-run { display: inline-flex; align-items: center; gap: 12px; padding: 3px 14px; background: var(--ink); white-space: nowrap; }
-.ob-odo { color: var(--yel); font-size: var(--fs-h2); line-height: 1; min-width: 3.4em; text-align: center; }
-.ob-lives { display: inline-flex; gap: 3px; }
+.ob-back svg { display: block; width: 100%; fill: currentColor; shape-rendering: crispEdges; }
+.ob-back:active { transform: translateY(3px); }
+.ob-run { display: flex; flex-direction: column; align-items: center; min-height: 48px; white-space: nowrap; }
+.ob-odo { font-size: var(--fs-hero); line-height: 0.9; font-variant-numeric: tabular-nums; text-shadow: 4px 4px 0 var(--ink); }
+.ob-pips { display: flex; gap: 5px; margin-top: 6px; }
+.ob-pips i { width: 20px; height: 13px; border: 3px solid var(--ink); background: #2a1650; }
+.ob-pips i.is-on { background: #fff; }
+.ob-lives { display: inline-flex; gap: 3px; margin-top: 2px; }
 .ob-lives img { width: 24px; height: 24px; }
 
 /* ---- the prompt / the word in the air ---- */
-.ob-prompt, .ob-live { position: absolute; left: 12px; right: 12px; top: 72px; text-align: center; text-shadow: 3px 3px 0 var(--ink); }
+.ob-prompt, .ob-live { position: absolute; left: 12px; right: 12px; top: 98px; text-align: center; text-shadow: 3px 3px 0 var(--ink); }
 .ob-name-k { display: block; }
-.ob-ask { font-size: var(--fs-hero); line-height: 0.92; text-wrap: balance; overflow-wrap: anywhere; }
-.ob-clock { display: inline-block; margin-top: 8px; min-width: 52px; padding: 2px 10px; background: var(--ink); font-size: var(--fs-h2); line-height: 1.05; text-shadow: none; }
+.ob-ask { color: var(--yel); font-size: var(--fs-hero); line-height: 0.92; text-wrap: balance; overflow-wrap: anywhere; }
+.ob-clock { flex: none; width: 58px; height: 56px; display: grid; place-items: center; background: var(--ink); font-size: var(--fs-h2); line-height: 1; }
 .ob-clock.is-low { background: #ff3b3b; }
 .ob-live { color: var(--yel); font-size: var(--fs-hero); line-height: 0.95; text-shadow: 4px 4px 0 var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
 
 /* ---- the landing card ---- */
 .ob-card {
-  position: absolute; left: 0; right: 0; top: 72px; margin: 0 auto;
+  position: absolute; left: 0; right: 0; top: 98px; margin: 0 auto;
   width: fit-content; max-width: calc(100vw - 24px);
   display: flex; flex-direction: column; align-items: center;
   padding: 10px 24px 12px;
@@ -97,7 +99,8 @@
 }
 .ob-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .ob-btn:focus-visible, .ob-back:focus-visible { outline: 3px solid #fff; outline-offset: 0; }
-.ob-go.is-bounce, .ob-btn.is-pink { background: #d11a72; color: #fff; }
+.ob-go { min-width: 118px; }
+.ob-btn.is-pink { background: #d11a72; color: #fff; }
 .ob-bar.is-next .ob-go { min-width: 190px; }
 .ob-btn.is-cyan { background: #2effe0; }
 .ob-btn.is-pale { background: #e6dcf6; }
@@ -107,35 +110,66 @@
 .ob-title { position: absolute; left: 12px; right: 12px; top: 11%; text-align: center; }
 .ob-title h1 { font-size: calc(var(--fs-hero) * 2.5); line-height: 0.8; color: var(--yel); text-shadow: 0 6px 0 #ff4fa3, 0 12px 0 var(--ink); }
 .ob-root .ob-title p { max-width: 24em; margin: 30px auto 18px; text-shadow: 2px 2px 0 var(--ink); text-wrap: balance; }
-.ob-btn.is-big { min-width: 220px; padding: 8px 22px 10px; font-size: var(--fs-h2); }
-.ob-btn.is-big small { display: block; margin-top: 4px; font-size: var(--fs-panel); }
+.ob-title { display: flex; flex-direction: column; align-items: center; }
+.ob-title .ob-btns { width: min(392px, 100%); margin-top: 14px; flex-wrap: nowrap; }
+.ob-btn.is-main { width: min(392px, 100%); padding: 6px 12px 8px; font-size: var(--fs-hero); line-height: 0.95; white-space: normal; }
+.ob-btn.is-big { flex: 1; min-width: 0; padding: 5px 8px 7px; font-size: var(--fs-h2); }
+.ob-btn small { display: block; margin-top: 2px; font-size: var(--fs-panel); line-height: 1; }
 
 /* (--fs-panel is the smallest step used here: a pixel face this narrow is unreadable below 20px) */
 
 /* ---- the end ---- */
 .ob-end {
   position: absolute; z-index: 1; left: 12px; right: 12px; top: 70px; margin: 0 auto;
-  width: min(520px, calc(100% - 24px)); max-height: calc(100% - 82px); overflow: auto;
+  width: min(520px, calc(100% - 24px)); max-height: calc(100% - 88px);
   display: flex; flex-direction: column; align-items: center;
-  padding: 10px 16px 18px;
+  padding: 10px 14px 14px;
   background: #fff; color: var(--ink);
   border: 4px solid var(--ink);
   box-shadow: 0 6px 0 var(--ink);
   text-align: center;
 }
+/* the rows scroll (a long list), the buttons never leave the screen */
+.ob-scroll { width: 100%; min-height: 0; overflow: auto; }
 .ob-end-k em { margin-left: 8px; padding: 0 8px; background: var(--yel); }
-.ob-end-total { font-size: var(--fs-hero); line-height: 1; }
-.ob-root .ob-rows { width: 100%; margin: 8px 0; list-style: none; text-align: left; }
-.ob-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; margin-top: 5px; padding: 3px 10px 4px; border-left: 14px solid var(--z); background: #f1ebfb; line-height: 1; }
-.ob-rows b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ob-rows span { grid-column: 1 / -1; color: #5d4a7d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ob-end-note { font-size: var(--fs-panel); text-wrap: balance; }
-.ob-end .ob-btns { margin-top: 10px; }
-.ob-root .ob-share-note { margin-top: 10px; font-size: var(--fs-panel); color: #6a3bb5; }
+.ob-end-total { flex: none; font-size: calc(var(--fs-hero) * 1.2); line-height: 1; }
+.ob-root .ob-rows { width: 100%; margin: 6px 0; list-style: none; text-align: left; }
+.ob-rows li { margin-top: 5px; border-left: 14px solid var(--z); background: #f1ebfb; }
+.ob-row {
+  width: 100%; min-height: 44px; padding: 3px 10px 4px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px;
+  background: none; color: inherit; border: 0; border-radius: 0;
+  font: inherit; line-height: 1; text-align: left; cursor: pointer;
+}
+.ob-row:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.ob-row::after { content: '▾'; grid-column: 3; grid-row: 1; }
+.ob-row[aria-expanded='true']::after { content: '▴'; }
+.ob-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-row span { grid-column: 1 / -1; color: #5d4a7d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-row[aria-expanded='true'] b, .ob-row .ob-more { white-space: normal; }
+.ob-row .ob-more { padding: 5px 0 3px; color: #4b2a86; line-height: 1.15; }
+.ob-end-note { text-wrap: balance; }
+.ob-miss { display: grid; gap: 5px; margin-top: 8px; text-align: left; }
+.ob-miss div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ob-miss span { min-width: 0; overflow-wrap: anywhere; }
+.ob-mini { flex: none; min-height: 44px; padding: 0 12px; background: #e6dcf6; color: var(--ink); border: 4px solid var(--ink); border-radius: 0; font: inherit; line-height: 1; cursor: pointer; }
+.ob-end > .ob-btns { width: 100%; flex: none; flex-wrap: nowrap; gap: 8px; margin-top: 10px; padding-bottom: 5px; }
+.ob-end > .ob-btns .ob-btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 
+/* ---- paused: solid, so the prompt is gone ---- */
+.ob-pause { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: var(--ink); text-align: center; }
+.ob-pause > div { display: grid; gap: 14px; width: min(360px, 88%); }
+.ob-root .ob-pause h2 { margin: 0; color: var(--yel); font: inherit; font-size: var(--fs-hero); line-height: 1; }
+
+/* --fs-hero is bigger on a laptop: so is the line above the prompt */
+@media (min-width: 761px) {
+  .ob-prompt, .ob-live, .ob-card { top: 124px; }
+}
 /* a phone with its keyboard up, or turned on its side: the words give way to the flight */
 @media (max-height: 430px), (max-height: 620px) and (max-width: 760px) {
-  .ob-prompt, .ob-live, .ob-card { top: 62px; }
+  .ob-prompt, .ob-live, .ob-card { top: 68px; }
+  .ob-odo { font-size: var(--fs-h2); }
+  .ob-pips { margin-top: 3px; }
   .ob-ask, .ob-live, .ob-dist { font-size: var(--fs-h2); }
   .ob-word { font-size: var(--fs-panel); }
   .ob-name-k { display: none; }
@@ -146,5 +180,11 @@
 }
 /* a short laptop: the end card takes the full height */
 @media (max-height: 620px) {
+  .ob-odo { font-size: var(--fs-h2); }
+  .ob-prompt, .ob-live, .ob-card { top: 72px; }
+  .ob-ask, .ob-live, .ob-dist { font-size: var(--fs-h2); }
+  .ob-title { top: 3%; }
+  .ob-title h1 { font-size: calc(var(--fs-hero) * 1.4); }
+  .ob-root .ob-title p { margin: 22px auto 10px; }
   .ob-end { top: 8px; max-height: calc(100% - 22px); }
 }

@@ -25,6 +25,7 @@ import path from 'node:path';
 import { DAILY_POOL, RETIRED } from '../src/dailyBlitz/pool.js';
 import { EXTRA_ASK } from './oddball-asks.mjs';
 import { listSlug } from '../src/oddball/slug.js';
+import { displayName } from '../src/oddball/display.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -35,7 +36,6 @@ const NOT = require('./blitzNot.js');
 const CANON = require('./blitzCanon.json');
 const { ASK } = require('./minerPrompts.js');
 
-const titleCase = (s) => String(s).replace(/(^|[\s\-(/.'])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
 const daily = [...Object.values(DAILY_POOL).flat(), ...Object.values(RETIRED).map((r) => r.replacement)];
 const endless = Object.keys(ASK).filter((n) => !NOT.isNotList(n));
@@ -61,7 +61,7 @@ for (const name of names) {
       if (k && !byKey.has(k)) byKey.set(k, i);
     }
   });
-  const d = members.map((m) => titleCase(m.canon));
+  const d = members.map((m) => displayName(m.canon));
   const extra = new Map(); // sameAnswerKey -> idx for on-list answers the canon misses
   const k = {};
   const put = (key, idx) => {
@@ -75,7 +75,7 @@ for (const name of names) {
       idx = extra.get(sk);
       if (idx === undefined) {
         idx = d.length;
-        d.push(titleCase(a));
+        d.push(displayName(a));
         extra.set(sk, idx);
       }
     }

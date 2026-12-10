@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { gainFor, flightMs, travelAt } from './flight.js';
+import { displayName } from './display.js';
 import { nearMiss } from './judge.js';
 import { GAMES, ALWAYS_SHOWN } from '../gameData.js';
 import { pickMenuModes } from '../progress/menuModes.js';
@@ -9,18 +10,30 @@ import { pickMenuModes } from '../progress/menuModes.js';
 test('distance: points x 10 m, a bounce 40%, a BONK half, nothing capped', () => {
   assert.equal(gainFor(100), 1000);
   assert.equal(gainFor(60, 1), 240);
-  assert.equal(gainFor(60, 4), 240); // every bounce pays the same share; only the window shrinks
   assert.equal(gainFor(100, 0, true), 500);
   assert.equal(gainFor(0), 0);
 });
 
-test('each flight in a chain is shorter, so the bounce window closes by itself', () => {
-  const chain = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => flightMs(60, n));
-  for (let i = 1; i < chain.length; i++) assert.ok(chain[i] < chain[i - 1]);
-  assert.ok(chain[8] < 700);
-  assert.ok(flightMs(100) > flightMs(10), 'a rare answer stays up longer');
+test('airtime is the same for every answer, so everybody gets the same bounce window', () => {
+  assert.equal(flightMs(10), flightMs(100));
+  assert.ok(flightMs(100, 1) < flightMs(100));
+  assert.ok(flightMs(0) < 1000, 'a dud is over quickly');
   assert.equal(travelAt(0), 0);
   assert.equal(travelAt(1), 1);
+});
+
+test('answer names: no capital after the apostrophe in "Its" or "Ritas", real names (O-Neal) keep theirs', () => {
+  assert.equal(displayName("it's a small world"), "It's A Small World");
+  assert.equal(displayName("rita's"), "Rita's");
+  assert.equal(displayName("don't starve"), "Don't Starve");
+  assert.equal(displayName("shaquille o'neal"), "Shaquille O'Neal");
+  const dir = new URL('./lists/', import.meta.url);
+  const wrong = [];
+  for (const f of readdirSync(dir)) {
+    const l = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+    for (const d of l.d) if (displayName(d) !== d) wrong.push(`${f}: ${d}`);
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('near miss: one letter off is offered, anything further is not', () => {

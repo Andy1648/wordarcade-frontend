@@ -12,7 +12,8 @@
 //   DAILY   — TODAY'S 6: the same six prompts for everyone (dailyBlitz/engine promptsForDay — the DAILY BLITZ pool, so
 //             the 062 tallies and the /daily/answers pages keep lining up), 20 s each, one go per day, a spoiler-free
 //             share (six tier squares + your FIRST answers' distance + link) and a streak.
-//   ENDLESS — random prompts from the big deck, 15 s each, 3 lives (a blank clock costs one), never once-a-day.
+//   ENDLESS — random prompts from the big deck, 3 lives: a COMMON answer, a skip or a blank costs one. The clock
+//             shrinks from 20 s to 10 s. Never once-a-day.
 import { formatNum } from '../format.js';
 import { METRES } from './flight.js';
 import { crowdPoints, crowdWeight, CROWD_MIN, promptsForDay, dayNumberFor } from '../dailyBlitz/engine.js';
@@ -20,7 +21,11 @@ import { crowdPoints, crowdWeight, CROWD_MIN, promptsForDay, dayNumberFor } from
 export { dayNumberFor, CROWD_MIN };
 export const DAILY_COUNT = 6;
 export const DAILY_MS = 20000;
-export const ENDLESS_MS = 15000;
+/** An endless prompt's clock: 20 s, a second less each prompt, never under 10. */
+export const endlessMs = (prompt) => Math.max(10000, 20000 - 1000 * Math.max(0, prompt || 0));
+/** Does this answer cost a life in ENDLESS? Everything under UNCOMMON does. */
+export const costsLife = (points) => !(Number(points) >= 30);
+export const LEAD_MS = 3000; // reading time before the clock starts (the first key starts it sooner)
 export const ENDLESS_LIVES = 3;
 export const MAX_POINTS = 100;
 

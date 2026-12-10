@@ -56,7 +56,7 @@ const MODES = {
   } },
   oddball: { input: '.ob-input', keep: ['[data-testid="oddball-ask"]', '.ob-clock'], settle: 600, go: async (page) => {
     await page.goto('/oddball');
-    await page.getByRole('button', { name: /TODAY'S 6/ }).click();
+    await page.getByRole('button', { name: /^PLAY/ }).click();
     await page.locator('.ob-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
   // FRENCH RUSH fields: the WORD BANK search and JOIN ROOM (SAT / FRENCH play itself never opens a keyboard on a phone: tap mode)

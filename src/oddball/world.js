@@ -38,7 +38,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   let actors = []; // { id, name, hero, you, m, y, a, fly, sprites, armed }
   let cam = 30; let shake = 0; let flash = 0; let bits = [];
   let best = 0; let raf = 0; let last = 0; let dirty = true; let dead = false; let bonked = false; let shown = -1;
-  let still = calm;
+  let still = calm; let paused = false;
 
   const me = () => actors.find((p) => p.you) || actors[0] || null;
 
@@ -103,6 +103,11 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   function arm(id) { const p = actors.find((x) => x.id === id); if (p) { p.armed = true; wake(); } }
   function setBest(m) { best = Number(m) || 0; wake(); }
   function placeAt(id, m) { const p = actors.find((x) => x.id === id); if (p) { p.m = m; wake(); } }
+
+  /** A paused solo run: everything hangs where it is. */
+  function pause(on) { paused = !!on; if (!on) wake(); }
+  /** SKIP in the air: everybody still flying comes straight down (distances don't change). */
+  function skip() { for (const p of actors) if (p.fly) p.fly.t = Math.max(p.fly.t, 0.97); wake(); }
 
   /** Fire (n = 0) or bounce (n > 0) an actor. ms / gain default to the shared rules; the server's win when given. */
   function shoot(id, { points, n = 0, bonk = false, gain = null, ms = null }) {
@@ -227,7 +232,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     if (mode === 'title') {
       const s = you && (you.sprites.win || you.sprites.hero);
       const hop = still ? 0 : Math.abs(Math.sin(now / 260)) * 16;
-      if (s) sprite(s.img, s.w, s.h, VW / 2, GY + 5 - hop);
+      if (s && VH > 130) sprite(s.img, s.w, s.h, VW > 220 ? VW / 2 - 72 : VW / 2, GY + 5 - hop);
     } else if (you) {
       const from = Math.max(SIGN_EVERY, Math.floor((cx - CX) / K / SIGN_EVERY) * SIGN_EVERY);
       for (let m = from; X(m) < cx + VW + 40; m += SIGN_EVERY) {
@@ -278,7 +283,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   // ---- the loop: runs only while something moves ----
   function frame(now) {
     raf = 0;
-    if (dead || document.hidden) return;
+    if (dead || paused || document.hidden) return;
     const dt = Math.min(0.04, (now - last) / 1000 || 0);
     last = now;
     dirty = false;
@@ -292,7 +297,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   }
   function wake() {
     dirty = true;
-    if (!raf && !dead && !document.hidden) {
+    if (!raf && !dead && !paused && !document.hidden) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }
@@ -302,7 +307,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
 
   return {
     ready: artReady,
-    resize, setActors, title, aim, arm, shoot, setBest, placeAt,
+    resize, setActors, title, aim, arm, shoot, setBest, placeAt, pause, skip,
     setCalm(v) { still = !!v; wake(); },
     me,
     destroy() {

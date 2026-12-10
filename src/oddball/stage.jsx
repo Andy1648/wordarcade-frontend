@@ -1,7 +1,9 @@
-// oddball/stage.jsx — what the solo game and the versus screen share: the world behind everything (useWorld), the answer
-// bar, and the landing card. The words sit on the canvas as plain DOM (selectable, readable, focusable).
-import { useEffect, useRef } from 'react';
+// oddball/stage.jsx — what the solo game and the versus screen share: the world behind everything (useWorld), the top
+// line, the answer bar with its ONE button, the pause card, the landing card and the rows of the end card. The words sit
+// on the canvas as plain DOM (selectable, readable, focusable).
+import { useEffect, useRef, useState } from 'react';
 import { createWorld } from './world.js';
+import { loadList } from './lists.js';
 import { reduceMotion, onReduceMotionChange } from '../lib/reduceMotion.js';
 import { kitPlay } from '../components/kit/motion.js';
 import { formatNum } from '../format';
@@ -50,13 +52,82 @@ export function useWorld(rootRef, canvasRef, on) {
   return world;
 }
 
-/** The bar at the bottom: one line of feedback, the field, one button (FIRE / BOUNCE / NEXT). */
-export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubmit, msg, bad, placeholder, go, locked = false }) {
-  const off = phase === 'reveal' || locked;
+/** The top line: leave / pause on the left, how far in the middle (the world writes it), sound on the right. */
+export function TopBar({ left, odoRef = null, children = null, audio }) {
   return (
-    <form className="ob-foot" onSubmit={onSubmit} autoComplete="off">
+    <div className="ob-top">
+      {left || <span />}
+      <span className="ob-run">
+        {odoRef && <b ref={odoRef} className="ob-odo" data-testid="oddball-odo" />}
+        {children}
+      </span>
+      <span className="ob-audio">{audio}</span>
+    </div>
+  );
+}
+
+const ICONS = {
+  back: 'M4 1h1v1H4zM3 2h2v1H3zM2 3h3v1H2zM1 4h7v1H1zM2 5h3v1H2zM3 6h2v1H3zM4 7h1v1H4z',
+  pause: 'M1 1h2v7H1zM6 1h2v7H6z',
+  leave: 'M1 1h2v2H1zM6 1h2v2H6zM3 3h3v3H3zM1 6h2v2H1zM6 6h2v2H6z',
+};
+export function IconButton({ icon, label, onClick }) {
+  return (
+    <button type="button" className="ob-back" onClick={onClick} aria-label={label}>
+      <svg viewBox="0 0 9 9" aria-hidden="true"><path d={ICONS[icon]} /></svg>
+    </button>
+  );
+}
+
+/** One square per prompt, filled with the tier you hit: the share grid, as you play it. */
+export function Pips({ tiers, at, count }) {
+  return (
+    <span className="ob-pips" role="img" aria-label={`Prompt ${at < 0 ? tiers.length : at + 1} of ${count}`}>
+      {Array.from({ length: count }, (_, i) => {
+        const t = tiers[i];
+        return <i key={i} className={!t && i === at ? 'is-on' : ''} style={t ? { background: t.id === 'common' ? '#b7a6d4' : t.deep } : undefined} />;
+      })}
+    </span>
+  );
+}
+
+/**
+ * What the one button does RIGHT NOW: empty box = SKIP, typed = FIRE / BOUNCE, a near miss on offer = YES. `spent` = the
+ * bounce is used (or the shot was a dud), so there is nothing left to type.
+ */
+export function goLabel({ phase, text, sure, spent }) {
+  const t = text.trim();
+  if (!t || (phase === 'fly' && spent)) return 'SKIP';
+  if (sure && sure === t) return 'YES';
+  return phase === 'fly' ? 'BOUNCE' : 'FIRE';
+}
+
+/**
+ * The bar at the bottom: one line of feedback, the clock, the field, ONE button. onSubmit(byKey): byKey = Enter in the
+ * field, so an Enter on an empty box can hint and never skip. Pressing the button keeps the field's focus, so a phone's
+ * keyboard stays up.
+ */
+export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubmit, msg, bad, placeholder, go, clock = null, spent = false }) {
+  const byKey = useRef(false);
+  const noField = phase === 'reveal' || spent;
+  const keepFocus = (e) => {
+    byKey.current = false;
+    if (phase !== 'reveal') e.preventDefault();
+  };
+  return (
+    <form
+      className="ob-foot"
+      autoComplete="off"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const k = byKey.current;
+        byKey.current = false;
+        onSubmit(k);
+      }}
+    >
       <p className={`ob-msg${bad ? ' is-bad' : ''}`} role="status">{msg}</p>
-      <div className={`ob-bar${phase === 'reveal' ? ' is-next' : ''}`} ref={barRef}>
+      <div className={`ob-bar${noField ? ' is-next' : ''}`} ref={barRef}>
+        {clock !== null && <span className={`ob-clock${clock <= 5 ? ' is-low' : ''}`} role="timer" aria-label={`${clock} seconds left`}>{clock}</span>}
         <input
           ref={inputRef}
           className="ob-input"
@@ -65,16 +136,107 @@ export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubm
           maxLength={48}
           placeholder={placeholder}
           aria-label="Your answer"
-          tabIndex={off ? -1 : 0}
+          tabIndex={noField ? -1 : 0}
+          readOnly={noField}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
+          onKeyDown={(e) => { byKey.current = e.key === 'Enter'; }}
           onChange={(e) => onText(e.target.value)}
         />
-        {go && <button type="submit" ref={goRef} className={`ob-btn ob-go${phase === 'fly' ? ' is-bounce' : ''}`} disabled={locked}>{go}</button>}
+        {go && (
+          <button
+            type="submit"
+            ref={goRef}
+            data-testid="oddball-go"
+            className={`ob-btn ob-go${go === 'SKIP' ? ' is-pale' : go === 'BOUNCE' ? ' is-pink' : ''}`}
+            onPointerDown={keepFocus}
+            onMouseDown={keepFocus}
+          >
+            {go}
+          </button>
+        )}
       </div>
     </form>
+  );
+}
+
+/** Over everything, solid: a paused prompt can't be read as free thinking time. */
+export function PauseCard({ title, text, onResume, onLeave }) {
+  const keep = useRef(null);
+  useEffect(() => { if (keep.current) keep.current.focus(); }, []);
+  return (
+    <div className="ob-pause" role="dialog" aria-modal="true" aria-label={title}>
+      <div>
+        <h2>{title}</h2>
+        <p>{text}</p>
+        <button type="button" ref={keep} className="ob-btn" onClick={onResume}>KEEP PLAYING</button>
+        <button type="button" className="ob-btn is-pale" onClick={onLeave}>LEAVE</button>
+      </div>
+    </div>
+  );
+}
+
+// what the reject log takes: up to three plain words (telemetry/rejectLog.js)
+const LOGGABLE = /^[a-z]{2,15}( [a-z]{1,15}){0,2}$/;
+const plain = (w) => String(w).normalize('NFD').replace(/[^a-zA-Z\s-]/g, '').replace(/[\s-]+/g, ' ').trim().toLowerCase();
+/** A refused answer, logged against its list. A SHOULD COUNT vote goes in under its own heading, so it isn't deduped away. */
+export function logReject(word, listName, vote = false) {
+  import('../telemetry/rejectLog.js').then((m) => m.noteReject(plain(word), 'blitz', vote ? `${listName} (should count)` : listName)).catch(() => {});
+}
+
+/** The answers we refused this run: one tap says it should have counted. misses: [{ word, list }]. */
+export function MissList({ misses }) {
+  const [sent, setSent] = useState(() => new Set());
+  const list = misses.filter((m) => LOGGABLE.test(plain(m.word))).slice(-3);
+  if (!list.length) return null;
+  return (
+    <div className="ob-miss">
+      <b>We said no to these:</b>
+      {list.map((m) => (
+        <div key={`${m.list} ${m.word}`}>
+          <span>{m.word}</span>
+          <button
+            type="button"
+            className="ob-mini"
+            disabled={sent.has(m.word)}
+            onClick={() => {
+              logReject(m.word, m.list, true);
+              setSent((s) => new Set(s).add(m.word));
+            }}
+          >
+            {sent.has(m.word) ? 'SENT' : 'SHOULD COUNT'}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One prompt on the end card. Tap it: what everybody says, and the rarest. */
+export function ResultRow({ color, title, got, sub, listName }) {
+  const [list, setList] = useState(null);
+  const [open, setOpen] = useState(false);
+  const toggle = () => {
+    setOpen((o) => !o);
+    if (!list) loadList(listName).then(setList).catch(() => {});
+  };
+  return (
+    <li style={{ '--z': color }}>
+      <button type="button" className="ob-row" aria-expanded={open} onClick={toggle}>
+        <b>{title}</b>
+        <em>{fmtM(got)}</em>
+        <span>{sub}</span>
+        {open && list && (
+          <span className="ob-more">
+            Everyone says: {list.d.slice(0, 3).join(', ')}
+            <br />
+            Rarest: {list.d.slice(Math.max(0, list.n - 3), list.n).join(', ')}
+          </span>
+        )}
+      </button>
+    </li>
   );
 }
 
@@ -101,5 +263,3 @@ export function whyLine({ points, rarer }) {
   if (rarer < 1) return 'The one everybody says.';
   return `Rarer than ${rarer}% of answers.`;
 }
-
-export const bouncesText = (n) => `${n} bounce${n === 1 ? '' : 's'}`;
