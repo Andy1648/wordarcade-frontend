@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { dailyLists, dayNumberFor } from '../src/oddball/engine.js';
 import { listSlug } from '../src/oddball/slug.js';
+import { oddballOverlaps } from './support/oddballOverlaps.js';
 
 const list = (name) => JSON.parse(readFileSync(new URL(`../src/oddball/lists/${listSlug(name)}.json`, import.meta.url), 'utf8'));
 const todayKey = () => {
@@ -250,5 +251,32 @@ for (const [width, height] of [[1366, 768], [390, 844], [390, 470]]) {
     await expect(root).toHaveAttribute('data-phase', 'results');
     await fits('result');
     expect(errors).toEqual([]);
+  });
+}
+
+// "make sure theres no overlap in typing box and nearby design ui" (Andy, dec9): at every step the bar, its message, the words
+// on top, the card and the buttons stay out of each other, and nothing is cut. The room's half: oddball-room-live.spec.js.
+for (const [width, height] of [[1366, 625], [1920, 1080], [1100, 560], [820, 900], [700, 600], [560, 420], [360, 640], [390, 430], [844, 390]]) {
+  test(`ODDBALL at ${width}x${height}: nothing overlaps the typing box`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height });
+    await installBackendMock(page);
+    await page.goto('/oddball');
+    await page.getByRole('button', { name: /^PLAY/ }).click();
+    const input = page.getByTestId('oddball-input');
+    await expect(input).toHaveAttribute('placeholder', 'Your answer');
+    const clear = async (step) => { await page.waitForTimeout(400); expect(await page.evaluate(oddballOverlaps), step).toEqual([]); };
+    await clear('ask');
+    await input.fill('a really long answer that keeps on going');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.ob-msg')).toContainText("isn't on the list");
+    await clear('refused');
+    const L = list(dailyLists(dayNumberFor(todayKey()))[0]);
+    await input.fill(L.d.slice(Math.floor(L.n * 0.5)).sort((a, b) => b.length - a.length)[0]); // the longest rare one
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('oddball')).toHaveAttribute('data-phase', 'fly');
+    await clear('in the air');
+    await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
+    await clear('landed');
   });
 }

@@ -14,7 +14,7 @@ const GROUND = 150; // the ground line inside the 184px strip
 const STRIP_H = 184;
 const LAP = 6820; // the strip's width: it wraps
 const K = 0.5; // world pixels per metre
-const CX = 90; // where 0 m stands
+const CX = 124; // where 0 m stands: far enough in that a room's standings (left, on a laptop) don't cover the cannon
 const INK = '#140826';
 const FOOT = 108; // css px the input bar needs under the ground line
 const SIGN_EVERY = 500;
@@ -34,6 +34,8 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   const g = canvas.getContext('2d', { alpha: false });
   const art = {};
   let S = 4; let VW = 300; let VH = 190; let GY = 150;
+  let unit = 4; // css px per world pixel
+  let roof = 0; let blocks = []; // where the words on top end, and every box nothing may be written under (world pixels)
   let mode = 'title'; // title | lobby | aim | fly
   let actors = []; // { id, name, hero, you, m, y, a, fly, sprites, armed }
   let cam = 30; let shake = 0; let flash = 0; let bits = [];
@@ -67,6 +69,14 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     canvas.style.width = `${(VW * S) / z}px`;
     canvas.style.height = `${(VH * S) / z}px`;
     GY = round(VH - Math.max(26, (FOOT * z) / S + 8));
+    unit = S / z;
+    wake();
+  }
+  /** What the page put over the world, in css px: [{ x, y, w, h, roof }]. Flights stay under the one marked roof, name tags
+   *  stay out of all of them. The screens measure when the words change, never per frame. */
+  function setCover(list) {
+    blocks = list.map((r) => ({ l: r.x / unit, t: r.y / unit, r: (r.x + r.w) / unit, b: (r.y + r.h) / unit }));
+    roof = Math.ceil(Math.max(0, ...list.filter((r) => r.roof).map((r) => r.y + r.h)) / unit) + 2;
     wake();
   }
 
@@ -195,7 +205,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       f.t += dt / f.d;
       const u = Math.min(1, f.t);
       p.m = f.from + f.gain * travelAt(u);
-      const cap = Math.max(24, GY - 40 - (actors.length > 1 ? (VW < 200 ? 265 : 270) : VW < 200 ? 190 : 250) / S); // clear of the word (and, in a room on a phone, the standings)
+      const cap = Math.max(6, GY - (actors.length > 1 ? 46 : 36) - roof); // a hero, plus a name tag in a room, under the word
       p.y = Math.sin(Math.PI * u) * Math.min(cap, f.h) + (f.n ? 0 : (1 - u) * 30);
       p.a = f.points ? u * Math.PI * 2 * (1 + round(f.points / 25)) : 0;
       if (f.bonk && u > 0.45 && !f.hit) {
@@ -280,6 +290,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
         if (clash()) t.y -= 8;
         if (clash()) continue;
         put.push({ x: t.x, y: t.y, half });
+        if (blocks.some((b) => t.x + half > b.l && t.x - half < b.r && t.y + 6 > b.t && t.y - 1 < b.b)) continue;
         tiny(t.text, t.x, t.y, t.you ? '#ffe94a' : '#ffffff');
       }
     }
@@ -327,7 +338,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
 
   return {
     ready: artReady,
-    resize, setActors, title, lobby, aim, arm, shoot, setBest, pause, skip, places,
+    resize, setCover, setActors, title, lobby, aim, arm, shoot, setBest, pause, skip, places,
     setCalm(v) { still = !!v; wake(); },
     me,
     destroy() {

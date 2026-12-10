@@ -10,6 +10,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { oddballOverlaps } from './support/oddballOverlaps.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.OB_SHOTS || '';
@@ -19,6 +20,7 @@ const CANON = BASE ? JSON.parse(readFileSync(join(resolve(process.env.BACKEND_DI
 const NOISE = /Failed to load resource|net::ERR_|posthog|adsbygoogle|sentry|supabase|lb\.e2e|www\.google\.com/i; // the ad frame logs its own CSP line
 
 const errors = [];
+const clear = async (pages, step) => { await pages[0].waitForTimeout(400); for (const p of pages) expect(await p.evaluate(oddballOverlaps), `${tag(p)} ${step}`).toEqual([]); };
 async function freshPage(browser, name, viewport, hero) {
   const phone = viewport.width < 700;
   const ctx = await browser.newContext({ baseURL: BASE, viewport, isMobile: phone, hasTouch: phone });
@@ -188,14 +190,17 @@ test('alone in the room: bots fill in, a third browser watches, GO PUBLIC lists 
   await row.click();
   await w.getByTestId('watch-bar').waitFor({ timeout: 20000 });
   await expect(w.getByTestId('oddball-input')).toHaveCount(0);
+  await clear([a, w], 'ask');
   const list = CANON[await a.getByTestId('oddball-ask').getAttribute('data-prompt')];
   await say(a, list[Math.floor(list.length * 0.8)].canon);
   await Promise.all([a, w].map((p) => phase(p, 'fly', 1)));
   await a.waitForTimeout(1600);
+  await clear([a, w], 'in the air');
   await shot(a, 'b3fly');
   await shot(w, 'b3watch');
   await Promise.all([a, w].map((p) => phase(p, 'reveal', 1)));
   await a.waitForTimeout(900);
+  await clear([a, w], 'landed');
   await shot(a, 'b4land');
   await shot(w, 'b4watch');
   for (const p of [a, w]) expect(await overflow(p)).toEqual([0, 0]);

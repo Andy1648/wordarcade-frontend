@@ -19,7 +19,7 @@ import { sndWordRejected, sndRunOver } from '../audio/gameSounds.js';
 import { sndBoom, sndBonk, sndLand, sndLoaded, sndMaybe, sndTick, sndTada } from './sounds.js';
 import { track } from '../lib/analytics.js';
 import { formatNum } from '../format';
-import { AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, TopBar, fmtM, goLabel, logReject, pop, shake, useWorld, whyLine } from './stage.jsx';
+import { AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, TopBar, fmtM, goLabel, logReject, notListed, pop, shake, useCover, useWorld, whyLine } from './stage.jsx';
 import './Oddball.css';
 
 const GUARD_MS = 500; // a late Enter from typing can't skip the card it just opened
@@ -286,7 +286,7 @@ export default function OddballVersus({ game, myId, watchOnly = false, watchers 
       return;
     }
     if (r.reason === 'not_on_list') {
-      say(`"${String(r.answer).slice(0, 22)}" isn't on the list. Try another`, true);
+      say(notListed(String(r.answer)), true);
       logReject(r.answer, r.prompt);
       const miss = { word: r.answer, list: r.prompt };
       setMisses((m) => (m.some((x) => x.word === miss.word) ? m : [...m, miss]));
@@ -414,6 +414,7 @@ export default function OddballVersus({ game, myId, watchOnly = false, watchers 
   }
   const landing = phase === 'reveal' ? card() : null;
   const count = s ? Math.min(3, Math.max(1, Math.ceil((s.goAt - now) / 1000))) : 3;
+  useCover(rootRef, world, [phase, s && s.round, phase === 'fly' ? flying() : '', landing && landing.extra, board.length]);
 
   return (
     <div className="ob-root is-room" ref={rootRef} data-testid="oddball-room" data-phase={phase} data-round={s ? s.round : 0} data-count={board.length}>
