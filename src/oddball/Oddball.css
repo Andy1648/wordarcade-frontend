@@ -178,6 +178,10 @@
   .ob-title h1 { font-size: var(--fs-hero); }
   .ob-root .ob-title p { margin: 20px auto 12px; }
 }
+/* the site's CONTRACT toast slides in over a long word, and over the typing box on a phone held sideways: here it comes in
+   on the ground above the bar, and a second one stacks upwards */
+body:has(.ob-root) .cxt-host { top: calc(100dvh - 190px); }
+body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
 /* the card lies on its side in a short window, so it stays off the hero under it */
 @media (max-height: 430px), (max-height: 620px) and (max-width: 760px) {
   .ob-card { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 14px; padding: 4px 14px 6px; text-align: left; }
