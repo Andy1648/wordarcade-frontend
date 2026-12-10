@@ -6,17 +6,19 @@
 // OPT-IN (a running backend + a build pointed at it, so the normal suite skips it):
 //   PORT=3911 node server.js                                                                (chain-reaction-backend)
 //   VITE_BACKEND_WS_URL=ws://localhost:3911 npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4498
-//   LIVE_BASE=http://localhost:4498 BACKEND_DIR=../chain-reaction-backend npx playwright test e2e/oddball-room-live.spec.js
+//   LIVE_BASE=http://localhost:4498 npx playwright test e2e/oddball-room-live.spec.js
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { listSlug } from '../src/oddball/slug.js';
 import { oddballOverlaps } from './support/oddballOverlaps.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.OB_SHOTS || '';
 const size = (name, w, h) => { const [a, b] = (process.env[name] || `${w}x${h}`).split('x').map(Number); return { width: a, height: b }; };
 test.skip(!BASE, 'live check: set LIVE_BASE to a build pointed at a running backend (see header)');
-const CANON = BASE ? JSON.parse(readFileSync(join(resolve(process.env.BACKEND_DIR || '../chain-reaction-backend'), 'blitzCanon.json'), 'utf8')) : {};
+/** A prompt's ranked answers, best known first. */
+const ranked = (name) => { const l = JSON.parse(readFileSync(new URL(`../src/oddball/lists/${listSlug(name)}.json`, import.meta.url), 'utf8')); return l.d.slice(0, l.n); };
 const NOISE = /Failed to load resource|net::ERR_|posthog|adsbygoogle|sentry|supabase|lb\.e2e|www\.google\.com/i; // the ad frame logs its own CSP line
 
 const errors = [];
@@ -79,9 +81,9 @@ test('two browsers play one ODDBALL room to the end, rematch, and one leaves', a
   // PROMPT 1: one prompt, secret answers, the bounce
   await Promise.all(both.map((p) => phase(p, 'play', 1)));
   const promptOf = (p) => p.getByTestId('oddball-ask').getAttribute('data-prompt');
-  let list = CANON[await promptOf(a)];
+  let list = ranked(await promptOf(a));
   expect(await promptOf(b)).toBe(await promptOf(a));
-  const rare = list[Math.floor(list.length * 0.9)].canon;
+  const rare = list[Math.floor(list.length * 0.9)];
   await say(a, 'zzqqxx');
   await expect(a.locator('.ob-msg')).toContainText("isn't on the list");
   await say(a, rare);
@@ -91,10 +93,10 @@ test('two browsers play one ODDBALL room to the end, rematch, and one leaves', a
   await a.waitForTimeout(500);
   await shot(a, '4locked');
   await shot(b, '4ask');
-  await say(b, list[0].canon);
+  await say(b, list[0]);
   await Promise.all(both.map((p) => phase(p, 'fly', 1)));
   await expect(a.getByTestId('oddball-go')).toHaveText('SKIP');
-  await a.getByTestId('oddball-input').fill(list[2].canon);
+  await a.getByTestId('oddball-input').fill(list[2]);
   await expect(a.getByTestId('oddball-go')).toHaveText('BOUNCE');
   await shot(a, '5fly');
   await a.getByTestId('oddball-go').click(); // before any more pictures: a flight is only a few seconds long
@@ -117,8 +119,8 @@ test('two browsers play one ODDBALL room to the end, rematch, and one leaves', a
 
   // PROMPT 2: the same answer, BONK on both
   await Promise.all(both.map((p) => phase(p, 'play', 2)));
-  list = CANON[await promptOf(a)];
-  const same = list[Math.floor(list.length * 0.5)].canon;
+  list = ranked(await promptOf(a));
+  const same = list[Math.floor(list.length * 0.5)];
   await say(a, same);
   await say(b, same);
   await Promise.all(both.map((p) => phase(p, 'fly', 2)));
@@ -135,8 +137,8 @@ test('two browsers play one ODDBALL room to the end, rematch, and one leaves', a
     if (n > 3) for (const p of both) { await expect(p.getByTestId('oddball-go')).toHaveText(/NEXT \d/, { timeout: 15000 }); await p.waitForTimeout(550); await p.getByTestId('oddball-go').click(); }
     await Promise.all(both.map((p) => phase(p, 'play', n)));
     if (n === 4) {
-      list = CANON[await promptOf(a)];
-      await say(a, list[Math.floor(list.length * 0.7)].canon);
+      list = ranked(await promptOf(a));
+      await say(a, list[Math.floor(list.length * 0.7)]);
     } else await a.getByTestId('oddball-go').click();
     await b.getByTestId('oddball-go').click();
   }
@@ -191,8 +193,8 @@ test('alone in the room: bots fill in, a third browser watches, GO PUBLIC lists 
   await w.getByTestId('watch-bar').waitFor({ timeout: 20000 });
   await expect(w.getByTestId('oddball-input')).toHaveCount(0);
   await clear([a, w], 'ask');
-  const list = CANON[await a.getByTestId('oddball-ask').getAttribute('data-prompt')];
-  await say(a, list[Math.floor(list.length * 0.8)].canon);
+  const list = ranked(await a.getByTestId('oddball-ask').getAttribute('data-prompt'));
+  await say(a, list[Math.floor(list.length * 0.8)]);
   await Promise.all([a, w].map((p) => phase(p, 'fly', 1)));
   await a.waitForTimeout(1600);
   await clear([a, w], 'in the air');
