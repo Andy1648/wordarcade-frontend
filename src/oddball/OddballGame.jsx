@@ -18,6 +18,7 @@ import {
 import { METRES, gainFor } from './flight.js';
 import { judge, deepCut, nearMiss } from './judge.js';
 import { loadList, askFor } from './lists.js';
+import { askSoft } from './askSoft.js';
 import { dealNext } from './mix.js';
 import { tidy } from './slug.js';
 import { loadRun, saveRun, resumeAt, finishDay, currentStreak, loadBest, recordEndless, loadDayBest, recordDayBest } from './store.js';
@@ -562,7 +563,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
                   color={r.tier.deep}
                   title={rowTitle(run.rows[i])}
                   got={rowMetres(run.rows[i])}
-                  sub={`${askFor(today.lists[i]).toLowerCase()}${said !== null ? `, ${formatPct(said)} said it` : ''}`}
+                  sub={`${askSoft(askFor(today.lists[i]))}${said !== null ? `, ${formatPct(said)} said it` : ''}`}
                   listName={today.lists[i]}
                 />
               );
@@ -597,7 +598,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
       <div className="ob-scroll">
         <ol className="ob-rows">
           {endless.rows.map((r, i) => (
-            <ResultRow key={i} color={r.tier.deep} title={rowTitle(r)} got={r.got} sub={askFor(r.list).toLowerCase()} listName={r.list} />
+            <ResultRow key={i} color={r.tier.deep} title={rowTitle(r)} got={r.got} sub={askSoft(askFor(r.list))} listName={r.list} />
           ))}
         </ol>
         {earned > 0 && <p className="ob-end-note">+{formatNum(earned)} WINS</p>}
