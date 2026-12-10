@@ -38,7 +38,7 @@ function coversBox({ selector, slack }) {
   }
   return hits;
 }
-const clear = (page, selector) => expect.poll(() => page.evaluate(coversBox, { selector, slack: 3 }), { timeout: 4000 }).toEqual([]);
+const clear = (page, selector, slack = 3) => expect.poll(() => page.evaluate(coversBox, { selector, slack }), { timeout: 4000 }).toEqual([]);
 // the app's socket is open and its handlers are mounted (a frame pushed sooner is lost)
 const online = async (page, mock) => {
   await expect.poll(() => mock.sentTypes().length, { timeout: 15000 }).toBeGreaterThan(0);
@@ -80,7 +80,7 @@ for (const [width, height] of SIZES) {
       await page.goto(`/?${mode}=1&portal=1`);
       await expect(page.locator('.solo-hero')).toBeVisible({ timeout: 15000 });
       await page.waitForTimeout(2500);
-      await clear(page, '.solo-input');
+      await clear(page, '.solo-input', -4); // and 4px of air: CI's fallback font stands taller than a laptop's
     });
   }
   test(`WORD RACE ${width}x${height}: the box is clear`, async ({ page }) => {
