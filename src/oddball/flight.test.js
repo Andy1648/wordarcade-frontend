@@ -27,12 +27,14 @@ test('answer names: no capital after the apostrophe in "Its" or "Ritas", real na
   assert.equal(displayName("rita's"), "Rita's");
   assert.equal(displayName("don't starve"), "Don't Starve");
   assert.equal(displayName("shaquille o'neal"), "Shaquille O'Neal");
+  for (const s of ['FC Cincinnati', 'Apple TV', 'Henry VIII', 'PS5', 'DVDs', 'Mr Mole', 'Dr. Pepper', 'Honey BBQ', 'ID Card', 'Ai Sugiyama', 'Among Us', 'La Croix']) assert.equal(displayName(s.toLowerCase()), s);
+  assert.equal(displayName('Attack on Titan'), 'Attack on Titan');
   const dir = new URL('./lists/', import.meta.url);
   const wrong = [];
   for (const f of readdirSync(dir)) {
     const l = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
     if (l.t) continue; // the 60 ODDBALL-only topics come with their own capitals ("Attack on Titan")
-    for (const d of l.d) if (displayName(d) !== d) wrong.push(`${f}: ${d}`);
+    for (const d of l.d) if (displayName(d.toLowerCase()) !== d) wrong.push(`${f}: ${d}`);
   }
   assert.deepEqual(wrong, []);
 });
