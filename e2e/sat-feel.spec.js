@@ -64,7 +64,7 @@ test('BRIEFING: the count runs after the study screen, and a key skips it', asyn
   await page.keyboard.press('a');
   await expect(page.locator('.sr-card')).toBeVisible();
   expect(Date.now() - t0).toBeLessThan(1000);
-  await expect(page.locator('.sr-slot.filled')).toHaveCount(0); // the skip key is not a letter
+  await expect(page.locator('.sr-slot.typed')).toHaveCount(0); // the skip key is not a letter
 });
 
 test('a tap skips the count and does not fall through to a suspect', async ({ browser }) => {
@@ -103,7 +103,7 @@ test('a solved poster leaves, the next is dealt in and takes letters at once; a 
   const second = await answer(page);
   expect(second).not.toBe(first);
   await page.keyboard.type(second.slice(0, 2));
-  await expect(page.locator('.sr-slot.filled')).toHaveCount(2);
+  await expect(page.locator('.sr-slot.typed')).toHaveCount(2);
   expect(await page.evaluate(() => window.__slides)).toBe(2); // out, in
   await expect.poll(() => page.locator('.sr-slide').evaluate((el) => el.getAnimations().length + el.style.willChange)).toBe('0');
 });
