@@ -422,7 +422,8 @@ export async function adoptRecoveryCode(code) {
   return { ok: true, restored: r.restored, username: loaded && loaded.username };
 }
 
-/** The top of the board + (if I have a name and I'm below it) my own row. */
+/** The top of the board + (if I have a name and I'm below it) my own row, + the 2 players either side of it (`near`, null
+ *  when they did not come along: ask fetchNeighbours). */
 // 017: `econ` is selected only once lb_caps says the view has it — and a PostgREST 400 (unknown column, e.g.
 // the view was rebuilt by an older migration after 017) falls back to the select without it, for the session.
 let keepColBroken = false; // 028 (earned / s1_rank) not on the server yet
@@ -444,26 +445,40 @@ export async function fetchBoard(limit = BOARD_SIZE) {
   const keep = SEASON2 && !keepColBroken ? ',earned,s1_rank' : '';
   const base = `rank,id,username,level,rebirths,lifetime_words,${caps.letters ? 'lifetime_letters,' : ''}wins_per_word${SEASON2 ? ',stars' : ''}`;
   let cols = `${caps.boardEcon && !econColBroken ? `${base},econ` : base}${keep}`;
-  let r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&order=rank.asc&limit=${limit}`, { headers: headers() });
+  // ONE read (dec10): the top rows, my own row AND the places around where I last stood, in one select. Every read of this
+  // view ranks the whole board (~1 s on the live DB in dec), and these were four reads, three of them one after another.
+  const mine = getMyProfile();
+  const one = SEASON2 && mine && mine.id;
+  const at = one ? Number(getLastRank()) || 0 : 0;
+  const pick = `${one ? `or=(rank.lte.${limit},id.eq.${encodeURIComponent(mine.id)}${at > limit ? `,and(rank.gte.${at - 8},rank.lte.${at + 8})` : ''})&` : ''}order=rank.asc&limit=${one ? limit + 18 : limit}`;
+  const read = () => fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&${pick}`, { headers: headers() });
+  let r = await read();
   if (!r.ok && r.status === 400 && keep) {
     keepColBroken = true; // 028 not run yet: 022's view has no earned / s1_rank
     cols = cols.slice(0, -keep.length);
-    r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&order=rank.asc&limit=${limit}`, { headers: headers() });
+    r = await read();
   }
   if (!r.ok && r.status === 400 && cols !== base) {
     econColBroken = true;
     cols = base;
-    r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&order=rank.asc&limit=${limit}`, { headers: headers() });
+    r = await read();
   }
   if (!r.ok) throw Object.assign(new Error(`http_${r.status}`), { code: `http_${r.status}` });
-  const rows = await r.json();
-  const mine = getMyProfile();
+  let rows = await r.json();
   let me = null;
-  if (mine && mine.id && !rows.some((x) => x.id === mine.id)) {
+  let near = null;
+  if (one) {
+    const got = rows;
+    rows = got.filter((x) => Number(x.rank) <= limit);
+    me = got.find((x) => x.id === mine.id && Number(x.rank) > limit) || null;
+    const by = (d) => me && got.find((x) => Number(x.rank) === Number(me.rank) + d);
+    const [a, b, c, d] = [by(-2), by(-1), by(1), by(2)];
+    if (a && b && c && d) near = { above: [a, b], below: [c, d] };
+  } else if (mine && mine.id && !rows.some((x) => x.id === mine.id)) {
     const r2 = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&id=eq.${encodeURIComponent(mine.id)}`, { headers: headers() });
     if (r2.ok) me = (await r2.json())[0] || null;
   }
-  return { rows, me };
+  return { rows, me, near };
 }
 
 /** How many players the all-time board holds (a HEAD count, no rows) — for YOUR row's "TOP n%" (Andy oct17). null when
@@ -770,23 +785,21 @@ export async function fetchRowsBelow(rank, n = 2) {
   }
 }
 /** YOUR NEIGHBOURHOOD past the board (Andy nov2: "2 above, you, 2 below"): the `n` players ranked just above and just
- *  below `rank`, each list in board order (best first), never me. { above: [], below: [] } on any failure. Two GETs. */
+ *  below `rank`, each list in board order (best first), never me. { above: [], below: [] } on any failure. One GET. */
 export async function fetchNeighbours(rank, n = 2) {
   const out = { above: [], below: [] };
   if (!LEADERBOARD_ENABLED) return out;
   const mine = getMyProfile();
   const cols = `rank,id,username,level,rebirths,lifetime_words${SEASON2 ? ',stars' : ''}`;
-  const get = async (q) => {
-    try {
-      const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&${q}`, { headers: headers() });
-      return r.ok ? ((await r.json()) || []).filter((x) => !mine || x.id !== mine.id) : [];
-    } catch {
-      return [];
-    }
-  };
-  const [up, down] = await Promise.all([get(`rank=lt.${Number(rank)}&order=rank.desc&limit=${n + 1}`), get(`rank=gt.${Number(rank)}&order=rank.asc&limit=${n}`)]);
-  out.above = up.slice(0, n).reverse();
-  out.below = down.slice(0, n);
+  const r0 = Number(rank);
+  try {
+    // one read for both sides (dec10: each read of this view ranks the whole board): the ranks are gapless, so the players
+    // around me are a rank range; one spare each side covers me having moved a place since
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&rank=gte.${Math.max(1, r0 - n - 1)}&rank=lte.${r0 + n + 1}&order=rank.asc`, { headers: headers() });
+    const rows = r.ok ? ((await r.json()) || []).filter((x) => !mine || x.id !== mine.id) : [];
+    out.above = rows.filter((x) => Number(x.rank) < r0).slice(-n);
+    out.below = rows.filter((x) => Number(x.rank) > r0).slice(0, n);
+  } catch { /* offline: nobody to show */ }
   return out;
 }
 /** The row just above `rank` on the live board (not me), or null. One GET. */

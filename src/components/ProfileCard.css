@@ -204,6 +204,8 @@
   box-shadow: 4px 4px 0 #000;
   transform: rotate(-0.6deg);
 }
+/* opened before its data landed (rare: the board reads every row's): the description's room is held, so nothing moves */
+.pc-bio.is-wait:not([data-loading]) { visibility: hidden; }
 .pc-bio-k { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-k13); letter-spacing: 0.08em; color: #2EFFE0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
 .pc-bio-n { font-family: 'Space Mono', monospace; font-weight: 700; color: #c9b8ff; -webkit-text-stroke: 0; }
 .pc-bio-t {
