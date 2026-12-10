@@ -1,6 +1,5 @@
 // Hud.jsx — top status row: one ruled arcade strip fused to the page's top edge.
-// SCORE (zero-padded to 6) / STREAK / WORD # / LIVES (ink hearts) / HEAT (five
-// flat blocks), and — at the far end — the WAY OUT. Pure display: every value
+// SCORE (zero-padded to 6) / STREAK / WORD # / LIVES (ink hearts), and — at the far end — the WAY OUT. Pure display: every value
 // reads as text/shape, not colour alone. `onExit` (present only mid-run) wires
 // the exit to a clean abandon + go-home.
 //
@@ -12,6 +11,7 @@
 // >=44x44, in SAT RUSH's own paper-and-ink language — NOT the neon house chip.
 import { useEffect, useState } from 'react';
 import { heatTier } from '../juice/ladder';
+import { isStreakMilestone } from './milestones';
 import { formatNum } from '../format';
 import { rushSoundOn, setRushSound, syncRushSound } from './rushMute';
 
@@ -44,7 +44,7 @@ const scoreText = (s) => {
   return n < 10000 ? String(n).padStart(6, '0') : formatNum(n);
 };
 
-export default function Hud({ score, streak, wordNumber, settled = 0, caseSize = 0, lives, maxLives, heat, heatCap, onExit, showHeat = true, exitLabel = 'MENU', caseLabel = 'case' }) {
+export default function Hud({ score, streak, wordNumber, settled = 0, caseSize = 0, lives, maxLives, onExit, exitLabel = 'MENU', caseLabel = 'case' }) {
   // a self-paced run has no lives to lose (maxLives is a placeholder 999) — the cell goes
   return (
     <div className="sr-hud">
@@ -58,7 +58,7 @@ export default function Hud({ score, streak, wordNumber, settled = 0, caseSize =
           in ink — T3 the number grows, T4 the cell prints in red ink. Static per tier, nothing animates. */}
       <div className={`sr-hcell sr-hcell-streak${streak >= 3 ? ' hot' : ''}`} data-tier={heatTier(streak)}>
         <span className="sr-hlabel">streak</span>
-        <b className="sr-hval">{String(streak).padStart(2, '0')}</b>
+        <b className={`sr-hval${isStreakMilestone(streak) ? ' punch' : ''}`} key={streak}>{String(streak).padStart(2, '0')}</b>
       </div>
       {/* a FINITE run shows the case file's progress: words settled / words in the case */}
       <div className="sr-hcell">
@@ -67,21 +67,14 @@ export default function Hud({ score, streak, wordNumber, settled = 0, caseSize =
           {caseSize > 0 ? `${settled}/${caseSize}` : `#${String(wordNumber).padStart(2, '0')}`}
         </b>
       </div>
-      {maxLives <= 9 && <div className="sr-hcell">
-        <span className="sr-hlabel">lives</span>
-        <div className="sr-lives" aria-label={`${lives} of ${maxLives} lives left`}>
+      {/* the LAST LIFE is a held state, like the hot streak: the cell prints in red ink and says so */}
+      {maxLives <= 9 && <div className={`sr-hcell sr-hcell-lives${lives === 1 ? ' last' : ''}`}>
+        <span className="sr-hlabel">{lives === 1 ? 'last life' : 'lives'}</span>
+        <div className={`sr-lives${lives < maxLives ? ' punch' : ''}`} key={lives} aria-label={`${lives} of ${maxLives} lives left`}>
           {Array.from({ length: maxLives }, (_, i) => (
             <span key={i} className={`sr-life${i < lives ? '' : ' gone'}`} aria-hidden="true">
               ♥
             </span>
-          ))}
-        </div>
-      </div>}
-      {showHeat && <div className="sr-hcell">
-        <span className="sr-hlabel">heat</span>
-        <div className="sr-heat" aria-label={`heat ${heat} of ${heatCap}`}>
-          {Array.from({ length: heatCap }, (_, i) => (
-            <span key={i} className={`sr-heatblock${i < heat ? ' on' : ''}`} />
           ))}
         </div>
       </div>}

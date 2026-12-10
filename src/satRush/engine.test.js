@@ -92,7 +92,7 @@ function tierWords(tier, perTier = 12) {
 
 test('multiplier decays 5-3-1 across the three stages and clamps at the last', () => {
   const eng = engine();
-  eng.nextWord(); // fresh tier-1, heat 0, no revenant
+  eng.nextWord(); // fresh tier-1, no revenant
   const seen = [eng.currentMultiplier()];
   for (let i = 0; i < 6; i++) {
     eng.advanceStage();
@@ -100,17 +100,6 @@ test('multiplier decays 5-3-1 across the three stages and clamps at the last', (
   }
   // 5,3,1 then clamped at 1 for the extra advances (final stage is index 2).
   assert.deepEqual(seen, [5, 3, 1, 1, 1, 1, 1]);
-});
-
-test('at the FINAL stage the multiplier is NOT a flat 1× when silver is lit (the spell-along "1× SCRAPS" bug)', () => {
-  const eng = engine();
-  clearN(eng, 5); // heat 0 → 5 = silver lit
-  assert.equal(eng.getState().heat, DEFAULT_CONFIG.heatCap);
-  eng.nextWord(); // fresh word, silver still lit
-  eng.advanceStage(); // stage 1
-  eng.advanceStage(); // stage 2 = FINAL (base 1×)
-  // The spell-along header must show THIS, not a hardcoded "1×": 1 × silver 2 = 2×.
-  assert.equal(eng.currentMultiplier(), 2);
 });
 
 // --- the 3-stage reveal schedule (types share a stage) ---------------------
@@ -164,43 +153,6 @@ test('visibleReveals grows by stage: {meta,sentence} @0, +{gloss,root} @1, +firs
   assert.ok(eng.visibleReveals().some((r) => r.type === REVEAL_FIRST_LETTER));
 });
 
-// --- silver tongue doubling -----------------------------------------------
-
-test('the clear that REACHES heat cap IS doubled, and so is the next one', () => {
-  const eng = engine();
-  const results = clearN(eng, 5); // heat 0 -> 5
-  // 5th clear reaches the cap and is itself doubled (score spike + chrome on the
-  // same frame).
-  assert.equal(results[4].breakdown.silver, true);
-  assert.equal(results[4].breakdown.effectiveMultiplier, 10); // stage 0 (5x) * silver 2
-  assert.equal(results[4].gained, Math.round(results[4].breakdown.base * 10));
-  assert.equal(eng.getState().heat, DEFAULT_CONFIG.heatCap);
-  assert.equal(eng.getState().silverTongue, true);
-
-  // 6th clear: heat already at cap -> still doubled.
-  eng.nextWord();
-  assert.equal(eng.currentMultiplier(), 10); // stage 0 (5x) * silver 2
-  const r = eng.submitCorrect();
-  assert.equal(r.breakdown.silver, true);
-  assert.equal(r.breakdown.effectiveMultiplier, 10);
-  assert.equal(r.gained, Math.round(r.breakdown.base * 10));
-});
-
-test('earning silver banks a doubled clear even if the next word is missed', () => {
-  const eng = engine();
-  const res = clearN(eng, 5); // the 5th clear both earns silver AND is doubled
-  assert.equal(res[4].breakdown.silver, true);
-  const bankedAfterSilver = eng.getState().score;
-
-  // Immediately miss the next word: heat/silver break, but the doubled clear the
-  // player already earned stays banked — silver is never "earned for nothing".
-  eng.nextWord();
-  eng.miss();
-  assert.equal(eng.getState().silverTongue, false);
-  assert.equal(eng.getState().heat, 0);
-  assert.equal(eng.getState().score, bankedAfterSilver);
-});
-
 // --- revenant: double multiplier, stage-2 entry, requeue -------------------
 
 test('a revenant enters at stage 1, pays double, and is requeued on a re-miss', () => {
@@ -211,7 +163,7 @@ test('a revenant enters at stage 1, pays double, and is requeued on a re-miss', 
   assert.equal(m.requeuedFor, 1 + DEFAULT_CONFIG.revenantOffset); // 7
   assert.equal(m.missCount, 1);
 
-  // Fast-forward to slot 7 (heat stays 0, isolating the revenant doubling).
+  // Fast-forward to slot 7 (isolating the revenant doubling).
   const cur = skipTo(eng, 7);
   assert.equal(eng.getState().wordNumber, 7);
   assert.equal(cur.isRevenant, true);
@@ -253,26 +205,19 @@ test('deep cuts land on every 15th word (15/30/45), forced tier 5, slower cadenc
   );
 });
 
-// --- heat reset ------------------------------------------------------------
+// --- a miss breaks the streak ------------------------------------------------------------
 
-test('any miss zeroes heat, breaks silver, and resets the streak', () => {
+test('a miss resets the streak, and no streak ever multiplies the score (HEAT is gone, dec10)', () => {
   const eng = engine();
-  clearN(eng, 5); // heat 5, silver on, streak 5
-  assert.equal(eng.getState().silverTongue, true);
-  assert.equal(eng.getState().bestStreak, 5);
+  const results = clearN(eng, 7);
+  for (const r of results) assert.equal(r.breakdown.effectiveMultiplier, 5); // stage 0 pays 5x however hot the run
+  assert.equal(eng.getState().bestStreak, 7);
 
   eng.nextWord();
   const m = eng.miss();
-  assert.equal(eng.getState().heat, 0);
-  assert.equal(eng.getState().silverTongue, false);
   assert.equal(eng.getState().currentStreak, 0);
-  assert.equal(eng.getState().bestStreak, 5); // best is remembered
+  assert.equal(eng.getState().bestStreak, 7); // best is remembered
   assert.equal(m.gameOver, false); // still had lives
-
-  // The next clear is NOT doubled (silver truly broke).
-  eng.nextWord();
-  const r = eng.submitCorrect();
-  assert.equal(r.breakdown.silver, false);
 });
 
 // --- tier curve boundaries -------------------------------------------------
@@ -320,64 +265,20 @@ test('wrong keystrokes bleed score but never below zero, and reveal every 3rd', 
   assert.equal(eng.getState().score, 0);
 });
 
-// --- spell-along heat rule -------------------------------------------------
+// --- a clear that leaned on the spell-along -------------------------------
 
-test('heat does NOT bump on a clear that used more than the free reveal', () => {
+test('a clear that used more than the free reveal still scores, keeps the streak and logs its reveals', () => {
   const eng = engine();
   eng.nextWord();
-  const r = eng.submitCorrect({ revealed: 2 }); // leaned on the spell-along
-  assert.equal(eng.getState().heat, 0); // unchanged — never bumped
-  assert.equal(r.breakdown.silver, false);
-  // ...but it still SCORES and keeps the streak (1x is already the floor).
-  assert.equal(eng.getState().currentStreak, 1);
-  assert.equal(eng.getState().cleared, 1);
+  const r = eng.submitCorrect({ revealed: 2 });
   assert.ok(r.gained > 0);
-
-  // A clear at the free stage-4 letter (revealed <= heatMaxRevealed) DOES bump.
+  assert.equal(eng.getState().currentStreak, 1);
   eng.nextWord();
   eng.submitCorrect({ revealed: 1 });
-  assert.equal(eng.getState().heat, 1);
-  // And revealed lands in the run log (feeds the word_resolved analytics).
   assert.deepEqual(
     eng.results().runLog.map((e) => e.revealed),
     [2, 1]
   );
-});
-
-test('silver still requires heatCap clears earned with <= the free reveal', () => {
-  const eng = engine();
-  // Five spell-along clears never build heat -> silver never turns on.
-  for (let i = 0; i < 5; i++) {
-    eng.nextWord();
-    eng.submitCorrect({ revealed: 2 });
-  }
-  assert.equal(eng.getState().heat, 0);
-  assert.equal(eng.getState().silverTongue, false);
-
-  // Five clears at the free reveal reach the cap and earn silver.
-  for (let i = 0; i < 5; i++) {
-    eng.nextWord();
-    eng.submitCorrect({ revealed: 1 });
-  }
-  assert.equal(eng.getState().heat, DEFAULT_CONFIG.heatCap);
-  assert.equal(eng.getState().silverTongue, true);
-});
-
-test('a spell-along clear at heat cap keeps silver (heat UNCHANGED, not reset)', () => {
-  const eng = engine();
-  for (let i = 0; i < 5; i++) {
-    eng.nextWord();
-    eng.submitCorrect({ revealed: 1 });
-  }
-  assert.equal(eng.getState().silverTongue, true);
-
-  // Clearing while leaning on the spell-along must not RESET heat (only a miss
-  // does that) — it stays at the cap and the clear is still doubled.
-  eng.nextWord();
-  const r = eng.submitCorrect({ revealed: 3 });
-  assert.equal(eng.getState().heat, DEFAULT_CONFIG.heatCap);
-  assert.equal(eng.getState().silverTongue, true);
-  assert.equal(r.breakdown.silver, true);
 });
 
 // --- spell-along endgame data ----------------------------------------------
@@ -544,7 +445,6 @@ test('INTERACTION: a revenant that is ALSO the 15th word stacks deep-cut + reven
   assert.equal(cur.isDeepCut, true); // it landed on the deep-cut slot
   assert.equal(cur.tier, 1); // a revenant keeps its own tier (word 9 was tier 1)
   assert.equal(cur.stage, 1); // revenants re-enter at stage 1 now
-  assert.equal(eng.getState().heat, 0); // isolated from silver
   assert.equal(eng.currentMultiplier(), 3 * 2); // stage-1 3x * revenant 2
 
   const r = eng.submitCorrect();
@@ -556,30 +456,9 @@ test('INTERACTION: a revenant that is ALSO the 15th word stacks deep-cut + reven
   assert.equal(r.gained, Math.round(base * 6) + DEFAULT_CONFIG.deepCutBonus);
 });
 
-test('INTERACTION: silver tongue active on a revenant applies BOTH doublings', () => {
-  const eng = engine();
-  eng.nextWord(); // word 1
-  eng.miss(); // revenant due at 7
-  clearN(eng, 5); // words 2..6 -> heat reaches cap at word 6, silver on
-  assert.equal(eng.getState().wordNumber, 6);
-  assert.equal(eng.getState().silverTongue, true);
-
-  const cur = eng.nextWord(); // word 7 = the revenant, heat at cap
-  assert.equal(cur.isRevenant, true);
-  assert.equal(cur.stage, 1);
-  // stage-1 base 3 * silver 2 * revenant 2 = 12
-  assert.equal(eng.currentMultiplier(), 12);
-  const r = eng.submitCorrect();
-  assert.equal(r.breakdown.silver, true);
-  assert.equal(r.breakdown.revenant, true);
-  assert.equal(r.breakdown.effectiveMultiplier, 12);
-  assert.equal(r.gained, Math.round(r.breakdown.base * 12));
-});
-
-test('INTERACTION: a miss on a deep cut costs a life, zeroes heat, and requeues', () => {
+test('INTERACTION: a miss on a deep cut costs a life, breaks the streak, and requeues', () => {
   const eng = engine({ perTier: 20 });
-  clearN(eng, 3); // heat 3 mid-run
-  assert.equal(eng.getState().heat, 3);
+  clearN(eng, 3);
   const cut = skipTo(eng, 15);
   assert.equal(cut.isDeepCut, true);
   assert.equal(cut.tier, 5);
@@ -587,8 +466,7 @@ test('INTERACTION: a miss on a deep cut costs a life, zeroes heat, and requeues'
   const livesBefore = eng.getState().lives;
   const m = eng.miss();
   assert.equal(eng.getState().lives, livesBefore - 1);
-  assert.equal(eng.getState().heat, 0); // heat broke mid-run
-  assert.equal(eng.getState().silverTongue, false);
+  assert.equal(eng.getState().currentStreak, 0);
   assert.equal(m.requeuedFor, 15 + DEFAULT_CONFIG.revenantOffset); // 21
 });
 
@@ -598,7 +476,7 @@ test('a deep-cut clear is full credit: base × stage mult + the flat deep-cut bo
   const eng = engine({ perTier: 20 });
   const cut = skipTo(eng, 15); // deep cut, tier 5; skipTo used nextWord (fresh) → stage 0
   assert.equal(cut.isDeepCut, true);
-  assert.equal(eng.currentMultiplier(), 5); // stage 0 → 5× (heat 0)
+  assert.equal(eng.currentMultiplier(), 5); // stage 0 → 5×
   const r = eng.submitCorrect();
   const base = r.breakdown.base;
   // Full credit — no half-credit halving now that alt typing is gone; the deep-cut

@@ -1,0 +1,175 @@
+/* SatRushPlay.css — SAT RUSH's play screen, round 2 (dec10, Andy: "things should be clean up … have like a 3,2,1 or
+   like some transition in between or it loses its feel"). THE COUNT-IN sheet, the poster's slide, and the clean-up of
+   the page they happen on. Everything is scoped to .sat-app: the LANGUAGE rushes share SatRush.css and the poster, and
+   none of this reaches them. Same paper / ink / double-rule language; nothing loops. */
+
+/* ---- ONE PAGE SIZE. The page used to be as tall as its word's clue, so the strip and the poster jumped on every
+   word. It holds one height for the whole run now (and the next poster lands exactly where the last one left). ---- */
+.sat-app .sr-stage { height: min(calc(880px * var(--sr-k, 1)), 100%); }
+@media (min-width: 900px) and (max-height: 820px) {
+  .sat-app .sr-stage { height: min(620px, 100%); }
+}
+@media (max-width: 560px) {
+  .sat-app .sr-stage { height: 100%; }
+}
+/* a tall phone: the page stops above the corner controls' row (the WINS pill, the settings cog) */
+@media (max-width: 560px) and (min-height: 701px) {
+  .sat-app .sr-stage { height: calc(100% - 52px); align-self: flex-start; }
+}
+
+/* ---- THE STRIP: four even cells and the way out, upright and inside the page's double rule ---- */
+.sat-app .sr-hud,
+.sat-app .sr-hud .sr-hcell > *,
+.sat-app .sr-hud .sr-hud-exit-inner { transform: none; }
+.sat-app .sr-hud {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1.1fr auto;
+  width: auto;
+  margin: 8px 8px 0;
+  padding: 0;
+}
+.sat-app .sr-hcell { align-items: center; min-height: 52px; }
+.sat-app .sr-hud-ctl { display: flex; }
+@media (max-width: 560px) {
+  .sat-app .sr-hud { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 1fr); }
+  .sat-app .sr-hcell { justify-content: center; min-height: 34px; padding: 4px; border-bottom: 0; }
+  .sat-app .sr-hcell:nth-child(-n + 3) { border-bottom: 2px solid var(--ink); }
+  .sat-app .sr-hcell:nth-child(3) { border-right: 0; }
+  .sat-app .sr-hcell:nth-child(4) { grid-area: 2 / 2 / 3 / 4; border-right: 0; min-height: 44px; }
+  .sat-app .sr-hud-ctl { grid-area: 2 / 1; border-right: 2px solid var(--ink); }
+  .sat-app .sr-hud-exit { flex: 1 1 auto; justify-content: center; border-right: 0; }
+}
+
+/* ---- MILESTONES on the strip: one-shots on a number that has just changed (the node is keyed by it) ---- */
+.sat-app .sr-hval.punch,
+.sat-app .sr-lives.punch { animation: sat-punch 0.34s cubic-bezier(0.2, 0.9, 0.2, 1) 1; }
+@keyframes sat-punch {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+/* the LAST LIFE: the cell prints in red ink and stays that way (a held state, like the hot streak) */
+.sat-app .sr-hcell-lives.last { background: var(--redink, #c8321e); color: var(--paper); }
+.sat-app .sr-hcell-lives.last .sr-hlabel,
+.sat-app .sr-hcell-lives.last .sr-life { color: var(--paper); opacity: 1; }
+.sat-app .sr-hcell-lives.last .sr-life.gone { opacity: 0.45; }
+
+/* ---- THE POSTER ---- */
+.sr-slide {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* a word that is BACK, or a DEEP CUT, used to be cut to a wavy / spiked outline: the clip ran through the suspects,
+   the reward bar and the ESCAPED banner. The state keeps its own edge, drawn whole: a deep cut's rule is heavy, a
+   returning word's is broken. */
+.sat-app .sr-card.deep .sr-cardframe,
+.sat-app .sr-card.revenant .sr-cardframe {
+  clip-path: none;
+  border: 3px solid var(--ink);
+  padding: clamp(12px, 2vh, 18px) clamp(16px, 2vw, 24px) clamp(10px, 1.6vh, 16px);
+}
+.sat-app .sr-card.deep .sr-cardframe { box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 9px var(--ink); }
+.sat-app .sr-card.revenant .sr-cardframe { border: 5px dashed var(--ink); box-shadow: none; }
+/* the second rule closing in at the final stage would run through a deep cut's heavy one */
+.sat-app .sr-card.deep .sr-cardframe::after,
+.sat-app .sr-card.revenant .sr-cardframe::after { display: none; }
+@media (max-width: 520px) {
+  .sat-app .sr-cardframe,
+  .sat-app .sr-card.deep .sr-cardframe,
+  .sat-app .sr-card.revenant .sr-cardframe { padding: 10px 14px; }
+}
+/* the WANTED banner's focus lines stop at the poster's edge */
+.sat-app .sr-cardframe { overflow: clip; }
+/* ESCAPED sits in the masthead row instead of across its edge */
+.sat-app .sr-card .sr-masthead .sr-escaped { top: 50%; white-space: nowrap; padding: 4px 14px; transform: translate(0, -50%) rotate(-1.5deg); }
+
+/* the verdict is STAMPED on the poster, across the clue it has just settled, and leaves with it */
+.sat-app .sr-stamp {
+  top: 15%;
+  right: auto;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: min(calc(var(--fs-h1) * 1.25), 15vw);
+  white-space: nowrap;
+}
+@media (max-height: 820px), (max-width: 560px) {
+  .sat-app .sr-stamp { top: 30%; } /* the spread's slots sit low, a phone has none */
+}
+/* the re-encode card names the verdict itself */
+.sat-app .sr-card:has(.sr-reencode) .sr-stamp { display: none; }
+
+/* the clue's blank is its dash run; the rule under it struck through the next line */
+.sat-app .sr-blank { border-bottom: 0; text-decoration: none; }
+.sat-app .sr-hud-sound-inner { filter: grayscale(1) brightness(0.3); }
+.sat-app .sr-hud-sound:is(:hover, :focus-visible) .sr-hud-sound-inner { filter: grayscale(1) brightness(2); } /* the one blue thing on an ink page */
+
+/* suspects: the number badge and the name each keep their own lane, and a long name is TYPED so it fits its card */
+.sat-app .sr-masthead { margin-bottom: 10px; }
+.sat-app .sr-lineup-grid.typed .sr-suspect-word {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-size: max(14px, min(var(--fs-body), calc(100cqi / (var(--len, 8) * 0.78))));
+}
+
+/* REWARD: the number and its bar; the label is the last call */
+.sat-app .sr-tick { height: 16px; margin-top: 0; }
+.sat-app .sr-reward-label.final { color: var(--redink, #c8321e); opacity: 1; }
+.sat-app .sr-tickfill.grace { background: var(--redink, #c8321e); }
+
+/* ---- THE COUNT-IN ---- */
+.sr-count {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vh, 22px);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 8px var(--ink);
+  border-bottom: 4px solid var(--ink);
+  cursor: pointer;
+  visibility: hidden;
+}
+.sr-count[data-state='on'],
+.sr-count[data-state='out'] { visibility: visible; }
+.sr-count[data-state='out'] { pointer-events: none; } /* word 1 is live under it */
+.sr-count-num {
+  position: relative;
+  font-family: var(--font-head);
+  font-size: min(46vh, calc(var(--fs-hero) * 3.6));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sr-count-digit { display: block; position: relative; color: var(--ink); }
+/* the mode's off-register plate (.sr-print), on its own node so it can slide in after the ink */
+.sr-count-plate {
+  position: absolute;
+  inset: 0;
+  transform: translate(-9px, -8px);
+  color: transparent;
+  background-image: var(--tone-heavy);
+  background-size: var(--tone-cell);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.sr-count-label {
+  padding: 4px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: max(16px, var(--fs-body));
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sat-app .sr-hval.punch,
+  .sat-app .sr-lives.punch { animation: none; }
+}

@@ -30,6 +30,9 @@ export const PACKS = {
     meaningFirst: false,
     // fold accents when typing (é accepts e) — SAT's corpus is a-z, so off
     accentFold: false,
+    // THE CASE BEAT (dec10): a 3-2-1 before word 1, and each poster leaves before the next slides in.
+    // SAT only — the LANGUAGE rushes are classroom tools with their own press transition (press.js).
+    caseBeat: true,
     // the poster's words
     ui: {
       wanted: 'WANTED',
@@ -63,12 +66,10 @@ export const PACKS = {
     ],
     storageKey: 'wa_frenchrush_lexicon',
     recentKey: 'wa_frenchrush_recent',
-    // nov24 (Andy: "give more answer choices" / silver tongue "remove for now as it's education setting"):
-    // 8 suspects in QUIZ (8 → 5 → 2), 6 choices in STUDY FIRST, and no SILVER TONGUE. Every LANGUAGE pack
-    // (languagePack below) inherits these; SAT keeps its 6 / 4 and its silver.
+    // nov24 (Andy: "give more answer choices"): 8 suspects in QUIZ (8 → 5 → 2), 6 choices in STUDY FIRST.
+    // Every LANGUAGE pack (languagePack below) inherits these; SAT keeps its 6 / 4.
     lineupSize: 8,
     briefingChoices: 6,
-    silverTongue: false,
     // nov24 round 2 ("people say you can't get any wrong"): the choices are words a student could really mistake
     // for the answer — same part of speech + gender + theme, look-alike spellings (suspects.js plausibility)
     plausibleDistractors: true,
@@ -88,7 +89,6 @@ export const PACKS = {
       wanted: null, // no banner — the masthead is the theme + part of speech
       mostWanted: null,
       fields: { sentence: 'En français', gloss: 'Meaning', root: 'Word family', rootShort: 'family' },
-      hud: { heat: false },
       reward: { caption: false },
       stamps: { got: 'BRAVO !', miss: 'RATÉ', streak: 'SÉRIE ×' },
       // the review card is LEAN (WordCard ReEncode): the verdict, the word, its meaning, CONTINUE

@@ -11,6 +11,8 @@ export const CUE_PRIORITY = {
   cardIn: 1, // a new card slides in
   tick: 2, // the clue stage decays (the reward drops)
   strike: 2, // a choice crossed out / a letter spelled in
+  count: 3, // a number of the 3-2-1
+  go: 3, // the sheet pulled off the first poster
   deepCut: 3, // a MOST WANTED card lands
   revenant: 3, // an escaped word comes back
   capture: 4, // CAPTURED — the stamp

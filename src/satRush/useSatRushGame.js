@@ -1,6 +1,6 @@
 // useSatRushGame.js — the game loop. Owns the wall clock (stage timers, grace,
 // between-word pauses) and the keyboard, and drives engine.js + input.js. It
-// reimplements NO game rule: every score/tier/heat/revenant decision comes from
+// reimplements NO game rule: every score/tier/streak/revenant decision comes from
 // the engine, every slot/alt decision from input.js. Timing constants that ARE
 // rules (deep-cut interval scale, grace length) are read from engine.config; the
 // only thing this hook decides is the base stage interval (dev-tunable).
@@ -29,10 +29,12 @@ import {
   SAT_RUSH_FREEZE,
   SAT_RUSH_LOCK,
 } from './config';
+import { isStreakMilestone } from './milestones';
 import * as juice from './juice';
-import { formatNum, formatMultExact } from '../format';
+import { formatNum } from '../format';
 import { noteLetters } from '../progress/letterXp.js';
 import { detectTapMode } from './tapMode';
+import { reduceMotion } from '../lib/reduceMotion.js';
 
 // The pack this mode plays (packs.js). FRENCH RUSH will pass its own id through the RunSpec.
 // The SAT pack is the default; FRENCH RUSH passes { packId: 'fr' } (its words are attached by its
@@ -41,12 +43,6 @@ loadPack('sat');
 // FINITE runs (oct17) use the DROPOUT schedule: a miss or a shaky clear comes back this many words
 // later (the endless default, 6, is longer than half a 10-word case file).
 const FINITE_RETURN_GAP = 3;
-// STREAK MILESTONES (Kahoot's lesson: the streak COUNT motivates more than its bonus): the capture
-// stamp names the streak at these counts, then every 5 after the last.
-const STREAK_MILESTONES = [3, 5, 10];
-function isStreakMilestone(n) {
-  return STREAK_MILESTONES.includes(n) || (n > 10 && n % 5 === 0);
-}
 
 // part-of-speech labels come from the pack (full, and the phone case id's dictionary short form)
 
@@ -66,6 +62,15 @@ const FINAL_MISS_PAUSE_MS = 6000;
 // gets the same re-encode beat as a miss, over the (longer) heavy-clear pause.
 const HEAVY_REVEAL_MIN = 2;
 const HEAVY_CLEAR_PAUSE_MS = 1800;
+// THE CASE BEAT (dec10, Andy: "have like a 3,2,1 or like some transition in between or it loses its feel"),
+// for packs with `caseBeat`. The 3-2-1 stamps a number every COUNT_BEAT_MS, then the sheet is pulled off word 1;
+// between words the settled poster leaves (LEAVE_MS) and the next slides in (ENTER_MS) with input already live.
+// The clue clock starts only once the poster has landed. Any key or tap skips each wait.
+export const COUNT_BEAT_MS = 600;
+export const LEAVE_MS = 190;
+export const ENTER_MS = 240;
+// ...but not the tail of the answer just typed (or the tap that picked it): skips count from here on.
+const SKIP_GUARD_MS = 250;
 
 // localStorage, but access-safe: even reading window.localStorage can throw in a
 // locked-down browser. lexicon.load/save also guard, so a null here just means
@@ -89,7 +94,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
 
   const engineRef = useRef(null);
   const inputRef = useRef(null);
-  const phaseRef = useRef('start'); // 'start' | 'mode' | 'setup' | 'briefing' | 'playing' | 'over'
+  const phaseRef = useRef('start'); // 'start' | 'mode' | 'setup' | 'briefing' | 'count' | 'playing' | 'over'
   // The current run's RunSpec (runSpec.js): { pack, mode, difficulty, length, category }. Set at
   // CASE SETUP (or from the remembered prefs on a deep link); a replay of misses keeps it.
   const specRef = useRef(normalizeSpec({}));
@@ -120,7 +125,6 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   // that leaned on the spell-along): sentence filled in + definition + one cousin.
   // { word, context, gloss, cousin, kind: 'miss' | 'weak' } | null
   const reEncodeRef = useRef(null);
-  const prevSilverRef = useRef(false);
   const fxRef = useRef({ shake: 0, badIndex: -1, badKey: 0 }); // transient visual cues
   // The paper stamp shown on the page's top corner. One at a time; set at each
   // event (clear/miss/revenant entry), cleared at the next fresh word. `id` bumps
@@ -132,6 +136,13 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   // The full spell-along drain window (ms), fixed at final-stage entry so the
   // AnteMeter's drain bar spans the whole endgame without restarting per reveal.
   const graceMsRef = useRef(0);
+  // THE CASE BEAT: the count-in on screen ({ n, label }), whether the settled poster is on its way out,
+  // when the word settled, and the new poster's landing time (added to its FIRST stage only).
+  const countRef = useRef(null);
+  const leavingRef = useRef(false);
+  const settledAtRef = useRef(0);
+  const leadRef = useRef({ stage: -1, ms: 0 });
+  const hasBeat = () => !!packRef.current.caseBeat;
   // CLASS ROOM (FRENCH RUSH, src/satRush/class/): the teacher's console drives the run. Set by
   // startClassRun: { onSettle(outcome, hints) } — every word's end is reported, and CONTINUE belongs
   // to the teacher (classAdvance), never to the student. null = a normal solo run.
@@ -202,6 +213,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   const beginWord = useCallback(() => {
     const eng = engineRef.current;
     const cur = eng.nextWord();
+    clearTimeout(pauseTimer.current);
+    leavingRef.current = false;
     if (!cur) {
       trackRunEnd(); // pool exhausted — the run ends
       phaseRef.current = 'over';
@@ -246,6 +259,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     inputRef.current = createSlotInput({ target: cur.word, accentFold: packRef.current.accentFold });
     hintsRef.current = 0;
     pickedRef.current = null;
+    leadRef.current = { stage: cur.stage, ms: hasBeat() && !reduceMotion() ? ENTER_MS : 0 };
     pendingRef.current = 'idle';
     msgRef.current = null;
     reEncodeRef.current = null; // a fresh word clears the previous re-encode beat
@@ -258,10 +272,20 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     if (cur.isRevenant) juice.revenantEnter();
     else if (cur.isDeepCut) juice.deepCutEnter();
     else juice.cardIn(); // a plain card slides onto the desk
-    // A SECOND LOOK (a shaky clear brought back) says so — it is not a new word.
-    if (cur.isReturn) msgRef.current = { text: 'second look — you leaned on the letters last time', kind: 'near' };
     force();
   }, [trackRunEnd, trackSR]);
+
+  // Leave the settled word: the poster slides off first (THE CASE BEAT), then the next is served.
+  const serveNext = useCallback(() => {
+    if (!hasBeat() || reduceMotion() || leavingRef.current) {
+      beginWord();
+      return;
+    }
+    leavingRef.current = true;
+    force();
+    clearTimeout(pauseTimer.current);
+    pauseTimer.current = setTimeout(beginWord, LEAVE_MS);
+  }, [beginWord]);
 
   // RARITY (word-value): the most recently cleared word + a monotonic id, surfaced on the view
   // so SatRushGame can score/bank it and pop its tier. A ref (not state) — it rides the existing
@@ -281,8 +305,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       // effect can score it and the pop can announce its tier. Set BEFORE submitCorrect bumps
       // state.cleared, so the next render's view carries the matching cleared word.
       lastClearedRef.current = { word, id: lastClearedRef.current.id + 1, stage: cw ? cw.stage : null };
-      // How many letters were revealed at completion — gates the heat bump in the
-      // engine, and tells PostHog whether players ante early or ride the spell-along.
+      // How many letters were revealed at completion — decides whether the word comes back for a
+      // second look, and tells PostHog whether players ante early or ride the spell-along.
       const revealed = picked ? opts.revealed : inputRef.current ? inputRef.current.getState().revealed : 0;
       const r = eng.submitCorrect({ revealed });
       if (!r) return;
@@ -328,55 +352,37 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         reEncodeRef.current = buildReEncode(cw, 'got');
       }
       pendingRef.current = 'clear';
-      const silverJustOn = r.silverTongue && !prevSilverRef.current;
-      // The clear SFX (tone 'capture'): SILVER TONGUE entry gets its own; otherwise
-      // "CAPTURED!!" (the fugitive is caught).
+      settledAtRef.current = Date.now();
+      // The clear SFX (tone 'capture'): "CAPTURED!!", or the streak count on a milestone.
       stampSeq.current += 1;
       const streakNow = eng.getState().currentStreak;
-      const milestone = !silverJustOn && isStreakMilestone(streakNow);
+      const milestone = isStreakMilestone(streakNow);
       const ST = (packRef.current.ui && packRef.current.ui.stamps) || {};
       stampRef.current = {
-        text: silverJustOn
-          ? 'SILVER TONGUE!'
-          : milestone
-            ? `${ST.streak || 'STREAK ×'}${streakNow}!`
-            : ST.got || 'CAPTURED!!',
+        text: milestone ? `${ST.streak || 'STREAK ×'}${streakNow}!` : ST.got || 'CAPTURED!!',
         tone: 'capture',
-        kind: silverJustOn ? 'silver' : milestone ? 'streak' : 'got',
+        kind: milestone ? 'streak' : 'got',
         id: stampSeq.current,
       };
-      // Clear juice: the SILVER TONGUE crack is its own big moment; otherwise a
-      // state-coloured burst whose cue pitch rises with the streak.
-      if (silverJustOn) juice.silverEnter();
-      else
-        juice.answerCorrect({
-          streak: eng.getState().currentStreak,
-          silver: r.silverTongue,
-          deepCut: r.breakdown.deepCutBonus > 0,
-          revenant: r.breakdown.revenant,
-        });
-      if (silverJustOn) {
-        msgRef.current = { text: 'SILVER TONGUE — multipliers doubled', kind: 'good' };
-      } else {
-        const bonus = r.breakdown.deepCutBonus ? ' · DEEP CUT BONUS' : '';
-        const back = r.requeued ? ' · back for a second look' : '';
-        // a pack without the bounty theme (FRENCH RUSH) keeps the poster quiet: the review card says it
-        msgRef.current = packRef.current.ui && packRef.current.ui.stamps
-          ? null
-          : {
-              text: `+${formatNum(r.gained)} · ${formatMultExact(r.breakdown.stageMultiplier)}× ante${bonus}${back}`,
-              kind: 'good',
-            };
-      }
-      prevSilverRef.current = r.silverTongue;
+      // Clear juice: the stamp, its pitch rising with the streak.
+      juice.answerCorrect({ streak: streakNow });
+      const bonus = r.breakdown.deepCutBonus ? ' · DEEP CUT BONUS' : '';
+      const back = r.requeued ? ' · back for a second look' : '';
+      // a pack without the bounty theme (FRENCH RUSH) keeps the poster quiet: the review card says it
+      msgRef.current = packRef.current.ui && packRef.current.ui.stamps
+        ? null
+        : {
+            text: `+${formatNum(r.gained)}${bonus}${back}`,
+            kind: 'good',
+          };
       force();
       clearTimeout(pauseTimer.current);
       if (classRef.current) classRef.current.onSettle(hintsRef.current ? 'hinted' : 'clean', hintsRef.current);
       if (selfPaced()) return; // waits for CONTINUE (button / Enter / Space)
       const pause = reEncodeRef.current ? HEAVY_CLEAR_PAUSE_MS : CLEAR_PAUSE_MS;
-      pauseTimer.current = setTimeout(beginWord, pause);
+      pauseTimer.current = setTimeout(serveNext, pause);
     },
-    [beginWord, persistLexicon, trackSR]
+    [serveNext, persistLexicon, trackSR]
   );
 
   const doMiss = useCallback(() => {
@@ -386,8 +392,6 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     const wasBriefed = cw ? !!cw.isBriefed : false;
     const stage = cw ? cw.stage : 0;
     const revealed = inputRef.current ? inputRef.current.getState().revealed : 0;
-    const answer = inputRef.current ? inputRef.current.answer() : '';
-    const brokeSilver = prevSilverRef.current; // read before the reset below
     const r = eng.miss();
     if (!r) return;
     // Learning memory: a miss drops the word to box 0 (due again soon).
@@ -398,20 +402,15 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     // The miss now TEACHES: the sentence filled in + definition + one cousin.
     if (cw) reEncodeRef.current = buildReEncode(cw, 'miss');
     pendingRef.current = 'miss';
-    prevSilverRef.current = false;
+    settledAtRef.current = Date.now();
     // The miss stamp = the fugitive got away (drives the page-tear too, via
     // kind === 'miss').
     stampSeq.current += 1;
     const STM = (packRef.current.ui && packRef.current.ui.stamps) || {};
     stampRef.current = { text: STM.miss || 'ESCAPED?!', tone: 'escape', kind: 'miss', id: stampSeq.current };
-    // Death dominates; otherwise a chrome-shatter if this miss broke SILVER
-    // TONGUE, else a plain KO miss.
     if (r.gameOver) juice.death();
-    else if (brokeSilver) juice.silverBreak();
     else juice.miss();
-    msgRef.current = STM.miss
-      ? null
-      : { text: `the fugitive was ${(answer || word).toUpperCase()} — it'll be back`, kind: 'bad' };
+    msgRef.current = null; // the re-encode card names the word
     force();
     clearTimeout(pauseTimer.current);
     if (classRef.current) classRef.current.onSettle('miss', hintsRef.current);
@@ -421,10 +420,10 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         phaseRef.current = 'over';
         force();
       } else {
-        beginWord();
+        serveNext();
       }
     }, r.gameOver ? FINAL_MISS_PAUSE_MS : MISS_PAUSE_MS);
-  }, [beginWord, trackRunEnd, persistLexicon, trackSR]);
+  }, [serveNext, trackRunEnd, persistLexicon, trackSR]);
 
   // ---- the stage clock: advance reveals, then run the grace window ----
   const state = engineRef.current ? engineRef.current.getState() : null;
@@ -450,14 +449,11 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     // read+type cost, so the x5 window is proportional to what the card asks of you instead of
     // flat across a 5s..12s spread. The dev/live ?stage= override still wins when it has been
     // moved off the shipped default — otherwise tuning the slider would do nothing.
-    const tuned = cfgRef.current.stageMs;
+    const base = baseStageMs(cfgRef.current.stageMs, modeRef.current, c);
     // BA1 (oct2): the per-card cost lives on the RAW row — `c` is the engine's presentation object,
     // which carries no costMs, so passing `c` silently fell back to the flat default on every card
     // (x5 was unreachable on words a median player knows cold). LINEUP keeps the flat base: its x3
     // stage scale on a per-card beat would make 24 s stages.
-    const base = tuned !== SAT_RUSH_STAGE_MS
-      ? tuned
-      : (modeRef.current === 'lineup' ? SAT_RUSH_STAGE_MS : stageMsForCard(c.row || c));
     const interval = effectiveStageIntervalMs(
       base,
       { isDeepCut: c.isDeepCut, mode: modeRef.current },
@@ -514,7 +510,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
           }
         }
         force();
-      }, interval);
+      }, interval + (c.stage === leadRef.current.stage ? leadRef.current.ms : 0));
     } else if (!spellAlong) {
       // Final stage, LINEUP — hold the decision window, then a walked-away miss.
       // Completing at any point runs the normal clear path (keyboard effect);
@@ -524,8 +520,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     } else if (tap) {
       // Final stage, TAP — the spell-along's twin: cross out one choice every tickMs until only two
       // stand (engine.eliminateNext caps it), one final hold, then a "walked away" miss. A pick at
-      // any point runs pickChoice; the multiplier is already 1x, and a pick that waited for a cut
-      // does not heat (engine tapRevealed).
+      // any point runs pickChoice; the multiplier is already 1x.
       graceMsRef.current = spellWindowMs();
       const tickMs = cfgRef.current.spellMs;
       const finalHoldMs = 2 * tickMs;
@@ -589,9 +584,17 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       phaseRef.current = 'over';
       force();
     } else {
-      beginWord();
+      serveNext();
     }
-  }, [beginWord]);
+  }, [serveNext]);
+  // ANY KEY / TAP between words (THE CASE BEAT): move on now. The tail of the answer just given is not a skip.
+  const skipPause = useCallback(() => {
+    if (pendingRef.current === 'idle') return;
+    if (hasBeat() && Date.now() - settledAtRef.current < SKIP_GUARD_MS) return;
+    continueRun();
+  }, [continueRun]);
+  const skipPauseRef = useRef(skipPause);
+  skipPauseRef.current = skipPause;
   // HINT: the next clue stage; at the last stage, the next letter (which can finish the word). It costs
   // what waiting costs on the clock — the multiplier drops a stage, a revealed letter makes it shaky.
   const hint = useCallback(() => {
@@ -632,7 +635,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     }
   }, [resolveClear]);
   // PICK A CHOICE (tap / click / keys 1-N): the engine judges it, then the normal clear or miss path
-  // runs — a wrong pick is a MISS (a life, heat zeroed, the word comes back as a revenant). A pick on
+  // runs — a wrong pick is a MISS (a life, the word comes back as a revenant). A pick on
   // a crossed-out choice, or between words, does nothing.
   const pickChoice = useCallback((word) => {
     if (phaseRef.current !== 'playing' || pendingRef.current !== 'idle') return;
@@ -679,6 +682,11 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         // A re-encode teaching beat (miss / heavy clear) is showing: any key skips
         // it so fast players aren't held on the second look they don't need. Self-paced, only
         // Enter / Space continue — a stray letter from the word just typed never skips the card.
+        if (hasBeat()) {
+          e.preventDefault();
+          skipPauseRef.current();
+          return;
+        }
         if (reEncodeRef.current) {
           if (selfPaced() && e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
@@ -823,15 +831,13 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         deepCutEvery: deepEvery,
         ...(finite ? {} : { revenantOffset: revGap }),
         tierEvery: climb,
-        // LANGUAGE RUSH (nov24): more choices per word, and no SILVER TONGUE in a classroom (packs.js)
+        // LANGUAGE RUSH (nov24): more choices per word (packs.js)
         ...(packRef.current.lineupSize ? { lineupSize: packRef.current.lineupSize } : {}),
         ...(packRef.current.briefingChoices ? { briefingChoices: packRef.current.briefingChoices } : {}),
-        ...(packRef.current.silverTongue === false ? { silverTongue: false } : {}),
         ...(packRef.current.plausibleDistractors ? { plausibleDistractors: true } : {}),
         ...(extra || {}),
       },
     });
-    prevSilverRef.current = false;
   }, []);
 
   // ---- CLASS ROOM (src/satRush/class/) ----
@@ -868,6 +874,41 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     classRef.current = null;
   }, []);
 
+  // THE COUNT-IN: 3, 2, 1, then word 1. No word is served until it ends, so no clock can run under it.
+  const endCount = useCallback(() => {
+    if (phaseRef.current !== 'count') return;
+    clearTimeout(pauseTimer.current);
+    countRef.current = null;
+    juice.countGo();
+    phaseRef.current = 'playing';
+    beginWord();
+  }, [beginWord]);
+  const startCount = useCallback((label) => {
+    const beat = (n) => {
+      if (n < 1) {
+        endCount();
+        return;
+      }
+      countRef.current = { n, label };
+      juice.countBeat(n);
+      force();
+      pauseTimer.current = setTimeout(() => beat(n - 1), COUNT_BEAT_MS);
+    };
+    clearTimeout(pauseTimer.current);
+    phaseRef.current = 'count';
+    beat(3);
+  }, [endCount]);
+  useEffect(() => {
+    if (phase !== 'count') return undefined;
+    const onKey = (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; // a held START key is not a skip
+      e.preventDefault();
+      endCount();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, endCount]);
+
   // Start the actual run in the given mode. BRIEFING serves the studied words first
   // (engine) and fires the dwell metric; LINEUP serves no briefed words. modeRef is
   // set here so every event and the final-stage endgame branch read the live mode.
@@ -896,7 +937,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       // studied deck (shuffled, so the hunt is not the study order); LINEUP builds a case file from
       // the spec + the learning memory (shaky words come back, unseen words lead).
       let queue;
-      if (replayRef.current) {
+      const isReplay = !!replayRef.current;
+      if (isReplay) {
         queue = replayRef.current.slice();
       } else if (mode === 'briefing' && briefingRef.current) {
         queue = shuffleRows(briefingRef.current.words);
@@ -914,10 +956,14 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       }
       replayRef.current = null;
       freshEngine(briefed, mode, queue);
+      if (hasBeat()) {
+        startCount(isReplay ? `${queue.length} that got away` : `${queue.length} words`);
+        return;
+      }
       phaseRef.current = 'playing';
       beginWord();
     },
-    [beginWord, freshEngine, persistLexicon, trackSR]
+    [beginWord, freshEngine, persistLexicon, startCount, trackSR]
   );
 
   // Cover Play / results Run-it-back: bump the session counter once, then open the
@@ -1184,16 +1230,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         inputRef.current = createSlotInput({ target: c.word, accentFold: packRef.current.accentFold });
         pendingRef.current = 'idle';
         msgRef.current = null;
-        prevSilverRef.current = eng.getState().silverTongue;
       };
-      if (which === 'silver') {
-        for (let i = 0; i < 5; i++) {
-          eng.nextWord();
-          eng.submitCorrect();
-        }
-        eng.nextWord(); // fresh word 6, heat at cap
-        present();
-      } else if (which === 'deep') {
+      if (which === 'deep') {
         while (!eng.getState().current || !eng.getState().current.isDeepCut) eng.nextWord();
         present();
       } else if (which === 'revenant') {
@@ -1260,6 +1298,9 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     pace: paceRef.current,
     answerMode: tapRef.current ? 'tap' : 'type',
     picked: pickedRef.current,
+    count: countRef.current,
+    leaving: leavingRef.current,
+    lead: leadRef.current,
   });
 
   return {
@@ -1274,6 +1315,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     hint,
     skip,
     continueRun,
+    skipPause,
+    skipCount: endCount,
     startClassRun,
     classReveal,
     classAdvance,
@@ -1290,6 +1333,13 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     scene,
     debugRevealTwo,
   };
+}
+
+// Pure: one stage's base length. The per-card read+type beat in BRIEFING, the flat base in LINEUP, and a live
+// ?stage= / tuner value over both. The stage timer and the drain bar both read it, so they end together.
+function baseStageMs(tuned, mode, c) {
+  if (tuned !== SAT_RUSH_STAGE_MS) return tuned;
+  return mode === 'lineup' ? SAT_RUSH_STAGE_MS : stageMsForCard(c.row || c);
 }
 
 // Pure: a shuffled copy of a row list (the briefing deck → the hunt order).
@@ -1359,6 +1409,8 @@ function buildView(state, cur, eng, input, extra) {
     fx: extra.fx,
     cfg: extra.cfg,
     stamp: extra.stamp,
+    count: extra.count, // THE COUNT-IN ({ n, label }) or null
+    leaving: extra.leaving, // the settled poster is sliding off
     reEncode: extra.reEncode,
     briefing: buildBriefingView(extra.briefing, extra.lex, extra.pack),
     mode: extra.mode, // 'briefing' | 'lineup' — the current run's mode
@@ -1396,14 +1448,13 @@ function buildView(state, cur, eng, input, extra) {
   // same deep-cut × lineup scaling (lineupScale read live from cfg). atFinal words
   // drain over graceMs instead (the lineup last-call / spell-along window).
   const interval = effectiveStageIntervalMs(
-    extra.cfg.stageMs,
+    baseStageMs(extra.cfg.stageMs, extra.mode, cur),
     { isDeepCut: cur.isDeepCut, mode: extra.mode },
     { ...eng.config, lineupStageScale: extra.cfg.lineupScale }
   );
   const atFinal = cur.stage >= eng.config.stageMultipliers.length - 1;
 
-  // Which state the card is in (for the tag + styling). Silver can co-exist with
-  // deep/revenant; the tag prioritises the rarer overlay but silver still styles.
+  // Which state the card is in (for the tag + styling).
   // The poster also reads the raw booleans directly: a revenant that is ALSO a
   // deep cut wears the MOST WANTED header AND the ESCAPED overprint.
   let kind = 'normal';
@@ -1423,15 +1474,13 @@ function buildView(state, cur, eng, input, extra) {
     cleared: state.cleared, // running count of cleared words (drives the live wins pill)
     lives: state.lives,
     maxLives: eng.config.lives,
-    heat: state.heat,
-    heatCap: eng.config.heatCap,
-    silver: state.silverTongue,
     kind,
     multiplier: eng.currentMultiplier(),
     stage: cur.stage,
     maxStage: eng.config.stageMultipliers.length - 1,
     atFinal,
     interval,
+    leadMs: cur.stage === extra.lead.stage ? extra.lead.ms : 0, // the poster's landing: the drain waits for it
     graceMs: extra.graceMs, // full spell-along window (fixed at final-stage entry)
     meta: `${posLabelOf(extra.pack, cur)} · ${cur.length} letters · tier ${cur.tier}`,
     pos: posLabelOf(extra.pack, cur),
@@ -1464,6 +1513,7 @@ function buildView(state, cur, eng, input, extra) {
     // as the number that makes the mode legibly a study tool, and the persistent
     // WORDS YOU KEEP MISSING list (top sticky misses) so the end screen can point
     // the player straight at what to study next.
+    lastWord: !!state.finite && state.runTotal > 1 && state.runRemaining === 0, // nothing left in the case after this
     isReturn: !!cur.isReturn, // a SECOND LOOK (shaky clear brought back)
     // the word's theme (packs with categories — FRENCH RUSH prints it where SAT prints WANTED)
     theme: ((extra.pack.categories || []).find((c) => c.id === (cur.row && cur.row.category)) || {}).label || null,

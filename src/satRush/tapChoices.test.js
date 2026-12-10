@@ -2,7 +2,7 @@
 // who stands on the card, when each distractor is crossed out, what a pick is worth, and that the
 // rules the typed game is built on survive the change of input — answering EARLY still pays (the
 // 5x→1x decay is untouched), waiting still costs (eliminations replace the spell-along), a final
-// timeout is still a miss, a wrong pick is a miss, and heat only rewards fast clears.
+// timeout is still a miss, and a wrong pick is a miss.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -153,25 +153,23 @@ test('choices are off by default (the endless/typed engine is unchanged)', () =>
   assert.equal(eng.judgeChoice('anything').valid, false);
 });
 
-test('a correct pick at stage 0 pays the full 5x and bumps heat', () => {
+test('a correct pick at stage 0 pays the full 5x', () => {
   const eng = tapEngine();
   eng.nextWord();
   const j = eng.judgeChoice(answerOf(eng));
   assert.deepEqual(j, { valid: true, correct: true, revealed: 0 });
   const r = eng.submitCorrect({ revealed: j.revealed });
   assert.equal(r.breakdown.stageMultiplier, 5);
-  assert.equal(r.heat, 1);
 });
 
-test('waiting still costs: a pick at the final stage pays 1x; after the free cut it still heats, after a tick it does not', () => {
+test('waiting still costs: a pick at the final stage pays 1x, and the cuts it leaned on are counted', () => {
   const eng = tapEngine({ seed: 11 });
   eng.nextWord();
   while (!eng.advanceStage().atFinal);
   let j = eng.judgeChoice(answerOf(eng));
   assert.equal(j.revealed, 1, 'the free stage-2 elimination = the free first letter');
-  let r = eng.submitCorrect({ revealed: j.revealed });
+  const r = eng.submitCorrect({ revealed: j.revealed });
   assert.equal(r.breakdown.stageMultiplier, 1);
-  assert.equal(r.heat, 1, 'heatMaxRevealed = 1 → still heats');
 
   eng.nextWord();
   while (!eng.advanceStage().atFinal);
@@ -181,8 +179,6 @@ test('waiting still costs: a pick at the final stage pays 1x; after the free cut
   assert.equal(eng.eliminateNext().eliminated, false, 'never below two standing');
   j = eng.judgeChoice(answerOf(eng));
   assert.equal(j.revealed, 2);
-  r = eng.submitCorrect({ revealed: j.revealed });
-  assert.equal(r.heat, 1, 'leaning on an endgame cut leaves heat unchanged (not reset)');
 });
 
 test('eliminateNext does nothing before the final stage (the stage clock owns the 5x/3x window)', () => {
@@ -192,11 +188,11 @@ test('eliminateNext does nothing before the final stage (the stage clock owns th
   assert.equal(eng.choiceView().standing, 4);
 });
 
-test('a wrong pick is judged a miss → the miss costs a life, zeroes heat and requeues a revenant', () => {
+test('a wrong pick is judged a miss → the miss costs a life, breaks the streak and requeues a revenant', () => {
   const eng = tapEngine({ seed: 21, config: { revenantOffset: 2 } });
   eng.nextWord();
   eng.submitCorrect({ revealed: eng.judgeChoice(answerOf(eng)).revealed });
-  assert.equal(eng.getState().heat, 1);
+  assert.equal(eng.getState().currentStreak, 1);
   eng.nextWord();
   const missed = answerOf(eng);
   const j = eng.judgeChoice(wrongOf(eng));
@@ -204,7 +200,7 @@ test('a wrong pick is judged a miss → the miss costs a life, zeroes heat and r
   assert.equal(j.correct, false);
   const m = eng.miss();
   assert.equal(m.lives, DEFAULT_CONFIG.lives - 1);
-  assert.equal(eng.getState().heat, 0);
+  assert.equal(eng.getState().currentStreak, 0);
   assert.equal(eng.getState().pendingRevenants, 1);
   let back = null;
   for (let i = 0; i < 4 && !back; i++) {

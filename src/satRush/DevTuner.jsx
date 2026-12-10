@@ -88,9 +88,6 @@ export default function DevTuner({ cfg, setStageMs, setSpellMs, setKnob, scene, 
       <button type="button" className="scene" onClick={() => scene('revenant')}>
         revenant
       </button>
-      <button type="button" className="scene" onClick={() => scene('silver')}>
-        silver
-      </button>
       <button type="button" className="scene" onClick={debugRevealTwo}>
         lock 2
       </button>

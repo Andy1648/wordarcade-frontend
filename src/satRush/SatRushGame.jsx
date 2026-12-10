@@ -26,6 +26,7 @@
 import { useGameXpRunMark } from '../components/xp/XpEarned';
 import { useEffect, useRef, useState } from 'react';
 import './SatRush.css';
+import './SatRushPlay.css';
 import { bankWordWins, bankWeight, awardWordXp, perWordRateNow, subscribeWins } from '../progress/wins';
 import { cappedWordMult, modePower } from '../progress/xp';
 import { recordAcceptedWord } from '../progress/collection';
@@ -36,7 +37,6 @@ import { satRarityMult } from '../progress/rarity';
 import { freshCombo, comboAccept, comboBreak } from '../progress/combo';
 import { makeLuckyOracle, luckyReward, randomSeed } from '../progress/luck';
 import { wpmStart, wpmAddWord, wpmEnd } from '../progress/wpmLive';
-import RarityFlash from '../components/RarityFlash.jsx';
 import { formatRate, formatMultExact } from '../format';
 // NOTE: the run's wins total IS shown on the results screen, but SatRushResults
 // renders it in SAT Rush's own manga style (`+{winsEarned}` in .sr-winspanel) —
@@ -50,6 +50,8 @@ import { SAT_RUSH_DEV_TUNER, SAT_RUSH_SCENE } from './config';
 import { setShakeTarget } from './juice';
 import Hud from './Hud';
 import WordCard from './WordCard';
+import CountIn from './CountIn';
+import PosterSlide from './PosterSlide';
 import SatRushResults from './SatRushResults';
 import Briefing from './BriefingScreen';
 import ModeSelect from './ModeSelect';
@@ -108,7 +110,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // cross-mode spread. An exhaustive card-space search says so: with rarity alone there is NO
   // card assignment that satisfies "CHAIN and FUSE lead", "SAT within 20% of Blitz" and
   // "spread < 2.00x" at once. With parity there is, at 9.4% headroom.
-  // The streak is the mode's own: SAT already tracks one (it drives heat and the results
+  // The streak is the mode's own: SAT already tracks one (it drives the results
   // panel), so the combo is a payout reading of a thing the player can already see.
   const comboRef = useRef(freshCombo());
   const luckyOracleRef = useRef(makeLuckyOracle(randomSeed()));
@@ -224,16 +226,16 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // pass it).
   useEffect(() => {
     if (!musicSetVolume) return undefined;
-    musicSetVolume(view.phase === 'playing' ? 0.15 : 0.3);
+    musicSetVolume(view.phase === 'playing' || view.phase === 'count' ? 0.15 : 0.3);
     return () => musicSetVolume(0.3);
   }, [view.phase, musicSetVolume]);
 
+  // a rare capture says so beside its points (it used to flash across the poster, over the WANTED banner)
+  const rare = view.pending === 'clear' ? rarityOf(view.lastClearedWord) : null;
+  const clearRarity = rare && rare.announce ? rare.band : '';
+
   return (
-    // .silver flips the whole page into a negative reprint (CSS var inversion).
-    <div className={`sr-app${view.silver ? ' silver' : ''}`} ref={appRef}>
-      {/* RARITY (word-value): a rarer captured word flashes its tier ("RARE ×2.5"). Re-keyed per
-          clear so it replays; COMMON captures stay silent. */}
-      <RarityFlash key={view.clearId} rarity={rarityOf(view.lastClearedWord)} />
+    <div className="sr-app sat-app" ref={appRef}>
       {/* manga focus lines: hidden until the final stage (endgame treatment) */}
       <SpeedLines active={view.hasWord && view.atFinal} />
       {/* miss: a 2-frame page-tear flash, re-keyed per miss so it fires once */}
@@ -266,14 +268,14 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
               caseSize={view.runTotal}
               lives={view.lives}
               maxLives={view.maxLives}
-              heat={view.heat}
-              heatCap={view.heatCap}
               onExit={handleExitRun}
             />
             <div className="sr-body">
               {/* The ante row + word panel are now ONE bounty poster (WordCard);
                   the multiplier lives in its REWARD footer. */}
-              <WordCard view={view} onPick={game.pickChoice} onContinue={game.continueRun} />
+              <PosterSlide leaving={view.leaving} wordNumber={view.wordNumber} onSkip={view.reEncode ? null : game.skipPause}>
+                <WordCard view={view} onPick={game.pickChoice} onContinue={game.skipPause} rarity={clearRarity} />
+              </PosterSlide>
               {/* GEMS: the drop pop on the poster — one pooled node inside this positioned body */}
               <GemPop />
               {/* The typing affordance. A phone has no physical keyboard, so without this the
@@ -284,6 +286,8 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
             </div>
           </>
         )}
+        {/* 3, 2, 1 — stamped on a sheet over this same page, then pulled off word 1 */}
+        <CountIn count={view.count} onSkip={game.skipCount} />
       </div>
 
       {view.phase === 'start' && <StartScreen onPlay={game.startGame} onExit={onExit} />}
