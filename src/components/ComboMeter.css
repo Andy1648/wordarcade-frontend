@@ -201,7 +201,7 @@
 /* no room beside the box: the count alone, on the label's line at the box's left end — above the word, never on it. The label
    steps right for it while it shows. */
 @media (max-width: 1239px) {
-  .combo-meter--wb { top: auto; bottom: calc(100% - 22px); left: 0; right: auto; align-items: flex-start; transform: none; }
+  .combo-meter--wb { top: auto; bottom: calc(100% - 8px); left: 0; right: auto; align-items: flex-start; transform: none; }
   .combo-meter--wb .combo-badge { padding: 3px 6px; transform-origin: left bottom; }
   .combo-meter--wb .combo-label, .combo-meter--wb .fx-lvchip { display: none; }
   .combo-meter--wb .combo-count,

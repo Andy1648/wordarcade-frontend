@@ -39,7 +39,7 @@ function readCards(page) {
   });
 }
 
-const SIZES = [[1920, 1080], [1920, 950], [1536, 730], [1366, 768], [1366, 657], [1366, 625], [1280, 720], [1280, 593], [1280, 551], [1163, 501]];
+const SIZES = [[1920, 1080], [1920, 950], [1536, 730], [1440, 900], [1366, 768], [1366, 657], [1366, 625], [1280, 720], [1280, 593], [1280, 551], [1163, 501]];
 
 for (const [w, h] of SIZES) {
   test(`${w}x${h}: every mode is on the first screen, four over three, filling the cards area`, async ({ page }) => {
