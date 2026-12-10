@@ -6,7 +6,7 @@
 //                    name, LV · PROFILE. The column below stays clear (boost timers, CREDITS).
 //   slab (?menu=slab) — the right column as the left rail's twin: one framed box, your hero card sized by height.
 // Both open the PROFILE popup. Static at rest (an ELITE card keeps its timed shine in the slab).
-import { heroById, readMain, castSrc, CAST } from '../../cast/cast.js';
+import { heroById, readMain, castSrc, BOMB } from '../../cast/cast.js';
 import HeroCard from '../../cast/HeroCard.jsx';
 import FitText from '../kit/FitText.jsx';
 import { getMyProfile } from '../../leaderboard/client.js';
@@ -15,7 +15,7 @@ import { formatNum } from '../../format';
 import './ProfileTile.css';
 
 export default function ProfileTile({ heroId, onOpen, variant = 'chip', level = 1 }) {
-  const h = heroById(heroId || readMain()) || CAST[0];
+  const h = heroById(heroId || readMain()) || BOMB;
   const me = getMyProfile();
   const style = { '--pt-c': h.color, '--pt-d': h.dark };
   const fresh = peekUnseen().length; // heroes earned since your last look — their reveal waits in the profile (oct18)

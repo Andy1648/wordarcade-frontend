@@ -39,11 +39,11 @@ export default function RoomHeroButton({ onPicked }) {
   );
 }
 
-/** Another player's hero in their seat (not a button). An id the client doesn't know falls back to a cast hero. */
+/** Another player's hero in their seat (not a button). An id the client doesn't know (or none) shows BOMB. */
 export function SeatHero({ id }) {
   return (
     <span className="rh-btn is-static" aria-hidden="true">
-      <img src={mainFaceSrc(id || 'riot')} alt="" draggable="false" />
+      <img src={mainFaceSrc(id || 'bomb')} alt="" draggable="false" />
     </span>
   );
 }

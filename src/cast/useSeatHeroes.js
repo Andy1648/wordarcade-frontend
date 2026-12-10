@@ -1,7 +1,7 @@
 // useSeatHeroes.js — WHICH HERO A PLAYER WEARS, for every game screen that draws a face (Andy nov12: "for miner idk why
 // the avatar is the miner avatar instead of the actual player's avatar"). YOU wear your equipped hero (read locally, the
 // same value Word Bomb's seats use); everyone else wears the hero their room_update carries (set_hero); a player with
-// none (a mode's own bot) gets a stable pick from the cast, keyed on their id, so they never change mid-game.
+// none (a mode's own bot) wears BOMB, the default (dec10).
 import { useMemo } from 'react';
 import { castFor, heroById, readMain } from './cast.js';
 
