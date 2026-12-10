@@ -2,6 +2,7 @@
 // and gear taking a long time to load"). READ-ONLY against the real site: every write RPC is answered inside the page and
 // blocked at the network layer too, and no analytics is sent.
 //   node tools/slow-load/measure.mjs [--url=https://typeaword.com] [--profile=laptop|chromebook] [--idle=0|15000]
+// ME_ID / ME_RANK / ME_HERO in the environment: the board row this browser plays as.
 //                                    [--runs=3] [--rank=6] [--shots=<dir>] [--out=<file.json>]
 // idle 0 = straight from the menu to the board to a player (nothing warmed); 15000 = a menu that sat 15 s first.
 import { chromium } from '@playwright/test';
@@ -35,6 +36,7 @@ for (let run = 0; run < RUNS; run++) {
   cdp.on('Network.requestWillBeSent', (e) => { open.set(e.requestId, { url: e.request.url, method: e.request.method, t: e.timestamp }); });
   cdp.on('Network.responseReceived', (e) => { const r = open.get(e.requestId); if (r) { r.status = e.response.status; r.cf = e.response.headers['cf-cache-status'] || e.response.headers['CF-Cache-Status']; r.cached = e.response.fromDiskCache; } });
   cdp.on('Network.loadingFinished', (e) => { const r = open.get(e.requestId); if (r) reqs.push({ ...r, ms: Math.round((e.timestamp - r.t) * 1000), kb: +(e.encodedDataLength / 1024).toFixed(1) }); });
+  await page.addInitScript({ content: `window.__ME=${JSON.stringify({ id: process.env.ME_ID || '', username: 'SLOWLOAD', rank: Number(process.env.ME_RANK) || 0, hero: process.env.ME_HERO || '' })};if(!window.__ME.id)window.__ME=null;` });
   await page.addInitScript(() => {
     // a returning player with a name far down the board (the common case), no popups in the way
     localStorage.setItem('taw.seenMenu', '1');
@@ -44,6 +46,8 @@ for (let run = 0; run < RUNS; run++) {
     localStorage.setItem('taw.reveal', 'all');
     localStorage.setItem('taw.lb.secret', 'ab'.repeat(24));
     if (window.__ME) localStorage.setItem('taw.lb.profile', JSON.stringify(window.__ME));
+    if (window.__ME && window.__ME.hero) { localStorage.setItem('taw.s2.heroes', JSON.stringify([window.__ME.hero])); localStorage.setItem('taw.main', window.__ME.hero); }
+    if (window.__ME && window.__ME.rank) localStorage.setItem('taw.lb.lastRank', String(window.__ME.rank)); // what a returning player's browser has
     const real = window.fetch;
     window.fetch = (u, o) => {
       const s = String((u && u.url) || u);
@@ -65,8 +69,8 @@ for (let run = 0; run < RUNS; run++) {
         const q = (s) => document.querySelector(s);
         on('board', q('.lb2'));
         on('rows', q('.lb2-row'));
-        const f = q('.lb2-row .lb2-face img');
-        on('face', f && f.complete && f.naturalWidth);
+        const f = M.marks.face == null && [...document.querySelectorAll('.lb2-row .lb2-face img')].find((i) => i.complete && i.naturalWidth); // the list opens on your own row, so not simply the first
+        on('face', f);
         on('card', q('[data-testid="profile-card"] .pc-name'));
         on('bio', q('[data-testid="profile-card"] .pc-bio-t'));
         on('gearName', q('[data-testid="profile-gear-1"] .pc-gear-name'));
@@ -77,10 +81,9 @@ for (let run = 0; run < RUNS; run++) {
     requestAnimationFrame(tick);
   });
   const t0 = Date.now();
-  await page.addInitScript({ content: `window.__ME=${JSON.stringify({ id: process.env.ME_ID || '', username: 'SLOWLOAD' })};if(!window.__ME.id)window.__ME=null;` });
   await page.goto(URL0, { waitUntil: 'commit' });
   const nav = page.locator('[data-nav="leaderboard"]');
-  await nav.waitFor({ state: 'visible', timeout: 90000 }).catch(async () => { await page.screenshot({ path: 'stuck.png' }); throw new Error('no menu'); });
+  await nav.waitFor({ state: 'visible', timeout: 180000 }).catch(async () => { await page.screenshot({ path: `${process.env.TEMP || '.'}/stuck.png` }); throw new Error('no menu'); });
   const menuMs = Date.now() - t0;
   if (IDLE) { await page.mouse.move(400, 500); await page.mouse.move(420, 520); await page.waitForTimeout(IDLE); }
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(close|skip|got it|✕)/i.test(x.textContent.trim()) && x.closest('[role=dialog]')); if (b) b.click(); });

@@ -373,6 +373,13 @@ export default function LeaderboardV2({ onBack }) {
   const [heroes, setHeroes] = useState({}); // 053: { profile_id: equipped hero id } for the podium
   // a face is drawn once we know WHO it is: the rows used to draw (and download) a stand-in hero, then swap it
   const [facesIn, setFacesIn] = useState(false);
+  // your own hero's idle frames (12 paintings, ~450 KB) wait until the rows have their heads
+  const [climbLive, setClimbLive] = useState(false);
+  useEffect(() => {
+    if (!facesIn) return undefined;
+    const t = setTimeout(() => setClimbLive(true), 1200);
+    return () => clearTimeout(t);
+  }, [facesIn]);
   const peekRef = useRef(null);
   peekRef.current = peek;
   const [all, setAll] = useState(() => lastAll || { rows: [], me: null, loaded: false, error: false, moves: {} });
@@ -721,7 +728,7 @@ export default function LeaderboardV2({ onBack }) {
             <span className="lb2-climb-k">YOUR CLIMB</span>
             {meRow ? (
               <div className="lb2-climb-me">
-                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(heroes[meRow.id]) ? heroes[meRow.id] : castFor(meRow.id, true).id} live /></span>
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(heroes[meRow.id]) ? heroes[meRow.id] : castFor(meRow.id, true).id} live={climbLive} keepFrames /></span>
                 <span className="lb2-climb-rank">
                   {!wk ? <RankSeal rank={meRow.rank} className="lb2-climb-seal" /> : <b className="lb2-climb-n">#{fmt(meRow.rank)}</b>}
                   {myPct ? <span className="lb2-climb-pct">TOP {myPct}%</span> : null}
