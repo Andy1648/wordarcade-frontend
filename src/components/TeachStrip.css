@@ -150,6 +150,7 @@
   .teach-strip-main {
     gap: 2px 6px;
   }
+  .teach-strip-act { white-space: normal; } /* it ran under GOT IT */
   .teach-strip-eg,
   .teach-strip-pay {
     display: none;

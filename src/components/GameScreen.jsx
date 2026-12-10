@@ -1669,6 +1669,9 @@ export default function GameScreen({
   // Set from the ResizeObserver pass that already sizes the ring, so it costs no listener and no
   // layout read in a render or a keystroke path.
   const [tinyBoard, setTinyBoard] = useState(false);
+  // TRUE when the row between the prompt and the typing box is too short for a ring at all (wbRingSize.js seatPlan 'bare': a
+  // landscape phone, an open keyboard, a very short laptop window). Every player count sits on seat plates then.
+  const [bareBoard, setBareBoard] = useState(false);
   // Re-measure triggers for the rail metrics below. NOT data: `railSample` is a 0..3 flag
   // for "a used chip / a feed row now exists to measure", and `railPair` is which pair of
   // cards is mounted (2 players = used + MATCH, 3+ = feed + used). chrome/step cannot be
@@ -1731,6 +1734,7 @@ export default function GameScreen({
         const rails =
           getComputedStyle(stage).getPropertyValue('--wb-layout').trim() === 'rails';
         setTinyBoard(!rails && stage.clientWidth < 300);
+        setBareBoard(stage.dataset.seats === 'bare');
         // The stacked board's used-words strip sits between the field and the ring, and the
         // reaction slot has to clear it (see .wb-react in GameScreen.css). Its height is written
         // as a custom property from this same pass; the slot is absolutely positioned, so writing
@@ -3397,10 +3401,10 @@ export default function GameScreen({
           className={[
             'wb-ring',
             players.length >= 5 ? 'wb-ring-crowd' : '',
-            players.length >= 6 ? 'wb-ring-6up' : '', // phones: the ring becomes the bomb over a grid of SEAT PLATES (GameScreen.css)
-            players.length === 2 ? 'wb-ring--pair' : '',
+            players.length >= 6 || bareBoard ? 'wb-ring-6up' : '', // phones: the ring becomes the bomb over a grid of SEAT PLATES (GameScreen.css)
+            players.length === 2 && !bareBoard ? 'wb-ring--pair' : '',
           ].filter(Boolean).join(' ')}
-          style={{ '--n': players.length, '--wb-start': players.length === 2 ? '90deg' : '0deg' }}
+          style={{ '--n': players.length, '--wb-cols': Math.min(4, Math.max(2, players.length)), '--wb-start': players.length === 2 ? '90deg' : '0deg' }}
         >
           {/* TURN POINTER — the third signal of turn ownership, and the only one that says
               WHICH seat rather than merely "someone". A hard-edged wedge pinned at the bomb's
