@@ -19,7 +19,7 @@ const SITE = 'https://typeaword.com';
  * The first day whose page shows ODDBALL's own six (oddball/mix.js). Days before it were played on the DAILY BLITZ pool.
  * SET THIS TO THE DAY AFTER ODDBALL v2 GOES LIVE (the live day itself is played half on each).
  */
-export const MIX_FROM = 346; // 2026-12-12
+export const MIX_FROM = 345; // 2026-12-11 (v2 went live dec10)
 export const listsForDay = (n) => (n >= MIX_FROM ? mixForDay(n) : promptsForDay(n));
 
 /** The newest day whose puzzle is over in EVERY time zone (its answers may be shown). */
