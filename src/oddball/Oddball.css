@@ -178,6 +178,19 @@
   .ob-title h1 { font-size: var(--fs-hero); }
   .ob-root .ob-title p { margin: 20px auto 12px; }
 }
+/* the card lies on its side in a short window, so it stays off the hero under it */
+@media (max-height: 430px), (max-height: 620px) and (max-width: 760px) {
+  .ob-card { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 14px; padding: 4px 14px 6px; text-align: left; }
+  .ob-tier { justify-self: start; padding: 1px 10px; }
+  .ob-dist { grid-column: 1; grid-row: 2; }
+  .ob-word { grid-column: 2; grid-row: 1; }
+  .ob-why { grid-column: 2; grid-row: 2; line-height: 1; }
+  .ob-extra { grid-column: 1 / -1; line-height: 1; }
+}
+/* a laptop: six rows and the line under them, without a scroll */
+@media (min-width: 761px) and (max-height: 820px) {
+  .ob-end { top: 14px; max-height: calc(100% - 30px); }
+}
 /* a short laptop: the end card takes the full height */
 @media (max-height: 620px) {
   .ob-odo { font-size: var(--fs-h2); }
@@ -187,4 +200,87 @@
   .ob-title h1 { font-size: calc(var(--fs-hero) * 1.4); }
   .ob-root .ob-title p { margin: 22px auto 10px; }
   .ob-end { top: 8px; max-height: calc(100% - 22px); }
+}
+
+/* ================= a room ================= */
+/* the standings: a list beside the flight on a laptop, a strip of four across the top on a phone */
+.ob-root .ob-vs { position: absolute; z-index: 1; left: 12px; top: 68px; width: 190px; margin: 0; display: grid; gap: 4px; list-style: none; pointer-events: none; }
+.ob-vs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 2px 10px 3px; background: var(--ink); line-height: 1.05; }
+.ob-vs li.is-you { background: var(--yel); color: var(--ink); }
+.ob-vs li.is-left { opacity: 0.5; }
+.ob-vs b, .ob-vs em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-vs u { text-decoration: none; font-variant-numeric: tabular-nums; }
+.ob-vs em { grid-column: 1 / -1; color: #c9b2e8; }
+.ob-vs li.is-you em { color: #5d4a7d; }
+.ob-btn.is-main.is-pale { background: #e6dcf6; }
+.ob-watch { text-align: center; padding: 14px 0 20px; text-shadow: 2px 2px 0 var(--ink); }
+.ob-run .watch-pill { margin-top: 4px; }
+.ob-audio { display: flex; align-items: center; gap: 8px; }
+.ob-end .ob-btn:focus-visible { outline-color: #ff4fa3; }
+.ob-rows li.is-you { outline: 4px solid var(--ink); }
+.ob-said { display: block; }
+@media (max-width: 1120px) {
+  .ob-root .ob-vs { right: 12px; width: auto; top: 88px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ob-vs li { display: block; padding: 2px 4px 3px; text-align: center; line-height: 0.95; }
+  .ob-vs b, .ob-vs u { display: block; }
+  .ob-vs em { display: none; }
+  .is-room :is(.ob-prompt, .ob-live, .ob-card) { top: 146px; }
+  .is-room:is([data-count='5'], [data-count='6'], [data-count='7'], [data-count='8']) :is(.ob-prompt, .ob-live, .ob-card) { top: 194px; }
+}
+/* a keyboard is up (or a short window): the first three and you, one line */
+@media (max-height: 430px), (max-height: 620px) and (max-width: 1120px) {
+  .ob-root .ob-vs { top: 62px; }
+  .ob-vs li.is-cut { display: none; }
+  .ob-vs li { padding: 1px 4px 2px; }
+  .is-room.ob-root :is(.ob-prompt, .ob-live, .ob-card) { top: 110px; }
+}
+
+/* 761px and up the squares under the distance sit lower: the strip starts under them */
+@media (min-width: 761px) and (max-width: 1120px) and (min-height: 431px) {
+  .ob-root .ob-vs { top: 104px; }
+  .is-room.ob-root :is(.ob-prompt, .ob-live, .ob-card) { top: 162px; }
+  .is-room.ob-root:is([data-count='5'], [data-count='6'], [data-count='7'], [data-count='8']) :is(.ob-prompt, .ob-live, .ob-card) { top: 210px; }
+}
+@media (min-width: 761px) and (max-width: 1120px) and (min-height: 431px) and (max-height: 620px) {
+  .ob-root .ob-vs { top: 72px; }
+  .is-room.is-room.ob-root[data-count] :is(.ob-prompt, .ob-live, .ob-card) { top: 132px; }
+}
+/* the list beside the flight: long words wrap before they reach it */
+@media (min-width: 1121px) {
+  .is-room :is(.ob-prompt, .ob-live) { left: 214px; right: 214px; }
+  .is-room .ob-card { max-width: calc(100vw - 428px); }
+}
+/* seven or eight on a short laptop: the list drops what they said (the end card has it) */
+@media (min-width: 1121px) and (max-height: 640px) {
+  .is-room:is([data-count='7'], [data-count='8']) .ob-vs em { display: none; }
+}
+
+/* the waiting room */
+.ob-code-k { text-shadow: 2px 2px 0 var(--ink); }
+.ob-code { margin-right: -0.08em; color: var(--yel); letter-spacing: 0.08em; }
+.ob-lobby { position: absolute; left: 12px; right: 12px; top: 112px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.ob-lobby .ob-btns { width: min(440px, 100%); flex-wrap: nowrap; }
+.ob-root .ob-seats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 640px; list-style: none; }
+.ob-seats li { padding: 4px 12px 5px; background: var(--ink); line-height: 1.05; overflow-wrap: anywhere; }
+.ob-seats li i { color: #c9b2e8; }
+.ob-seats li.is-you { background: var(--yel); color: var(--ink); }
+.ob-seats li.is-add { padding: 0; background: none; }
+.ob-root .ob-heard { width: 100%; min-height: 32px; color: var(--yel); }
+.ob-chat { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ob-mini:active { transform: translateY(2px); }
+.is-lobby .ob-foot { text-align: center; padding-bottom: 6px; }
+/* the ground is 108px up: a tall START would stand on everybody's feet */
+.is-lobby .ob-foot .ob-btn.is-main { padding: 5px 12px 7px; font-size: var(--fs-h2); }
+.ob-root .ob-waits { height: auto; padding: 12px 0 16px; font-size: var(--fs-h2); white-space: normal; }
+@media (max-width: 380px) {
+  .ob-chat { gap: 5px; }
+  .ob-chat .ob-mini { padding: 0 8px; }
+}
+@media (min-width: 761px) {
+  .ob-lobby { top: 138px; }
+}
+@media (max-height: 620px) {
+  .ob-lobby { top: 86px; gap: 8px; }
+  .ob-root .ob-seats { max-width: none; }
+  .is-lobby .ob-odo { font-size: var(--fs-h2); }
 }

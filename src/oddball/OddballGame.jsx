@@ -29,12 +29,12 @@ import { formatNum } from '../format';
 import { heroById, readMain } from '../cast/cast.js';
 import { SHARE_ARRIVAL } from './launch.js';
 import {
-  AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, ResultRow, TopBar, fmtM, goLabel, logReject, pop, shake, useWorld, whyLine,
+  AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, ResultRow, TopBar, fmtM, goLabel, logReject, notListed, pop, shake, useCover, useWorld, whyLine,
 } from './stage.jsx';
 import './Oddball.css';
 
 const REVEAL_GUARD_MS = 500; // a late Enter from typing can't skip the card it just opened
-const READ_IT = 'Read it. The clock starts when you type';
+const READ_IT = 'The clock starts when you type';
 const ME = 'me';
 
 function msToMidnight(now = new Date()) {
@@ -251,7 +251,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
       if (r.ok) say('Already used that one', true);
       else if (r.reason === 'too_short') say('Type a real answer', true);
       else {
-        say(`"${typed.slice(0, 22)}" isn't on the list. Try another`, true);
+        say(notListed(typed), true);
         logReject(typed, nameRef.current);
         const miss = { word: typed, list: nameRef.current };
         setMisses((m) => (m.some((x) => x.word === typed) ? m : [...m, miss]));
@@ -640,6 +640,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
     </div>
   );
 
+  useCover(rootRef, world, [phase, listName, live, landing]);
   return (
     <div className="ob-root" ref={rootRef} data-testid="oddball" data-phase={phase} data-mode={mode} data-hero={hero.id}>
       <canvas className="ob-world" ref={canvasRef} aria-hidden="true" />

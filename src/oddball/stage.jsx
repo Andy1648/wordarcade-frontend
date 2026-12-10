@@ -1,7 +1,7 @@
 // oddball/stage.jsx — what the solo game and the versus screen share: the world behind everything (useWorld), the top
 // line, the answer bar with its ONE button, the pause card, the landing card and the rows of the end card. The words sit
 // on the canvas as plain DOM (selectable, readable, focusable).
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createWorld } from './world.js';
 import { loadList } from './lists.js';
 import { reduceMotion, onReduceMotionChange } from '../lib/reduceMotion.js';
@@ -17,6 +17,23 @@ const SHAKE = [{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)'
 export const pop = (el) => el && kitPlay(el, POP, { duration: 240, easing: 'ease-out' });
 export const shake = (el) => el && kitPlay(el, SHAKE, { duration: 180 });
 export const fmtM = (m) => `${formatNum(Math.max(0, Math.round(m || 0)))} m`;
+
+// Where the words are, told to the world so nothing is drawn under them. offset* and not the rect: an entrance that is
+// still scaling must not count.
+function tellCover(root, world) {
+  const box = (e, roof) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight, roof });
+  world.setCover([
+    ...[...root.querySelectorAll('.ob-prompt, .ob-live, .ob-card')].map((e) => box(e, true)),
+    ...[...root.querySelectorAll('.ob-vs, .ob-foot')].map((e) => box(e, false)),
+  ]);
+}
+/** Measure again when the words on top change. `words` = what decides them (phase, the word). */
+export function useCover(rootRef, world, words) {
+  useLayoutEffect(() => {
+    if (rootRef.current && world.current) tellCover(rootRef.current, world.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, words);
+}
 
 /**
  * One world per screen. `on` = { land(id, n), distance(metres), bonk() }, read live from a ref so the world never holds
@@ -36,10 +53,14 @@ export function useWorld(rootRef, canvasRef, on) {
     });
     world.current = w;
     const root = rootRef.current;
-    const fit = () => w.resize(root.clientWidth, root.clientHeight, root.getBoundingClientRect().width / Math.max(1, root.clientWidth));
+    const fit = () => {
+      w.resize(root.clientWidth, root.clientHeight, root.getBoundingClientRect().width / Math.max(1, root.clientWidth));
+      tellCover(root, w);
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(root);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => world.current === w && tellCover(root, w)); // the pixel face changes every height
     const off = onReduceMotionChange((v) => w.setCalm(v));
     return () => {
       off();
@@ -51,6 +72,9 @@ export function useWorld(rootRef, canvasRef, on) {
   }, []);
   return world;
 }
+
+/** What a refused answer says: short enough for one line on a small phone. */
+export const notListed = (w) => `"${w.length > 14 ? `${w.slice(0, 13)}…` : w}" isn't on the list`;
 
 /** The top line: leave / pause on the left, how far in the middle (the world writes it), sound on the right. */
 export function TopBar({ left, odoRef = null, children = null, audio }) {
