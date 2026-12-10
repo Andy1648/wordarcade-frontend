@@ -79,6 +79,7 @@ import { useRoom } from './hooks/useRoom';
 import { useProgressionEvents } from './hooks/useProgressionEvents';
 import { canonicalPathForView, MENU_PATHS, hasStickyQuery, viewIntentFromPath } from './router';
 import { ODDBALL_LAUNCH, ODDBALL_VIEW, ODDBALL_ID } from './oddball/launch.js';
+import { MODE_NAME } from './oddball/name.js';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { useBeatSync } from './hooks/useBeatSync';
 import { useSoundEffects } from './hooks/useSoundEffects';
@@ -2898,7 +2899,7 @@ function App() {
   } else if (view === ODDBALL_VIEW) {
     // ODDBALL (oddball/): the solo game, client-side. ROOM opens the existing join / create screen, for ODDBALL.
     screen = (
-      <Suspense fallback={<OverlaySkeleton title="ODDBALL" />}>
+      <Suspense fallback={<OverlaySkeleton title={MODE_NAME} />}>
         {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / SHARE on a phone) */}
         <OddballGame
           onExit={goHome}

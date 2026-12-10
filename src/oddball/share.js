@@ -1,6 +1,8 @@
 // oddball/share.js — the share sheet where there is one, else the clipboard. file (optional) = async () => Blob, and
 // what to call it. Resolves to the word the button shows for a moment ('' = nothing to say).
-export async function shareOut({ text, url, file = null, name = 'oddball.png' }) {
+import { MODE_NAME } from './name.js';
+
+export async function shareOut({ text, url, file = null, name = `${MODE_NAME.toLowerCase()}.png` }) {
   try {
     if (navigator.share) {
       let files = null;

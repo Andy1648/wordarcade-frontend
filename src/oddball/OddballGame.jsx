@@ -21,6 +21,7 @@ import { loadList, askFor } from './lists.js';
 import { askSoft } from './askSoft.js';
 import { dealNext } from './mix.js';
 import { tidy } from './slug.js';
+import { MODE_NAME } from './name.js';
 import { loadRun, saveRun, resumeAt, finishDay, currentStreak, loadBest, recordEndless, loadDayBest, recordDayBest } from './store.js';
 import { bankOddballAnswer } from './payout.js';
 import { answerKey } from '../dailyBlitz/answerKey.js';
@@ -526,7 +527,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
 
   // ---- share ----
   async function doShare(shareText, file) {
-    setShareNote(await shareOut({ text: shareText, file, name: `oddball-${today.day}.png` }));
+    setShareNote(await shareOut({ text: shareText, file, name: `${MODE_NAME.toLowerCase()}-${today.day}.png` }));
     setTimeout(() => setShareNote(''), 1600);
   }
 
@@ -645,7 +646,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
 
       {phase === 'title' && (
         <div className="ob-title">
-          <h1>ODDBALL</h1>
+          <h1>{MODE_NAME}</h1>
           <p>Name something nobody else would. The rarer it is, the further {heroName} flies.</p>
           <button type="button" className="ob-btn is-main" onClick={playDaily} autoFocus>
             {run.done ? "SEE TODAY'S RESULT" : 'PLAY'}

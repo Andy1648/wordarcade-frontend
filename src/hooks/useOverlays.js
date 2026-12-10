@@ -9,6 +9,7 @@ import { SAT_RUSH_VIEW, SAT_RUSH_TRANSITION_WORD } from '../satRush/config';
 import { CHAIN_VIEW, CHAIN_TRANSITION_WORD, FUSE_VIEW, FUSE_TRANSITION_WORD } from '../solo/config';
 import { CG_ENTRY } from '../cg/cgEntry';
 import { ODDBALL_VIEW } from '../oddball/launch.js';
+import { MODE_NAME } from '../oddball/name.js';
 import { playWipe, lastWipeResult } from '../lib/navWipe';
 import { peekStatsTab } from '../lib/statsTab';
 
@@ -28,7 +29,7 @@ const TRANSITION_WORDS = {
   leaderboard: 'LEADERBOARD',
   collection: 'COLLECTION',
   achievements: 'ACHIEVEMENTS',
-  [ODDBALL_VIEW]: 'ODDBALL',
+  [ODDBALL_VIEW]: MODE_NAME,
   [SAT_RUSH_VIEW]: SAT_RUSH_TRANSITION_WORD,
   [CHAIN_VIEW]: CHAIN_TRANSITION_WORD,
   [FUSE_VIEW]: FUSE_TRANSITION_WORD,

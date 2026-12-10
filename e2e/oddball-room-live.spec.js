@@ -56,7 +56,7 @@ test('two browsers play one ODDBALL room to the end, rematch, and one leaves', a
   const b = await freshPage(browser, 'BO', size('OB_B', 390, 844), 'glitch');
   const both = [a, b];
 
-  await a.goto('/oddball');
+  await a.goto('/longshot');
   await a.getByRole('button', { name: /^ROOM/ }).click();
   await shot(a, '0browse');
   await a.getByTestId('browser-create-mode').click();
@@ -171,7 +171,7 @@ test('alone in the room: bots fill in, a third browser watches, GO PUBLIC lists 
   test.setTimeout(120000);
   const a = await freshPage(browser, 'ANNA', size('OB_A', 1366, 768), 'riot');
   const w = await freshPage(browser, 'WATCHER', size('OB_B', 390, 844), 'hype');
-  await a.goto('/oddball');
+  await a.goto('/longshot');
   await a.getByRole('button', { name: /^ROOM/ }).click();
   await a.getByTestId('browser-create-mode').click();
   await a.getByRole('button', { name: /^GO PUBLIC/ }).click();
@@ -184,7 +184,7 @@ test('alone in the room: bots fill in, a third browser watches, GO PUBLIC lists 
   await shot(a, 'b1lobby');
   await a.getByRole('button', { name: /^START/ }).click();
   await phase(a, 'play', 1);
-  await w.goto('/oddball');
+  await w.goto('/longshot');
   await w.getByRole('button', { name: /^ROOM/ }).click();
   const row = w.locator(`[data-testid=browser-room-row][data-code="${code}"]`);
   await row.waitFor({ timeout: 20000 });

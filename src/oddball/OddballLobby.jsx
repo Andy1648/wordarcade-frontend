@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_PLAYERS, CHAT } from './versusState.js';
 import { shareOut } from './share.js';
+import { MODE_NAME } from './name.js';
 import { castFor, heroById, readMain } from '../cast/cast.js';
 import useAnnounceHero from '../cast/useAnnounceHero.js';
 import useAutoStartSec from '../hooks/useAutoStartSec.js';
@@ -41,7 +42,7 @@ export default function OddballLobby({ room, myId, chat, audioSlot = null, serve
 
   async function invite() {
     const url = `${window.location.origin}/?join=${room.code}`;
-    setCopied(await shareOut({ text: 'Play ODDBALL with me', url }));
+    setCopied(await shareOut({ text: `Play ${MODE_NAME} with me`, url }));
     setTimeout(() => setCopied(''), 2000);
   }
   const speaker = chat ? players.find((p) => p.id === chat.id) : null;

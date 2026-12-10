@@ -7,6 +7,7 @@
 //
 // Action: { frame: { type, payload }, now } | { type: 'reset' }.
 import { formatNum } from '../format.js';
+import { MODE_NAME, MODE_PATH } from './name.js';
 
 export const MAX_PLAYERS = 8;
 /** QUICK CHAT: the wire carries only the index (server.js ODD_CHAT_LINES), so add at the end and keep both in step. */
@@ -88,5 +89,5 @@ export function nameList(names) {
 }
 
 export function versusShareText({ m, place, count, origin = 'https://typeaword.com' }) {
-  return `ODDBALL\nI flew ${formatNum(Math.round(m))} m and came ${ordinal(place)} of ${count}.\n${origin}/oddball?s=share`;
+  return `${MODE_NAME}\nI flew ${formatNum(Math.round(m))} m and came ${ordinal(place)} of ${count}.\n${origin}${MODE_PATH}?s=share`;
 }
