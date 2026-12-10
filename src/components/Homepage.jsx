@@ -15,7 +15,7 @@ import { KitXpBar } from './kit/KitXpBar.jsx';
 import { useMenuRoomsPoll } from './menuRoomsPoll.js';
 // OPEN ROOMS (nov2): the panel / chip are a lazy chunk (payload ratchet), mounted once the first public_rooms reply lands
 const MenuRooms = lazyWithReload(() => import('./MenuRooms.jsx'), 'MenuRooms');
-import { MenuIcons, MenuUtility, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
+import { MenuIcons, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
 import { useXpCapture } from '../progress/useXpCapture';
 import { letterXpNow } from '../progress/letterXp';
 import { nextLevelChest, climbPeak } from '../progress/v3/levelChest.js';
@@ -1374,7 +1374,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     [xpProgress.level, rebirths, playedGame, canRoll, ownsAnyGear, rebirthGate, wins > 0, gems > 0],
   );
   // THE DAILY WHEEL (Andy oct24) takes the top-right slot once the core menu is revealed; NEWS + SETTINGS then move to
-  // the bottom-right cluster (MenuUtility) and CREDITS moves inside SETTINGS. Before that (the first-run title, season 1)
+  // the top-right icons (NEWS) and the rail (SETTINGS) and CREDITS moves inside SETTINGS. Before that (the first-run title, season 1)
   // the corners are exactly as they were.
   const railLayout = !!(SEASON2 && reveal.core); // season 2's rail: SETTINGS + NEWS in the left rail's utility row
   const settingsSlot = <AudioControls variant="kit" accent="#2EFFE0" musicMuted={musicMuted} onToggleMusic={onToggleMusic} onCredits={railLayout ? handleCredits : null} />;
