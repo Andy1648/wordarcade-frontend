@@ -9,6 +9,7 @@ import { TIER, tierFor, rarerThan } from './engine.js';
 import { bankOddballAnswer } from './payout.js';
 import { displayName } from './display.js';
 import { askFor } from './lists.js';
+import { askSoft } from './askSoft.js';
 import { ranked, ordinal, bonkedWith, nameList, versusShareText } from './versusState.js';
 import { shareOut } from './share.js';
 import { castFor, heroById, readMain } from '../cast/cast.js';
@@ -62,7 +63,7 @@ function PlayerRow({ p, you }) {
           <span className="ob-more">
             {rows.map((r, i) => (
               <i key={i} className="ob-said">
-                {askFor(r.prompt).toLowerCase()}: {r.answer ? displayName(r.answer) + (r.second ? ` + ${displayName(r.second)}` : '') : 'nothing'}, {fmtM(r.gain)}
+                {askSoft(askFor(r.prompt))}: {r.answer ? displayName(r.answer) + (r.second ? ` + ${displayName(r.second)}` : '') : 'nothing'}, {fmtM(r.gain)}
               </i>
             ))}
           </span>
