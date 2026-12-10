@@ -192,7 +192,7 @@ const ODDBALL_GAME = {
   description: 'NAME THE ANSWER NOBODY ELSE WILL.',
   baseColor: '#12B7C4',
   iconBg: '#2a0b4e',
-  badgeText: 'DAILY',
+  badgeText: 'SOLO/MULTI',
   badgeBg: '#000',
   badgeColor: '#C58BFF',
   textColor: '#000',

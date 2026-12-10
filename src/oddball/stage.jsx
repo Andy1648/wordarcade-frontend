@@ -105,14 +105,15 @@ export function goLabel({ phase, text, sure, spent }) {
 /**
  * The bar at the bottom: one line of feedback, the clock, the field, ONE button. onSubmit(byKey): byKey = Enter in the
  * field, so an Enter on an empty box can hint and never skip. Pressing the button keeps the field's focus, so a phone's
- * keyboard stays up.
+ * keyboard stays up. keepOpen (a room): the hidden field keeps the keyboard through the card too, because the next prompt
+ * starts by itself and a phone only raises a keyboard on a tap.
  */
-export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubmit, msg, bad, placeholder, go, clock = null, spent = false }) {
+export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubmit, msg, bad, placeholder, go, clock = null, spent = false, keepOpen = false }) {
   const byKey = useRef(false);
   const noField = phase === 'reveal' || spent;
   const keepFocus = (e) => {
     byKey.current = false;
-    if (phase !== 'reveal') e.preventDefault();
+    if (keepOpen || phase !== 'reveal') e.preventDefault();
   };
   return (
     <form
@@ -137,13 +138,13 @@ export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubm
           placeholder={placeholder}
           aria-label="Your answer"
           tabIndex={noField ? -1 : 0}
-          readOnly={noField}
+          readOnly={noField && !keepOpen}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
           onKeyDown={(e) => { byKey.current = e.key === 'Enter'; }}
-          onChange={(e) => onText(e.target.value)}
+          onChange={(e) => { if (!noField) onText(e.target.value); }}
         />
         {go && (
           <button

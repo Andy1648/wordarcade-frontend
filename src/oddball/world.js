@@ -34,7 +34,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   const g = canvas.getContext('2d', { alpha: false });
   const art = {};
   let S = 4; let VW = 300; let VH = 190; let GY = 150;
-  let mode = 'title'; // title | aim | fly
+  let mode = 'title'; // title | lobby | aim | fly
   let actors = []; // { id, name, hero, you, m, y, a, fly, sprites, armed }
   let cam = 30; let shake = 0; let flash = 0; let bits = [];
   let best = 0; let raf = 0; let last = 0; let dirty = true; let dead = false; let bonked = false; let shown = -1;
@@ -92,6 +92,8 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     wake();
   }
   function title() { mode = 'title'; wake(); }
+  /** A room's waiting room: everybody in it stands in a row. */
+  function lobby() { mode = 'lobby'; cam = 30; wake(); }
   function aim() {
     mode = 'aim';
     bonked = false;
@@ -102,12 +104,13 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
   /** A versus opponent has an answer in (they hop on the spot). */
   function arm(id) { const p = actors.find((x) => x.id === id); if (p) { p.armed = true; wake(); } }
   function setBest(m) { best = Number(m) || 0; wake(); }
-  function placeAt(id, m) { const p = actors.find((x) => x.id === id); if (p) { p.m = m; wake(); } }
 
   /** A paused solo run: everything hangs where it is. */
   function pause(on) { paused = !!on; if (!on) wake(); }
-  /** SKIP in the air: everybody still flying comes straight down (distances don't change). */
-  function skip() { for (const p of actors) if (p.fly) p.fly.t = Math.max(p.fly.t, 0.97); wake(); }
+  /** Where everybody is right now (the live standings poll this while they fly). */
+  const places = () => actors.map((p) => ({ id: p.id, m: p.m }));
+  /** SKIP in the air: one flyer (or all of them) comes straight down. Distances don't change. */
+  function skip(id = null) { for (const p of actors) if (p.fly && (id === null || p.id === id)) p.fly.t = Math.max(p.fly.t, 0.97); wake(); }
 
   /** Fire (n = 0) or bounce (n > 0) an actor. ms / gain default to the shared rules; the server's win when given. */
   function shoot(id, { points, n = 0, bonk = false, gain = null, ms = null }) {
@@ -192,7 +195,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       f.t += dt / f.d;
       const u = Math.min(1, f.t);
       p.m = f.from + f.gain * travelAt(u);
-      const cap = Math.max(24, GY - 40 - 190 / S);
+      const cap = Math.max(24, GY - 40 - (actors.length > 1 ? (VW < 200 ? 265 : 270) : VW < 200 ? 190 : 250) / S); // clear of the word (and, in a room on a phone, the standings)
       p.y = Math.sin(Math.PI * u) * Math.min(cap, f.h) + (f.n ? 0 : (1 - u) * 30);
       p.a = f.points ? u * Math.PI * 2 * (1 + round(f.points / 25)) : 0;
       if (f.bonk && u > 0.45 && !f.hit) {
@@ -213,7 +216,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     const you = me();
     let want = 30;
     if (mode === 'title') want = 30 + (still ? 0 : (now / 1000) * 14);
-    else if (you) want = X(you.m) - VW * (mode === 'aim' ? (VW < 200 ? 0.3 : 0.28) : 0.46);
+    else if (you && mode !== 'lobby') want = X(you.m) - VW * (mode === 'aim' ? (VW < 200 ? 0.3 : 0.28) : 0.46);
     want = Math.max(30, want);
     cam = mode === 'title' ? want : cam + (want - cam) * Math.min(1, dt * (mode === 'fly' ? 12 : 6));
     if (Math.abs(want - cam) < 0.4) cam = want;
@@ -233,6 +236,12 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       const s = you && (you.sprites.win || you.sprites.hero);
       const hop = still ? 0 : Math.abs(Math.sin(now / 260)) * 16;
       if (s && VH > 130) sprite(s.img, s.w, s.h, VW > 220 ? VW / 2 - 72 : VW / 2, GY + 5 - hop);
+    } else if (mode === 'lobby') {
+      const gap = Math.min(46, (VW - 34) / Math.max(1, actors.length - 1));
+      actors.forEach((p, i) => {
+        const s = p.sprites.hero;
+        if (s) sprite(s.img, s.w, s.h, VW / 2 + (i - (actors.length - 1) / 2) * gap, GY + 6 + (i % 2) * 5);
+      });
     } else if (you) {
       const from = Math.max(SIGN_EVERY, Math.floor((cx - CX) / K / SIGN_EVERY) * SIGN_EVERY);
       for (let m = from; X(m) < cx + VW + 40; m += SIGN_EVERY) {
@@ -253,6 +262,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       }
       const many = actors.length > 1;
       let i = 0;
+      const tags = [];
       for (const p of actors) {
         if (!p.you) i += 1;
         if (p.you && loaded) continue; // you are in the barrel
@@ -260,7 +270,17 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
         const off = p.you ? 0 : (i % 5) * 2 - 3;
         const y = loaded && p.armed && !still ? Math.abs(Math.sin(now / 130 + i)) * 4 : p.y;
         if (s) sprite(s.img, s.w, s.h, X(p.m) - cx, GY + 6 + off - y, p.a);
-        if (many) tiny(String(p.name).slice(0, 10), X(p.m) - cx, GY - 36 + off - y - (p.you ? 0 : (i % 5) * 7), p.you ? '#ffe94a' : '#ffffff');
+        if (many) tags.push({ text: String(p.name).slice(0, 10), x: X(p.m) - cx, y: GY - 36 + off - y, you: p.you });
+      }
+      // name tags: yours first; one that would sit on another goes one line up, or is left out (the standings have it)
+      const put = [];
+      for (const t of tags.sort((a, b) => (b.you ? 1 : 0) - (a.you ? 1 : 0))) {
+        const half = t.text.length * 2 + 1;
+        const clash = () => put.some((o) => Math.abs(o.x - t.x) < o.half + half && Math.abs(o.y - t.y) < 8);
+        if (clash()) t.y -= 8;
+        if (clash()) continue;
+        put.push({ x: t.x, y: t.y, half });
+        tiny(t.text, t.x, t.y, t.you ? '#ffe94a' : '#ffffff');
       }
     }
     if (bits.length) {
@@ -291,7 +311,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     let moving = false;
     if (art.world) moving = draw(now, dt);
     const you = me();
-    if (you && onDistance && round(you.m) !== shown && mode !== 'title') { shown = round(you.m); onDistance(shown); }
+    if (you && onDistance && round(you.m) !== shown && mode !== 'title' && mode !== 'lobby') { shown = round(you.m); onDistance(shown); }
     const busy = moving || shake > 0 || flash > 0 || bits.length > 0 || actors.some((p) => p.fly || (p.armed && !still)) || (mode === 'title' && !still);
     if (busy || dirty) raf = requestAnimationFrame(frame);
   }
@@ -307,7 +327,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
 
   return {
     ready: artReady,
-    resize, setActors, title, aim, arm, shoot, setBest, placeAt, pause, skip,
+    resize, setActors, title, lobby, aim, arm, shoot, setBest, pause, skip, places,
     setCalm(v) { still = !!v; wake(); },
     me,
     destroy() {

@@ -92,7 +92,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
     lastNavViewRef.current = view;
     // WORD RACE starts its own countdown the instant the race mounts — a LET'S GO! wipe on top of it was
     // the "yellow column" (the panel stalling mid-screen over the 3-2-1). The race enters clean.
-    if (view === 'game' && gameType === 'word-race') return;
+    if (view === 'game' && (gameType === 'word-race' || gameType === 'oddball')) return; // ODDBALL counts down too
     runTransition(viewWord(view), dir);
     // gameType is read at the moment the view changes (set in the same game_started batch); it is not a trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
