@@ -217,10 +217,9 @@ export function MissList({ misses }) {
   if (!list.length) return null;
   return (
     <div className="ob-miss">
-      <b>We said no to these:</b>
       {list.map((m) => (
         <div key={`${m.list} ${m.word}`}>
-          <span>{m.word}</span>
+          <span>We said no to <b>{m.word}</b></span>
           <button
             type="button"
             className="ob-mini"

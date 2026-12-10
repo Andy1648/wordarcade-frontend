@@ -133,8 +133,8 @@
 .ob-scroll { width: 100%; min-height: 0; overflow: auto; }
 .ob-end-k em { margin-left: 8px; padding: 0 8px; background: var(--yel); }
 .ob-end-total { flex: none; font-size: calc(var(--fs-hero) * 1.2); line-height: 1; }
-.ob-root .ob-rows { width: 100%; margin: 6px 0; list-style: none; text-align: left; }
-.ob-rows li { margin-top: 5px; border-left: 14px solid var(--z); background: #f1ebfb; }
+.ob-root .ob-rows { width: 100%; margin: 4px 0; list-style: none; text-align: left; }
+.ob-rows li { margin-top: 4px; border-left: 14px solid var(--z); background: #f1ebfb; }
 .ob-row {
   width: 100%; min-height: 44px; padding: 3px 10px 4px;
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px;
@@ -149,11 +149,11 @@
 .ob-row[aria-expanded='true'] b, .ob-row .ob-more { white-space: normal; }
 .ob-row .ob-more { padding: 5px 0 3px; color: #4b2a86; line-height: 1.15; }
 .ob-end-note { text-wrap: balance; }
-.ob-miss { display: grid; gap: 5px; margin-top: 8px; text-align: left; }
+.ob-miss { display: grid; gap: 5px; margin-top: 4px; text-align: left; }
 .ob-miss div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ob-miss span { min-width: 0; overflow-wrap: anywhere; }
 .ob-mini { flex: none; min-height: 44px; padding: 0 12px; background: #e6dcf6; color: var(--ink); border: 4px solid var(--ink); border-radius: 0; font: inherit; line-height: 1; cursor: pointer; }
-.ob-end > .ob-btns { width: 100%; flex: none; flex-wrap: nowrap; gap: 8px; margin-top: 10px; padding-bottom: 5px; }
+.ob-end > .ob-btns { width: 100%; flex: none; flex-wrap: nowrap; gap: 8px; margin-top: 7px; padding-bottom: 5px; }
 .ob-end > .ob-btns .ob-btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 
 /* ---- paused: solid, so the prompt is gone ---- */
