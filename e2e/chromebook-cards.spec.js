@@ -2,24 +2,16 @@
 // feat/chromebook-card-pages carousel, Andy oct5 "game cards are flattened and look horrendous", and the MORE GAMES
 // panel — Andy nov25 "that but like make it scrollable downwards").
 //
-// Every mode is one 3-across grid with no arrows: two rows (six cards) fill the first screen, the third row PEEKS in
-// under them, and ONLY the cards area scrolls. At every desktop size this FAILS on:
-//   (a) a pager control left in the DOM, or a card missing from the grid;
-//   (b) on the first screen: not exactly six cards fully in view, or no peek of the next row (the scroll must be
-//       obvious); a first-screen card cut off by the viewport or under another element;
-//   (c) on a 3:4-capable screen (>= 768px tall), a card more than 5% off the portrait-tablet ratio — slightly squat
-//       cards are the short-screen trade for the peek (1366x657 / 1280x551 / 1163x501);
-//   (d) scrolling the cards area moving the wordmark / scrolling the page, or not bringing the last card fully into
-//       view; a card there not opening its mode dialog;
-//   (e) the cards not centred in the console (left gap = right gap).
+// dec10 (Andy: "theres so much extra space for the game cards to be bigger in the first place so why not just increase
+// their sizes"): all seven modes sit on the first screen, four over three wider ones, filling the panel edge to edge. At
+// every desktop / Chromebook size this FAILS on a card missing, cut off, covered or scrolled away, a row that stops short
+// of either edge, leftover height, and NEWS lying on the OPEN ROOMS panel.
 import { test, expect } from '@playwright/test';
 import { GAMES } from '../src/gameData.js';
 import { installBackendMock } from './support/backendMock.js';
-import { menuReady, scrollCards, cardsInView } from './support/menu.js';
+import { menuReady } from './support/menu.js';
 
-const RATIO_TOL = 0.05;
 const TOL = 0.5;
-const FIRST = Math.min(6, GAMES.length);
 
 async function boot(page, w, h) {
   await page.setViewportSize({ width: w, height: h });
@@ -47,51 +39,44 @@ function readCards(page) {
   });
 }
 
-const SIZES = [
-  { w: 1920, h: 1080, full: true },
-  { w: 1366, h: 768, full: true },
-  // 1366x657: two full rows at 3:4 use every pixel of the cards area, so the peek costs the cards a little height
-  { w: 1366, h: 657, full: false },
-  { w: 1280, h: 551, full: false },
-  { w: 1163, h: 501, full: false },
-];
+const SIZES = [[1920, 1080], [1920, 950], [1536, 730], [1366, 768], [1366, 657], [1366, 625], [1280, 720], [1280, 593], [1280, 551], [1163, 501]];
 
-for (const { w, h, full } of SIZES) {
-  test(`${w}x${h}: six cards fill the first screen, the next row peeks, only the cards area scrolls`, async ({ page }) => {
+for (const [w, h] of SIZES) {
+  test(`${w}x${h}: every mode is on the first screen, four over three, filling the cards area`, async ({ page }) => {
     await installBackendMock(page);
-
-    // The reference shape: a portrait tablet's card (3:4, every card on one screen, no scroll).
-    await boot(page, 900, 1180);
-    const tall = await readCards(page);
-    expect(tall.length).toBe(GAMES.length);
-    const ref = tall.map((c) => c.ratio).sort((a, b) => a - b)[Math.floor(tall.length / 2)];
-
     await boot(page, w, h);
     await expect(page.locator('.homepage-stage')).toHaveAttribute('data-paged', '');
-    // (a)
     await expect(page.locator('.homepage-cards-arrow, .homepage-cards-dot, .homepage-cards-nav, .homepage-cards-more'), 'no pager / MORE left').toHaveCount(0);
     const cards = await readCards(page);
     expect(cards.length, 'every mode is on the grid').toBe(GAMES.length);
-    // (b) the first screen
-    const first = cards.filter((c) => c.inView);
-    expect(first.length, 'six cards fully in view on the first screen').toBe(FIRST);
-    if (GAMES.length > FIRST) expect(cards.some((c) => c.peeks), 'the next row peeks in under the first six').toBe(true);
-    for (const c of first) {
-      // eslint-disable-next-line no-console
-      console.log(`[scroll-grid ${w}x${h}] ${c.game} ${c.w}x${c.h} ratio=${c.ratio.toFixed(3)} (ref ${ref.toFixed(3)})`);
+    for (const c of cards) {
+      expect(c.inView, `${c.game} is not fully on the first screen`).toBe(true);
       expect(c.clip, `${c.game} off the viewport`).toBeLessThanOrEqual(TOL);
       expect(c.covered, `${c.game} is under another element`).toBe('');
-      if (full) expect(Math.abs(c.ratio - ref) / ref, `${c.game} ${c.w}x${c.h} is squashed`).toBeLessThanOrEqual(RATIO_TOL); // (c)
     }
-
-    if (GAMES.length <= FIRST) return;
-    // (d) scroll the cards area: the page and the wordmark stay put, the last card comes fully into view
-    const logoY = await page.locator('.homepage-logo').evaluate((el) => el.getBoundingClientRect().top);
-    await scrollCards(page, 'end');
-    expect(await page.evaluate(() => document.scrollingElement.scrollTop), 'the page itself never scrolls').toBe(0);
-    expect(await page.locator('.homepage-logo').evaluate((el) => el.getBoundingClientRect().top), 'the wordmark stays put').toBeCloseTo(logoY, 0);
-    const last = GAMES.length === FIRST ? null : (await page.locator('.homepage-cards-grid > .game-card-magnet').last().getAttribute('data-game'));
-    expect(await cardsInView(page), 'the last card is fully in view at the end').toContain(last);
+    // FILLED (dec10, Andy: "there's still a gap between the word bomb and the left menu"): both rows reach both edges of
+    // the panel, and the cards take the height there is
+    const g = await page.evaluate(() => {
+      const box = document.querySelector('.homepage-cards-region').getBoundingClientRect();
+      const rows = {};
+      for (const m of document.querySelectorAll('.homepage-cards-grid > .game-card-magnet')) {
+        const r = m.querySelector('.game-card').getBoundingClientRect();
+        (rows[Math.round(r.top)] ||= []).push(r);
+      }
+      const list = Object.values(rows);
+      return {
+        per: list.map((x) => x.length),
+        gaps: list.map((x) => [Math.min(...x.map((r) => r.left)) - box.left, box.right - Math.max(...x.map((r) => r.right))]),
+        used: (Math.max(...list.flat().map((r) => r.bottom)) - Math.min(...list.flat().map((r) => r.top))) / box.height,
+        news: (() => { const n = document.querySelector('[data-nav="news"]'); const m = document.querySelector('.mr-panel'); if (!n || !m) return ''; const a = n.getBoundingClientRect(); const b = m.getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top ? 'NEWS lies on OPEN ROOMS' : ''; })(),
+      };
+    });
+    expect(g.per).toEqual([4, GAMES.length - 4]);
+    for (const [l, r] of g.gaps) { expect(l, 'gap on the left').toBeLessThanOrEqual(12); expect(r, 'gap on the right').toBeLessThanOrEqual(12); }
+    expect(g.used, 'the cards use the height').toBeGreaterThan(0.9);
+    expect(g.news).toBe('');
+    // the last card opens its mode
+    const last = await page.locator('.homepage-cards-grid > .game-card-magnet').last().getAttribute('data-game');
     await page.locator(`.homepage-cards-grid > .game-card-magnet[data-game="${last}"] .game-card`).click();
     await expect(page.locator('.mode-dialog-shell, .lp-panel').first()).toBeVisible();
   });

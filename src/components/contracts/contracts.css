@@ -58,6 +58,11 @@
 .cxt.is-kept .cxt-art img { width: 64px; height: 64px; margin-top: -14px; }
 .cxt.is-kept .cxt-code { color: #FF6B3D; font-size: var(--fs-k20); }
 .cxt.is-kept .cxt-label { font-size: var(--fs-k30); color: #FFE94A; }
+/* WORD BOMB: a turn is running, so the card keeps off the word, the clock and the MATCH panel — the band under LEAVE, a step
+   smaller where the clock is close (under 1240px that band is the clock's: it keeps its usual height) */
+body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
+@media (min-width: 1240px) { body:has(.game-stage--wb) .cxt-host { top: 122px; } }
+@media (min-width: 1500px) { body:has(.game-stage--wb) .cxt-host { scale: none; } }
 @media (max-width: 480px) {
   .cxt-host { top: 64px; }
   .cxt-label { font-size: var(--fs-k20); }

@@ -25,7 +25,7 @@ import FitText from './kit/FitText.jsx';
 
 const MAX_NAME_LENGTH = 20;
 const ROOM_CODE_LENGTH = 5;
-const AUTO_REFRESH_MS = 5000;
+const AUTO_REFRESH_MS = 3000;
 
 // gameType -> display label + accent colour, derived from the homepage game data
 // so names/colours stay in sync with the cards. Unknown types fall back gracefully.

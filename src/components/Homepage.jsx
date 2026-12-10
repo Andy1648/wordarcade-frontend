@@ -154,6 +154,8 @@ const MENU_VARIANT = (() => { try { return new URLSearchParams(window.location.s
 const PAGED_CARD_MAX_W = 560;
 // the scrolling grid (short-wide stage): rows on the first screen, and how much of the next row peeks in under them
 const MENU_VIS_ROWS = 2;
+// the filled grid's narrowest card: its pay line steps down to 13px there and wraps whole at "/ WORD" (GameCard.css)
+const FILL_CARD_MIN_W = 130;
 // the third row's visible strip: ~6% of the cards area, 24-44px — plainly "there's more"; on a short Chromebook
 // (1366x657) as little height as the cards can spare (two full rows there already use every pixel at 3:4), and under
 // a 400px cards area (1280x551, 1163x501) a 12px sliver, so the squat cards keep room for their names
@@ -575,6 +577,21 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         // SCROLLING GRID (feat/menu-six-grid, Andy nov25): on the short-wide stage the cards are three across; the
         // first TWO rows (six cards) fill the first screen and the third row PEEKS in under them (menuPeekPx), so
         // the scroll down to the rest is obvious. Elsewhere (a portrait window) every card fits, no scroll.
+        // FILLED (dec10, Andy: "theres so much extra space for the game cards to be bigger"): with seven modes the desktop
+        // shows EVERY card in two rows that take the whole area, four over three wider ones (Homepage.css [data-fill]).
+        // No scroll, no empty band beside the cards.
+        const fill = isPagedMenu && count >= 7 && count <= 8 && (availW - 3 * colGap) / 4 >= FILL_CARD_MIN_W;
+        if (fill) {
+          const w = (availW - 3 * colGap) / 4;
+          const h = (regionH - rGap) / 2;
+          grid.setAttribute('data-fill', '');
+          grid.setAttribute('data-cols', '4');
+          grid.style.setProperty('--cards-cols', '4');
+          grid.style.setProperty('--card-w', `${Math.floor(w)}px`);
+          grid.style.setProperty('--card-h', `${Math.floor(h)}px`);
+          return { ...cardShortfall(grid), rows: 2 };
+        }
+        grid.removeAttribute('data-fill');
         const LAYOUTS = isPagedMenu
           ? [[Math.min(3, count), Math.ceil(count / Math.min(3, count))]]
           : (narrow ? [2] : [count, 4, 3, 2, 1]).map((c) => [c, Math.ceil(count / c)]);
@@ -1649,12 +1666,13 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </div>
 
         {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}
-        <MenuIcons board={board} ach={ach} achSlot={trophy} news={!railLayout && reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
+        <MenuIcons board={board} ach={ach} achSlot={trophy} news={reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
 
         {/* RIGHT, under the icons: CREDITS + the live room. They JOIN this cluster (no orphan
             fixed UI) — the mockup has no slot for them. */}
         <div className="homepage-footer-links hp-extras">
-          {railLayout ? <MenuUtility news={reveal.gears ? news : null} navigating={navigating} /> : (
+          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
+          {railLayout ? null : (
             <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
               CREDITS
             </button>
