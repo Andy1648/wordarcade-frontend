@@ -8,6 +8,7 @@
 import { promptsForDay, PROMPTS, CROWD_MIN, formatPct, priorPct } from './engine.js';
 import { dateKeyFor } from './day.js';
 import { mixForDay } from '../oddball/mix.js';
+import { MODE_NAME, MODE_PATH } from '../oddball/name.js';
 import { formatNum } from '../format.js';
 
 const DAY_MS = 86400000;
@@ -19,7 +20,7 @@ const SITE = 'https://typeaword.com';
  * The first day whose page shows ODDBALL's own six (oddball/mix.js). Days before it were played on the DAILY BLITZ pool.
  * SET THIS TO THE DAY AFTER ODDBALL v2 GOES LIVE (the live day itself is played half on each).
  */
-export const MIX_FROM = 346; // 2026-12-12
+export const MIX_FROM = 345; // 2026-12-11 (v2 went live dec10)
 export const listsForDay = (n) => (n >= MIX_FROM ? mixForDay(n) : promptsForDay(n));
 
 /** The newest day whose puzzle is over in EVERY time zone (its answers may be shown). */
@@ -107,7 +108,7 @@ export function renderAnswersPage(model, { nowMs = Date.now(), canonicalPath } =
   const path = canonicalPath || `/daily/${n}`;
   const title = `Daily Blitz #${n} answers — ${shortDate(n)} | TYPE A WORD`;
   const first = prompts.map((p) => p.name).join(', ');
-  const desc = `Daily Blitz #${n} (${longDate(n)}) answers: the most-said and the rarest answers for ${first}. Play ODDBALL, the rare-answer game, free.`;
+  const desc = `Daily Blitz #${n} (${longDate(n)}) answers: the most-said and the rarest answers for ${first}. Play ${MODE_NAME}, the rare-answer game, free.`;
   const crowdLine = plays
     ? `${formatNum(plays)} players · % = share of players who gave that answer`
     : 'A quiet day — % are estimates (~) from how familiar each answer is';
@@ -192,10 +193,10 @@ ol,ul{margin:0;padding:0;list-style:none}
 <div class="hero"><img src="/cards/cb-hero.webp" alt="" width="96" height="144" />
 <div><h1>DAILY BLITZ #${n} ANSWERS</h1><p class="date">${esc(longDate(n))}</p></div></div>
 <p class="crowd">${esc(crowdLine)}</p>
-<a class="cta" href="/oddball">PLAY TODAY'S ODDBALL →</a>
+<a class="cta" href="${MODE_PATH}">PLAY TODAY'S ${MODE_NAME} →</a>
 ${items}
 <nav class="navs" aria-label="Other days">${prev}${next}</nav>
-<a class="cta" href="/oddball">PLAY TODAY'S ODDBALL →</a>
-<p class="foot">Daily Blitz is now ODDBALL: six prompts a day, name the answer nobody else will — the rarer it is, the more it scores. <a href="/category-blitz/">Category Blitz</a> · <a href="/">All games</a></p>
+<a class="cta" href="${MODE_PATH}">PLAY TODAY'S ${MODE_NAME} →</a>
+<p class="foot">Daily Blitz is now ${MODE_NAME}: six prompts a day, name the answer nobody else will — the rarer it is, the more it scores. <a href="/category-blitz/">Category Blitz</a> · <a href="/">All games</a></p>
 </main></body></html>`;
 }

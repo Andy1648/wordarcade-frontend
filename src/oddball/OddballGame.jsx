@@ -21,6 +21,7 @@ import { loadList, askFor } from './lists.js';
 import { askSoft } from './askSoft.js';
 import { dealNext } from './mix.js';
 import { tidy } from './slug.js';
+import { MODE_NAME } from './name.js';
 import { loadRun, saveRun, resumeAt, finishDay, currentStreak, loadBest, recordEndless, loadDayBest, recordDayBest } from './store.js';
 import { bankOddballAnswer } from './payout.js';
 import { answerKey } from '../dailyBlitz/answerKey.js';
@@ -34,6 +35,7 @@ import { SHARE_ARRIVAL } from './launch.js';
 import {
   AnswerBar, IconButton, LandingCard, MissList, PauseCard, Pips, ResultRow, TopBar, fmtM, goLabel, logReject, notListed, pop, shake, useCover, useWorld, whyLine,
 } from './stage.jsx';
+import { shareOut } from './share.js';
 import './Oddball.css';
 
 const REVEAL_GUARD_MS = 500; // a late Enter from typing can't skip the card it just opened
@@ -55,7 +57,7 @@ const rowMetres = (r) => (r && r.key ? (Number.isFinite(r.got) ? r.got : priorPo
 const rowTitle = (r) => (r && r.display ? r.display + (r.second ? ` + ${r.second}` : '') : 'No answer');
 const flown = (rows) => rows.reduce((s, r) => s + rowMetres(r), 0);
 
-export default function OddballGame({ onExit, audioSlot = null }) {
+export default function OddballGame({ onExit, onRoom = null, audioSlot = null }) {
   const today = useMemo(() => {
     const dateKey = localDateKey();
     const day = dayNumberFor(dateKey);
@@ -525,30 +527,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
 
   // ---- share ----
   async function doShare(shareText, file) {
-    try {
-      if (navigator.share) {
-        let files = null;
-        if (file) {
-          try {
-            const blob = await file();
-            if (blob) {
-              const f = new File([blob], `oddball-${today.day}.png`, { type: 'image/png' });
-              if (navigator.canShare && navigator.canShare({ files: [f] })) files = [f];
-            }
-          } catch { /* text alone */ }
-        }
-        await navigator.share(files ? { text: shareText, files } : { text: shareText });
-        return;
-      }
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setShareNote('COPIED');
-    } catch {
-      setShareNote('COPY FAILED');
-    }
+    setShareNote(await shareOut({ text: shareText, file, name: `${MODE_NAME.toLowerCase()}-${today.day}.png` }));
     setTimeout(() => setShareNote(''), 1600);
   }
 
@@ -667,7 +646,7 @@ export default function OddballGame({ onExit, audioSlot = null }) {
 
       {phase === 'title' && (
         <div className="ob-title">
-          <h1>ODDBALL</h1>
+          <h1>{MODE_NAME}</h1>
           <p>Name something nobody else would. The rarer it is, the further {heroName} flies.</p>
           <button type="button" className="ob-btn is-main" onClick={playDaily} autoFocus>
             {run.done ? "SEE TODAY'S RESULT" : 'PLAY'}
@@ -678,6 +657,12 @@ export default function OddballGame({ onExit, audioSlot = null }) {
               ENDLESS
               <small>{best.total > 0 ? `best ${fmtM(best.total)}` : '3 lives'}</small>
             </button>
+            {onRoom && (
+              <button type="button" className="ob-btn is-big is-pink" onClick={onRoom}>
+                ROOM
+                <small>with friends</small>
+              </button>
+            )}
           </div>
         </div>
       )}

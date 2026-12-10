@@ -30,6 +30,7 @@ import { frenzyShort, formatFrenzy } from '../progress/frenzy';
 import { useFrenzyClock } from '../frenzy/useFrenzyClock';
 import KitIcon from './kit/KitIcon.jsx';
 import { GEM_RATING } from './gemRating.js';
+import { MODE_PATH } from '../oddball/name.js';
 
 // The one thing that sets each solo mode apart, in the half-band's sub line (Andy oct2: FUSE's
 // FRENZY must be obvious on the card; CHAIN's POWER is real money per word).
@@ -71,7 +72,7 @@ const ROW_HREF = {
   'category-blitz': '/category-blitz/play',
   'sat-rush': '/sat-rush/play',
   'word-race': '/?race=1',
-  oddball: '/oddball',
+  oddball: MODE_PATH,
 };
 
 function Chevron() {

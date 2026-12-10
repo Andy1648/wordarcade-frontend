@@ -273,7 +273,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       const many = actors.length > 1;
       let i = 0;
       const tags = [];
-      for (const p of actors) {
+      for (const p of [...actors.filter((q) => q !== you), you]) { // you last: nobody stands in front of you
         if (!p.you) i += 1;
         if (p.you && loaded) continue; // you are in the barrel
         const s = poseOf(p);

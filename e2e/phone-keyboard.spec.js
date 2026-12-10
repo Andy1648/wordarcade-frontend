@@ -55,7 +55,7 @@ const MODES = {
     await page.locator('.solo-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
   oddball: { input: '.ob-input', keep: ['[data-testid="oddball-ask"]', '.ob-clock'], settle: 600, go: async (page) => {
-    await page.goto('/oddball');
+    await page.goto('/longshot');
     await page.getByRole('button', { name: /^PLAY/ }).click();
     await page.locator('.ob-input').waitFor({ state: 'visible', timeout: 20000 });
   } },
