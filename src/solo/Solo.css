@@ -1405,7 +1405,7 @@
     gap: 8px;
   }
   .solo-hero {
-    margin-bottom: calc(var(--fs-h2) * 0.4);
+    margin-bottom: calc(var(--fs-h2) * 0.85); /* dec9: 0.4 let the seconds chip touch the typing box */
   }
   .solo-strip-big span {
     line-height: 1;
@@ -1671,6 +1671,27 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-fusedeck { gap: 8px; }
   .solo-fuse-track { gap: 0; }
   .solo-strip-count { font-size: max(18px, var(--fs-body)); }
+}
+
+/* SHORT WINDOWS, NOTHING ON THE FIELD (dec9, Andy: "no overlap in typing box and nearby design ui"). One column under 560px
+   tall (landscape phone, a keyboard up): the ring's seconds chip sat on the typing box. The ring shrinks and keeps its own
+   height, and the how-to strip steps aside, exactly as the keyboard rules already do (lib/viewportKeyboard.css).
+   Two columns on a short laptop (1366x625, 1280x551): the strip was tall enough to push the field up into the WINS pill, so it
+   packs its example, pay line and GOT IT onto one row, and the column can only overflow downward (`safe`). */
+@media (max-width: 899px) and (max-height: 560px) {
+  .solo-root { --solo-hero: 100px; }
+  .solo-root .teach-strip { display: none; }
+  .solo-stage { gap: 6px; }
+  .solo-primary { flex: 0 0 auto; min-height: calc(var(--solo-hero) + var(--fs-h2) * 0.6); }
+  .solo-hero { margin-bottom: calc(var(--fs-h2) * 0.6); }
+}
+@media (max-width: 560px) and (max-height: 560px) { .solo-hud-stack { display: none; } }
+@media (min-width: 561px) and (max-width: 899px) and (max-height: 430px) { .solo-deck { display: none; } } /* it only showed a cut-off strip */
+@media (min-width: 900px) and (max-height: 680px) {
+  .solo-secondary { justify-content: safe center; }
+  .solo-root .teach-strip { padding: 8px 12px; gap: 6px 10px; }
+  .solo-root .teach-strip-pay { display: none; }
+  .solo-root .teach-strip-eg { margin-right: auto; }
 }
 
 /* JUICE P3 (BEST CHASE) — the near-miss / new-best line takes its own row under SCORE · BEST */
