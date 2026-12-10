@@ -17,6 +17,19 @@ const todayKey = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+// Press the button the instant the card appears, like a finger still typing: the card must stay. Done inside the page, because
+// the game's guard is half a second and a busy CI machine can take longer than that between two Playwright calls.
+const lateEnter = (page) => page.evaluate(() => new Promise((done) => {
+  const card = () => document.querySelector('[data-testid="oddball-reveal"]');
+  const look = () => {
+    if (!card()) { requestAnimationFrame(look); return; }
+    document.querySelector('[data-testid="oddball-go"]').click();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    setTimeout(() => done(!!card()), 100);
+  };
+  look();
+}));
+
 const distance = async (loc) => Number((await loc.textContent()).replace(/[^0-9]/g, ''));
 
 test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six landings end on a shareable distance", async ({ page, context }) => {
@@ -74,7 +87,9 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
       await page.keyboard.press('Enter');
       await expect(page.locator('.ob-msg')).toContainText('bounces on landing');
       await expect(go).toHaveText('SKIP');
-    } else await go.click(); // SKIP the rest of the flight
+    }
+    const kept = lateEnter(page);
+    if (i !== 1) await go.click(); // SKIP the rest of the flight
     const reveal = page.getByTestId('oddball-reveal');
     await expect(reveal).toBeVisible({ timeout: 15000 });
     const tier = await reveal.getAttribute('data-tier');
@@ -82,7 +97,7 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
     else expect(['legendary', 'oddball']).toContain(tier);
     if (i === 0) first = await distance(page.getByTestId('oddball-odo'));
     if (i === 1) await expect(reveal).toContainText('bounced it further');
-    await page.keyboard.press('Enter'); // a late Enter never skips the card
+    expect(await kept, 'a late Enter never skips the card').toBe(true);
     await expect(reveal).toBeVisible();
     await page.waitForTimeout(550);
     await expect(go).toHaveText(i < 5 ? 'NEXT' : 'SEE RESULT');
@@ -229,9 +244,10 @@ for (const [width, height] of [[1366, 768], [390, 844], [390, 470]]) {
     await expect(go).toHaveText('BOUNCE');
     await fits('in the air');
     await go.click();
+    const kept = lateEnter(page);
     await expect(page.locator('.ob-msg')).toContainText('bounces on landing');
     await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
-    await page.keyboard.press('Enter');
+    expect(await kept).toBe(true);
     await expect(root).toHaveAttribute('data-phase', 'reveal');
     await fits('landed');
     await page.getByRole('button', { name: 'Pause or leave' }).click();

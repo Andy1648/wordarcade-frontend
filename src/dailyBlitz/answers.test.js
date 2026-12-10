@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { latestPublishedDay, isPublished, newestLiveDay, buildAnswers, LAUNCH_DAY } from './answers.js';
+import { latestPublishedDay, isPublished, newestLiveDay, buildAnswers, listsForDay, LAUNCH_DAY, MIX_FROM } from './answers.js';
 import { dayNumberFor, dateKeyFor } from './day.js';
 import { promptsForDay } from './engine.js';
 import { renderRequest } from '../../api/daily-answers.js';
@@ -87,4 +87,17 @@ test('renderRequest escapes list names (no raw HTML from data)', async () => {
     assert.equal(r.status, 200);
     assert.doesNotMatch(r.body, /<h2>[^<]*&(?!amp;|lt;|gt;|quot;)/);
   }
+});
+
+test('from MIX_FROM the pages show the six ODDBALL dealt that day, with answers for every one of them', async () => {
+  assert.deepEqual(listsForDay(MIX_FROM - 1), promptsForDay(MIX_FROM - 1), 'the days before keep their prompts');
+  const odd = JSON.parse(readFileSync(new URL('./oddAnswers.json', import.meta.url), 'utf8'));
+  for (let n = MIX_FROM; n < MIX_FROM + 400; n++) {
+    const m = buildAnswers(n, DATA, null, odd);
+    for (const p of m.prompts) assert.ok(p.said.length === 3 && p.rare.length >= 2 && p.total >= 6, `${n}: ${p.name}`);
+  }
+  const nowMs = Date.UTC(2026, 0, 1) + MIX_FROM * 24 * H + 13 * H;
+  const r = await renderRequest({ path: `/daily/${MIX_FROM}`, nowMs, tallies: async () => null });
+  assert.equal(r.status, 200);
+  for (const name of listsForDay(MIX_FROM)) assert.ok(r.body.includes(name.replace(/&/g, '&amp;')), name);
 });

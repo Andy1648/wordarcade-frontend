@@ -9,14 +9,14 @@
 // players ("4% SAID IT", dailyBlitz's 062 tallies) as a fact beside the answer; the distance you flew never changes.
 //
 // TWO WAYS TO PLAY ALONE:
-//   DAILY   — TODAY'S 6: the same six prompts for everyone (dailyBlitz/engine promptsForDay — the DAILY BLITZ pool, so
-//             the 062 tallies and the /daily/answers pages keep lining up), 20 s each, one go per day, a spoiler-free
+//   DAILY   — TODAY'S 6: the same six prompts for everyone (mix.js mixForDay), 20 s each, one go per day, a spoiler-free
 //             share (six tier squares + your FIRST answers' distance + link) and a streak.
-//   ENDLESS — random prompts from the big deck, 3 lives: a COMMON answer, a skip or a blank costs one. The clock
+//   ENDLESS — prompt after prompt, dealt by the same known / kind-of-niche rule (mix.js dealNext), 3 lives: a COMMON answer, a skip or a blank costs one. The clock
 //             shrinks from 20 s to 10 s. Never once-a-day.
 import { formatNum } from '../format.js';
 import { METRES } from './flight.js';
 import { crowdPoints, crowdWeight, CROWD_MIN, promptsForDay, dayNumberFor } from '../dailyBlitz/engine.js';
+import { mixForDay } from './mix.js';
 
 export { dayNumberFor, CROWD_MIN };
 export const DAILY_COUNT = 6;
@@ -108,19 +108,12 @@ export function scoreDaily(rows, tallies = null) {
   return { rows: out, total: out.reduce((s, r) => s + r.points, 0), best };
 }
 
-/** The day's six list names (the DAILY BLITZ pool's rotation). */
-export function dailyLists(dayNumber) {
-  return promptsForDay(dayNumber);
-}
-
-/** The next endless list: a random deck name not used this run (the deck restarts once every list is used). */
-export function nextEndless(deck, used, rng = Math.random) {
-  let pool = deck.filter((n) => !used.has(n));
-  if (!pool.length) {
-    used.clear();
-    pool = deck.slice();
-  }
-  return pool[Math.floor(rng() * pool.length)];
+/**
+ * The day's six list names. `run` = what this browser has saved for the day: one begun before the mix shipped (rows but no
+ * `mix` mark) finishes on the six it started with.
+ */
+export function dailyLists(dayNumber, run = null) {
+  return run && run.rows.length && !run.mix ? promptsForDay(dayNumber) : mixForDay(dayNumber);
 }
 
 /** "4%" / "<1%" for a share 0..1. */

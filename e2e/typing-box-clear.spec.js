@@ -122,7 +122,8 @@ for (const [width, height] of SIZES) {
     await installBackendMock(page);
     await quietTeach(page);
     await page.goto('/oddball');
-    await expect(page.getByTestId('oddball')).toHaveAttribute('data-phase', 'play', { timeout: 20000 });
+    await page.getByRole('button', { name: /^PLAY/ }).click({ timeout: 20000 });
+    await expect(page.getByTestId('oddball')).toHaveAttribute('data-phase', 'play');
     await page.waitForTimeout(1500);
     await clear(page, '.ob-input');
   });

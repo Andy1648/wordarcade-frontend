@@ -10,13 +10,18 @@ export { fetchDayTallies };
 
 let DATA = null;
 function data() {
-  if (!DATA) DATA = JSON.parse(readFileSync(new URL('../src/dailyBlitz/data.json', import.meta.url), 'utf8'));
+  if (!DATA) {
+    DATA = {
+      dataJson: JSON.parse(readFileSync(new URL('../src/dailyBlitz/data.json', import.meta.url), 'utf8')),
+      oddJson: JSON.parse(readFileSync(new URL('../src/dailyBlitz/oddAnswers.json', import.meta.url), 'utf8')),
+    };
+  }
   return DATA;
 }
 
 /** Pure-ish core (tests call it): -> { status, headers, body }. */
 export function renderRequest(opts) {
-  return renderCore({ dataJson: data(), ...opts });
+  return renderCore({ ...data(), ...opts });
 }
 
 export default async function handler(req, res) {
