@@ -4,6 +4,7 @@
 // on it. `total` = the FIRST answers' distance in metres, like the text share.
 import { DAILY_COUNT as PROMPTS, shareLink } from './engine.js';
 import { ODDBALL_ART } from './art.js';
+import { MODE_NAME } from './name.js';
 import { formatNum } from '../format.js';
 
 const W = 1080;
@@ -47,13 +48,13 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
   ctx.imageSmoothingEnabled = false;
   const [bg, hero] = await Promise.all([loadImage(ODDBALL_ART.bg), loadImage(ODDBALL_ART.hero)]);
   if (bg) ctx.drawImage(bg, 0, 120, 640, 640, 0, 0, W, H);
-  if (hero) ctx.drawImage(hero, 0, 120, 640, 640, 150, 20, 900, 900);
+  if (hero) ctx.drawImage(hero, 0, 120, 640, 640, 150, 185, 900, 900);
 
   ctx.textBaseline = 'alphabetic';
   const font = (px) => { ctx.font = `400 ${px}px 'Jersey 10', 'Space Mono', monospace`; };
   ctx.textAlign = 'left';
   font(190);
-  strokeText(ctx, 'ODDBALL', 48, 170, '#FFE94A', 22);
+  strokeText(ctx, MODE_NAME, 48, 170, '#FFE94A', 22);
   font(80);
   strokeText(ctx, `#${dayNumber}`, 54, 250, '#fff', 14);
 

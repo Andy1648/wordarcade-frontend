@@ -35,6 +35,10 @@ const ShopScreen = lazyWithReload(() => import('./components/ShopScreen'), 'Shop
 const SatRushGame = lazyWithReload(() => import('./satRush/SatRushGame'), 'SatRushGame');
 // ODDBALL (dec6, replaced MINER): the solo rare-answer game — TODAY'S 6 + ENDLESS, client-side, no room/WebSocket.
 const OddballGame = lazyWithReload(() => import('./oddball/OddballGame'), 'OddballGame');
+// ...and ODDBALL in a ROOM (dec9): server-judged, 2-8 players, on the existing rooms.
+const OddballLobby = lazyWithReload(() => import('./oddball/OddballLobby'), 'OddballLobby');
+const OddballVersus = lazyWithReload(() => import('./oddball/OddballVersus'), 'OddballVersus');
+import { oddReducer } from './oddball/versusState.js';
 // CHAIN / FUSE (solo word modes, flag-gated). Lazy — the 357KB word chunk they pull
 // must never touch the menu's first paint.
 const ChainGame = lazyWithReload(() => import('./solo/ChainGame'), 'ChainGame');
@@ -74,7 +78,8 @@ import { useOverlays } from './hooks/useOverlays';
 import { useRoom } from './hooks/useRoom';
 import { useProgressionEvents } from './hooks/useProgressionEvents';
 import { canonicalPathForView, MENU_PATHS, hasStickyQuery, viewIntentFromPath } from './router';
-import { ODDBALL_LAUNCH, ODDBALL_VIEW } from './oddball/launch.js';
+import { ODDBALL_LAUNCH, ODDBALL_VIEW, ODDBALL_ID } from './oddball/launch.js';
+import { MODE_NAME } from './oddball/name.js';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { useBeatSync } from './hooks/useBeatSync';
 import { useSoundEffects } from './hooks/useSoundEffects';
@@ -822,6 +827,7 @@ function App() {
     watchingRef,
     goToLobby,
     handleOpenBrowser,
+    browseMode,
     handleRefreshPublicRooms,
     handleJoinPublicRoom,
     handleWatchPublicRoom,
@@ -1076,6 +1082,8 @@ function App() {
   // has banked through the wins pipeline (race/racePayout.js), shown on the board + results.
   const [race, dispatchRace] = useReducer(raceReducer, null);
   const [raceEarned, setRaceEarned] = useState({ wins: 0, xp: 0 });
+  // ODDBALL rooms: the odd_* frames reduce into ONE state object (oddball/versusState.js), same rule as the race's.
+  const [oddRoom, dispatchOdd] = useReducer(oddReducer, null);
   const raceMyWordsRef = useRef(0); // my accepted words this race (the payout gate's count)
   // H4 WINNER PAYS: the inputs winnerPayout() needs at game over, as refs so the drain reads them
   // live. Per-game wins banked (Blitz / RACE — WB reads its round ledger), WB valid words per player
@@ -1201,6 +1209,11 @@ function App() {
           setWinnerPay((prev) => prev || wp);
         }
       }
+    }
+
+    // ODDBALL room frames: the screen banks my accepted answers (each verdict has its own seq, so none pays twice)
+    if (typeof lastMessage.type === 'string' && lastMessage.type.startsWith('odd_')) {
+      dispatchOdd({ frame: lastMessage, now: Date.now() });
     }
 
     if (lastMessage.type === 'connected') {
@@ -2435,6 +2448,10 @@ function App() {
         const pace = recentPace();
         if (pace) send('race_pace', { pace });
       }
+      if (mode === ODDBALL_ID) {
+        dispatchOdd({ type: 'reset' });
+        send('set_game_type', { gameType: ODDBALL_ID });
+      }
       if (isPreselectableGame(mode)) {
         send('set_game_type', { gameType: mode });
         // Category Blitz create/host path ONLY: lock in the host's chosen packs.
@@ -2632,7 +2649,30 @@ function App() {
   // fixed control must be suppressed here — keyed on which screen actually renders, not on `view`
   // alone, so a menu shown under any non-'home' fallback value can never double up the control.
   let isHomeMenu = false;
-  if (view === 'game' && gameType === WORD_RACE_ID) {
+  if (view === 'game' && gameType === ODDBALL_ID) {
+    screen = (
+      <OddballVersus
+        game={oddRoom}
+        myId={myId}
+        audioSlot={(
+          <AudioControls
+            variant="inline"
+            accent="#FF4FA3"
+            musicMuted={music.isMuted}
+            onToggleMusic={music.toggleMute}
+            sfxMuted={sfxMuted}
+            onToggleSfx={() => setSfxMuted((m) => !m)}
+          />
+        )}
+        onSend={send}
+        // the host's REMATCH goes straight into the next game; anybody else's takes the room back to its lobby
+        onAgain={isHost ? handleStartGame : handleRematch}
+        onLeave={handleLeaveRequest}
+        watchOnly={!!watching}
+        watchers={room ? room.watchers || 0 : 0}
+      />
+    );
+  } else if (view === 'game' && gameType === WORD_RACE_ID) {
     screen = (
       <WordRaceScreen
         race={race}
@@ -2742,6 +2782,23 @@ function App() {
         lastLanding={lastLanding}
       />
     );
+  } else if (view === 'room' && room && room.gameType === ODDBALL_ID) {
+    screen = (
+      <OddballLobby
+        room={room}
+        myId={myId}
+        chat={oddRoom && oddRoom.chat}
+        audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
+        serverError={serverError}
+        startPending={startPending}
+        botPending={botPending}
+        onSetHero={handleSetHero}
+        onSend={send}
+        onAddBot={() => fireBot(() => send('odd_add_bot', {}))}
+        onStart={handleStartGame}
+        onLeave={handleLeaveRoom}
+      />
+    );
   } else if (view === 'room' && room && room.gameType === WORD_RACE_ID) {
     screen = (
       <WordRaceLobby
@@ -2800,6 +2857,8 @@ function App() {
         onWatch={handleWatchPublicRoom}
         onRefresh={handleRefreshPublicRooms}
         onCreatePublic={handleCreatePublicFromBrowser}
+        mode={browseMode}
+        onCreate={(name) => handleLobbyContinue({ name, mode: browseMode, isPublic: false })}
         onBack={goHome}
       />
     );
@@ -2838,12 +2897,13 @@ function App() {
       />
     );
   } else if (view === ODDBALL_VIEW) {
-    // ODDBALL (oddball/): the solo rare-answer game. Client-side, no room/WebSocket.
+    // ODDBALL (oddball/): the solo game, client-side. ROOM opens the existing join / create screen, for ODDBALL.
     screen = (
-      <Suspense fallback={<OverlaySkeleton title="ODDBALL" />}>
+      <Suspense fallback={<OverlaySkeleton title={MODE_NAME} />}>
         {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / SHARE on a phone) */}
         <OddballGame
           onExit={goHome}
+          onRoom={() => handleOpenBrowser(ODDBALL_ID)}
           audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
         />
       </Suspense>
@@ -3031,7 +3091,7 @@ function App() {
               // gap, credited XP, and never reached the button. Removing the zoom property entirely
               // (rather than overriding it) leaves no zoom to misbehave: visual == hit-test on every
               // browser. GAME views keep the zoom via `.view-screen.app-scaled`.
-              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' || view === ODDBALL_VIEW ? '' : ' app-scaled'}`}
+              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' || view === ODDBALL_VIEW || (view === 'room' && room && room.gameType === ODDBALL_ID) ? '' : ' app-scaled'}`}
             >
               {/* One Suspense boundary covers every lazy screen (game/room/lobby/
                   browse/credits). The fallback is DELAYED (null for ~450ms): chunks are
@@ -3135,7 +3195,7 @@ function App() {
               in their header clusters, and the three header-less ones (the "STARTING GAME..."
               placeholder, the multiplayer scoreboard, the solo results card) in a dock anchored to
               the board wrapper. e2e/sound-control.spec.js counts them — never zero, never two. */}
-          {!isHomeMenu && view !== 'game' && view !== ODDBALL_VIEW && (
+          {!isHomeMenu && view !== 'game' && view !== ODDBALL_VIEW && !(view === 'room' && room && room.gameType === ODDBALL_ID) && (
             <AudioControls
               accent={SCREEN_ACCENT[view] || '#2EFFE0'}
               musicMuted={music.isMuted}
