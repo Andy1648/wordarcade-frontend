@@ -25,7 +25,7 @@ test('tiers climb with points and every prior band lands in its own tier', () =>
   assert.equal(rarerThan(null), null);
 });
 
-test('the crowd takes over on a busy day; only-you is an ODDBALL', () => {
+test('the crowd takes over on a busy day; only-you is a LONGSHOT', () => {
   assert.equal(scoreAnswer(0.9, null), priorPoints(0.9));
   assert.equal(scoreAnswer(0.9, { count: 1, plays: 3 }), priorPoints(0.9)); // too quiet to count
   assert.equal(scoreAnswer(0.0, { count: 1, plays: CROWD_MIN }), 100);
@@ -50,12 +50,12 @@ test('the daily is six real lists, the same for everyone, and every list file ex
 test('share text is spoiler-free and links back', () => {
   const rows = scoreDaily([{ key: 'a', pct: 0.99 }, { key: null }, { key: 'b', pct: 0 }, { key: 'c', pct: 0.3 }, { key: 'd', pct: 0.6 }, { key: 'e', pct: 0.85 }]).rows;
   const t = dailyShareText({ dayNumber: 340, rows, total: 412, streak: 3, origin: 'https://typeaword.com' });
-  assert.match(t, /ODDBALL #340/);
+  assert.match(t, /LONGSHOT #340/);
   assert.match(t, /⭐⬛⬜🟦🟪🟨 4,120 m/);
   assert.match(t, /3-DAY STREAK/);
-  assert.ok(t.endsWith('https://typeaword.com/oddball?s=share'));
-  assert.equal(shareLink('http://localhost:5173/'), 'http://localhost:5173/oddball?s=share');
-  assert.match(endlessShareText({ total: 900, answers: 12, bestTier: tierFor(100) }), /RAREST: ⭐ ODDBALL/);
+  assert.ok(t.endsWith('https://typeaword.com/longshot?s=share'));
+  assert.equal(shareLink('http://localhost:5173/'), 'http://localhost:5173/longshot?s=share');
+  assert.match(endlessShareText({ total: 900, answers: 12, bestTier: tierFor(100) }), /RAREST: ⭐ LONGSHOT/);
 });
 
 function memStore() {

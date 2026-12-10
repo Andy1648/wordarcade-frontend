@@ -13,7 +13,7 @@ export const askFor = (name) => deck.asks[name] || String(name || '').toUpperCas
 export function loadList(name) {
   if (cache.has(name)) return cache.get(name);
   const load = FILES[`./lists/${listSlug(name)}.json`];
-  const p = load ? load() : Promise.reject(new Error(`no ODDBALL list "${name}"`));
+  const p = load ? load() : Promise.reject(new Error(`no prompt list "${name}"`));
   cache.set(name, p);
   p.catch(() => cache.delete(name));
   return p;

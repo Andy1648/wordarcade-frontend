@@ -168,17 +168,18 @@ test('bridge: no-op for the menu paths and unknown paths (nothing to bridge)', (
   }
 });
 
-test('ODDBALL: /oddball and the retired /miner + /daily paths all bridge to ?oddball=1 (the solo launch intent)', () => {
-  for (const [path, search] of [['/oddball', '?s=share'], ['/oddball/play', ''], ['/miner/play', ''], ['/miner', ''], ['/daily', '?s=share'], ['/daily/play', '']]) {
+test('LONGSHOT: /longshot, its first name /oddball and the retired /miner + /daily paths all bridge to ?longshot=1 (the solo launch intent)', () => {
+  for (const [path, search] of [['/longshot', '?s=share'], ['/longshot/play', ''], ['/oddball', '?s=share'], ['/oddball/play', ''], ['/miner/play', ''], ['/miner', ''], ['/daily', '?s=share'], ['/daily/play', '']]) {
     const c = withWindow(path, search, bridgePathToSearch);
     assert.ok(c.called, `${path} must bridge`);
     const u = new URL('http://x' + c.url);
-    assert.equal(u.searchParams.get('oddball'), '1', path);
+    assert.equal(u.searchParams.get('longshot'), '1', path);
     assert.equal(u.searchParams.get('play'), null, path);
   }
   // a solo client-side view: back/forward may re-open it
   assert.equal(viewIntentFromPath('/daily'), 'oddball');
   assert.equal(viewIntentFromPath('/miner/play'), 'oddball');
   assert.equal(viewIntentFromPath('/oddball'), 'oddball');
-  assert.equal(canonicalPathForView('oddball'), '/oddball');
+  assert.equal(viewIntentFromPath('/longshot'), 'oddball');
+  assert.equal(canonicalPathForView('oddball'), '/longshot');
 });
