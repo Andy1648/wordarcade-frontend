@@ -46,16 +46,6 @@ export const DEFAULT_CONFIG = {
   // missing, so every word is eventually typeable — the skill is answering EARLY.
   spellAlongMs: 1100,
   lives: 3,
-  heatCap: 5,
-  silverMultiplier: 2, // at heat cap, all multipliers double
-  // A clear only bumps heat when at most this many letters were revealed (the
-  // free stage-2 first letter). Leaning on the spell-along reveals scores
-  // normally and keeps the streak, but leaves heat unchanged (never reset), so
-  // SILVER TONGUE stays something you earn by knowing words.
-  heatMaxRevealed: 1,
-  // SILVER TONGUE on/off (nov24, Andy: "remove for now as it's education setting"): false = heat never builds,
-  // so no silver, no doubled multipliers. SAT Rush keeps it; the LANGUAGE rushes turn it off (packs.js).
-  silverTongue: true,
   // how many choices a word offers: LINEUP's full suspect lineup and BRIEFING's tap set (the language rushes
   // ask for more — packs.js lineupSize / briefingChoices)
   lineupSize: 6,
@@ -77,7 +67,7 @@ export const DEFAULT_CONFIG = {
   // THE SPAM EXPLOIT (fix/sat-spam). Mashing random letters used to SOLVE words: every 3rd wrong
   // key revealed the next letter — the last one included — and a clear paid full wins however it
   // was reached, with no life ever at risk. Now a letter revealed by wrong keys pays nothing, each
-  // such reveal zeroes heat, and the word's Nth spam reveal is a miss (a life, a revenant). One
+  // key only buys one, and the word's Nth spam reveal is a miss (a life, a revenant). One
   // reveal per word forgives a real typo run; a pure spammer is out of lives in a few words.
   spamRevealMiss: 2,
   // clue order: false = sentence first (SAT), true = meaning first (FRENCH RUSH)
@@ -239,11 +229,11 @@ export function spamPaidFraction(length, spamReveals) {
 //                          lineup's last-call window → a walked-away miss. No ticks.
 //
 // Two standing is the floor, like the last TWO letters never auto-revealing: the player always
-// makes the final call. A wrong pick is a MISS (life, heat zero, revenant) — a tap cannot be undone
-// or spammed. Heat mirrors heatMaxRevealed: a tap clear's `revealed` is the number of HELP
+// makes the final call. A wrong pick is a MISS (life, streak, revenant) — a tap cannot be undone
+// or spammed. A tap clear's `revealed` is the number of HELP
 // eliminations it saw — those that land at the final stage or in the endgame — so a pick with the
-// free stage-2 elimination still heats (as the free first letter does), one that waited for a tick
-// does not (and, like a clear that leaned on the letters, it is shaky → a second look).
+// free stage-2 elimination is a clean clear (as the free first letter is), and one that waited for a tick is
+// shaky → a second look, like a clear that leaned on the letters.
 //
 // WHY 4 IN BRIEFING: the player has just studied these words, so the question is recall — four is
 // the smallest set where a blind guess is still a bad bet (25%, and 1-in-3 even after the free
@@ -317,7 +307,7 @@ export function choicesStanding(choices, stage, ticks = 0) {
 }
 
 /**
- * The tap analogue of "letters revealed" (it feeds submitCorrect's heat gate + the shaky rule): the
+ * The tap analogue of "letters revealed" (it feeds submitCorrect's shaky rule): the
  * HELP eliminations standing on the card — those at the final stage or in the endgame. Lineup's
  * stage-1 cut is not help (the 3x multiplier already prices it), exactly as the stage-1 definition
  * is not a revealed letter.
@@ -367,8 +357,6 @@ export function createSatRushEngine({
   const state = {
     score: 0,
     lives: cfg.lives,
-    heat: 0,
-    silverTongue: false,
     wordNumber: 0, // slot index; first served word is 1
     gameOver: false,
     cleared: 0,
@@ -645,12 +633,11 @@ export function createSatRushEngine({
     return { stage: cw.stage, atFinal: cw.stage >= last };
   }
 
-  /** The effective multiplier right now (stage decay * silver * revenant). */
+  /** The effective multiplier right now (stage decay * revenant). */
   function currentMultiplier() {
     const cw = state.current;
     if (!cw) return 0;
     let m = cfg.stageMultipliers[cw.stage];
-    if (state.heat >= cfg.heatCap) m *= cfg.silverMultiplier;
     if (cw.isRevenant) m *= cfg.revenantMultiplier;
     return m;
   }
@@ -755,27 +742,14 @@ export function createSatRushEngine({
    * Resolve the current word as a correct completion.
    * @param {object} [opts]
    * @param {number}  [opts.revealed] letters that were revealed on the word at
-   *   completion (input.getState().revealed); gates the heat bump — see below.
+   *   completion (input.getState().revealed); 2+ makes it a SHAKY clear — see below.
    */
   function submitCorrect({ revealed = 0 } = {}) {
     const cw = state.current;
     if (!cw || cw.resolved) return null;
 
     const stage = cw.stage;
-    // Heat only advances on a clear the player earned with at most the free
-    // stage-4 letter revealed (heatMaxRevealed). A clear that leaned on more of
-    // the spell-along auto-reveals scores normally and keeps the streak, but
-    // leaves heat UNCHANGED — never reset — so SILVER TONGUE stays something you
-    // earn by knowing words, not by waiting for the letters.
-    const bumpsHeat = cfg.silverTongue !== false && revealed <= cfg.heatMaxRevealed;
-    // Silver is read from the heat AFTER this clear's (possible) bump, so a clear
-    // that REACHES the cap is itself doubled — the state change (UI goes chrome)
-    // and the score spike land on the same frame, and a player who earns silver
-    // then immediately misses still banked one doubled clear from it.
-    const heatAfter = bumpsHeat ? Math.min(cfg.heatCap, state.heat + 1) : state.heat;
-    const silver = heatAfter >= cfg.heatCap;
     let mult = cfg.stageMultipliers[stage];
-    if (silver) mult *= cfg.silverMultiplier;
     if (cw.isRevenant) mult *= cfg.revenantMultiplier;
 
     const base = cw.tier * 10 + cw.length * 2;
@@ -786,9 +760,7 @@ export function createSatRushEngine({
     state.score = Math.max(0, state.score + gained);
     cw.resolved = true;
 
-    // Heat / streak / results bookkeeping. (heatAfter already reflects the bump.)
-    state.heat = heatAfter;
-    state.silverTongue = state.heat >= cfg.heatCap;
+    // Streak / results bookkeeping.
     state.cleared += 1;
     state.currentStreak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.currentStreak);
@@ -819,7 +791,6 @@ export function createSatRushEngine({
       ok: true,
       stage,
       revealed,
-      silver: state.silverTongue,
       deepCut: cw.isDeepCut,
       revenant: cw.isRevenant,
     });
@@ -836,20 +807,17 @@ export function createSatRushEngine({
         base,
         stage,
         stageMultiplier: cfg.stageMultipliers[stage],
-        silver,
         revenant: cw.isRevenant,
         deepCutBonus: cw.isDeepCut ? cfg.deepCutBonus : 0,
         effectiveMultiplier: mult,
       },
-      heat: state.heat,
-      silverTongue: state.silverTongue,
       requeued, // true = a SECOND LOOK is coming (the clear leaned on the spell-along)
     };
   }
 
   /**
    * A rejected keystroke: bleed score; every 3rd reveals a letter. A letter revealed this way is a
-   * SPAM REVEAL: it zeroes heat, pays nothing on the clear, and the word's `spamRevealMiss`-th one
+   * SPAM REVEAL: it pays nothing on the clear, and the word's `spamRevealMiss`-th one
    * is returned as `spamMiss` — the hook resolves the word as a miss instead of revealing it.
    */
   function registerWrongKeystroke() {
@@ -862,8 +830,6 @@ export function createSatRushEngine({
     if (state.wrongKeystrokes % cfg.wrongKeystrokeRevealEvery === 0) {
       penalty += cfg.wrongKeystrokeRevealPenalty;
       state.spamReveals += 1;
-      state.heat = 0; // mashing to a letter is not knowing the word
-      state.silverTongue = false;
       if (state.spamReveals >= cfg.spamRevealMiss) spamMiss = true;
       else revealedLetter = true;
     }
@@ -878,15 +844,13 @@ export function createSatRushEngine({
     };
   }
 
-  /** A miss (grace expired): lose a life, zero heat, requeue as a revenant. */
+  /** A miss (grace expired): lose a life, break the streak, requeue as a revenant. */
   function miss() {
     const cw = state.current;
     if (!cw || cw.resolved) return null;
     cw.resolved = true;
 
     state.lives -= 1;
-    state.heat = 0; // any miss breaks the heat chain (and silver with it)
-    state.silverTongue = false;
     state.missed += 1;
     state.currentStreak = 0;
     state.runLog.push({ ok: false, revenant: cw.isRevenant, deepCut: cw.isDeepCut });
@@ -918,7 +882,7 @@ export function createSatRushEngine({
     // Avg ante is the HEADLINE stat: the mean base multiplier (5..1) at the
     // moment each word was cleared. Higher = answered earlier = "I knew these
     // fast". Shown as e.g. "2.4x". (Base stage multiplier only — not the
-    // silver/revenant doublings, which measure luck/state, not knowledge.)
+    // revenant doubling, which measures state, not knowledge.)
     const antes = state.anteStages;
     const avgAnte = antes.length
       ? antes.reduce((s, stage) => s + cfg.stageMultipliers[stage], 0) / antes.length
@@ -954,8 +918,6 @@ export function createSatRushEngine({
     return {
       score: state.score,
       lives: state.lives,
-      heat: state.heat,
-      silverTongue: state.silverTongue,
       wordNumber: state.wordNumber,
       gameOver: state.gameOver,
       cleared: state.cleared,

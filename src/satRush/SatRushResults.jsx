@@ -30,12 +30,11 @@ import { rushLang } from './rushLang';
 const C = JUICE.CELEBRATION;
 
 // One runLog entry -> its film-strip frame. Special states keep a GLYPH mark, so
-// clear/miss and deep/rev/silver read by shape + label, never colour alone.
+// clear/miss and deep/rev read by shape + label, never colour alone.
 function frameOf(e) {
-  const glyph = e.silver ? '✦' : e.deepCut ? '◆' : e.revenant ? '↺' : e.ok ? '' : '✕';
+  const glyph = e.deepCut ? '◆' : e.revenant ? '↺' : e.ok ? '' : '✕';
   const kind = e.ok ? 'ok' : 'miss';
   const parts = [e.ok ? 'captured' : 'got away'];
-  if (e.silver) parts.push('silver tongue');
   if (e.deepCut) parts.push('deep cut');
   if (e.revenant) parts.push('revenant');
   return { glyph, kind, label: parts.join(', ') };

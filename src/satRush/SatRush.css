@@ -27,7 +27,7 @@
   --paper: #f0ead9; /* cream paper */
   --tile: #f0ead9; /* slot / inset fill = paper; ink linework carries every edge */
   --ink: #111;
-  /* the house scrollbar (index.css) inked: ink on paper (flips with SILVER TONGUE, which swaps --ink) */
+  /* the house scrollbar (index.css) inked: ink on paper */
   --sb-thumb: var(--ink);
   --sb-thumb-hover: var(--redink, #C8321E);
   /* the page sits on a drawn DESK/BOARD, not raw black: the ink gutter carries a faint
@@ -159,7 +159,7 @@
   border-right: 0;
 }
 /* EXIT ✕ — the run's escape hatch, fused to the far end of the ruled strip.
-   ink-on-paper to match the HUD; a left rule sets it off from HEAT; hover inverts
+   ink-on-paper to match the HUD; a left rule sets it off from the cells; hover inverts
    to ink-fill / paper-glyph. Min 40px keeps it a real touch target. */
 /* THE WAY OUT, mid-run. Was a 40px bare glyph; now a labelled >=44x44 target that
    names where it goes — the same correction CHAIN/FUSE got in solo/SoloExit.jsx.
@@ -224,23 +224,6 @@
 .sr-life.gone {
   opacity: 0.25;
 }
-/* heat — five flat blocks; lit blocks fill ink (empty = hollow ink box) */
-.sr-heat {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-}
-.sr-heatblock {
-  width: 16px; /* fine-tune oct5: was 12px */
-  height: 16px;
-  flex: 0 0 auto;
-  border: 2px solid var(--ink);
-  background: transparent;
-}
-.sr-heatblock.on {
-  background: var(--ink);
-}
-
 /* ---------- page body (padded content inside the double rule) ---------- */
 .sr-body {
   position: relative;
@@ -315,26 +298,6 @@
 .sr-anteright {
   grid-area: right;
   min-width: 0;
-}
-/* ante label = a thin double-ruled caption box (2px border + inner 1px rule) */
-.sr-antebox {
-  display: inline-block;
-  padding: 5px 12px;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--ink);
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.sr-accent {
-  color: var(--ink);
-  font-weight: 700;
-}
-.sr-antebox.final .sr-accent {
-  color: var(--ink);
 }
 /* stage pips — 14px ink squares; a spent stage is hollow at .45 opacity */
 .sr-pips {
@@ -434,7 +397,7 @@
 
 /* ---------- STATE THROUGH FORM: the panel EDGE is the signal ----------
    Normal = the hard rectangle above (narrator box). Deep Cut, Revenant and the
-   final stage reshape THIS panel; Silver Tongue inverts it (see .sr-app.silver).
+   final stage reshape THIS panel.
    Shapes are clip-paths on .sr-cardframe, so the SFX on the unclipped outer card
    still breaks past. Deep/Revenant drop the straight border (clip would cut its
    corners) and carry the rule as an inset shadow that RIDES the shape, like the
@@ -886,7 +849,7 @@
 
 /* =====================================================================
    PART 2 — game-feel: SFX stamps, the Deep Cut ribbon, the wrong-key tick, the
-   spell-along endgame, the SILVER negative reprint, the beat plate-rattle, and
+   spell-along endgame, the beat plate-rattle, and
    the miss page-tear. Everything is an EVENT — it enters, lands, and is gone;
    nothing here loops at rest.
    ===================================================================== */
@@ -958,52 +921,6 @@
 }
 
 /* ---------- spell-along endgame row (under the slots, clear of the halftone) ---------- */
-.sr-spell {
-  flex: 0 0 auto;
-  margin-top: 12px;
-}
-.sr-spell-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.sr-spell-label {
-  font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: var(--fs-body);
-  letter-spacing: 0.14em;
-  color: var(--ink);
-}
-.sr-scraps {
-  flex: 0 0 auto;
-  padding: 1px 7px;
-  border: 2px solid var(--ink);
-  color: var(--ink);
-  font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: var(--fs-label);
-  letter-spacing: 0.1em;
-}
-.sr-spell-bar {
-  height: 16px; /* fine-tune oct5: was 8px; the endgame clock is read mid-word */
-  border: 2px solid var(--ink);
-  background: var(--paper);
-  overflow: hidden;
-}
-.sr-spell-fill {
-  height: 100%;
-  /* Same conversion as .sr-tickfill above — and this one runs CONCURRENTLY with it during the
-     spell-along endgame, so it was a second per-frame layout on the same screen. */
-  width: 100%;
-  transform: scaleX(0);
-  background: var(--ink);
-  transform-origin: left;
-  animation: sr-drain linear forwards;
-}
 /* each auto-printed letter lands with a small squash (PUNCH-family) */
 .sr-slot.revealed {
   animation: sr-print-squash 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) both; /* fine-tune oct5: was 0.26s */
@@ -1052,52 +969,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     calc(var(--beat-intensity, 1) * -1px),
     calc(var(--beat-intensity, 1) * -1px)
   );
-}
-
-/* ---------- SILVER TONGUE: the panel INVERTS — white on black, "the page turns" ---------- */
-/* One class on .sr-app flips the two tokens; every panel / rule / label / tone dot
-   inherits (tone is var(--ink), so it inverts to paper too). Only the halftone /
-   grain opacities are nudged. Nothing NEW animates while silver holds. */
-.sr-app.silver {
-  --paper: #111;
-  --ink: #f0ead9;
-  --tile: #111;
-}
-.sr-app.silver .sr-stage {
-  box-shadow:
-    inset 0 0 0 3px var(--paper),
-    inset 0 0 0 8px var(--ink);
-}
-.sr-app.silver .sr-slot {
-  box-shadow: 2px 2px 0 var(--ink);
-}
-.sr-app.silver .sr-stage::after {
-  opacity: 0.3;
-}
-.sr-app.silver .sr-stage::before {
-  opacity: 0.04;
-}
-/* enter: a 2-frame black/white impact flash (plays once when .silver is added) */
-.sr-app.silver::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 48;
-  pointer-events: none;
-  animation: sr-silver-impact 0.18s steps(1) 1 both;
-}
-@keyframes sr-silver-impact {
-  0% {
-    background: #f0ead9;
-    opacity: 1;
-  }
-  50% {
-    background: #111;
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 /* ---------- wrong-key shake wiring (unchanged from part 1) ---------- */
@@ -1242,7 +1113,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   font-size: var(--fs-panel);
 }
 /* runLog film-strip: one small ruled frame per word (clear=ink, miss=redink;
-   deep/rev/silver keep a glyph so it reads by shape + label, not colour alone) */
+   deep/rev keep a glyph so it reads by shape + label, not colour alone) */
 .sr-filmstrip {
   display: flex;
   flex-wrap: wrap;
@@ -1501,13 +1372,9 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   .sr-stamp {
     animation: sr-stamp-fade 0.25s ease-out both;
   }
-  /* the tear/silver-impact flashes are pure motion — off */
+  /* the tear flash is pure motion — off */
   .sr-tch,
   .sr-tear {
-    display: none;
-  }
-  .sr-app.silver::before {
-    animation: none;
     display: none;
   }
   /* the beat plate-rattle is off */
@@ -2357,7 +2224,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
    label BESIDE its value:
 
        SCORE 000000 | STREAK 00   | WORD #01
-       ← MENU       | LIVES ♥♥♥   | HEAT ■■■■■
+       ← MENU       | LIVES ♥♥♥
 
    One text line per row keeps the strip short: it is ~17px taller than the old stacked row, and
    most of that is the exit's 44px touch floor setting the second row. The exit moves to the left,
@@ -2377,8 +2244,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     line-height: 1;
   }
   .sr-hlabel { letter-spacing: 0.04em; }
-  .sr-heat { gap: 2px; }
-  .sr-heatblock { width: 14px; height: 14px; }
   /* the five-cell strip has ~355px on a phone: the caption keeps the label step here */
   .sr-hlabel { font-size: var(--fs-label); }
   .sr-hcell:nth-child(-n + 3) { border-bottom: 2px solid var(--ink); }
@@ -2409,22 +2274,16 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   .sr-slots { --gap: 4px; --slot-min: 28px; margin-top: 10px; } /* 9 letters on one row at 285px (was 6) */
   .sr-body { gap: 10px; }
   /* the HUD's first row sat under the torn top edge (--torn cuts up to 2.4% of a 809px page = 19px;
-     the text started at 17px) and the fifth HEAT block ran past the strip. Clear the tear, and the
-     heat blocks take the phone size. */
+     the text started at 17px). Clear the tear. */
   .sr-hud { padding-top: clamp(0px, 2.6vh - 14px, 12px); }
   .sr-hud { grid-template-columns: auto auto minmax(0, 1fr); }
-  /* under 400px the two auto columns (SCORE 000000 / LIVES ♥♥♥) left WORD #01 and HEAT ~90px —
+  /* under 400px the two auto columns (SCORE 000000 / LIVES ♥♥♥) left WORD #01 ~90px —
      the number clipped at the frame. Equal thirds: every cell's content fits in ~115px. */
   @media (max-width: 400px) {
     .sr-hud { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.05fr) minmax(0, 1fr); }
     .sr-hlabel { letter-spacing: 0; }
   }
-  .sr-heat { gap: 2px; flex: 1 1 auto; min-width: 0; }
-  .sr-heatblock { flex: 1 1 8px; width: auto; max-width: 12px; height: 12px; }
   .sr-hcell { padding: 4px 3px; }
-  /* the REWARD footer keeps the multiplier + pips + drain; the caption box (three lines at 14px on a
-     286px footer) is the cut — same call the keyboard-up block below already makes */
-  .sr-reward .sr-antebox { display: none; }
   .sr-hud-exit {
     grid-area: 2 / 1;
     justify-content: flex-start;
@@ -2512,8 +2371,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
      slot onto a row of its own at 1366x657); only the five 14+ letter words still wrap */
   .sr-slots { --gap: 5px; --slot-min: 30px; }
   .sr-msg { grid-column: 1; grid-row: 5; margin-top: 6px; }
-  .sr-lineup,
-  .sr-spell {
+  .sr-lineup {
     grid-column: 2;
     grid-row: 2 / 4;
     align-self: start;
@@ -2714,7 +2572,6 @@ body:has(.sr-app) .wpm-hud {
     padding-top: 6px;
   }
   /* the footer keeps the multiplier + pips + drain; the caption box is the cut */
-  .sr-reward .sr-antebox,
   .sr-reward-label {
     display: none;
   }
@@ -2800,9 +2657,9 @@ body:has(.sr-app) .wpm-hud {
 }
 
 /* CUT-OFF PASS (Andy oct8: "part of the words are cut off by the borders"). Measured with real fonts:
-   - phones: SCORE's first letter sat under the torn left edge and the fifth HEAT block under the right
+   - phones: SCORE's first letter sat under the torn left edge
      one (the tear cuts up to ~2.4% a side, plus the strip's skew); at 360 the hearts ran 5px past their
-     cell into HEAT. The strip now clears the tear and the hearts tighten.
+     cell. The strip now clears the tear and the hearts tighten.
    - <=400px: an 8-9 letter suspect (TRUCULENT, TRACTABLE) clipped 1-3px at both chip edges.
    - 1280x551: the poster's MENU tab ran under the top-right WINS pill. The page narrows so the pill
      keeps its own lane (920px still wins wherever there is room). */
@@ -2888,7 +2745,7 @@ body:has(.sr-app) .wpm-hud {
    - The case id drops "N LETTERS" (the mugshot slot row IS the letter count) and is never cut any more.
    - LAST SEEN runs INLINE with its chip, the way DESCRIPTION / ALIASES already did on the spread.
    - BRIEFING on the desktop spread: the clue fields span the whole poster (the right column was empty
-     until the final stage); the spell-along sits above the REWARD instead.
+     until the final stage); it holds the REWARD.
    Same DOM order, same retro-print treatment, nothing new animates.
    ===================================================================================================== */
 .sr-masthead {
@@ -2983,9 +2840,7 @@ body:has(.sr-app) .wpm-hud {
   .sr-reward { grid-column: 2; grid-row: 3 / 5; }
   /* BRIEFING: nothing lives in the right column until the final stage — the clue gets the full width */
   .sr-card.briefing .sr-fields { grid-column: 1 / -1; }
-  .sr-card.briefing .sr-spell { grid-column: 2; grid-row: 3; align-self: start; }
   .sr-card.briefing .sr-reward { grid-row: 4; }
-  .sr-card.briefing .sr-cardframe:has(.sr-spell) .sr-reward { grid-row: 4; }
 }
 .sr-case-short { display: none; }
 
@@ -2997,9 +2852,6 @@ body:has(.sr-app) .wpm-hud {
   .sr-card.deep .sr-masthead .sr-wanted { font-size: max(var(--fs-label), min(var(--fs-panel), 5.2vw)); }
   .sr-card .sr-masthead .sr-caseid { letter-spacing: 0.04em; }
   .sr-card .sr-masthead .sr-escaped { font-size: var(--fs-label); }
-  /* the spell-along bar repeated the REWARD footer's own drain (both run the same grace window and
-     the footer already says LAST CALL — IT'S PRINTING); on a phone the footer keeps the job */
-  .sr-card .sr-spell { display: none; }
   /* "KNOWN ALIASES" → "ALIASES" and two cousins: the chip and a third cousin wrapped the root line
      to three rows in a 260px column */
   .sr-known { display: none; }
@@ -3480,8 +3332,8 @@ body:has(.sr-app) .wpm-hud {
 .fr-app .sr-setup-opt-main { white-space: nowrap; }
 /* the theme line truncates rather than pushing the part of speech off the poster */
 .sr-case-theme { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* FRENCH RUSH on a phone: three cells (score, streak, words) + HOME fit ONE row — lives and heat are gone */
-/* FRENCH RUSH on a phone: STREAK + WORDS + HOME on one row (score is a desktop extra — lives and heat
+/* FRENCH RUSH on a phone: three cells (score, streak, words) + HOME fit ONE row — no lives */
+/* FRENCH RUSH on a phone: STREAK + WORDS + HOME on one row (score is a desktop extra — lives
    are gone) */
 @media (max-width: 560px) {
   .fr-app .sr-hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

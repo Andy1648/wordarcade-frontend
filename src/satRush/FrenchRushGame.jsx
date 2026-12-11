@@ -298,7 +298,6 @@ export default function FrenchRushGame({ lang = 'fr' }) {
               caseSize={view.runTotal}
               lives={view.lives}
               maxLives={view.maxLives}
-              showHeat={false}
               exitLabel="HOME"
               caseLabel="words"
               onExit={inClassRun ? leaveClassRun : home}

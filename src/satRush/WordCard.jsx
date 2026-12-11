@@ -8,11 +8,10 @@
 // sentence at stage 0, gloss + root at stage 1, first letter at stage 2. Several
 // types share a stage, so the fields light up in groups.
 // STATE READS THROUGH THE PANEL'S SHAPE (the deep/revenant/atfinal classes on the
-// root reshape .sr-cardframe): Deep Cut = a jagged starburst frame + the MOST
-// WANTED header; Revenant = a wavy/broken frame + the ESCAPED overprint; final
-// stage = the frame tightens + tone rises; Silver Tongue = the panel inverts
-// (class on .sr-app); clear/miss = an SFX burst that breaks past the edge. Every
-// state still carries a text label. The root .sr-card class is load-bearing (juice
+// root reshape .sr-cardframe): Deep Cut = a heavy rule + the MOST
+// WANTED header; Revenant = a broken rule + the ESCAPED overprint; final
+// stage = the frame tightens + tone rises; clear/miss = a stamp across the poster. (SatRushPlay.css draws the
+// SAT frames; the LANGUAGE rushes keep the clipped shapes in SatRush.css.) Every state still carries a text label. The root .sr-card class is load-bearing (juice
 // centres bursts on it and the wrong-key shake keys off .sr-card.shake).
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { useEffect, useRef } from 'react';
@@ -122,7 +121,7 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
           {standing} {(L.standing || 'standing').toUpperCase()}
         </span>
       </div>
-      <ul className={`sr-lineup-grid${long ? ' long' : ''}`} data-count={count} style={{ '--cols': cols }}>
+      <ul className={`sr-lineup-grid${long ? ' long' : ''}${lineup.some((s) => s.word.length > 8) ? ' typed' : ''}`} data-count={count} style={{ '--cols': cols }}>
         {lineup.map((s, i) => {
           const mine = picked && picked.word === s.word ? (picked.ok ? ' picked ok' : ' picked bad') : '';
           return (
@@ -234,7 +233,7 @@ function FieldRow({ type, visible, view }) {
   return null;
 }
 
-export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
+export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rarity = '' }) {
   const { fx, msg, stamp, atFinal, deepCut, revenant, missCount, reEncode, mode, suspects, choices } = view;
   const isLineup = mode === 'lineup';
   // TAP-TO-ANSWER: on a touch device the choices ARE the input — no slots, no field, no keyboard.
@@ -332,7 +331,11 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
             <span className="sr-case-short">{view.posShort}</span>
           </span>
           {UI.wanted && <span className="sr-case-tier">tier {view.tier}</span>}
-          {view.isReturn && <span className="sr-case-return">second look</span>}
+          {view.lastWord && UI.wanted ? (
+            <span className="sr-case-return">last word</span>
+          ) : (
+            view.isReturn && <span className="sr-case-return">second look</span>
+          )}
         </div>
         {/* Revenant = an ESCAPED overprint: a double-ruled stamp across the masthead at a slight
             tilt, held for the whole word. */}
@@ -363,8 +366,7 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         <Slots slots={view.slots} badIndex={fx.badIndex} badKey={fx.badKey} />
       </div>}
 
-      {/* LINEUP mode: the suspect lineup, narrowing with the ante. Replaces the
-          spell-along block (lineup has no spell-along — the lineup is the aid). */}
+      {/* LINEUP mode: the suspect lineup, narrowing with the ante (it has no spell-along — the lineup is the aid). */}
       {lineupData && (
         <SuspectLineup
           suspects={lineupData}
@@ -389,26 +391,6 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         </div>
       )}
 
-      {/* Spell-along endgame (BRIEFING mode only): the fugitive's mugshot prints
-          itself out for scraps. Never in a self-paced run (no clock). */}
-      {!isLineup && !tap && atFinal && view.pace !== 'self' && UI.wanted && (
-        <div className="sr-spell">
-          <div className="sr-spell-head">
-            <span className="sr-spell-label">MUGSHOT PRINTING…</span>
-            {/* The REAL payout multiplier for finishing now — matches the AnteMeter below (a
-                silver-tongue / revenant word at the final stage pays 2× or 4×, not a flat 1×). */}
-            <span className="sr-scraps">{view.multiplier}× SCRAPS</span>
-          </div>
-          <div className="sr-spell-bar" aria-hidden="true">
-            <div
-              className="sr-spell-fill"
-              key={`spell-${view.wordNumber}`}
-              style={{ animationDuration: `${view.graceMs}ms` }}
-            />
-          </div>
-        </div>
-      )}
-
       {/* REWARD footer — the bounty is the ante (replaces the old separate row). A pack without the
           bounty theme shows it only on the clock (timed pace), with no caption box. */}
       {(UI.wanted || view.pace !== 'self') && <AnteMeter
@@ -417,14 +399,14 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         maxStage={view.maxStage}
         wordNumber={view.wordNumber}
         interval={view.interval}
+        leadMs={view.leadMs}
         graceMs={view.graceMs}
         atFinal={view.atFinal}
         running={view.pending === 'idle'}
-        lineup={isLineup}
         caption={!!UI.wanted}
       />}
 
-      <div className={`sr-msg${msg ? ` ${msg.kind}` : ''}`}>{msg ? msg.text : ''}</div>
+      <div className={`sr-msg${msg ? ` ${msg.kind}` : ''}`}>{msg ? msg.text : ''}{msg && rarity ? ` · ${rarity}` : ''}</div>
       </div>
       {/* /.sr-cardframe */}
 
