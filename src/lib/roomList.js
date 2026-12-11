@@ -67,6 +67,8 @@ export function rowAction(r, { receivedAt = 0, now = 0 } = {}) {
     return { status: s == null ? 'IN LOBBY' : s > 0 ? `STARTS IN ${s}s` : 'STARTING', verb: 'JOIN', kind: 'join' };
   }
   const w = watchOf(r);
-  if (w === 'open') return { status: 'PLAYING', verb: 'SPECTATE', kind: 'watch' };
-  return { status: 'PLAYING', verb: w === 'full' ? 'WATCH FULL' : 'NO SPECTATE', kind: 'none' };
+  // the game's one moving number (dec10): how many are still in, or the round it is on; an older server sends neither
+  const status = r.left > 1 ? `${r.left} LEFT` : r.round > 0 ? `ROUND ${r.round}` : 'PLAYING';
+  if (w === 'open') return { status, verb: 'SPECTATE', kind: 'watch' };
+  return { status, verb: w === 'full' ? 'WATCH FULL' : 'NO SPECTATE', kind: 'none' };
 }

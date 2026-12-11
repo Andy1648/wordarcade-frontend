@@ -4,7 +4,7 @@
 // painted asset; motion is finite WAAPI one-shots re-armed on a timer (nothing infinite; transform / opacity only;
 // hidden tab skipped; reduce motion = still).
 import { useEffect, useRef, useState } from 'react';
-import { heroById, CAST } from './cast.js';
+import { heroById, BOMB } from './cast.js';
 import { kitPlay } from '../components/kit/motion.js';
 import CastArt from './CastArt.jsx';
 import './HeroShowcase.css';
@@ -19,7 +19,7 @@ export default function HeroShowcase({ id, cheer = 0, className = '' }) {
   const artRef = useRef(null);
   const first = useRef(true);
   const busy = useRef(false);
-  const h = heroById(id) || CAST[0];
+  const h = heroById(id) || BOMB;
 
   useEffect(() => {
     if (first.current) { first.current = false; return undefined; }

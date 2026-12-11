@@ -106,7 +106,8 @@ export const PROGRESS_KEYS = [
 // A pending REBIRTH RUSH notice is the replaced save's moment too (the conversion re-queues its own if it re-runs).
 // GEMS: a restored blob without taw.gems gets its OWN starting grant on the next boot (from its wins), never this
 // browser's balance.
-export const REMOVE_IF_ABSENT = ['taw.econ', 'taw.xpv10', 'taw.rbgate', 'taw.rrnotice', 'taw.gems'];
+// 'taw.s2.heroes.gf4' (cast/starterOwners.js): an older save keeps RIOT / HYPE / BRAWL, so its owner is stamped again on the reload.
+export const REMOVE_IF_ABSENT = ['taw.econ', 'taw.xpv10', 'taw.rbgate', 'taw.rrnotice', 'taw.gems', 'taw.s2.heroes.gf4'];
 
 // SEASON 2 (Andy oct8: "you need a button for people to save their progress"): every season-2 save key lives under
 // `taw.s2.` (v3/store.js S2_PREFIX — xp, rebirths, power, wins, gems, stock, claims, counters …). None of them were on

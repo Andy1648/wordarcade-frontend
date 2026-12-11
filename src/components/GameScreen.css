@@ -5349,7 +5349,10 @@ html[data-beat='true'] .cb-category-display {
 .wb-seat .game-your-turn {
   top: -26px;
   z-index: 4;
+  letter-spacing: -0.03em; /* dec10: the spaced flag ran under the side panel beside the seat */
+  padding-inline: 4px;
 }
+@media (min-width: 701px) and (max-width: 1300px) { .wb-duo .wb-seat .game-your-turn { font-size: var(--fs-label); } }
 /* …and when the NAME is on the outside too, the flag has to clear it or the two share a
    band — the flag was drawn straight over the live player's own label. */
 .wb-seat--name-out-up .game-your-turn {
@@ -6704,7 +6707,7 @@ html[data-beat='true'] .wb-belly {
    streak / mode) was taller than the ring row, so it was clipped at the bottom and sat over the
    active seat's YOUR TURN flag. It is a readout, not a control — on a board this short it goes,
    and the ring and its flag have the row to themselves. */
-@media (min-width: 701px) and (max-height: 600px) {
+@media (min-width: 701px) and (max-height: 600px), (min-width: 701px) and (max-width: 1000px) {
   .game-stage--wb.wb-duo .wb-rail--right { display: none; }
 }
 

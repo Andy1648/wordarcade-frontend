@@ -159,5 +159,7 @@ writeFileSync(path.join(root, 'src/dailyBlitz/oddAnswers.json'), JSON.stringify(
 if (process.argv.includes('--write-backend')) {
   writeFileSync(path.join(backend, 'oddballNiche.json'), JSON.stringify(niche));
   writeFileSync(path.join(backend, 'oddballDeck.json'), JSON.stringify(deck, null, 1));
+  const blind = Object.fromEntries(Object.entries(source('oddball-blind.json')).map(([slug, g]) => [NICHE_NAME[slug], g]));
+  writeFileSync(path.join(backend, 'tests/oddballBlind.json'), JSON.stringify(blind)); // its acceptance test
 }
 console.log(`gen-oddball: ${Object.keys(deck.asks).length} lists (${deck.kind.length} kind of niche, ${deck.fan.length} fan), ${(bytes / 1024).toFixed(0)} KB`);

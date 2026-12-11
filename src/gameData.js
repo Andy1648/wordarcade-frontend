@@ -13,6 +13,7 @@
 import { SAT_RUSH_ENABLED } from './satRush/config.js';
 import { WORD_RACE_ENABLED } from './race/config.js';
 import { ODDBALL_ART } from './oddball/art.js';
+import { MODE_NAME, MODE_NAME_CARD } from './oddball/name.js';
 
 const BASE_GAMES = [
   {
@@ -187,12 +188,12 @@ const ODDBALL_GAME = {
   id: 'oddball',
   artKey: 'WordRaceArt',
   artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '0%', heroScale: 1 },
-  name: 'ODDBALL',
-  cardName: 'ODD\nBALL', // seven letters clip the card bar at one line; two lines like WORD / BOMB
+  name: MODE_NAME,
+  cardName: MODE_NAME_CARD, // two lines like WORD / BOMB
   description: 'NAME THE ANSWER NOBODY ELSE WILL.',
   baseColor: '#12B7C4',
   iconBg: '#2a0b4e',
-  badgeText: 'DAILY',
+  badgeText: 'SOLO/MULTI',
   badgeBg: '#000',
   badgeColor: '#C58BFF',
   textColor: '#000',

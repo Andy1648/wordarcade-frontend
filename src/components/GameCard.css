@@ -993,7 +993,7 @@ html[data-beat='true'] .game-card.featured {
    the fit-math's last resort. The name then rises into the top corners, where the gem badge and the FEATURED /
    AI JUDGED ribbon sit; drop those two decorations (no text the card owes: the rating is in the mode dialog, the
    ribbon in the card's accessible name) so nothing lands on the name. Any 3:4-ish card keeps them. */
-@container (min-aspect-ratio: 9 / 10) {
+@container (min-aspect-ratio: 9 / 10) and (max-height: 190px) {
   .game-card-gems,
   .game-card-ribbon,
   .game-card-badge { display: none; } /* the badge: what the short-screen rule already drops on every non-featured card */
@@ -1009,3 +1009,19 @@ html[data-beat='true'] .game-card.featured {
   .game-card-foot .game-card-payout { flex-wrap: wrap; row-gap: 0; }
   .game-card-foot .game-card-payout-per { white-space: nowrap; }
 }
+
+/* A WIDE card (dec10: the filled menu's cards, wider than tall): the painted frames are 2:3, so covering the box crops the
+   hero to its face. The backdrop still covers; the hero stands WHOLE on the right, clear of the name on the left. */
+@container (min-aspect-ratio: 9 / 10) {
+  .game-card .gc-l-hero { object-fit: contain; object-position: 100% 50%; --gc-hy: 0%; --gc-hs: 1.12; transform-origin: 100% 45%; }
+  .game-card .gc-l-fx { object-fit: contain; object-position: 100% 50%; }
+}
+/* a card under ~230px wide: the pay line steps down a size and stays on ONE line ("BASE 10 / WORD"); a long number drops "/ WORD" whole */
+@container (min-width: 121px) and (max-width: 230px) {
+  .game-card .game-card-payout { font-size: var(--fs-label); flex-wrap: wrap; column-gap: 0.15em; }
+  .game-card .game-card-payout-num { font-size: var(--fs-k18); }
+  .game-card .game-card-payout-per { white-space: nowrap; }
+}
+/* the lock plaque breaks as "UNLOCKS AT / LV 50", never "... LV / 50" */
+.game-card-lock-label { text-wrap: balance; }
+@container (min-width: 220px) { .game-card-lock-plaque { max-width: 96%; padding-inline: 10px; } .game-card-lock-label { white-space: nowrap; } }
