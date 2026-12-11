@@ -143,7 +143,7 @@ for (const who of ['new', 'riot']) {
       await expect(face(1)).toHaveAttribute('src', '/cast/nova-hero.webp');
       await expect(face(2)).toHaveAttribute('src', '/cast/bomb-hero.webp');
       await expect(face(3)).toHaveAttribute('src', '/cast/zip-hero.webp');
-      const all = await lb.locator('img').evaluateAll((els) => els.map((e) => (e.getAttribute('src').match(/\/cast\/([a-z]+)-hero/) || [])[1]).filter(Boolean));
+      const all = await lb.locator('img').evaluateAll((els) => els.map((e) => (e.getAttribute('src').match(/\/cast\/(?:sm\/)?([a-z]+)-hero/) || [])[1]).filter(Boolean));
       expect(new Set(all)).toEqual(new Set(['nova', 'bomb', 'zip', 'jinx', 'hype', mine[who]]));
       await shot(page, `board-${tag}`);
     });
