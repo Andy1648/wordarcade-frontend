@@ -92,6 +92,8 @@ test('the board is ONE read for a player far down it, and one showcase read for 
     // the FIRST frame the card is in already has the words and the gear
     const first = await pc.evaluate((el) => ({ bio: (el.querySelector('.pc-bio-t') || {}).textContent, gears: [...el.querySelectorAll('.pc-gear-name')].map((g) => g.textContent) }));
     expect(first).toEqual({ bio: `hi from ${id}`, gears: ['KRAKEN', 'HYDRA'] });
+    // the name keeps its size: the STATS screen's card has a .pc-name of its own, and its styles may load after these
+    expect(await pc.locator('.pc-name').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(30);
     await pc.locator('.pc-x').click();
     await expect(pc).toHaveCount(0);
   }
