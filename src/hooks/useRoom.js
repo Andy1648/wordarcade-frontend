@@ -13,6 +13,8 @@ export function useRoom({ send, setView, setPlayerName, goHome }) {
   // Lobby entry mode ('solo' | 'join' | a preselected game id) + whether Create defaults to PUBLIC.
   const [lobbyMode, setLobbyMode] = useState(null);
   const [lobbyPublicDefault, setLobbyPublicDefault] = useState(true);
+  // JOIN ROOM opened from ONE mode (ODDBALL's ROOM button): it lists and creates that mode's rooms. null = every mode.
+  const [browseMode, setBrowseMode] = useState(null);
   const [serverError, setServerError] = useState('');
   // Set when the SERVER closed our room (idle reap / contained error) — drives the ROOM CLOSED overlay.
   const [roomClosedNotice, setRoomClosedNotice] = useState(null);
@@ -36,7 +38,8 @@ export function useRoom({ send, setView, setPlayerName, goHome }) {
 
   // Open the unified JOIN ROOM screen (code entry + public-room list). Clear any stale list so we
   // don't flash an old snapshot; the screen's mount effect immediately re-requests a fresh one.
-  function handleOpenBrowser() {
+  function handleOpenBrowser(mode) {
+    setBrowseMode(typeof mode === 'string' ? mode : null); // also an onClick handler: an event is not a mode
     setServerError('');
     setPublicRooms([]);
     setView('browse');
@@ -92,6 +95,7 @@ export function useRoom({ send, setView, setPlayerName, goHome }) {
     setLobbyMode,
     lobbyPublicDefault,
     setLobbyPublicDefault,
+    browseMode,
     serverError,
     setServerError,
     roomClosedNotice,

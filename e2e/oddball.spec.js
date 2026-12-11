@@ -10,6 +10,8 @@ import { installBackendMock } from './support/backendMock.js';
 import { dailyLists, dayNumberFor } from '../src/oddball/engine.js';
 import { listSlug } from '../src/oddball/slug.js';
 import { oddballOverlaps } from './support/oddballOverlaps.js';
+import { oldNames } from './support/oldName.js';
+import { menuReady, modeEntry } from './support/menu.js';
 
 const list = (name) => JSON.parse(readFileSync(new URL(`../src/oddball/lists/${listSlug(name)}.json`, import.meta.url), 'utf8'));
 const todayKey = () => {
@@ -38,7 +40,7 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
   await installBackendMock(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/oddball');
+  await page.goto('/longshot');
   const root = page.getByTestId('oddball');
   await expect(root).toHaveAttribute('data-phase', 'title', { timeout: 20000 });
   await page.getByRole('button', { name: /^PLAY/ }).click();
@@ -134,7 +136,7 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
 test('ODDBALL: the player flies as their equipped hero, pause stops the clock, and leaving mid-prompt spends that prompt', async ({ page }) => {
   await installBackendMock(page);
   await page.addInitScript(() => localStorage.setItem('taw.main', 'glitch'));
-  await page.goto('/oddball');
+  await page.goto('/longshot');
   const root = page.getByTestId('oddball');
   await expect(root).toHaveAttribute('data-hero', 'glitch', { timeout: 20000 });
   await page.getByRole('button', { name: /^PLAY/ }).click();
@@ -153,11 +155,12 @@ test('ODDBALL: the player flies as their equipped hero, pause stops the clock, a
   await expect(page.locator('.ob-pips')).toHaveAttribute('aria-label', 'Prompt 2 of 6');
 });
 
-for (const path of ['/miner', '/miner/play', '/daily']) {
-  test(`ODDBALL: the retired ${path} link opens ODDBALL`, async ({ page }) => {
+for (const path of ['/longshot/play', '/oddball', '/miner', '/miner/play', '/daily']) {
+  test(`LONGSHOT: ${path} opens the game at /longshot`, async ({ page }) => {
     await installBackendMock(page);
     await page.goto(path);
     await expect(page.getByTestId('oddball')).toBeVisible({ timeout: 20000 });
+    await expect(page).toHaveURL(/\/longshot$/);
   });
 }
 
@@ -165,7 +168,7 @@ test('ODDBALL ENDLESS: a rare answer keeps your lives, SKIP costs one, three end
   await installBackendMock(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/oddball');
+  await page.goto('/longshot');
   const root = page.getByTestId('oddball');
   await page.getByRole('button', { name: /ENDLESS/ }).click();
   await expect(root).toHaveAttribute('data-mode', 'endless');
@@ -228,7 +231,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [390, 470]]) {
       });
       expect(bad, step).toEqual([]);
     };
-    await page.goto('/oddball');
+    await page.goto('/longshot');
     await expect(root).toHaveAttribute('data-phase', 'title', { timeout: 20000 });
     await fits('title');
     await page.getByRole('button', { name: /^PLAY/ }).click();
@@ -277,7 +280,7 @@ for (const [width, height] of [[1366, 625], [1920, 1080], [1100, 560], [820, 900
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
     await installBackendMock(page);
-    await page.goto('/oddball');
+    await page.goto('/longshot');
     await page.getByRole('button', { name: /^PLAY/ }).click();
     const input = page.getByTestId('oddball-input');
     await expect(input).toHaveAttribute('placeholder', 'Your answer');
@@ -294,5 +297,74 @@ for (const [width, height] of [[1366, 625], [1920, 1080], [1100, 560], [820, 900
     await clear('in the air');
     await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
     await clear('landed');
+  });
+}
+
+// THE NAME (dec10: ODDBALL became LONGSHOT). Ids, test hooks and file names keep the old word; nothing a player can read
+// or hear does. src/oddball/name.test.js covers the share texts, the link cards and the source.
+const ME = 'e2e-player'; // the id backendMock's `connected` frame hands out
+const push = (mock, type, payload) => mock.pushToClient({ type, payload });
+for (const [width, height] of [[1366, 768], [1920, 1080], [390, 844]]) {
+  test(`LONGSHOT at ${width}x${height}: menu, title, rooms, lobby, room end card and result never say the old name`, async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width, height });
+    const mock = await installBackendMock(page);
+    await page.addInitScript(() => { localStorage.setItem('wa_playername', 'ANNA'); localStorage.setItem('taw.reveal', 'all'); });
+    const clean = async (step) => { await page.waitForTimeout(400); expect(await page.evaluate(oldNames), step).toEqual([]); };
+    const shared = async () => {
+      await page.getByRole('button', { name: 'SHARE', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'COPIED' })).toBeVisible();
+      const text = await page.evaluate(() => navigator.clipboard.readText());
+      expect(text).toContain('LONGSHOT');
+      expect(text).toContain('/longshot?s=share');
+      expect(text).not.toMatch(/oddball/i);
+    };
+
+    await page.goto('/?portal=1&reveal=all');
+    await menuReady(page);
+    const entry = modeEntry(page, 'oddball');
+    await expect(entry).toContainText(/LONG\s*SHOT/);
+    const name = entry.locator('.game-card-name, .hp-m-name').first();
+    expect(await name.evaluate((el) => [el.scrollWidth <= el.clientWidth + 1, el.getBoundingClientRect().right <= el.closest('button, a, [role=button]').getBoundingClientRect().right]), 'the name fits its card').toEqual([true, true]);
+    await clean('menu');
+
+    await page.goto('/longshot');
+    const root = page.getByTestId('oddball');
+    await expect(root).toHaveAttribute('data-phase', 'title', { timeout: 20000 });
+    const h1 = page.getByRole('heading', { name: 'LONGSHOT', exact: true });
+    const box = await h1.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return [b.left >= 0, b.right <= window.innerWidth, r.getClientRects().length]; });
+    expect(box, 'one line, inside the screen').toEqual([true, true, 1]);
+    await clean('title');
+
+    await page.getByRole('button', { name: /^ROOM/ }).click();
+    await expect(page.locator('.browser-title')).toHaveText('LONGSHOT ROOM');
+    push(mock, 'public_rooms', { rooms: [] });
+    await expect(page.locator('.browser-empty-title')).toHaveText('NO LONGSHOT ROOMS OPEN');
+    await clean('rooms');
+    push(mock, 'public_rooms', { rooms: [{ code: 'ABCDE', gameType: 'oddball', hostName: 'BEN', playerCount: 1, maxPlayers: 8, status: 'waiting' }] });
+    await clean('rooms with one open');
+
+    const players = [{ id: ME, name: 'ANNA', hero: 'riot' }, { id: 'p2', name: 'BEN', hero: 'hype' }];
+    const code = 'ABCDE';
+    push(mock, 'room_created', { code });
+    push(mock, 'room_update', { code, gameType: 'oddball', hostId: ME, isPublic: false, players });
+    await expect(page.getByTestId('oddball-lobby')).toBeVisible({ timeout: 15000 });
+    await clean('lobby');
+    push(mock, 'game_started', { gameType: 'oddball', players });
+    push(mock, 'odd_start', { serverNow: Date.now(), goAt: Date.now(), of: 6, players: players.map((p) => ({ ...p, m: 0, rows: [] })) });
+    await expect(page.getByTestId('oddball-room')).toBeVisible({ timeout: 15000 });
+    push(mock, 'odd_over', { winnerIds: [ME], reason: 'done', standings: players.map((p, i) => ({ ...p, m: 900 - i * 100, rows: [] })) });
+    await expect(page.getByTestId('oddball-room-over')).toBeVisible({ timeout: 15000 });
+    await clean('room end card');
+    await shared();
+
+    // the solo result, from a saved finished day (the same storage key as before the rename: nobody loses a run)
+    await page.evaluate((day) => localStorage.setItem('taw.oddball.run', JSON.stringify({ v: 1, day, done: true, rows: Array.from({ length: 6 }, () => ({ key: 'x', display: 'Xylophone', pct: 0, got: 1000 })) })), dayNumberFor(todayKey()));
+    await page.goto('/longshot');
+    await page.getByRole('button', { name: /SEE TODAY'S RESULT/ }).click();
+    await expect(root).toHaveAttribute('data-phase', 'results');
+    await clean('result');
+    await shared();
   });
 }

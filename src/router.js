@@ -39,6 +39,8 @@
 // the round with no clicks — the same four frames the CrazyGames zero-click entry already uses
 // (App.jsx, cg/cgEntry.js), minus the arm gesture. A stranger gets a game, not a lobby to figure out.
 
+import { MODE_PATH, MODE_PATHS } from './oddball/name.js';
+
 // The mode ids that own a landing page + a `/play` deep link. ONE list, so the route table, the
 // shadow test and the sitemap can never drift apart.
 export const LANDING_MODES = ['word-bomb', 'category-blitz', 'sat-rush', 'chain', 'fuse'];
@@ -57,16 +59,11 @@ const PATH_TO_QUERY = {
   // race on-switch (race/config.js), `play=race` the launch intent App reads to send the EXISTING
   // quick match once the socket opens. No landing page: /race/play falls through to the SPA.
   '/race/play': 'race=1&play=race',
-  // ODDBALL (oddball/, dec6 — replaced MINER): no landing page, so the SPA receives both; `oddball=1` is the launch
-  // intent (oddball/launch.js) that opens the game with no splash. The retired MINER and DAILY BLITZ paths (old
-  // share links: /miner/play, /daily?s=share) open ODDBALL too. The /daily/answers + /daily/<n> SEO pages are
-  // server-rendered (api/daily-answers.js, functions/daily) and never reach the SPA.
-  '/oddball': 'oddball=1',
-  '/oddball/play': 'oddball=1',
-  '/miner': 'oddball=1',
-  '/miner/play': 'oddball=1',
-  '/daily': 'oddball=1',
-  '/daily/play': 'oddball=1',
+  // LONGSHOT (oddball/, dec6; its id keeps the first name): no landing page, so the SPA receives every address.
+  // `longshot=1` is the launch intent (oddball/launch.js) that opens the game with no splash. Its old name and the
+  // retired MINER / DAILY BLITZ paths (old share links: /miner/play, /daily?s=share) open it too. The /daily/answers +
+  // /daily/<n> SEO pages are server-rendered (api/daily-answers.js, functions/daily) and never reach the SPA.
+  ...Object.fromEntries(MODE_PATHS.map((p) => [p, 'longshot=1'])),
   // Fallback only (shadowed by the landing pages in production — see the note above).
   '/sat-rush': 'satRush=1&satrush=1',
   '/chain': 'chain=1',
@@ -101,7 +98,7 @@ const VIEW_TO_PATH = {
   'sat-rush': '/sat-rush/play',
   chain: '/chain/play',
   fuse: '/fuse/play',
-  oddball: '/oddball',
+  oddball: MODE_PATH,
 };
 
 // SAT/CHAIN/FUSE view ids come from their config modules; keep this in sync via the constants the
@@ -200,6 +197,6 @@ export function viewIntentFromPath(pathname = window.location.pathname) {
   if (path === '/sat-rush/play' || path === '/sat-rush') return 'sat-rush';
   if (path === '/chain/play' || path === '/chain') return 'chain';
   if (path === '/fuse/play' || path === '/fuse') return 'fuse';
-  if (['/oddball', '/oddball/play', '/miner', '/miner/play', '/daily', '/daily/play'].includes(path)) return 'oddball';
+  if (MODE_PATHS.includes(path)) return 'oddball';
   return null; // /room/* and anything else: leave the app as-is
 }

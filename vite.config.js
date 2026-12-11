@@ -2,8 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import reduceMotionScope from './scripts/postcss-reduce-motion.js'
+import { MODE_NAME, MODE_PATH } from './src/oddball/name.js'
 
 // VERCEL STATIC PARITY (dev + preview). THE DIVERGENCE THIS CLOSES: on Vercel the FILESYSTEM is
 // matched BEFORE `rewrites`, so `/chain` serves `public/chain/index.html` (the SEO landing page) and
@@ -37,10 +38,9 @@ function vercelStaticParity(rootDirs) {
       const clean = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
       for (const root of roots) {
         const base = resolve(root)
-        const file = resolve(base, '.' + clean + '/index.html')
-        // Never serve outside the root, whatever the request said.
-        if (!file.startsWith(base)) continue
-        if (!existsSync(file)) continue
+        // <path>/index.html (a folder), else <path>.html (pageMetaPlugin's shells; Cloudflare Pages serves both).
+        const file = ['/index.html', '.html'].map((end) => resolve(base, '.' + clean + end)).find((f) => f.startsWith(base) && existsSync(f))
+        if (!file) continue // never serves outside the root, whatever the request said
         res.setHeader('Content-Type', 'text/html; charset=utf-8')
         res.end(readFileSync(file))
         return
@@ -130,6 +130,7 @@ const SITEMAP_URLS = [
   { loc: 'https://typeaword.com/', changefreq: 'weekly', priority: '1.0' },
   { loc: 'https://typeaword.com/word-bomb/', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://typeaword.com/category-blitz/', changefreq: 'monthly', priority: '0.8' },
+  { loc: `https://typeaword.com${MODE_PATH}`, changefreq: 'daily', priority: '0.8' },
   { loc: 'https://typeaword.com/sat-rush/', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://typeaword.com/chain/', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://typeaword.com/fuse/', changefreq: 'monthly', priority: '0.8' },
@@ -145,7 +146,7 @@ function dailyAnswerUrls(nowMs = Date.now()) {
   return out
 }
 
-function renderSitemap(lastmod) {
+export function renderSitemap(lastmod) {
   const urls = [...SITEMAP_URLS, ...dailyAnswerUrls()].map(
     (u) =>
       `  <url>\n` +
@@ -178,21 +179,26 @@ function sitemapPlugin(outDir) {
 // writes dist/daily/index.html = the built app shell (same hashed assets, same boot) with /daily's own title,
 // description, canonical, og:* and twitter:* tags. Vercel matches the filesystem before the SPA rewrite, so
 // /daily (and /daily?s=share) serve this copy; vercelStaticParity does the same under vite preview.
-// MINER replaced DAILY BLITZ (oct26): /daily now lands in MINER, so both routes carry MINER's card — an old
-// shared /daily link must not preview a mode that no longer exists.
-const MINER_CARD = {
-  title: 'MINER — race to the core, rarer answers dig deeper | TYPE A WORD',
-  ogTitle: 'MINER',
-  description: 'Race your friends to the core: every prompt, type an answer — the rarer it is, the deeper you dig. Free, no account.',
-  image: 'https://typeaword.com/og-miner.png',
-  imageAlt: 'MINER — race to the core, rarer answers dig deeper',
+// LONGSHOT took over both old modes' addresses (dec10), so /daily, /miner and /oddball carry ITS card and name /longshot
+// as the canonical page: an old shared link must not preview a mode that no longer exists.
+// /longshot and /oddball are written as <name>.html, which Cloudflare Pages serves at the bare address with no redirect.
+// /daily and /miner stay folders: browsers already hold their 308 to the trailing slash, and turning it round would loop.
+const MODE_CARD = {
+  canonical: MODE_PATH,
+  title: `${MODE_NAME} — name what nobody else would | TYPE A WORD`,
+  ogTitle: MODE_NAME,
+  description: `Name something nobody else would and get fired out of a cannon. The rarer your answer, the further you fly. Six new prompts a day, or play with friends. Free, no account.`,
+  image: 'https://typeaword.com/og-longshot.png',
+  imageAlt: `${MODE_NAME}: a hero fired out of a cannon`,
 }
 export const PAGE_METAS = [
-  { path: '/miner', ...MINER_CARD },
-  { path: '/daily', ...MINER_CARD },
+  { path: MODE_PATH, file: `${MODE_PATH.slice(1)}.html`, ...MODE_CARD },
+  { path: '/oddball', file: 'oddball.html', ...MODE_CARD },
+  { path: '/miner', file: 'miner/index.html', ...MODE_CARD },
+  { path: '/daily', file: 'daily/index.html', ...MODE_CARD },
 ]
 export function withPageMeta(html, m) {
-  const url = `https://typeaword.com${m.path}`
+  const url = `https://typeaword.com${m.canonical}`
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
   const set = (re, val) => {
     if (!re.test(html)) throw new Error(`withPageMeta: no match for ${re}`)
@@ -232,9 +238,9 @@ function pageMetaPlugin(outDir) {
       if (!existsSync(shell)) return
       const html = readFileSync(shell, 'utf8')
       for (const m of PAGE_METAS) {
-        const dir = resolve(outDir, m.path.slice(1))
-        mkdirSync(dir, { recursive: true })
-        writeFileSync(resolve(dir, 'index.html'), withPageMeta(html, m))
+        const file = resolve(outDir, m.file)
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, withPageMeta(html, m))
       }
     },
   }
