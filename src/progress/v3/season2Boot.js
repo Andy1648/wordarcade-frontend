@@ -61,25 +61,43 @@ export function isUnstampedSeason2Save(raw) {
 }
 
 /**
+ * Does this browser hold REAL progress (either season)? dec10 (live): every first visit was taken for an old save, because
+ * boot housekeeping had already written a mark (taw.s2.cosmeticsRetired) - the page reloaded itself ~1 s in and dropped the
+ * visitor from the room they were invited to. So only these keys, holding something, count. A mark never does.
+ */
+const REAL_PROGRESS_KEYS = ['xp', 'xpv10', 'rebirths', 'stars', 'wins', 'letters', 'count', 'owned', 'achievements', 'keytier', 'markRolls']
+  .flatMap((k) => [`taw.${k}`, `taw.s2.${k}`]);
+const EMPTY = new Set(['', '0', '{}', '[]', 'null']);
+export function holdsProgress(raw) {
+  try {
+    if (REAL_PROGRESS_KEYS.some((k) => !EMPTY.has(raw.getItem(k) ?? ''))) return true;
+    return int0(JSON.parse(raw.getItem('taw.gems') || '{}')?.bal) > 0; // season-1 gems
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Wipe a pre-season-2 save. `raw` = rawStorage(localStorage) (unmapped methods). Returns
  * { removed, oldRebirths, hadSave } — hadSave = it held real progress (a reload is needed so modules re-read zeros).
+ * A browser with NO progress has nothing to wipe: it is only stamped, so this session's own keys (its room seat) survive.
  */
 export function wipeForSeason2(raw, { newId = defaultId } = {}) {
   const oldRebirths = int0(raw.getItem('taw.rebirths')); // the season-1 count (unmapped), for the no-name welcome
-  const econ = raw.getItem(ECON_KEY);
-  let hadSave = econ != null;
-  const keep = [];
-  try {
-    for (let i = 0; i < raw.length; i += 1) {
-      const k = raw.key(i);
-      if (!k || !k.startsWith('taw.')) continue;
-      if (keepKey(k)) keep.push(k);
-      else if (k.startsWith('taw.s2.') && k !== 'taw.s2.gems') hadSave = true; // pre-launch season-2 progress
+  const hadSave = holdsProgress(raw);
+  let removed = 0;
+  if (hadSave) {
+    const keep = [];
+    try {
+      for (let i = 0; i < raw.length; i += 1) {
+        const k = raw.key(i);
+        if (k && k.startsWith('taw.') && keepKey(k)) keep.push(k);
+      }
+    } catch {
+      /* blocked */
     }
-  } catch {
-    /* blocked */
+    removed = wipeProgressKeys(raw, keep);
   }
-  const removed = wipeProgressKeys(raw, keep);
   try {
     raw.setItem(ECON_KEY, String(SEASON2_ECON));
     raw.setItem(WELCOME_KEY, JSON.stringify({ st: 'pending', r: oldRebirths, req: newId() }));
@@ -87,6 +105,13 @@ export function wipeForSeason2(raw, { newId = defaultId } = {}) {
     /* blocked */
   }
   return { removed, oldRebirths, hadSave };
+}
+
+/** Reload into the wiped save. A room invite was already taken off the address by then, so go back to the opened one. */
+function reloadPage() {
+  const opened = performance.getEntriesByType?.('navigation')?.[0]?.name;
+  if (opened && new URL(opened).searchParams.has('join')) window.location.replace(opened);
+  else window.location.reload();
 }
 
 function defaultId() {
@@ -195,7 +220,7 @@ export async function collectWelcome(plan, { rpc = boardRpc, secret, storage = g
  */
 export async function bootSeason2({
   season2 = SEASON2, enabled = LEADERBOARD_ENABLED, caps = boardCaps, storage = globalThis.localStorage,
-  raw = null, reload = () => window.location.reload(), show = collectSilently, rpc = boardRpc,
+  raw = null, reload = reloadPage, show = collectSilently, rpc = boardRpc,
 } = {}) {
   if (!season2 || !enabled) return true;
   try {
