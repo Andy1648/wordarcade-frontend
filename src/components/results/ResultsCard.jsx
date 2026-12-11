@@ -28,8 +28,7 @@ import ContractDoneLine from '../contracts/ContractDoneLine.jsx';
 import { tallyLines, chainOf, stampFor } from './resultsModel.js';
 import '../kit/tokens.css';
 import './ResultsCard.css';
-import { resolvePlayerColor } from '../../playerColors';
-import { castFor, castByColor, castSrc, hasPose, castFrames } from '../../cast/cast.js';
+import { castFor, heroById, castSrc, hasPose, castFrames } from '../../cast/cast.js';
 import AvatarFrame from '../../cast/AvatarFrame.jsx';
 import CastArt from '../../cast/CastArt.jsx';
 import FitText from '../kit/FitText.jsx';
@@ -132,7 +131,7 @@ function N({ to, at, ms = T.count, prefix = '', className = '' }) {
  * @param {React.ReactNode} p.extras  rebirth-ready, claim prompt, near miss, try-a-mode
  * @param {boolean} p.parade        the PROGRESS PARADE after the tally (quests / contract / league + the nudge)
  */
-export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, playerColors = null, parade = true }) {
+export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, seatHeroes = null, parade = true }) {
   const local = useRef(null);
   const root = cardRef || local;
   // ONE drawing (the mockup's 1366×657 sheet) scaled by --rs-k to the window; a phone gets its own stack.
@@ -310,10 +309,10 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
     : `Knocked out. ${winnerName ? `${String(winnerName).toUpperCase()} WINS` : 'NO WINNER'}. You placed #${place} of ${of}.`;
   const rows = table;
   const meRowId = (table.find((r) => r.me) || {}).id;
-  // you play as your MAIN (menu picker); everyone else shows the cast member of their seat colour
+  // you play as your MAIN (menu picker); everyone else shows the hero they wear (room_update), else BOMB
   const myCast = meRowId != null ? castFor(meRowId, true) : null;
   const pose = iWon ? 'win' : 'ko';
-  const rowCast = (p) => (p.me ? myCast || castFor(p.id, true) : castByColor(resolvePlayerColor(playerColors, p.id).color));
+  const rowCast = (p) => (p.me ? myCast || castFor(p.id, true) : (seatHeroes && heroById(seatHeroes.get(p.id))) || castFor(p.id));
   return (
     <div ref={root} className={`game-over-card rs2${narrow ? ' rs2--narrow' : ''}${learn ? ' has-learn' : ''}${parade ? ' has-parade' : ''} ${iWon ? 'go-card-win' : 'go-card-loss'}`} data-place={place} data-outcome={iWon ? 'win' : 'loss'} data-stamp={stamp.tone}>
       <div className="rs2-top">

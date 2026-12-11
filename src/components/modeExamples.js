@@ -26,5 +26,5 @@ export const MODE_ROUND_LENGTH = {
   fuse: 'SURVIVAL · 1 LIFE',
   'word-race': 'FIRST TO 25 · 1:00 CAP',
   'sat-rush': 'SURVIVAL',
-  oddball: "TODAY'S 6 · ENDLESS",
+  oddball: "TODAY'S 6 · ENDLESS · ROOMS",
 };

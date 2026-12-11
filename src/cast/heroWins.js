@@ -21,11 +21,11 @@ export function readHeroWins() {
 }
 export const heroWins = (id) => readHeroWins()[heroWinsBase(id)] || 0;
 
-/** A win: +1 for the equipped hero (default RIOT, matching cast.js readMain). */
+/** A win: +1 for the equipped hero (default BOMB, matching cast.js readMain). */
 export function bumpHeroWin() {
   try {
-    let id = 'riot';
-    try { id = localStorage.getItem(MAIN_KEY) || 'riot'; } catch { /* blocked */ }
+    let id = 'bomb';
+    try { id = localStorage.getItem(MAIN_KEY) || 'bomb'; } catch { /* blocked */ }
     const base = heroWinsBase(id);
     if (!ID.test(base)) return;
     const w = readHeroWins();

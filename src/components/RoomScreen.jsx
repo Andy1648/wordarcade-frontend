@@ -12,7 +12,7 @@ import { DIFFICULTIES, difficultyDesc, difficultyReadout } from '../difficulty';
 import { SEASON2, V3 } from '../progress/season';
 import KitIcon from './kit/KitIcon.jsx';
 import RoomHeroButton, { SeatHero } from '../cast/RoomHeroButton.jsx';
-import { castByColor, readMain } from '../cast/cast.js';
+import { readMain } from '../cast/cast.js';
 import './RoomScreen.css';
 import './kit/tokens.css';
 
@@ -337,9 +337,9 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                   style={{ '--pc': pc.color, '--pc-dark': pc.dark }}
                 >
                   {/* oct18: YOUR seat shows your hero as a button — tap to change it */}
-                  {/* oct21 HEROES IN EVERY SEAT: everyone else's seat shows THEIR hero (room_update), else their seat-colour hero */}
+                  {/* oct21 HEROES IN EVERY SEAT: everyone else's seat shows THEIR hero (room_update), else BOMB */}
                   {SEASON2 && player.id === myId ? <RoomHeroButton onPicked={setMyHeroId} />
-                    : SEASON2 ? <SeatHero id={player.hero || castByColor(pc.color).id} />
+                    : SEASON2 ? <SeatHero id={player.hero} />
                     : <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />}
                   {player.id === myId && onRename ? (
                     <RenameName name={player.name} onRename={onRename} host={player.id === room.hostId} />

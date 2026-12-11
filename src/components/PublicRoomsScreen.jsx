@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GAMES } from '../gameData';
 import { useSound } from '../contexts/SoundContext';
+import { rememberName } from '../playerName';
 import useFitZoom from '../hooks/useFitZoom';
 import './PublicRoomsScreen.css';
 import './kit/tokens.css';
@@ -25,7 +26,7 @@ import FitText from './kit/FitText.jsx';
 
 const MAX_NAME_LENGTH = 20;
 const ROOM_CODE_LENGTH = 5;
-const AUTO_REFRESH_MS = 5000;
+const AUTO_REFRESH_MS = 3000;
 
 // gameType -> display label + accent colour, derived from the homepage game data
 // so names/colours stay in sync with the cards. Unknown types fall back gracefully.
@@ -44,7 +45,7 @@ function gameColor(type) {
 /** One public room: the host's face, who + what, how full, and what pressing it does (roomList.rowAction). Every
  *  column has a fixed track (no row indents its own way); a long host name wraps, never ellipsized. */
 function RoomRow({ room, action, joining, locked, onPick }) {
-  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : null;
+  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : room.hostName ? 'bomb' : null; // a host with no hero on file: BOMB
   const art = GAME_INFO[room.gameType]?.art || null;
   const label = gameLabel(room.gameType);
   const who = room.hostName || label;
@@ -98,6 +99,8 @@ export default function PublicRoomsScreen({
   onRefresh,
   onCreatePublic,
   onBack,
+  mode = null, // opened from one mode (ODDBALL's ROOM): only its rooms, and a CREATE button that is always there
+  onCreate = null,
 }) {
   const { sound } = useSound();
   // Scale the screen to the viewport (see hooks/useFitZoom.js). WINDOW ONLY (nov18 "vibrating"): the box has a fixed
@@ -201,10 +204,11 @@ export default function PublicRoomsScreen({
   // its slot across refreshes, and a status flicker can't hop it between groups until the new status has held ~10 s.
   const stickyRef = useRef(null);
   const { lobbies, live } = useMemo(() => {
-    const out = stickyGroups(stickyRef.current, groupRooms(rooms, { keepFull: true }), Date.now());
+    const shown = mode ? rooms.filter((r) => r.gameType === mode) : rooms;
+    const out = stickyGroups(stickyRef.current, groupRooms(shown, { keepFull: true }), Date.now());
     stickyRef.current = out.state;
     return out;
-  }, [rooms]);
+  }, [rooms, mode]);
   const clock = useRoomsClock(rooms);
   const isEmpty = lobbies.length + live.length === 0;
   const pick = (room) => handleJoin(room.code, room.status === 'playing');
@@ -248,7 +252,7 @@ export default function PublicRoomsScreen({
             form on the left, the public list on the right. Layout-only wrappers — display:contents
             everywhere else, so the phone / tall-window screen is the single column it always was. */}
         <div className="browser-col browser-col--code">
-        <div className="browser-title">JOIN ROOM</div>
+        <div className="browser-title">{mode ? `${gameLabel(mode)} ROOM` : 'JOIN ROOM'}</div>
 
         <label className="browser-field-label" htmlFor="browser-name-input">
           YOUR NAME
@@ -316,6 +320,23 @@ export default function PublicRoomsScreen({
           </button>
         </div>
 
+        {mode && onCreate && (
+          <button
+            type="button"
+            className="browser-btn browser-btn-create browser-btn-mode"
+            data-testid="browser-create-mode"
+            onClick={() => {
+              sound.click();
+              const who = name.trim();
+              if (!who) { setLocalError('DROP A NAME FIRST.'); return; }
+              rememberName(who);
+              onCreate(who);
+            }}
+          >
+            + CREATE ROOM
+          </button>
+        )}
+
         {error && (
           <div className="browser-error" role="alert">{error}</div>
         )}
@@ -343,9 +364,9 @@ export default function PublicRoomsScreen({
           // CRITICAL: an empty list must never look broken. Friendly nudge +
           // two ways to start a game right now.
           <div className="browser-empty">
-            <div className="browser-empty-title">NO PUBLIC GAMES RIGHT NOW</div>
+            <div className="browser-empty-title">{mode ? `NO ${gameLabel(mode)} ROOMS OPEN` : 'NO PUBLIC GAMES RIGHT NOW'}</div>
             {/* CLUTTER PASS: no "BE THE ONE WHO STARTS THE PARTY." — the CREATE button below says it. */}
-            <div className="browser-empty-actions">
+            {!mode && <div className="browser-empty-actions">
               <button
                 className="browser-btn browser-btn-create"
                 onClick={() => {
@@ -355,7 +376,7 @@ export default function PublicRoomsScreen({
               >
                 + CREATE PUBLIC ROOM
               </button>
-            </div>
+            </div>}
           </div>
         ) : (
           // ONLY THE LIST SCROLLS: the box keeps its header + code form in view, the groups scroll under sticky heads

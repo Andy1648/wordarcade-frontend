@@ -17,6 +17,7 @@ import { formatNum } from '../format.js';
 import { METRES } from './flight.js';
 import { crowdPoints, crowdWeight, CROWD_MIN, promptsForDay, dayNumberFor } from '../dailyBlitz/engine.js';
 import { mixForDay } from './mix.js';
+import { MODE_NAME, MODE_PATH } from './name.js';
 
 export { dayNumberFor, CROWD_MIN };
 export const DAILY_COUNT = 6;
@@ -38,7 +39,7 @@ export const TIERS = [
   { id: 'rare', name: 'RARE', min: 50, glyph: '🟦', color: '#3DA8FF', deep: '#2467d8', ink: '#04203d', weight: 4 },
   { id: 'epic', name: 'EPIC', min: 70, glyph: '🟪', color: '#9A1AFF', deep: '#9a1aff', ink: '#fff', weight: 6 },
   { id: 'legendary', name: 'LEGENDARY', min: 85, glyph: '🟨', color: '#FFE94A', deep: '#b87400', ink: '#2a2100', weight: 8 },
-  { id: 'oddball', name: 'ODDBALL', min: 100, glyph: '⭐', color: '#FF4FA3', deep: '#e0187a', ink: '#fff', weight: 8 },
+  { id: 'oddball', name: MODE_NAME, min: 100, glyph: '⭐', color: '#FF4FA3', deep: '#e0187a', ink: '#fff', weight: 8 },
 ];
 export const TIER = Object.fromEntries(TIERS.map((t) => [t.id, t]));
 
@@ -128,19 +129,19 @@ export function formatPct(p) {
 
 export const SHARE_PARAM = 's=share';
 export function shareLink(origin = 'https://typeaword.com') {
-  return `${String(origin).replace(/\/+$/, '')}/oddball?${SHARE_PARAM}`;
+  return `${String(origin).replace(/\/+$/, '')}${MODE_PATH}?${SHARE_PARAM}`;
 }
 
 /**
  * The spoiler-free daily share: never names a prompt or an answer.
- *   TYPE A WORD · ODDBALL #340
+ *   TYPE A WORD · LONGSHOT #340
  *   ⭐🟪⬜🟦⬛🟨 4,120 m      (FIRST answers only, so two players' lines compare; bounces stay on your own screen)
  *   🔥 3-DAY STREAK
- *   https://typeaword.com/oddball?s=share
+ *   https://typeaword.com/longshot?s=share
  */
 export function dailyShareText({ dayNumber, rows = [], total = 0, streak = 0, origin } = {}) {
   const squares = rows.map((r) => (r && r.tier ? r.tier : tierFor(r && r.points)).glyph).join('');
-  const lines = [`TYPE A WORD · ODDBALL #${dayNumber}`, `${squares} ${formatNum(total * METRES)} m`];
+  const lines = [`TYPE A WORD · ${MODE_NAME} #${dayNumber}`, `${squares} ${formatNum(total * METRES)} m`];
   if (streak >= 2) lines.push(`🔥 ${streak}-DAY STREAK`);
   lines.push(shareLink(origin));
   return lines.join('\n');
@@ -148,7 +149,7 @@ export function dailyShareText({ dayNumber, rows = [], total = 0, streak = 0, or
 
 /** The endless share: distance in metres, answers, the rarest tier hit. */
 export function endlessShareText({ total = 0, answers = 0, bestTier = null, origin } = {}) {
-  const lines = [`TYPE A WORD · ODDBALL ENDLESS`, `${formatNum(total)} m · ${answers} ANSWERS`];
+  const lines = [`TYPE A WORD · ${MODE_NAME} ENDLESS`, `${formatNum(total)} m · ${answers} ANSWERS`];
   if (bestTier && bestTier.id !== 'miss') lines.push(`RAREST: ${bestTier.glyph} ${bestTier.name}`);
   lines.push(shareLink(origin));
   return lines.join('\n');

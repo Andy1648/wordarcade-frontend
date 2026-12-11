@@ -3,7 +3,7 @@
 // public_rooms reply has landed, so a cold first paint never downloads them.
 import { useEffect, useRef } from 'react';
 
-export const MENU_ROOMS_POLL_MS = 8000;
+export const MENU_ROOMS_POLL_MS = 3000; // dec10 (Andy: "the number of ppl in room should actively update"): was 8000
 
 /**
  * Poll the public-room list while the menu is on screen: one request on start, then every MENU_ROOMS_POLL_MS — only
