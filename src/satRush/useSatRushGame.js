@@ -139,6 +139,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   // THE CASE BEAT: the count-in on screen ({ n, label }), whether the settled poster is on its way out,
   // when the word settled, and the new poster's landing time (added to its FIRST stage only).
   const countRef = useRef(null);
+  const coldRef = useRef(false); // a cold /sat-rush/play visit: its first run starts with no count-in
   const leavingRef = useRef(false);
   const settledAtRef = useRef(0);
   const leadRef = useRef({ stage: -1, ms: 0 });
@@ -956,7 +957,11 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       }
       replayRef.current = null;
       freshEngine(briefed, mode, queue);
-      if (hasBeat()) {
+      // A stranger on a cold link is promised a PLAYABLE board within 2 s (e2e/deep-link.spec.js), so that one run
+      // skips the count; every run they start themselves gets it.
+      const cold = coldRef.current;
+      coldRef.current = false;
+      if (hasBeat() && !cold) {
         startCount(isReplay ? `${queue.length} that got away` : `${queue.length} words`);
         return;
       }
@@ -1098,6 +1103,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       trackSR('mode_selected');
       // CASE SETUP: difficulty + how many words. A cold deep link skips it (remembered or default
       // choices) so a stranger still lands on a playable board.
+      coldRef.current = skipSetup;
       if (!skipSetup) {
         phaseRef.current = 'setup';
         force();

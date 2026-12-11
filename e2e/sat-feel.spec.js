@@ -127,3 +127,16 @@ test('the LANGUAGE rushes get no count-in and keep their own poster', async ({ p
   await expect(page.locator('.sr-count')).toHaveCount(0);
   await expect(page.locator('.sat-app')).toHaveCount(0);
 });
+
+test('a cold /sat-rush/play visit goes straight to word 1 (the 2 s promise in deep-link.spec.js)', async ({ page }) => {
+  await installBackendMock(page);
+  await page.addInitScript(() => {
+    window.__counted = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.sr-count[data-state="on"]')) window.__counted = true;
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await page.goto('/sat-rush/play');
+  await expect(page.locator('.sr-card')).toBeVisible();
+  expect(await page.evaluate(() => window.__counted)).toBe(false);
+});
