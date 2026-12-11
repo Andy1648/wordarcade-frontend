@@ -453,6 +453,8 @@ export async function fetchBoard(limit = BOARD_SIZE) {
   const pick = `${one ? `or=(rank.lte.${limit},id.eq.${encodeURIComponent(mine.id)}${at > limit ? `,and(rank.gte.${at - 8},rank.lte.${at + 8})` : ''})&` : ''}order=rank.asc&limit=${one ? limit + 18 : limit}`;
   const read = () => fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&${pick}`, { headers: headers() });
   let r = await read();
+  // the database stops a board read at ~3 s (500, code 57014), which a busy moment can reach: ask once more, quietly
+  if (r.status >= 500) { await new Promise((ok) => setTimeout(ok, 800)); r = await read(); }
   if (!r.ok && r.status === 400 && keep) {
     keepColBroken = true; // 028 not run yet: 022's view has no earned / s1_rank
     cols = cols.slice(0, -keep.length);

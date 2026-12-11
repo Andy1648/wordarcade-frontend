@@ -20,7 +20,7 @@ const ROWS = Array.from({ length: 450 }, (_, i) => (i === ME_AT - 1
 const card = (id) => ({ profile_id: id, hero: 'jinx', gear1: 'mk-kraken', gear2: 'mk-hydra', base_wins: 190, wins_per_word: 5130, gears_found: 9, gears_total: 27, power: 6, bio: `hi from ${id}` });
 
 /** @param showcase what a profile_showcase read answers (default: a full card for every id asked) */
-async function boot(page, { lastRank = ME_AT, countMs = 0, showcase = null } = {}) {
+async function boot(page, { lastRank = ME_AT, countMs = 0, showcase = null, busyOnce = false } = {}) {
   await page.setViewportSize({ width: 1366, height: 768 });
   await installBackendMock(page);
   await page.addInitScript(() => { window.__TAW_NO_ACHIEVEMENT_GRANT = true; });
@@ -37,6 +37,11 @@ async function boot(page, { lastRank = ME_AT, countMs = 0, showcase = null } = {
     // the menu has two small reads of its own (the device check, the rank tag) that a slow machine can still be making
     const url = decodeURIComponent(req.url());
     if (/[=,]username[,&]/.test(url)) reads.board.push(url);
+    if (busyOnce && reads.board.length === 1 && reads.board[0] === url && !reads.busy) {
+      reads.busy = true; // what the live database answers when the read runs past its limit
+      await route.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } });
+      return;
+    }
     await route.fallback();
   });
   await page.route('**/rest/v1/profile_showcase*', (route) => {
@@ -122,4 +127,11 @@ test('a card opened before its data holds its place: nothing moves when the word
   await expect(pc.locator('.pc-bio-t')).toHaveText('hi from p10');
   const after = await tops();
   for (let i = 0; i < before.length; i++) expect(Math.abs(after[i] - before[i]), `piece ${i} moved ${before[i]} → ${after[i]}`).toBeLessThanOrEqual(2);
+});
+
+test('a board read the database gave up on is asked once more: the rows still come', async ({ page }) => {
+  const { lb, reads } = await boot(page, { busyOnce: true });
+  await expect(lb.locator('.lb2-row').first()).toBeVisible();
+  expect(reads.busy, 'the first read failed').toBe(true);
+  expect(reads.board).toHaveLength(2);
 });
