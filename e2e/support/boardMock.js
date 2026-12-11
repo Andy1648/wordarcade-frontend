@@ -275,6 +275,10 @@ export async function mockBoard(page, seed = [], { caps = false, shared = null, 
         const m = /^(gte|lte)\.(\d+)$/.exec(f);
         if (m) seen = seen.filter((r) => (m[1] === 'gte' ? r.rank >= Number(m[2]) : r.rank <= Number(m[2])));
       }
+      // the board, my own row + the places around my last rank in one read (fetchBoard):
+      // `or=(rank.lte.N,id.eq.ME[,and(rank.gte.A,rank.lte.B)])`
+      const or = /^\(rank\.lte\.(\d+),id\.eq\.([^,)]+)(?:,and\(rank\.gte\.(\d+),rank\.lte\.(\d+)\))?\)$/.exec(url.searchParams.get('or') || '');
+      if (or) seen = seen.filter((r) => r.rank <= Number(or[1]) || r.id === or[2] || (or[3] && r.rank >= Number(or[3]) && r.rank <= Number(or[4])));
       if (url.searchParams.get('order') === 'rank.desc') seen = seen.slice().reverse();
       return json(200, id ? all.filter((r) => `eq.${r.id}` === id) : seen.slice(0, Number(url.searchParams.get('limit') || 100)));
     }

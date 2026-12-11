@@ -46,13 +46,13 @@
 }
 .pc-x:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
 .pc-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 24px; }
-.pc-rank { flex: none; font-size: var(--fs-k24); color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
-.pc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-k28); -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.pc .pc-rank { flex: none; font-size: var(--fs-k24); color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.pc .pc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-k28); -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 .pc-plate { flex: none; --krp-h: min(40px, calc(220px / var(--krp-aspect, 4))); }
 /* a phone card: the title plate drops to its own line under the name, so the name keeps the whole width (never clipped) */
 @media (max-width: 480px) { .pc-head { flex-wrap: wrap; row-gap: 6px; } .pc-head .pc-name { flex-basis: calc(100% - 64px); } .pc-plate { --krp-h: min(34px, calc(200px / var(--krp-aspect, 4))); } }
-.pc-name.fit-box { overflow: visible; text-overflow: clip; } /* FitText scales the name to its box — no ellipsis */
-.pc-sub { display: flex; gap: 10px; }
+.pc .pc-name.fit-box { overflow: visible; text-overflow: clip; } /* FitText scales the name to its box — no ellipsis */
+.pc .pc-sub { display: flex; gap: 10px; }
 .pc-sub-c {
   display: inline-flex;
   align-items: center;
@@ -139,7 +139,7 @@
 .pc-tile-k { grid-column: 2; grid-row: 2; min-width: 0; font-size: var(--fs-k14); line-height: 1.15; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; white-space: normal; overflow-wrap: anywhere; } /* wraps, never clips (Andy: nothing overflows) */
 
 /* ---- 046 PROFILE FLEX: the SIGNATURE WORD plate, the CHAIN pill, the BADGE ROW (all static; the card's one pop is the only motion) */
-.pc-sub { flex-wrap: wrap; }
+.pc .pc-sub { flex-wrap: wrap; }
 .pc-sub-c.is-chain img { width: 26px; height: 26px; }
 .pc-badges { list-style: none; margin: 0; padding: 0 5px 5px 0; display: grid; grid-template-columns: repeat(8, minmax(0, 46px)); justify-content: center; gap: 6px; } /* one row of ≤ 8, any width */
 .pc-badge { position: relative; aspect-ratio: 1; }
@@ -169,7 +169,7 @@
 @media (max-width: 420px) {
   .pc { padding: 14px 12px 16px; gap: 10px; }
   .pc-x { top: -12px; right: -8px; }
-  .pc-name { font-size: var(--fs-k22); }
+  .pc .pc-name { font-size: var(--fs-k22); }
   .pc-tile-v { font-size: var(--fs-k22); }
   .pc-gear-name { font-size: var(--fs-k16); }
   .pc-sub-c { font-size: var(--fs-k16); }
@@ -204,6 +204,8 @@
   box-shadow: 4px 4px 0 #000;
   transform: rotate(-0.6deg);
 }
+/* opened before its data landed (rare: the board reads every row's): the description's room is held, so nothing moves */
+.pc-bio.is-wait:not([data-loading]) { visibility: hidden; }
 .pc-bio-k { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-k13); letter-spacing: 0.08em; color: #2EFFE0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
 .pc-bio-n { font-family: 'Space Mono', monospace; font-weight: 700; color: #c9b8ff; -webkit-text-stroke: 0; }
 .pc-bio-t {
@@ -255,8 +257,8 @@
    contents step up with it — gear art, numbers, the name. Short/phone screens keep the compact rules above. */
 @media (min-width: 760px) and (min-height: 760px) {
   .pc { width: min(640px, 100%); gap: 18px; padding: 24px 26px 26px; }
-  .pc-name { font-size: var(--fs-k38); }
-  .pc-rank { font-size: var(--fs-k30); }
+  .pc .pc-name { font-size: var(--fs-k38); }
+  .pc .pc-rank { font-size: var(--fs-k30); }
   .pc-plate { --krp-h: min(48px, calc(260px / var(--krp-aspect, 4))); }
   .pc-sub-c { font-size: var(--fs-k20); }
   .pc-gears { gap: 16px; }
@@ -276,7 +278,7 @@
   .pc-bio { padding: 6px 10px 8px; gap: 2px; }
   .pc-bio:not(.is-mine) .pc-bio-k { display: none; }
   .pc-bio-t { font-size: var(--fs-k14); line-height: 1.3; }
-  .pc-sub { flex-wrap: nowrap; gap: 6px; }
+  .pc .pc-sub { flex-wrap: nowrap; gap: 6px; }
   .pc-sub-c { font-size: var(--fs-k14); padding: 2px 6px 2px 3px; white-space: nowrap; }
   .pc-sub-c svg, .pc-sub-c img, .pc-sub-c.is-chain img { width: 20px; height: 20px; }
 }

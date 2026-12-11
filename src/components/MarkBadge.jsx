@@ -78,6 +78,17 @@ function loadExtraGlyphs() {
   }
   return extraLoad;
 }
+/** Fetch the painted art of these gears ahead of the badge that draws them (a board row under the pointer: its profile is
+ *  the likely next tap). No ids = only the glyph table. */
+export function warmGearArt(ids = []) {
+  return loadExtraGlyphs().then(() => {
+    for (const id of ids) {
+      const el = EXTRA[id];
+      const src = id && (earnedArt(id) || (el && el.props && el.props.href));
+      if (src) new Image().src = src;
+    }
+  });
+}
 const LOCK = (
   <g stroke="#6b5a86" strokeWidth="4" strokeLinejoin="round" fill="none">
     <path d="M38 48 L38 40 C38 30 62 30 62 40 L62 48" />
