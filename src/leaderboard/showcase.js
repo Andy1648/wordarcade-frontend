@@ -110,8 +110,31 @@ const RAW_URL = (import.meta.env && import.meta.env.VITE_SUPABASE_URL) || '';
 const KEY = (import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) || '';
 const BASE = RAW_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 
+// THE BOARD'S ONE SHOWCASE READ (dec10, Andy: "ppls descriptions and gear taking a long time to load"): the read that
+// brings every row's hero brings what their profile card shows too, so a tap draws the description and the gear in the
+// card's first frame instead of asking for them then (measured: 140–1,100 ms a tap, every tap, plus a CORS round trip).
+// id → row; a row the read did not answer is simply absent (its card asks for it, as before). Kept for the page's life,
+// refreshed by every board open.
+const known = new Map();
+let reading = null; // the read in flight: a card tapped before it lands waits for it instead of asking again
+const CARD_COLS = 'profile_id,hero,gear1,gear2,base_wins,wins_per_word,power,gears_found,gears_total,bio';
+
+/** What is already here for this player: a row, or undefined (not read yet). Sync — the card's first frame. */
+export const knownShowcase = (id) => known.get(id);
+
+/** The card's row: the board's read when it has it, else this player's own. `fresh` = ask anyway (your own card). */
+export async function fetchShowcase(id, { fresh = false } = {}) {
+  if (!fresh) {
+    if (!known.has(id) && reading) await reading;
+    if (known.has(id)) return known.get(id);
+  }
+  const row = await readShowcase(id);
+  if (row) known.set(id, row);
+  return row;
+}
+
 /** Anyone's showcase row (gear, BASE, POWER …) or null — none yet, 031 not run, offline. */
-export async function fetchShowcase(id) {
+async function readShowcase(id) {
   if (!BASE || !KEY || !id) return null;
   try {
     const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
@@ -124,18 +147,25 @@ export async function fetchShowcase(id) {
   }
 }
 
-/** 053: the board's heroes in one read — { heroes: { id: hero } } (oct28: every TOP 100 row wears its hero's head). Only
- *  the two columns it uses, so 100 rows stay a small read. */
-export async function fetchPodium(ids) {
-  const list = (ids || []).filter((x) => typeof x === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(x)).slice(0, 100);
+/** 053: the board's heroes in one read — { heroes: { id: hero } } (oct28: every TOP 100 row wears its hero's head) — and
+ *  every row's card with it (`known`), only the columns a card draws. */
+export function fetchPodium(ids) {
+  const p = readPodium(ids);
+  reading = p;
+  p.then(() => { if (reading === p) reading = null; });
+  return p;
+}
+async function readPodium(ids) {
+  const list = (ids || []).filter((x) => typeof x === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(x)).slice(0, 120);
   const out = { heroes: {} };
   if (!BASE || !KEY || !list.length) return out;
   try {
     const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
-    const r = await fetch(`${BASE}/rest/v1/profile_showcase?select=profile_id,hero&profile_id=in.(${list.map(encodeURIComponent).join(',')})`, { headers });
+    const r = await fetch(`${BASE}/rest/v1/profile_showcase?select=${CARD_COLS}&profile_id=in.(${list.map(encodeURIComponent).join(',')})`, { headers });
     if (!r.ok) return out;
     for (const row of (await r.json()) || []) {
       if (!row || !row.profile_id) continue;
+      known.set(row.profile_id, row);
       if (typeof row.hero === 'string') out.heroes[row.profile_id] = row.hero;
     }
     return out;
@@ -153,10 +183,12 @@ export function myBio() {
 export async function saveBio(text) {
   const t = String(text || '').trim();
   try {
-    const { rpc, getSecret } = await import('./client.js'); // already loaded by the board — lazy here keeps it out of this chunk's graph
+    const { rpc, getSecret, getMyProfile } = await import('./client.js'); // already loaded by the board — lazy here keeps it out of this chunk's graph
     const r = await rpc('lb_bio_set', { p_secret: getSecret(), p_bio: t });
     if (r && r.ok) {
       try { localStorage.setItem(BIO_KEY, t); } catch { /* blocked storage */ }
+      const me = getMyProfile();
+      if (me && known.has(me.id)) known.set(me.id, { ...known.get(me.id), bio: t }); // reopening your card shows it at once
       return { ok: true };
     }
     return { error: (r && r.error) || 'fail' };

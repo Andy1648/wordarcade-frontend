@@ -17,7 +17,7 @@ import LeagueBadge from '../leaderboard/LeagueBadge.jsx';
 import { kitPlay } from './kit/motion.js';
 import { CARD_RAR, cardTier } from './markCard/palette.js';
 import { rollMarkById } from '../progress/markRollsCore.js';
-import { fetchShowcase, saveBio, myBio, fetchUnlistedFinds } from '../leaderboard/showcase.js';
+import { fetchShowcase, knownShowcase, saveBio, myBio, fetchUnlistedFinds } from '../leaderboard/showcase.js';
 import { unlistedById, unlistedArt } from '../unlisted/unlisted.js';
 import { bioVerdict, BIO_MAX } from '../leaderboard/nameFilter.js';
 import { formatNum } from '../format';
@@ -30,6 +30,7 @@ const PeekGearSheet = lazy(() => import('./PeekGearSheet.jsx'));
 
 const POP = [{ transform: 'scale(.86) rotate(-2deg)', opacity: 0 }, { transform: 'scale(1.03) rotate(1deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(0)', opacity: 1 }];
 const has = (v) => v != null && Number.isFinite(Number(v));
+const WAIT = '…'; // still on its way: never a "?", which means nobody knows
 const UNKNOWN = '?'; // Andy oct11: "for anything thats not known … just put a question mark"
 
 // 046 PROFILE FLEX (Andy oct14 "ways profiles can be shown off (not avatars)"): things the player EARNED, never bought —
@@ -136,7 +137,7 @@ function serialOf(finds, id) {
   return f ? f.serial : null;
 }
 
-function Gear({ id, slot, known, onOpen }) {
+function Gear({ id, slot, known, loading, onOpen }) {
   const m = id ? rollMarkById(id) : null;
   const u = !m && id ? unlistedById(id) : null;
   if (u) {
@@ -162,9 +163,9 @@ function Gear({ id, slot, known, onOpen }) {
   if (!m) {
     // unknown (no showcase sent yet) → "?"; known and nothing worn there → an empty slot
     return (
-      <div className={`pc-gear is-empty${known ? '' : ' is-unknown'}`} data-slot={slot}>
-        <span className="pc-gear-hole" aria-hidden="true">{known ? null : UNKNOWN}</span>
-        <span className="pc-gear-name">{known ? 'EMPTY' : UNKNOWN}</span>
+      <div className={`pc-gear is-empty${known ? '' : ' is-unknown'}`} data-slot={slot} data-loading={loading ? '' : undefined}>
+        <span className="pc-gear-hole" aria-hidden="true">{known || loading ? null : UNKNOWN}</span>
+        <span className="pc-gear-name">{loading ? WAIT : known ? 'EMPTY' : UNKNOWN}</span>
         <span className="pc-gear-tier">{slot === 2 ? '2ND GEAR' : 'GEAR'}</span>
       </div>
     );
@@ -204,17 +205,28 @@ function Tile({ icon, value, label, tone, children }) {
 
 /** @param row a board row ({ id, username, rank, rebirths, level, stars }) · @param onClose */
 export default function ProfileCard({ row, mine = false, onClose }) {
-  const [show, setShow] = useState(undefined); // undefined = loading, null = none
+  // undefined = loading, null = none. The board already read every row it shows (showcase.js fetchPodium), so the card
+  // opens whole: nothing to wait for, nothing that moves when it lands
+  const [show, setShow] = useState(() => knownShowcase(row.id));
+  const [waited] = useState(show === undefined); // opened before its data: the description's room is held from the start
   const [gear, setGear] = useState(null); // the gear whose sheet is open
   const [finds, setFinds] = useState([]); // 052 THE UNLISTED: this player's server serials (the worn one's FINDER # on its card)
   const cardRef = useRef(null);
   const closeRef = useRef(null);
   useEffect(() => {
     let live = true;
-    fetchShowcase(row.id).then((s) => { if (live) setShow(s || null); });
+    // yours is asked for again: you may have changed gear since the board was read (and only your card shows badges)
+    fetchShowcase(row.id, { fresh: mine }).then((s) => { if (live && (s || !mine || !knownShowcase(row.id))) setShow(s || null); });
+    return () => { live = false; };
+  }, [row.id, mine]);
+  // the server serials are only ever printed on a worn UNLISTED gear's own card
+  const wornUnlisted = !!show && [show.gear1, show.gear2].some((id) => id && !rollMarkById(id) && unlistedById(id));
+  useEffect(() => {
+    if (!wornUnlisted) return undefined;
+    let live = true;
     fetchUnlistedFinds(row.id).then((f) => { if (live) setFinds(f); });
     return () => { live = false; };
-  }, [row.id]);
+  }, [row.id, wornUnlisted]);
   useEffect(() => {
     if (cardRef.current) kitPlay(cardRef.current, POP, { duration: 320, easing: 'cubic-bezier(.2,1.2,.4,1)' });
     if (closeRef.current) closeRef.current.focus();
@@ -222,6 +234,7 @@ export default function ProfileCard({ row, mine = false, onClose }) {
   const s = show || {};
   const found = has(s.gears_found) && has(s.gears_total) && Number(s.gears_total) > 0 ? Number(s.gears_found) / Number(s.gears_total) : null;
   const loading = show === undefined;
+  const none = loading ? WAIT : UNKNOWN;
   return (
     <div className="pc-scrim" role="presentation" onClick={onClose}>
       <div
@@ -245,16 +258,17 @@ export default function ProfileCard({ row, mine = false, onClose }) {
           <span className="pc-sub-c"><KitIcon name="rebirth" size={26} shadow={1} extras={false} /> R{formatNum(Number(row.rebirths) || 0)}</span>
           <span className="pc-sub-c"><KitIcon name="levels" size={26} shadow={1} extras={false} /> LV {formatNum(Number(row.level) || 1)}</span>
         </div>
-        {loading && !mine ? null : <Bio text={typeof s.bio === 'string' ? s.bio : mine ? myBio() : ''} mine={mine} />}
+        {waited && !mine && !s.bio ? <div className="pc-bio is-wait" aria-hidden="true" data-loading={loading ? '' : undefined}><span className="pc-bio-k">ABOUT</span><p className="pc-bio-t">{WAIT}</p></div>
+          : <Bio text={typeof s.bio === 'string' ? s.bio : mine ? myBio() : ''} mine={mine} />}
         <div className="pc-gears" data-testid="profile-gears">
-          <Gear id={s.gear1} slot={1} known={!!show} onOpen={setGear} />
-          <Gear id={s.gear2} slot={2} known={!!show} onOpen={setGear} />
+          <Gear id={s.gear1} slot={1} known={!!show} loading={loading} onOpen={setGear} />
+          <Gear id={s.gear2} slot={2} known={!!show} loading={loading} onOpen={setGear} />
         </div>
         <div className="pc-tiles" data-loading={loading ? '' : undefined}>
-          <Tile icon="wins" tone="#FFE94A" value={has(s.base_wins) ? formatNum(Number(s.base_wins)) : UNKNOWN} label="BASE / WORD" />
-          <Tile icon="boost" tone="#FF6B3D" value={has(s.wins_per_word) ? formatNum(Number(s.wins_per_word)) : UNKNOWN} label="WINS / WORD" />
-          <Tile icon="power" tone="#2EFFE0" value={has(s.power) ? `T${formatNum(Number(s.power))}` : UNKNOWN} label="POWER" />
-          <Tile icon="index" tone="#FF4FA3" value={found != null ? `${formatNum(Number(s.gears_found))}/${formatNum(Number(s.gears_total))}` : UNKNOWN} label="GEARS FOUND" />
+          <Tile icon="wins" tone="#FFE94A" value={has(s.base_wins) ? formatNum(Number(s.base_wins)) : none} label="BASE / WORD" />
+          <Tile icon="boost" tone="#FF6B3D" value={has(s.wins_per_word) ? formatNum(Number(s.wins_per_word)) : none} label="WINS / WORD" />
+          <Tile icon="power" tone="#2EFFE0" value={has(s.power) ? `T${formatNum(Number(s.power))}` : none} label="POWER" />
+          <Tile icon="index" tone="#FF4FA3" value={found != null ? `${formatNum(Number(s.gears_found))}/${formatNum(Number(s.gears_total))}` : none} label="GEARS FOUND" />
           {/* Andy oct22: one read-out a stat — the count, no bar beside it */}
         </div>
         {/* achievement badges: YOUR card only (Andy oct26 "remove achievements shown … on other profiles — no one cares") */}
