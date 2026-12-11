@@ -19,6 +19,17 @@ async function open(hero, slow) {
     localStorage.setItem('taw.s2.heroes', JSON.stringify([h]));
     localStorage.setItem('taw.main', h);
     window.__TAW_NO_AUTONAME = true;
+    const m = (window.__R = {}); // when each thing was first on screen, ms after the page began
+    const tick = () => {
+      const now = Math.round(performance.now());
+      if (m.room == null && document.querySelector('.room-wrap')) m.room = now;
+      const other = document.querySelector('.room-player-chip:not(:has(.room-you-badge))');
+      if (other && m.name == null) m.name = now;
+      const img = other && other.querySelector('.rh-btn img');
+      if (img && m.hero == null && img.complete && img.naturalWidth) { m.hero = now; m.src = img.getAttribute('src'); }
+      if (m.hero == null) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     const real = window.fetch;
     window.fetch = (u, o) => (/\/rest\/v1\/rpc\//.test(String((u && u.url) || u)) && !/lb_caps/.test(String((u && u.url) || u)) ? Promise.resolve(new Response('{"ok":true}', { status: 200 })) : real(u, o));
   }, hero);
@@ -43,6 +54,7 @@ for (let run = 1; run <= Number(arg('runs', 3)); run++) {
   const host = await open('mecha', false);
   await host.page.goto('/?portal=1');
   await menuReady(host.page, 120000);
+  await host.page.waitForTimeout(4000); // the live page can reload itself once, right after it opens
   await (await revealMode(host.page, 'word-bomb')).click();
   await host.page.locator('.mode-dialog-btn-create:visible').first().click();
   await into(host.page, 'SLOWHOST');
@@ -52,20 +64,8 @@ for (let run = 1; run <= Number(arg('runs', 3)); run++) {
   guest.page.on('request', (r) => { if (/rest\/v1/.test(r.url())) rest.push(r.url().replace(/^.*rest\/v1/, '').slice(0, 60)); });
   await guest.page.goto(`/room/${code}`);
   await into(guest.page, 'SLOWGUEST');
-  const t = await guest.page.evaluate(() => new Promise((done) => {
-    const m = {}; const t0 = performance.now();
-    const tick = () => {
-      const now = Math.round(performance.now() - t0);
-      if (m.room == null && document.querySelector('.room-wrap')) m.room = now;
-      const other = document.querySelector('.room-player-chip:not(:has(.room-you-badge))');
-      if (other && m.name == null) m.name = now;
-      const img = other && other.querySelector('.rh-btn img');
-      if (img && m.heroShown == null && img.complete && img.naturalWidth) { m.heroShown = now; m.src = img.getAttribute('src'); }
-      if (m.heroShown != null || now > 60000) done(m); else requestAnimationFrame(tick);
-    };
-    tick();
-  }));
-  console.log(`run ${run}: the room ${t.room} ms · the other player's name ${t.name} ms · their hero ${t.heroShown} ms (${t.src}) · Supabase reads ${rest.length}`);
+  const t = await guest.page.waitForFunction(() => window.__R.hero != null && window.__R, null, { timeout: 60000 }).then((h) => h.jsonValue());
+  console.log(`run ${run}: the room ${t.room} ms after the page began · then the other player's name +${t.name - t.room} ms · their hero's picture +${t.hero - t.room} ms (${t.src}) · Supabase reads ${rest.length}`);
   if (process.env.SHOT) await guest.page.screenshot({ path: process.env.SHOT });
   await guest.ctx.close();
   await host.ctx.close();
