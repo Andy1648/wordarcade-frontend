@@ -7,7 +7,7 @@ import PlayerDot from './PlayerDot';
 import ComboMeter from './ComboMeter';
 import SprayReveal from './SprayReveal';
 import { resolvePlayerColor } from '../playerColors';
-import { castByColor, castSrc, readMain, heroById } from '../cast/cast.js';
+import { castSrc, readMain, heroById } from '../cast/cast.js';
 import CastArt, { rarityOf } from '../cast/CastArt.jsx';
 import { MORE_MODES } from '../gameData';
 import { soloHeadlineScore } from '../soloScore';
@@ -1522,11 +1522,11 @@ export default function GameScreen({
   watchers = 0, // SPECTATE (nov9): how many are watching this game (room_update.watchers) - every screen says so
 }) {
   // YOUR seat shows YOUR equipped hero (oct18, Andy: cosmetics should show "in game as well so people get the full
-  // addictive use"): read once per game; the other seats keep the cast member of their colour.
+  // addictive use"): read once per game; the other seats show theirs.
   const myHero = useMemo(() => readMain(), []);
   const myTier = useMemo(() => rarityOf(heroById(myHero)).tier, [myHero]); // gold / elite / legend → its painted seat ring
   // HEROES IN EVERY SEAT (oct21): each other player's equipped hero from the room roster (backend set_hero); an id this
-  // client doesn't know (or none yet) falls back to the seat-colour cast member below.
+  // client doesn't know (or none yet) wears BOMB, the default (dec10).
   const seatHeroes = useMemo(() => {
     const m = new Map();
     for (const p of roomPlayers || []) if (p && p.hero && heroById(p.hero)) m.set(p.id, p.hero);
@@ -3487,8 +3487,7 @@ export default function GameScreen({
                   {/* Panic sweat flinging off your own card when time is dire. */}
                   {isCurrent && isMe && !eliminated && panicking && <SweatDrops />}
                   {/* THE PLAYER ICON (Andy oct14 art run): the bomb buddy in this player's colour IS the avatar */}
-                  {/* oct16 art run: the painted CAST member of this seat's colour (RIOT pink · GLITCH cyan · HYPE yellow ·
-                      BRAWL orange · HEX purple); falls back to the bomb buddy until its HERO is painted */}
+                  {/* oct16 art run: the painted hero; no hero known = BOMB, the default (the seat's ring / name keep its colour) */}
                   {/* oct18: YOUR seat is your equipped hero, its prop streams + rarity aura playing live on your turn */}
                   {(() => {
                     // oct21: every seat is its player's real hero (+ its rarity ring); yours is read locally
@@ -3499,7 +3498,7 @@ export default function GameScreen({
                         {tier ? <img className="wb-seat-char wb-seat-ring" src={`/cast/rings/seat-ring-${tier}.webp`} alt="" aria-hidden="true" draggable="false" /> : null}
                         {sh
                           ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} />
-                          : <img className="wb-seat-char" src={castSrc(castByColor(pc.color).id, 'hero')} alt="" aria-hidden="true" draggable="false" />}
+                          : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} alt="" aria-hidden="true" draggable="false" />}
                       </>
                     );
                   })()}
@@ -4039,7 +4038,7 @@ export default function GameScreen({
                 bonusLines={winsBonusLines}
                 gemsSince={gemsSince}
                 table={table}
-                playerColors={playerColors}
+                seatHeroes={seatHeroes}
                 learn={!iWon && missedWord ? (
                   // PAUSE TO LEARN (loss only): a word that WOULD have worked for the fragment you could not fill.
                   <MissedWordHold key={`wb-miss-${missedWord}`} word={missedWord} gloss={glossFor(missedWord)} prompt={missCombo} promptLabel="A WORD CONTAINING" />

@@ -48,7 +48,7 @@ import { boardMoves, boardSnapshot, hasEarned } from '../leaderboard/s2Board.js'
 import { useMomentHold } from '../lib/useMomentSlot';
 import { formatNum } from '../format';
 import CastArt from '../cast/CastArt.jsx';
-import { CAST, castFor, castSrc, heroById } from '../cast/cast.js';
+import { castFor, castSrc, heroById } from '../cast/cast.js';
 import { headImgStyle } from '../cast/faceBox.js';
 import KitIcon from './kit/KitIcon.jsx';
 import FitText from './kit/FitText.jsx';
@@ -431,26 +431,9 @@ export default function LeaderboardV2({ onBack }) {
   // Andy nov2: "no need for paragraph descriptions" on the board)
   const podIds = rows.slice(0, BOARD_SIZE).map((p) => (p ? p.id : '')).join(',');
   // HEROES (053, Andy oct17 "make sure the heros shown on the leaderboard correspond to what the user actually equips"):
-  // a podium player who has sent their equipped hero shows THAT hero (duplicates allowed — it's their pick). Only a player
-  // with no hero on file (053 not run / an old client) falls back to three DIFFERENT id-hashed members.
-  const podCast = (() => {
-    const out = [null, null, null];
-    const used = new Set();
-    const mineAt = podium.findIndex((p) => p && myId && p.id === myId);
-    if (mineAt >= 0) { out[mineAt] = castFor(myId, true); used.add(out[mineAt].id); }
-    for (let i = 0; i < 3; i++) {
-      const picked = !out[i] && podium[i] && heroById(heroes[podium[i].id]);
-      if (picked) { out[i] = picked; used.add(picked.id); }
-    }
-    for (let i = 0; i < 3; i++) {
-      if (out[i]) continue;
-      let c = castFor(podium[i] ? podium[i].id : `open-${i + 1}`);
-      for (let k = 0; used.has(c.id) && k < CAST.length; k++) c = CAST[(CAST.indexOf(c) + 1) % CAST.length];
-      out[i] = c;
-      used.add(c.id);
-    }
-    return out;
-  })();
+  // a podium player who has sent their equipped hero shows THAT hero (duplicates allowed — it's their pick). A player
+  // with no hero on file wears BOMB, the default (dec10: no more borrowed heroes).
+  const podCast = podium.map((p) => (p && ((myId && p.id === myId && castFor(myId, true)) || heroById(heroes[p.id]))) || castFor());
   useEffect(() => {
     const ids = podIds.split(',').filter(Boolean);
     if (!ids.length) return undefined;

@@ -18,7 +18,7 @@
 // SPECTATE (nov4): a live public game stays listed (list_public_rooms { withLive }) as PLAYING → SPECTATE (App's
 // handleWatchPublicRoom, the read-only watch); a waiting room is IN LOBBY → JOIN. Lobbies first, then live games.
 // Motion: static at rest; a row's one-shot enter (transform/opacity) and hover/press only — no loops.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GAMES } from '../gameData';
 import { isHeroId } from '../cast/mainFace.js';
 import { activeBoosts } from '../progress/liveBoost.js';
@@ -39,12 +39,20 @@ const modeOf = (type) => MODE[type] || { label: String(type || 'GAME').replace(/
 
 function RoomRow({ room, joining, onJoin, delay, clock }) {
   const mode = modeOf(room.gameType);
-  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : null;
+  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : room.hostName ? 'bomb' : null; // a host with no hero on file: BOMB
   const who = room.hostName || mode.label;
   const busy = joining === room.code;
   const live = isLive(room);
   const act = rowAction(room, clock);
   const action = act.verb;
+  // LIVE COUNT (dec10): when the server's number changes, the count pops once
+  const last = useRef(room.playerCount);
+  const dir = useRef('');
+  if (last.current !== room.playerCount) {
+    dir.current = room.playerCount > last.current ? 'up' : 'down';
+    last.current = room.playerCount;
+  }
+  const moved = dir.current;
   return (
     <li className={`mr-row${live ? ' is-live' : ''}`} style={{ '--mr-accent': mode.color, '--mr-delay': `${delay}ms` }} data-testid="menu-room-row" data-code={room.code}>
       <span className={`mr-face${hero ? ' is-hero' : ' is-mode'}`} aria-hidden="true">
@@ -59,7 +67,7 @@ function RoomRow({ room, joining, onJoin, delay, clock }) {
           fixed-width button leaves - never squeezed into a chip that can't hold its name */}
       <span className="mr-meta">
         <span className="mr-mode">{mode.label}</span>{' '}
-        <span className="mr-count" aria-label={`${room.playerCount} of ${room.maxPlayers} players`}>{room.playerCount}/{room.maxPlayers}</span>
+        <span key={room.playerCount} className={`mr-count${moved ? ` is-${moved}` : ''}`} aria-label={`${room.playerCount} of ${room.maxPlayers} players`}>{room.playerCount}/{room.maxPlayers}</span>
       </span>
       <button
         type="button"
@@ -76,6 +84,13 @@ function RoomRow({ room, joining, onJoin, delay, clock }) {
     </li>
   );
 }
+
+const TALL = '(min-height: 880px)';
+const SHORT = '(max-height: 610px)';
+const rowsForScreen = () => {
+  if (typeof window === 'undefined' || !window.matchMedia) return 3;
+  return window.matchMedia(TALL).matches ? 4 : window.matchMedia(SHORT).matches ? 2 : 3;
+};
 
 export default function MenuRooms({
   variant = 'panel',
@@ -97,13 +112,14 @@ export default function MenuRooms({
   // rows by screen height (a row is two readable lines — name + JOIN over the mode chip + x/max): 3, or 4 from 880px
   // tall — the right column's free cell is ~420px at 720 tall (e2e/menu-rooms.spec.js asserts no overlap at 5 sizes).
   // A media query, not measurement: nothing here reads layout.
-  const [tall, setTall] = useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(min-height: 880px)').matches);
+  // dec10: 2 rows on a window under 610px tall (a Chromebook at 1280x593) — three ran off the bottom.
+  const [fit, setFit] = useState(rowsForScreen);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(min-height: 880px)');
-    const on = () => setTall(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    const mqs = [TALL, SHORT].map((q) => window.matchMedia(q));
+    const on = () => setFit(rowsForScreen());
+    mqs.forEach((mq) => mq.addEventListener('change', on));
+    return () => mqs.forEach((mq) => mq.removeEventListener('change', on));
   }, []);
   // a dropped socket can never answer the join — unlock the rows so a reconnect can try again
   useEffect(() => { if (!online) setJoining(null); }, [online]);
@@ -141,7 +157,7 @@ export default function MenuRooms({
     onCreate();
   };
   // the boost dock shares the right column (bottom-aligned): one row fewer per running boost tile so they never meet
-  const rows = maxRows != null ? maxRows : (tall ? 4 : 3) - activeBoosts().length;
+  const rows = maxRows != null ? maxRows : fit - activeBoosts().length;
   const shown = list.slice(0, Math.max(0, rows));
   const more = list.length - shown.length;
 

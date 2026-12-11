@@ -9,7 +9,7 @@ import { FRAMES, kitById, ownsKit, kitProgress, buyKit, wearKit } from './kit.js
 import AvatarFrame from './AvatarFrame.jsx';
 import LookStage, { playOnce } from './LookStage.jsx';
 import LockChains from '../components/lockChains/LockChains.jsx';
-import { heroById, CAST, castSrc } from './cast.js';
+import { heroById, BOMB, castSrc } from './cast.js';
 import { KitHoldButton, KitIcon } from '../components/kit/index.js';
 import FitText from '../components/kit/FitText.jsx';
 import { getGems, subscribeGems } from '../progress/gemsCore';
@@ -35,7 +35,7 @@ export default function KitPicker({ hero, kit, onKit }) {
   const worn = kit[slot];
   const own = ownsKit(s.id);
   const prog = own ? null : kitProgress(s.id);
-  const h = heroById(hero) || CAST[0];
+  const h = heroById(hero) || BOMB;
   const src = castSrc(h.id, 'hero');
   const wear = (id) => { if (wearKit(slot, id)) { onKit(slot, id); if (id) setCheer((n) => n + 1); } };
   const buy = () => {

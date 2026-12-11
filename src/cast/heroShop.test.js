@@ -1,5 +1,5 @@
 // heroShop.test.js — ELITE heroes (Andy oct17): bought once with gems, kept, equipped on buy; a locked ELITE can never
-// be your MAIN (a hand-edited taw.main falls back to RIOT); every ELITE keeps its member's colour + idle beat.
+// be your MAIN (a hand-edited taw.main falls back to BOMB); every ELITE keeps its member's colour + idle beat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ELITE, ELITE_PRICE, CAST_BEATS, ownsHero, readMain, castFor, castSrc, HEROES_KEY } from './cast.js';
@@ -30,14 +30,14 @@ test('five ELITEs, one per member, same colour + beat, painted HERO', () => {
 
 test('locked: not owned, cannot be your main', () => withStorage({ 'taw.main': 'hex-elite' }, () => {
   assert.equal(ownsHero('hex-elite'), false);
-  assert.equal(ownsHero('riot'), true);
-  assert.equal(readMain(), 'riot');
+  assert.equal(readMain(), 'bomb');
 }));
 
 test('short on gems: nothing spent, nothing owned', () => withStorage({ [G.GEMS_KEY]: gems(ELITE_PRICE - 1) }, (map) => {
   assert.deepEqual(buyHero('riot-elite'), { ok: false, reason: 'unaffordable' });
   assert.equal(G.getGems(), ELITE_PRICE - 1);
-  assert.equal(map.get(HEROES_KEY), undefined);
+  assert.equal(ownsHero('riot-elite'), false);
+  assert.ok(!(map.get(HEROES_KEY) || '').includes('elite'));
 }));
 
 test('buy: gems paid once, owned, equipped; buying again is free', () => withStorage({ [G.GEMS_KEY]: gems(ELITE_PRICE + 10) }, () => {
@@ -50,7 +50,7 @@ test('buy: gems paid once, owned, equipped; buying again is free', () => withSto
   assert.equal(G.getGems(), 10);
 }));
 
-test('intermediate crew: HEX + GLITCH cost gems, RIOT / HYPE / BRAWL stay free', () => withStorage({ 'taw.s2.heroes.gf': '1' }, () => {
+test('crew: HEX + GLITCH cost gems; a save from before dec10 keeps RIOT / HYPE / BRAWL', () => withStorage({ 'taw.s2.heroes.gf': '1' }, () => {
   assert.equal(ownsHero('riot') && ownsHero('hype') && ownsHero('brawl'), true);
   assert.equal(ownsHero('hex'), false);
   assert.equal(ownsHero('glitch'), false);
@@ -61,7 +61,7 @@ test('grandfathered: already playing HEX when it became priced → it is yours (
   assert.equal(ownsHero('hex'), true);
   assert.equal(map.get('taw.s2.heroes.gf'), '1');
   map.set('taw.main', 'glitch'); // a later hand-edit gets nothing
-  assert.equal(readMain(), 'riot');
+  assert.equal(readMain(), 'bomb');
 }));
 
 test('a crew member is bought with gems only', () => withStorage({ 'taw.s2.heroes.gf': '1', [G.GEMS_KEY]: gems(CASTMOD.HERO_PRICE.glitch + 50) }, () => {

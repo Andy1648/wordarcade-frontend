@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import HeroPicker from '../../cast/HeroPicker.jsx';
 import KitPicker from '../../cast/KitPicker.jsx';
 import LookStage from '../../cast/LookStage.jsx';
-import { heroById, CAST } from '../../cast/cast.js';
+import { heroById, BOMB } from '../../cast/cast.js';
 import { kitById } from '../../cast/kit.js';
 import FitText from '../kit/FitText.jsx';
 import ShopV2Looks from '../ShopV2Looks.jsx';
@@ -33,7 +33,7 @@ export default function Customize({ hero, kit, onKit, onEquip, onBought, tab0 = 
   useEffect(() => subscribeGems((v) => setGems(typeof v === 'number' ? v : getGems())), []);
   useEffect(() => setNote(null), [tab]);
   const looks = tab === 'pop';
-  const h = heroById(hero) || CAST[0];
+  const h = heroById(hero) || BOMB;
   const wornFrame = kit.frame ? kitById(kit.frame) : null;
   // the shop's COSMETICS dot (v3/shopDots.js): the looks you can now afford are SEEN once this shelf shows them
   useEffect(() => { if (looks && V3.dots) V3.dots.markLooksSeen(gems); }, [looks, gems]);

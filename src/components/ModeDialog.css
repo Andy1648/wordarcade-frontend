@@ -626,3 +626,11 @@
 .mode-dialog-lower--blitz .mode-dialog-liner { display: none; }
 .mode-dialog-lower--blitz .mode-dialog-payrow { padding: 0; background: none; border: 0; box-shadow: none; }
 @media (max-width: 379px) { .mode-dialog-payrow { flex-wrap: wrap; } } /* 360 wide: the gems ride above the WINS line */
+
+/* SAT RUSH's two choices (Andy dec10: "briefing and lineup are going outside of the buttons"): beside the art each button
+   was ~130px wide and its name ~150px. They stack now, full width: the name, then its one line under it. */
+@media (min-width: 641px) {
+  .mode-dialog-content.has-art .mode-dialog-actions.has-choices { flex-direction: column; align-items: stretch; }
+  .mode-dialog-actions.has-choices .mode-dialog-btn-choice { flex: 0 0 auto; gap: 4px; padding-block: 10px; }
+  .mode-dialog-choice-line { text-wrap: balance; }
+}

@@ -54,7 +54,7 @@ for (const [w, h] of [[360, 640], [390, 844], [1366, 768]]) {
         const out = [];
         const vis = (el) => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && el.getClientRects().length; };
         for (const el of document.querySelectorAll('body *')) {
-          if (!vis(el) || el.closest('.rb2-track-list')) continue;
+          if (!vis(el) || el.closest('.rb2-track-list, .game-card-ribbon')) continue; // (the corner ribbon is a diagonal band cropped by its card on purpose; its words sit inside)
           const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
           if (!own || !/\d/.test(own) && own.length < 6) continue;
           const cs = getComputedStyle(el);

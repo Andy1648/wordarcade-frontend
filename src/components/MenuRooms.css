@@ -235,7 +235,15 @@
 .mr-chip-n { font-size: var(--fs-mrtitle); line-height: 1; }
 .mr-chip-k { font-size: var(--fs-mrbtn); line-height: 1; }
 
+/* LIVE COUNT (dec10): one pop when someone joins or leaves (the count is re-keyed on the number) */
+.mr-count.is-up { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+.mr-count.is-down { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+@keyframes mr-count-pop {
+  from { transform: scale(1.7); }
+  to { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mr-count.is-up, .mr-count.is-down { animation: none; }
   .mr-row { animation: none; }
   .mr-join, .mr-create, .mr-more, .mr-chip { transition: none; }
 }

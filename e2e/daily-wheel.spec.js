@@ -26,13 +26,13 @@ const noScroll = (page) => page.evaluate(() => ({
   y: document.documentElement.scrollHeight - innerHeight, x: document.documentElement.scrollWidth - innerWidth,
 }));
 
-test('menu: no WHEEL tile (it lives in UPGRADES, Andy nov5), and UPGRADES wears its dot; NEWS sits bottom-right, SETTINGS in the rail; CREDITS lives in SETTINGS', async ({ page }) => {
+test('menu: no WHEEL tile (it lives in UPGRADES, Andy nov5), and UPGRADES wears its dot; NEWS sits with the top-right icons, SETTINGS in the rail; CREDITS lives in SETTINGS', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await boot(page);
   await expect(page.locator('[data-nav="wheel"]')).toHaveCount(0);
   await expect(navDot(page, 'shop')).toHaveCount(1); // today's spin is waiting
-  await expect(page.locator('.hp-icons [data-nav="news"], .hp-icons [data-nav="settings"]')).toHaveCount(0);
-  await expect(page.locator('.hp-util [data-nav="news"]')).toBeVisible();
+  await expect(page.locator('.hp-icons [data-nav="settings"]')).toHaveCount(0);
+  await expect(page.locator('.hp-icons [data-nav="news"]')).toBeVisible();
   // oct28: SETTINGS left that corner for a named button in the left rail (Andy "tf why is it at the corner")
   await expect(page.locator('.hp-util [data-nav="settings"]')).toHaveCount(0);
   await expect(page.locator('.hp-rail [data-nav="settings"]')).toBeVisible();

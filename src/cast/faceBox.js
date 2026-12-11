@@ -5,6 +5,7 @@
 // An ELITE / GOLD repaint keeps its base member's pose unless it has its own entry. Pure data + one pure helper.
 
 export const HEAD_BOX = {
+  bomb: [0.5, 0.44, 0.52],
   boo: [0.43, 0.4, 0.55],
   brawl: [0.46, 0.32, 0.48],
   'brawl-elite': [0.48, 0.3, 0.45],
