@@ -39,7 +39,7 @@ const modeOf = (type) => MODE[type] || { label: String(type || 'GAME').replace(/
 
 function RoomRow({ room, joining, onJoin, delay, clock }) {
   const mode = modeOf(room.gameType);
-  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : null;
+  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : room.hostName ? 'bomb' : null; // a host with no hero on file: BOMB
   const who = room.hostName || mode.label;
   const busy = joining === room.code;
   const live = isLive(room);

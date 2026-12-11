@@ -5,7 +5,7 @@
 // Motion: a switch (another frame / hero) deals the card in again and the badge LANDS (AvatarFrame's own act) — finite
 // WAAPI one-shots, transform/opacity only, will-change only for the run, nothing at rest; reduced motion = still.
 import { useEffect, useRef } from 'react';
-import { heroById, CAST, castSrc } from './cast.js';
+import { heroById, BOMB, castSrc } from './cast.js';
 import HeroShowcase from './HeroShowcase.jsx';
 import FramedCard from './FramedCard.jsx';
 import AvatarFrame from './AvatarFrame.jsx';
@@ -29,7 +29,7 @@ export function playOnce(el, frames, opts) {
 
 /** @param hero the hero id · @param frame the frame being tried (null = none) · @param cheer bump to play the WIN pose (bought / worn) */
 export default function LookStage({ hero, frame, cheer = 0, className = '' }) {
-  const h = heroById(hero) || CAST[0];
+  const h = heroById(hero) || BOMB;
   const deal = useRef(null);
   const first = useRef(true);
   useEffect(() => {

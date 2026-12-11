@@ -8,7 +8,7 @@
 // strip are gone — the HERO tab of CUSTOMIZE is the one place to pick. Lazy (its own chunk); pops in once, nothing loops.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { heroById, readMain, writeMain, CAST } from '../../cast/cast.js';
+import { heroById, readMain, writeMain, BOMB } from '../../cast/cast.js';
 import HeroShowcase from '../../cast/HeroShowcase.jsx';
 import { readKit } from '../../cast/kit.js';
 import FramedCard from '../../cast/FramedCard.jsx';
@@ -66,7 +66,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
     return ids.length ? { ids, equipped: null } : null;
   });
   const cardRef = useRef(null);
-  const h = heroById(id) || CAST[0];
+  const h = heroById(id) || BOMB;
   const me = getMyProfile();
   const st = myStats();
   const play = readPlaySec();

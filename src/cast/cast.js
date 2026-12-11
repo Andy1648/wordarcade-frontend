@@ -1,8 +1,14 @@
 import { getRebirths, storedLevel } from '../progress/xp.js';
 import { heroWins } from './heroWins.js';
+import { keepStarters } from './starterOwners.js';
 // cast.js — THE CAST (Andy oct16 "spend like 25 images … those avatars by themselves are SO plain"): five bomb buddies,
 // one per player colour, each with its own look and attitude, in HERO / WIN / KO poses (art run P0, art-run/ART-RUN.md).
 // Until a pose is painted it falls back to the existing seat bomb buddy of the same colour (public/wb/player-*.webp).
+// THE DEFAULT (dec10, Andy: "we should have a default avatar - like the black standard one. i dont like how everyones got
+// avatars and its unearned"): BOMB, the game's own black mascot. Free, always yours, worn until you pick another, and the
+// face of every player whose hero we don't know — so any OTHER hero on screen is one somebody got. Cut from the existing
+// mascot poses (scripts/cut-bomb.py). It has no seat colour: a seat keeps its ring / name colour whoever sits in it.
+export const BOMB = { id: 'bomb', name: 'BOMB', tag: 'EVERYONE STARTS HERE', color: '#8F7CC8', dark: '#46357E', seat: 'purple' };
 export const CAST = [
   { id: 'riot', name: 'RIOT', tag: 'PUNK TROUBLEMAKER', color: '#FF4FA3', dark: '#A3157C', seat: 'pink' },
   { id: 'glitch', name: 'GLITCH', tag: 'NEVER IMPRESSED', color: '#2EFFE0', dark: '#179E8B', seat: 'cyan' },
@@ -11,7 +17,7 @@ export const CAST = [
   { id: 'hex', name: 'HEX', tag: 'KNOWS SOMETHING', color: '#B04BFF', dark: '#5E0F9E', seat: 'purple' },
 ];
 // NEW FACES (oct17 night, Andy: "more heroes - normal or rarer"): cast members of their own — no seat colour (the five
-// above stay the in-game palette, so castFor / castByColor never hand them out), each with its own tier. DUD is earned
+// above stay the in-game palette, so no seat ever hands them out), each with its own tier. DUD is earned
 // earned with WINS or bought with gems (oct19, HERO_PRICE / HERO_UNLOCK below).
 export const NEW_CREW = [
   { id: 'dud', name: 'DUD', tag: 'FUSE ALWAYS OUT', color: '#B8F632', dark: '#6E9A12' },
@@ -82,7 +88,7 @@ export const goldProgress = (id) => {
   return { have: Math.min(have, GOLD_WINS), need: GOLD_WINS, done: have >= GOLD_WINS };
 };
 // INTERMEDIATE (Andy oct17: "picking 1 or 2 of the 5 to cost gems as well"): two of the crew cost gems — HEX (the
-// mystic) and GLITCH (the layered-props showcase); RIOT / HYPE / BRAWL stay free. Anyone already playing one keeps it
+// mystic) and GLITCH (the layered-props showcase); RIOT / HYPE / BRAWL stayed free until dec10 (BOMB). Anyone already playing one keeps it
 // (grandfathered once, readMain).
 // oct17 (Andy "we'll def need some more free tiers" … "sure (the 1 rebirth) … 750 is a lot for 1 rebirth"): the two
 // priced crew members are EARNED for free — GLITCH at your first rebirth, HEX at level 20 — and the gem price is only a
@@ -103,7 +109,9 @@ export const goldProgress = (id) => {
 // nov12: the three that used to drop from gear rolls are the TOP of the ladder — above NOVA (25,000), the dearest LEGEND:
 // DRAKE / MAGMA (MYTHIC) 30,000 ≈ a $19.99 hoard + two $4.99 piles + a pouch; FACET (SECRET) 40,000 ≈ two hoards + a
 // $9.99 chest. One step per tier, as the gear ladder goes LEGENDARY < MYTHIC < SECRET.
-export const HERO_PRICE = { hex: 2500, glitch: 2500, shh: 2500, lexi: 4000, sizzle: 4000, quill: 4000, dud: 6000, jinx: 6000, salty: 8000, buzz: 8000, zip: 8000, hollow: 15000, boo: 15000, mecha: 20000, nova: 25000, drake: 30000, magma: 30000, facet: 40000 };
+// dec10: RIOT / HYPE / BRAWL stopped being free (BOMB is the default now) and are the cheapest step: 750 ≈ the first few
+// days of free play. Saves from before keep all three (starterOwners.js).
+export const HERO_PRICE = { riot: 750, hype: 750, brawl: 750, hex: 2500, glitch: 2500, shh: 2500, lexi: 4000, sizzle: 4000, quill: 4000, dud: 6000, jinx: 6000, salty: 8000, buzz: 8000, zip: 8000, hollow: 15000, boo: 15000, mecha: 20000, nova: 25000, drake: 30000, magma: 30000, facet: 40000 };
 // the OLD earn rules (oct17–nov8), kept ONLY to grandfather what a save had already earned (grandfatherNov9)
 const OLD_EARN = { glitch: { reb: 1 }, hex: { lv: 20 }, shh: { wins: 40 }, lexi: { wins: 60 }, sizzle: { wins: 60 }, dud: { wins: 100 },
   quill: { wins: 80 }, jinx: { wins: 130 }, salty: { wins: 160 }, buzz: { wins: 200 }, zip: { wins: 250 } };
@@ -173,12 +181,13 @@ function grandfatherNov9() {
   } catch { /* blocked storage */ }
 }
 for (const c of [...CAST, ...NEW_CREW, ...LEGEND, ...CHASE]) if (HERO_PRICE[c.id]) c.price = HERO_PRICE[c.id];
-export const ALL_HEROES = [...CAST, ...NEW_CREW, ...LEGEND, ...CHASE, ...ELITE, ...GOLD];
+export const ALL_HEROES = [BOMB, ...CAST, ...NEW_CREW, ...LEGEND, ...CHASE, ...ELITE, ...GOLD];
 export const heroById = (id) => ALL_HEROES.find((x) => x.id === id) || null;
 // owned ELITE ids — a season-2 progress key (taw.s2.*), so the save backup / cloud save carry it with the gems paid
 export const HEROES_KEY = 'taw.s2.heroes';
 /** The bought heroes (ELITEs + priced crew), validated. */
 export function ownedHeroes() {
+  keepStarters();
   grandfatherOct19();
   grandfatherNov9();
   try {
@@ -193,6 +202,7 @@ export const ownsHero = (id) => {
 };
 // painted poses that exist in public/cast/ — add `'<id>-<pose>'` as each cut file lands (no 404s, no broken frames)
 const PAINTED = new Set([
+  'bomb-hero', 'bomb-win', 'bomb-ko', // dec10: the mascot's idle / celebrate / panic
   'riot-hero', 'glitch-hero', 'hype-hero', 'brawl-hero', 'hex-hero',
   // WIN / KO (oct16, ChatGPT with each HERO attached as the reference — one 2-pose sheet per member, split + cut)
   'riot-win', 'riot-ko', 'glitch-win', 'glitch-ko', 'hype-win', 'hype-ko', 'brawl-win', 'brawl-ko', 'hex-win', 'hex-ko',
@@ -216,7 +226,7 @@ const PAINTED = new Set([
 ]);
 /** The image for a cast member's pose ('hero' | 'win' | 'ko'). */
 export function castSrc(id, pose = 'hero') {
-  const c = heroById(id) || CAST[0];
+  const c = heroById(id) || BOMB;
   if (PAINTED.has(`${c.id}-${pose}`)) return `/cast/${c.id}-${pose}.webp`;
   // (oct19 Andy: "all the gold versions have the basic versions of win and k.o." — a GOLD no longer borrows its member's
   // WIN / KO; until its own are painted it shows its gold HERO, below — the caller may tip it over for a K.O.)
@@ -228,42 +238,33 @@ const GRANDFATHER_KEY = 'taw.s2.heroes.gf';
 export function readMain() {
   try {
     const v = localStorage.getItem(KEY);
-    if (!v || !heroById(v)) return 'riot';
-    if (HERO_PRICE[v] && !ownsHero(v) && !localStorage.getItem(GRANDFATHER_KEY)) {
+    if (!v || !heroById(v)) return BOMB.id;
+    if ((v === 'hex' || v === 'glitch') && !ownsHero(v) && !localStorage.getItem(GRANDFATHER_KEY)) {
       // already playing a crew member that became priced (oct17) → it's yours; checked once per save
       localStorage.setItem(HEROES_KEY, JSON.stringify([...ownedHeroes(), v]));
     }
     if (!localStorage.getItem(GRANDFATHER_KEY)) localStorage.setItem(GRANDFATHER_KEY, '1');
-    return ownsHero(v) ? v : 'riot';
-  } catch { return 'riot'; }
+    return ownsHero(v) ? v : BOMB.id;
+  } catch { return BOMB.id; }
 }
 export function writeMain(id) {
   try { localStorage.setItem(KEY, id); } catch { /* blocked storage */ }
 }
-/** Which cast member a player shows: YOU = your MAIN; anyone else = the member of their hashed seat colour (the same
- *  colour their seat / avatar uses everywhere, playerColors.fallbackColor), so a player keeps one character. */
-export function castFor(id, mine = false) {
-  if (mine) return heroById(readMain()) || CAST[0];
-  const s = String(id == null ? '' : id);
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return CAST[h % CAST.length];
+/** Which cast member a player shows when their own pick isn't on file: YOU = your MAIN; anyone else = BOMB (dec10: it used
+ *  to hand out a crew member by id hash, which dressed players in heroes they never got). */
+export function castFor(_id, mine = false) {
+  return (mine && heroById(readMain())) || BOMB;
 }
 /** Is a painted pose on disk? (castSrc falls back to HERO otherwise — a caller can tip the HERO over for a KO.) */
 export function hasPose(id, pose) {
   return PAINTED.has(`${id}-${pose}`);
 }
-/** The cast member wearing a seat colour (the in-game palette order = CAST order: pink, cyan, yellow, orange, purple). */
-export function castByColor(hex) {
-  const h = String(hex || '').toLowerCase();
-  return CAST.find((c) => c.color.toLowerCase() === h) || CAST.find((c) => c.seat === SEAT_BY_HEX[h]) || CAST[0];
-}
-const SEAT_BY_HEX = { '#ff4fa3': 'pink', '#2effe0': 'cyan', '#ffe94a': 'yellow', '#ff6b3d': 'orange', '#9a1aff': 'purple' };
 /** Each member's idle beat — a SQUASH-AND-STRETCH breath (Andy oct16: the tilts "look so unnatural" — "expand up and
  *  down"): the body squashes wide, stretches tall, settles, anchored at the feet (transform-origin at the bottom), never
  *  leaving the ground and never rotating. Each member keeps its own tempo / bounciness so the cast reads as five
  *  personalities. A finite one-shot the caller re-arms on a timer (nothing infinite). Keys: [offset, scaleX, scaleY]. */
 export const CAST_BEATS = {
+  bomb: { ms: 1100, k: [[0, 1, 1], [0.18, 1.05, 0.94], [0.36, 0.98, 1.03], [0.54, 1.03, 0.97], [0.78, 0.99, 1.01], [1, 1, 1]] }, // tick… tock: a big squash, then a small one
   riot: { ms: 760, k: [[0, 1, 1], [0.3, 1.07, 0.92], [0.62, 0.95, 1.07], [0.84, 1.02, 0.98], [1, 1, 1]] }, // punchy
   glitch: { ms: 1500, k: [[0, 1, 1], [0.45, 1.03, 0.97], [0.8, 0.99, 1.02], [1, 1, 1]] }, // lazy, barely bothered
   hype: { ms: 700, k: [[0, 1, 1], [0.25, 1.09, 0.9], [0.55, 0.93, 1.09], [0.8, 1.03, 0.97], [1, 1, 1]] }, // hyper
@@ -602,6 +603,8 @@ export const castLayers = (id, pose = 'hero') => (CAST_LAYERS[id] && CAST_LAYERS
  *  CAST_BEATS breath at half strength; cards stay still (their props / shine carry the life). Keys: [offset, scaleX,
  *  scaleY, x%, y%]. An ELITE plays its member's move. */
 export const CAST_IDLE = {
+  // BOMB ticks: a squash left, a squash right, then a little hop as if the fuse got close
+  bomb: { ms: 2100, rest: 0, k: [[0, 1, 1, 0, 0], [0.12, 1.05, 0.94, -1.5, 0], [0.24, 1, 1, 0, 0], [0.36, 1.05, 0.94, 1.5, 0], [0.48, 1, 1, 0, 0], [0.58, 1.08, 0.91, 0, 0], [0.7, 0.95, 1.06, 0, -5], [0.82, 1.05, 0.95, 0, 0], [1, 1, 1, 0, 0]] },
   riot: { ms: 1300, rest: 0, k: [[0, 1, 1, 0, 0], [0.16, 1.08, 0.9, 0, 0], [0.34, 0.95, 1.07, 0, -4], [0.5, 1.07, 0.92, 0, 0], [0.68, 0.97, 1.04, 0, -2], [0.84, 1.02, 0.98, 0, 0], [1, 1, 1, 0, 0]] },
   glitch: { ms: 2460, rest: 0, k: [[0, 1, 1, 0, 0], [0.55, 1.02, 0.98, 0, 0], [0.6, 1.02, 0.98, -3, 0], [0.63, 1.02, 0.98, 2.5, 0], [0.66, 1, 1, -1, 0], [0.69, 1, 1, 0, 0], [1, 1, 1, 0, 0]] },
   hype: { ms: 1670, rest: 0, k: [[0, 1, 1, 0, 0], [0.12, 1.1, 0.88, 0, 0], [0.27, 0.92, 1.1, 0, -9], [0.41, 1.09, 0.89, 0, 0], [0.55, 0.94, 1.07, 0, -6], [0.69, 1.06, 0.94, 0, 0], [0.84, 0.99, 1.02, 0, 0], [1, 1, 1, 0, 0]] },

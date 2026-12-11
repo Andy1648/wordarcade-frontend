@@ -5,7 +5,7 @@
 // Tapping a card opens HeroPreview on that variant, where the variant tabs (RIOT / GOLD / ELITE) preview the ones you
 // don't own — with their requirement or gem price and the one button that gets them. ‹ › flip members.
 import { useEffect, useState } from 'react';
-import { CAST, NEW_CREW, LEGEND, CHASE, ELITE, GOLD, HERO_UNLOCK, heroById, ownsHero, heroGateMet, goldProgress, limitedDaysLeft } from './cast.js';
+import { BOMB, CAST, NEW_CREW, LEGEND, CHASE, ELITE, GOLD, HERO_UNLOCK, heroById, ownsHero, heroGateMet, goldProgress, limitedDaysLeft } from './cast.js';
 import { buyHero } from './heroShop.js';
 import HeroCard from './HeroCard.jsx';
 import FitText from '../components/kit/FitText.jsx';
@@ -16,10 +16,10 @@ import { formatNum } from '../format';
 import { sndPurchase } from '../audio/gameSounds';
 import './HeroPicker.css';
 
-// one card each, the grid's (and ‹ ›'s) order — a LIMITED hero still on sale leads the grid (its clock is the point)
+// one card each, the grid's (and ‹ ›'s) order — BOMB, the one everybody has, first; a LIMITED hero still on sale leads the grid (its clock is the point)
 const ON_SALE = LEGEND.filter((h) => h.limited && limitedDaysLeft(h.id));
 // the rarest heroes (MYTHIC / SECRET) close the grid, priced over the LEGENDs
-const MEMBERS = [...ON_SALE, ...CAST, ...NEW_CREW, ...LEGEND.filter((h) => !ON_SALE.includes(h)), ...CHASE];
+const MEMBERS = [BOMB, ...ON_SALE, ...CAST, ...NEW_CREW, ...LEGEND.filter((h) => !ON_SALE.includes(h)), ...CHASE];
 const ALL = [...MEMBERS, ...GOLD, ...ELITE];
 /** A member's variants, base first: [base, GOLD?, ELITE?]. */
 export const variantsOf = (m) => [m, GOLD.find((g) => g.base === m.id), ELITE.find((e) => e.base === m.id)].filter(Boolean);
@@ -35,11 +35,23 @@ function shownVariant(m, current) {
 
 /** oct19 (Andy: "write the win requirement on the icon and the place used for win requirement can be shown gem
  *  requirement"): the requirement rides the card art (cardReq), and the pill under the card is always the gem price. */
-function Status({ m, current }) {
+/** THE NEXT ONE TO GET (dec10: everybody starts as BOMB): the cheapest hero you don't own yet, the first in the grid's
+ *  order. Its price pill fills with your gems and counts them, so a new player sees what gems are for. */
+const nextHero = () => MEMBERS.filter((m) => m.price && !ownsHero(m.id) && heroGateMet(m.id)).sort((a, b) => a.price - b.price)[0] || null;
+
+function Status({ m, current, next, gems }) {
   const vs = variantsOf(m);
   if (vs.some((v) => v.id === current)) return <span className="hp2-act is-on">EQUIPPED</span>;
   if (ownsHero(m.id)) return null; // owned, not worn: the card itself is the button
   if (!heroGateMet(m.id)) return null; // HOLLOW after its sale: nothing to buy
+  if (next) {
+    return (
+      <span className="hp2-act is-price is-next" data-testid="next-hero">
+        <span className="hp2-act-fill" style={{ transform: `scaleX(${Math.min(1, gems / m.price)})` }} />
+        <KitIcon name="gems" size={20} shadow={2} extras={false} /><FitText className="hp2-act-t">{`${formatNum(Math.min(gems, m.price))}/${formatNum(m.price)}`}</FitText>
+      </span>
+    );
+  }
   return <span className="hp2-act is-price"><KitIcon name="gems" size={20} shadow={2} extras={false} />{formatNum(m.price)}</span>;
 }
 /** What a card's art prints for a hero you don't own: HOLLOW's sale clock (then GONE FOREVER).
@@ -93,6 +105,7 @@ export default function HeroPicker({ current, onEquip, onBought, peekId = null, 
     const m = h && memberOf(peek);
     if (h && m) return <HeroPreview h={h} variants={variantsOf(m)} onVariant={setPeek} current={current} gems={gems} onEquip={onEquip} onBuy={buy} onStep={step} onClose={() => setPeek(null)} />;
   }
+  const next = nextHero();
   const have = ALL.filter((x) => ownsHero(x.id)).length;
   return (
     <div className="hp2">
@@ -110,7 +123,7 @@ export default function HeroPicker({ current, onEquip, onBought, peekId = null, 
           const v = shownVariant(m, current);
           return (
             <HeroCard key={m.id} hero={v} dim={!ownsHero(m.id)} req={v === m ? cardReq(m) : null} on={variantsOf(m).some((x) => x.id === current)} live={hot === v.id || v.id === current} delay={k * 520} onClick={() => (tapEquips && ownsHero(v.id) && v.id !== current ? onEquip(v.id) : setPeek(v.id))}>
-              <Status m={m} current={current} />
+              <Status m={m} current={current} next={!!next && next.id === m.id} gems={gems} />
               <Variants m={m} />
             </HeroCard>
           );

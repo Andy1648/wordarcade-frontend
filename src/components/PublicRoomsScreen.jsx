@@ -45,7 +45,7 @@ function gameColor(type) {
 /** One public room: the host's face, who + what, how full, and what pressing it does (roomList.rowAction). Every
  *  column has a fixed track (no row indents its own way); a long host name wraps, never ellipsized. */
 function RoomRow({ room, action, joining, locked, onPick }) {
-  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : null;
+  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : room.hostName ? 'bomb' : null; // a host with no hero on file: BOMB
   const art = GAME_INFO[room.gameType]?.art || null;
   const label = gameLabel(room.gameType);
   const who = room.hostName || label;
