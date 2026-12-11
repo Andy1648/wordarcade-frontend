@@ -140,3 +140,35 @@ test('a cold /sat-rush/play visit goes straight to word 1 (the 2 s promise in de
   await expect(page.locator('.sr-card')).toBeVisible();
   expect(await page.evaluate(() => window.__counted)).toBe(false);
 });
+
+// The deal is random, so a long name only met the 16px floor now and then. Every 9+ letter word is put on a chip here.
+for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+  test.describe(`long names on a touch phone ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp, hasTouch: true, isMobile: true });
+    test('every 9+ letter choice keeps 16px type and fits its card', async ({ page }) => {
+      await installBackendMock(page);
+      await page.goto('/sat-rush/play');
+      await expect(page.locator('.sr-card.tap .sr-suspect-word').first()).toBeVisible();
+      const deck = J;
+      const long = (Array.isArray(deck) ? deck : deck.words).map((r) => r.word).filter((w) => w.length > 8);
+      expect(long.length).toBeGreaterThan(50);
+      const bad = await page.evaluate((words) => {
+        const el = document.querySelector('.sr-card.tap .sr-suspect-word');
+        const chip = el.closest('.sr-suspect');
+        const lenHost = el.closest('[style*="--len"]');
+        if (!lenHost) return ['no --len host'];
+        document.querySelector('.sr-lineup-grid').classList.add('typed');
+        const range = document.createRange();
+        return words.filter((w) => {
+          el.textContent = w;
+          lenHost.style.setProperty('--len', w.length);
+          range.selectNodeContents(el);
+          const t = range.getBoundingClientRect();
+          const c = chip.getBoundingClientRect();
+          return parseFloat(getComputedStyle(el).fontSize) < 16 || t.left < c.left + 2 || t.right > c.right - 2;
+        });
+      }, long);
+      expect(bad).toEqual([]);
+    });
+  });
+}

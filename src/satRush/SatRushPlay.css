@@ -128,6 +128,12 @@
   letter-spacing: 0;
   font-size: max(14px, min(var(--fs-body), calc(100cqi / (var(--len, 8) * 0.78))));
 }
+/* on a touch phone the choices ARE the input: their type never goes under the 16px floor (e2e/sat-tap.spec.js) */
+.sat-app .sr-card.tap .sr-lineup-grid.typed .sr-suspect-word {
+  font-size: max(16px, min(var(--fs-body), calc(100cqi / (var(--len, 8) * 0.68))));
+  /* a 15-16 letter name on a 360px phone closes its letters up just enough to clear the card's edges */
+  letter-spacing: min(0px, calc((100cqi - 10px) / var(--len, 8) - 0.612em));
+}
 
 /* REWARD: the number and its bar; the label is the last call */
 .sat-app .sr-tick { height: 16px; margin-top: 0; }
