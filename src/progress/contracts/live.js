@@ -95,6 +95,22 @@ const paradeUp = () => {
   try { return typeof document !== 'undefined' && !!document.documentElement.dataset.paradeUp; } catch { return false; }
 };
 
+// ---- ...and while a CATEGORY BLITZ round is live (GameScreen's CategoryBlitzScreen sets data-blitz-live): on a PC every
+// spot beside the round is the play surface — the toast slid in over YOUR ANSWERS (dec12). A finished contract waits for the
+// round's break ('taw:blitz-break') and plays then; a progress tick is stale by then and is dropped.
+const blitzLive = () => {
+  try { return typeof document !== 'undefined' && !!document.documentElement.dataset.blitzLive; } catch { return false; }
+};
+let held = [];
+if (typeof window !== 'undefined') {
+  window.addEventListener('taw:blitz-break', () => {
+    const h = held;
+    held = [];
+    if (paradeUp()) return; // the game ended: the parade says it in the flow
+    for (const t of h) toast(t);
+  });
+}
+
 /** Handle one bus event. */
 export function handle(ev) {
   const e = { ...ev };
@@ -131,5 +147,6 @@ export function handle(ev) {
   }
   write(next);
   if (paradeUp()) return; // the end card's parade shows the CONTRACT / STREAK KEPT row instead (in the flow, not on top)
+  if (blitzLive()) { held.push(...said.filter((t) => t.kind !== 'tick')); return; }
   for (const t of said) toast(t);
 }

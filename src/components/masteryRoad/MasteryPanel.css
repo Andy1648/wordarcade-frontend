@@ -42,7 +42,9 @@
 .mp-mode-name { font-size: var(--fs-k16); letter-spacing: 0.04em; white-space: nowrap; }
 .mp-short { display: none; }
 .mp-mode-lv { font-family: var(--k-display); font-weight: 400; font-size: var(--fs-k26); line-height: 1; color: var(--k-white); -webkit-text-stroke: var(--k-stroke-s) var(--k-ink); paint-order: stroke fill; }
-.mp-mode-lv::before { content: 'M'; font-size: var(--fs-k16); margin-right: 2px; }
+.mp-mode-lv { flex: 0 1 auto; min-width: 0; }
+.mp-mode-m { font-size: var(--fs-k16); margin-right: 2px; }
+.mp-next-ready { margin-left: auto; flex: none; }
 .mp-dot { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--k-hot); border: 3px solid var(--k-ink); }
 
 /* ---- NEXT: the art, its name, how far ---- */
@@ -212,7 +214,8 @@
   .mp-long { display: none; }
   .mp-short { display: inline; }
   .mp-mode-name { font-size: var(--fs-k13); }
-  .mp-mode-lv { font-size: var(--fs-k20); }
+  .mp-mode-lv { font-size: var(--fs-k20); align-self: stretch; text-align: center; }
+  .mp-mode-lv .fit-in { transform-origin: center center; }
   .mp-dot { top: -7px; right: -7px; width: 14px; height: 14px; border-width: 2px; }
   .mp-next { gap: 10px; min-height: 0; padding: 6px 12px 6px 8px; flex-wrap: wrap; }
   .mp-next-art { width: 56px; height: 56px; }

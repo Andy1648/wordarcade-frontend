@@ -219,9 +219,10 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
   // the SOLO bot the host added (its difficulty / remove controls); LOBBY bots are drawn as players (backend #43)
   const bot = room.players.find((p) => p.isBot && !p.lobbyBot);
   // The host can add ONE bot when they're alone in a bot-capable mode. (The
-  // server enforces the same; this just shows/hides the control.)
+  // server enforces the same; this just shows/hides the control.) A public room the LOBBY BOTS have filled has no
+  // seat for one, so the button hides there (dec12: it showed on an 8/8 room).
   const canAddBot =
-    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot;
+    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot && room.players.length < SEATS;
 
   function handleAddBot(difficulty) {
     sound.click();
