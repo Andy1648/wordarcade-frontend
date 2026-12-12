@@ -300,7 +300,7 @@ button.kb.kb--back:not(#kb-host):disabled { opacity: 0.6; cursor: not-allowed; }
 /* ---- CLOSE (the popup ✕) — one look, one size (dec12 back/close sweep). The face carries the hard shadow; the press
    sinks it onto the shadow (transform) and the shadow is toggled off, never animated. Same reset as BACK. ---- */
 button.kb.kb--close:not(#kb-host) {
-  --kb-x: 48px;
+  --kb-x: 52px; /* 52 on a PC: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
   display: block;
   animation: none;
   flex: none;

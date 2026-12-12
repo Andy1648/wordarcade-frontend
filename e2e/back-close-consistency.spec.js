@@ -4,7 +4,7 @@
 //   - BACK TO MENU / BACK / ROLL = the kit arrow hull (KitBackButton, .kb--back), one size: 56px tall on a PC, 48px on
 //     a phone (≥44px), 184:76;
 //   - LEAVE (the room) = the same hull in red (.kb--back-leave);
-//   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 48px (44px on a phone).
+//   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 52px (44px on a phone).
 // Size = the control's own CSS box (a screen that scales its whole stage scales it with everything else), and drawn
 // never under 44px. For every top-level screen at 1366x625, 1920x743 and 390x844: its control is that component, at exactly that size,
 // fully on screen, and overlapping nothing else in its header (no button, tab, heading or input of its own screen).
@@ -77,7 +77,7 @@ const SEL = { back: '.kb--back:not(.kb--back-leave)', leave: '.kb--back.kb--back
 for (const [w, h] of SIZES) {
   const phone = w <= 560;
   const backH = phone ? 48 : 56;
-  const closeS = phone ? 44 : 48;
+  const closeS = phone ? 44 : 52;
   for (const s of SCREENS) {
     test(`${w}x${h} ${s.name}: the house ${s.kind} control, one size, on screen, clear of its header`, async ({ page }) => {
       test.setTimeout(60_000);
