@@ -268,4 +268,7 @@
   .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-remove { flex: none; }
   /* tighter tracking keeps "BOT · MEDIUM" + its 44px ✕ on one line in a ~300px laptop seat (0.08em tipped it over) */
   .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-badge { letter-spacing: 0.02em; }
+  /* the 1280x551 lobby still fit-zooms to ~0.86, which put the 15px EDIT hint at 12.95 once the difficulty lines got
+     their 3px gap: 16px keeps it >= 13.7 */
+  .room-wrap[data-skin="v2"] .room-rename-hint { font-size: var(--fs-k16); }
 }
