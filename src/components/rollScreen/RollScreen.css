@@ -616,7 +616,9 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-cut-card .mc-num { font-size: calc(var(--mc-u) * 36); line-height: 0.9; }
 .rs-cut-card .mc-hero.is-l .mc-num { font-size: calc(var(--mc-u) * 34); }
 .rs-cut-card .mc-hero.is-xl .mc-num { font-size: calc(var(--mc-u) * 26); }
-.rs-cut-card .mc-kind { font-size: calc(var(--mc-u) * 9.8); -webkit-text-stroke: 2.5px #000; }
+/* the face is drawn at 180x260 and scaled down by --mc-s to fit the phone (0.93 at 360x640 put this caption at 9px):
+   it never RENDERS under the 13px --fs-label floor, so the floor is divided by that scale */
+.rs-cut-card .mc-kind { font-size: max(calc(var(--mc-u) * 9.8), calc(var(--fs-label) / var(--mc-s, 1))); -webkit-text-stroke: 2.5px #000; }
 .rs-cut.is-lite .rs-cut-rays,
 .rs-cut.is-lite .rs-cut-tier { display: none; }
 .rs-cut.is-lite .rs-cut-stamp { font-size: min(7cqw, 40px); -webkit-text-stroke: 5px #000; }

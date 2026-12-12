@@ -210,7 +210,7 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   .cx3-card .kstc-anchor { transform: scale(1.05); left: 76% !important; top: 62% !important; } /* clear of the task text */
   .cx3-strip { height: 28px; padding: 0 10px; font-size: var(--fs-k16); }
   .cx3-strip-pay { font-size: var(--fs-k17); }
-  .cx3-body { display: grid; grid-template-columns: 54px auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: 'art task task' 'art nums bar' 'foot foot foot'; gap: 4px 10px; align-items: center; padding: 6px 10px 8px; }
+  .cx3-body { display: grid; grid-template-columns: 54px auto minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) auto auto; grid-template-areas: 'art task task' 'art nums bar' 'foot foot foot'; gap: 4px 10px; align-items: center; padding: 6px 10px 8px; }
   .cx3-art { grid-area: art; width: 54px; height: 54px; align-self: start; }
   .cx3-plate { box-shadow: inset 0 0 0 3px var(--c), 3px 3px 0 var(--k-ink); border-width: var(--k-ink-s); }
   .cx3-tier { right: -8px; bottom: -6px; font-size: var(--fs-k13); line-height: 18px; padding: 0 5px; }
