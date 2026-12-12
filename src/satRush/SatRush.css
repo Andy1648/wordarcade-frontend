@@ -3665,3 +3665,9 @@ body:has(.sr-app) .wpm-hud {
 .sr-hcell-streak[data-tier='4'] .sr-hlabel,
 .sr-hcell-streak[data-tier='4'] .sr-hval { color: var(--paper); }
 .sr-peak-new { font-style: normal; font-weight: 700; color: var(--redink, #C8321E); }
+/* SMALL LAPTOP, SHORT WINDOW (dec12: 1366x768 at 125% = 1093x614): the fixed WORDS TO EARN pill (top-right) sat on the
+   poster's MENU button and the /WORD stack (top-left) on its SCORE strip — the poster filled the window from y≈15. Under
+   1240 wide (the >=1240 rule above slides the stage left instead) the page starts below the two corner pills. */
+@media (min-width: 900px) and (max-width: 1239px) and (max-height: 650px) {
+  .sr-app { padding-top: 62px; }
+}
