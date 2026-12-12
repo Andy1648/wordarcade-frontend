@@ -204,6 +204,8 @@
   .pf-hero { font-size: var(--fs-k38); }
   .pf-right { justify-content: center; gap: clamp(12px, 2.4dvh, 26px); min-height: 0; }
   .pf-name { font-size: var(--fs-k44); }
+  /* dec12 live sweep: a fresh player has no name plate, so the hint IS the headline here — Bungee, not a 16px caption */
+  .pf-hint { font: 400 var(--fs-k24)/1.15 'Bungee', sans-serif; text-transform: uppercase; color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-align: center; }
   .pf-medals { gap: clamp(14px, 2vw, 34px); }
   .pf-medal-disc { width: min(100%, clamp(112px, calc(100dvh * .24), 210px)); }
   .pf-medal-v { font-size: var(--fs-k34); }

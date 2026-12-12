@@ -2,7 +2,7 @@
 // text inside `scope` (default: the whole page) plus the controls / meaningful images, and reports:
 //   * overlaps  — two unrelated text runs / controls / alt-images intersecting, where the one on top is really on top at
 //                 that point (elementsFromPoint) and no big scrim sits between them;
-//   * spills    — text running out of the nearest bordered card around it (a ≥ 3px border), or out of an
+//   * spills    — text running out of the nearest bordered card around it (a ≥ 3px border; not a [data-straddle] tag), or out of an
 //                 overflow:hidden / clip ancestor (clipped);
 //   * offscreen — text past the viewport's left / right edge outside a horizontal scroller;
 //   * hscroll   — the page scrolls sideways.
@@ -89,8 +89,9 @@ export async function layoutDefects(page, { scope = 'body', tol = 2 } = {}) {
       if (!vis.length) continue;
       const vb = vis.reduce((b, r) => ({ left: Math.min(b.left, r.left), top: Math.min(b.top, r.top), right: Math.max(b.right, r.right), bottom: Math.max(b.bottom, r.bottom) }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
       if (!scroller(el, 'x') && (vb.left < -TOL || vb.right > VW + TOL)) out.offscreen.push(`${desc(el)} [${Math.round(vb.left)}..${Math.round(vb.right)}] past the ${VW}px viewport`);
-      // spill: out of the nearest bordered card (≤ 6 up) or out of a clipping ancestor
-      for (let a = el.parentElement, d = 0; a && a !== document.body && d < 6; a = a.parentElement, d++) {
+      // spill: out of the nearest bordered card (≤ 6 up) or out of a clipping ancestor. A tag drawn ON its card's edge on
+      // purpose (the settings group tags — a sticker straddling the border) says so with data-straddle and is not a spill.
+      for (let a = el.closest('[data-straddle]') ? null : el.parentElement, d = 0; a && a !== document.body && d < 6; a = a.parentElement, d++) {
         const c = cs(a);
         if (/(auto|scroll)/.test(c.overflowX + c.overflowY)) break;
         const clips = /(hidden|clip)/.test(c.overflowX + c.overflowY);
