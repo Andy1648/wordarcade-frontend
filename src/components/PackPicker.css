@@ -23,12 +23,12 @@
 
 /* ============================ SCROLLING WINDOW ============================ */
 /* KEEP the inner scroll window so the pack grid never blows out the dialog height.
-   Flat navy panel: 3px black border, hard offset shadow, inset shadow for depth. */
+   Flat navy panel: 3px black border, hard offset shadow, a hard inner lip for depth. */
 .ppp-window { position: relative; width: 100%; margin-bottom: 14px; flex: 1 1 auto; min-height: 0; display: flex; }
 .ppp-window-scroll {
   flex: 1 1 auto; min-height: 96px; max-height: 226px; overflow-y: auto; overflow-x: hidden;
   background: #0a1424; border: 3px solid #000; border-radius: 12px;
-  box-shadow: 4px 4px 0 #000, inset 0 4px 14px rgba(0, 0, 0, 0.62);
+  box-shadow: 4px 4px 0 #000, inset 0 4px 0 #050b14; /* dec12: a HARD inner lip, not a blurred one */
   padding: 10px 8px;
   --sb-thumb: #274063; --sb-thumb-hover: #365a86; /* the house scrollbar (index.css) in the pack window's blue */
 }

@@ -18,12 +18,7 @@
      reads through (connecting the splash to the game world) but is darkened so
      the wordmark + mascot stay the focal point. Lighter in the centre where the
      content sits, with a stronger vignette toward the edges. */
-  background: radial-gradient(
-    ellipse at center,
-    rgba(13, 6, 24, 0.52) 0%,
-    rgba(13, 6, 24, 0.72) 60%,
-    rgba(13, 6, 24, 0.88) 100%
-  );
+  background: rgba(13, 6, 24, 0.72); /* dec12: one flat veil, no vignette ramp */
 }
 
 /* Big slowly-rotating starburst behind the wordmark. */
