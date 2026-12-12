@@ -97,6 +97,8 @@
 @media (hover: hover) { .pf-kit:hover { transform: translate(-2px, -2px); } }
 /* CUSTOMIZE gets room (Andy "you can extend the borders"): the card widens on desktop, the menu fills it */
 .pf.is-customize { width: min(1240px, 100%); }
+/* dec12: on a PC window CUSTOMIZE takes the window (it was a 1240px island at 1920); Customize.css adds the columns */
+@media (min-width: 761px) { .pf.is-customize { width: min(1800px, 100%); } }
 
 /* ===== THE BANNER (nov2 design audit #14, research 5.1): three painted STAT MEDALLIONS (hero-art, public/profile/
    medal-*-v1) in a row — the number set in Bungee with a thick black stroke on each medallion's glossy centre disc
