@@ -185,7 +185,11 @@
 }
 .room-wrap[data-skin="v2"] .room-host-badge { align-self: flex-start; }
 /* YOUR name is a button: a block that ends where the seat's text column ends (beside the hero), never past it */
-.room-wrap[data-skin="v2"] .room-rename-btn { display: block; max-width: 100%; min-height: 44px; box-sizing: border-box; padding-block: 10px; margin-block: -10px; line-height: 24px; }
+/* dec12: the 44px target overhangs the name 11px up / 9px down, and YOUR seat's tag row (EDIT, YOU) steps 5px further
+   down — with the old even 10 / 10 and no step, the target's lower edge sat on the YOU tag (8-seat lobby, 1024–1280 wide) */
+.room-wrap[data-skin="v2"] .room-rename-btn { display: block; max-width: 100%; min-height: 44px; box-sizing: border-box; padding-block: 11px 9px; margin-block: -11px -9px; line-height: 24px; }
+.room-wrap[data-skin="v2"] .room-player-chip:has(> .room-rename-btn) > .room-seat-tags,
+.room-wrap[data-skin="v2"] .room-player-chip:has(> .room-rename-btn) > .room-you-badge { margin-top: 5px; }
 .room-wrap[data-skin="v2"] .room-seat-tags { align-self: flex-start; max-width: 100%; }
 /* the lobby says YOU ARE HOST over the seats, so YOUR seat drops its HOST badge: the tag row (beside the hero, ~90px
    on a laptop) holds EDIT alone and never runs under the hero */
@@ -238,4 +242,6 @@
    seats under it), and a difficulty reads as two clean lines, "15S" / "3 LIVES", never the 3-line break
    "15S · 3" / "LIVES" it wrapped to in a two-column lobby. */
 .room-wrap[data-skin="v2"] .room-players-list { grid-auto-rows: 1fr; }
-.room-difficulty-part { display: block; } /* a block per part, so "15S" and "3 LIVES" never share a broken line; a narrow 1024 button may still wrap "3 LIVES" rather than spill */
+.room-difficulty-part { display: block; }
+/* dec12: the button's 0.98 line-height let the time's glyphs touch the LIVES line under it once the lobby fit-zooms (1093x614) */
+.room-difficulty-part + .room-difficulty-part { margin-top: 3px; } /* a block per part, so "15S" and "3 LIVES" never share a broken line; a narrow 1024 button may still wrap "3 LIVES" rather than spill */

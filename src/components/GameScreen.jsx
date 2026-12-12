@@ -4535,6 +4535,19 @@ function CategoryBlitzScreen({
     return () => window.clearInterval(id);
   }, [roundResults, breakTotalMs]);
 
+  // A LIVE ROUND holds the contract toasts (dec12, contracts/live.js): on a PC they slid in over YOUR ANSWERS. The flag is a
+  // DOM attribute (the lazy toast module reads it); leaving the round — its break, the game's end, an unmount — releases them.
+  const blitzLive = !!categoryRound && !roundResults && !gameOver && !watchOnly;
+  useEffect(() => {
+    if (!blitzLive) return undefined;
+    const html = document.documentElement;
+    html.dataset.blitzLive = '1';
+    return () => {
+      delete html.dataset.blitzLive;
+      window.dispatchEvent(new Event('taw:blitz-break'));
+    };
+  }, [blitzLive]);
+
   const streak = useCombo();
   // BEST STREAK (nov12, the Word Bomb pass): this screen remounts per game, so the peak is this game's; the game-over names it
   // and whether it beat the Blitz record.

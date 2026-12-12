@@ -4,6 +4,8 @@
 // it's the place to list any future third-party assets too.
 import { useEffect } from 'react';
 import './CreditsScreen.css';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 
 export default function CreditsScreen({ onBack }) {
   // Esc goes back, like every other screen off the menu (dec12, the keyboard pass); the page is a modal so the focus manager
@@ -16,9 +18,7 @@ export default function CreditsScreen({ onBack }) {
   return (
     <div className="credits-wrap" role="dialog" aria-modal="true" aria-label="Credits">
       <div className="credits-box">
-        <button type="button" className="credits-back-btn" onClick={onBack}>
-          ← BACK
-        </button>
+        <KitBackButton label="BACK" ariaLabel="Back to menu" className="credits-back-btn" onClick={onBack} />
 
         <div className="credits-title">CREDITS</div>
 

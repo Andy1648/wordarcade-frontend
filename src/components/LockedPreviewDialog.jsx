@@ -3,6 +3,8 @@
 // #1a0b2e panel) but read-only: mode name, one line of rules, what it pays per word, and the
 // unlock gate against the player's current level. No PLAY button — it's a teaser, not an entry.
 import { useCallback, useEffect, useRef, useLayoutEffect } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { createPortal } from 'react-dom';
 import './LockedPreviewDialog.css';
 import ModeExample from './ModeExample';
@@ -43,9 +45,7 @@ export default function LockedPreviewDialog({ game, level = 0, onClose }) {
         style={{ borderColor: accent }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className="lp-close" onClick={handleClose} aria-label="Close">
-          ✕
-        </button>
+        <KitCloseButton className="lp-close" onClick={handleClose} ariaLabel="Close" />
 
         <div className="lp-lock" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="34" height="34">

@@ -3,6 +3,8 @@
 // live in one place), yours marked. A sheet over the board: ✕, a tap outside or Esc closes it. The rows rise in once, a
 // finite stagger (transform/opacity); nothing loops.
 import { useEffect, useRef } from 'react';
+import { KitCloseButton } from '../components/kit/KitButton.jsx';
+import '../components/kit/tokens.css';
 import { LEAGUES, LEAGUE_ART, leagueOf } from './leagues.js';
 import { rangeLabel } from './leagueRange.js';
 import './LeagueLadder.css';
@@ -16,7 +18,7 @@ export default function LeagueLadder({ rank = null, onClose }) {
       <div className="lgl-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="lgl-head">
           <h2 className="lgl-title">LEAGUES</h2>
-          <button ref={closeRef} type="button" className="lgl-x" onClick={onClose} aria-label="Close leagues">✕</button>
+          <KitCloseButton ref={closeRef} className="lgl-x" onClick={onClose} ariaLabel="Close leagues" />
         </div>
         <ol className="lgl-list">
           {LEAGUES.map((l, i) => (

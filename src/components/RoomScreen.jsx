@@ -1,5 +1,6 @@
 // RoomScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { useSound } from '../contexts/SoundContext';
 import WaveText from './WaveText';
 import Mascot from './Mascot';
@@ -219,9 +220,10 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
   // the SOLO bot the host added (its difficulty / remove controls); LOBBY bots are drawn as players (backend #43)
   const bot = room.players.find((p) => p.isBot && !p.lobbyBot);
   // The host can add ONE bot when they're alone in a bot-capable mode. (The
-  // server enforces the same; this just shows/hides the control.)
+  // server enforces the same; this just shows/hides the control.) A public room the LOBBY BOTS have filled has no
+  // seat for one, so the button hides there (dec12: it showed on an 8/8 room).
   const canAddBot =
-    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot;
+    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot && room.players.length < SEATS;
 
   function handleAddBot(difficulty) {
     sound.click();
@@ -274,13 +276,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
             job is the code at the top. Same control, same class, same handler; it now sits
             where every other screen keeps its exit (cf. SoloExit) and is >=44px. */}
         <div className="room-corner">
-          <button
-            className={`room-leave-btn${leaving ? ' disabled' : ''}`}
-            onClick={handleLeave}
-            disabled={leaving}
-          >
-            ← LEAVE
-          </button>
+          <KitBackButton label="LEAVE" tone="leave" ariaLabel="Leave the room" className={`room-leave-btn${leaving ? ' disabled' : ''}`} onClick={handleLeave} disabled={leaving} />
         </div>
         {/* TWO COLUMNS ON A LANDSCAPE DESKTOP (fix/join-screens-scale): SHARE (code, roster)
             on the left, SETUP (bot / mode / difficulty / start) on the right. One stacked column was
