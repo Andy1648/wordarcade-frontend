@@ -276,7 +276,9 @@
   text-transform: uppercase;
   /* a long word (EXTRAORDINARILY) ran past both edges of the panel at 1024 — the word now shrinks with its length
      (--ch, a Bungee glyph + the 0.04em tracking ~ 0.8em) to the play column, capped at the hero size */
-  font-size: min(var(--fs-hero), calc(96cqw / (var(--ch, 6) * 0.8)));
+  /* dec12 fit sweep: the streak badge sits in the hero's top-right corner, on the word's line. A long word fitted to the whole
+     column ran under it (DEINSTITUTIONALIZATIO|N|), so the word fits the column less a corner on each side (kept centred). */
+  font-size: min(var(--fs-hero), calc((100cqw - 2 * var(--wr-corner, 0px)) / (var(--ch, 6) * 0.8)));
   line-height: 1;
   letter-spacing: 0.04em;
   color: #f4ecff;
@@ -571,7 +573,7 @@
   .wr-root:not([data-race-status='over']) .wr-track { height: 38px; }
   .wr-root:not([data-race-status='over']) .wr-hero { min-height: 0; }
   .wr-root:not([data-race-status='over']) .wr-hero-word { font-size: var(--fs-h1); }
-  .wr-root:not([data-race-status='over']) .wr-typeword { font-size: min(var(--fs-h1), calc(96cqw / (var(--ch, 6) * 0.8))); }
+  .wr-root:not([data-race-status='over']) .wr-typeword { font-size: min(var(--fs-h1), calc((100cqw - 2 * var(--wr-corner, 0px)) / (var(--ch, 6) * 0.8))); }
 }
 
 /* ===== DESKTOP PROPORTIONS (Andy oct15 night "make proportions bigger everywhere … space isnt used adequately") =====
@@ -596,6 +598,13 @@
    the shatter at a 4+ break); the tier slam plays once per crossing in a slot above the word; the panel takes the tier colour
    (one opacity transition, quiet at T0); the race-over names the run's best. Nothing loops at rest. */
 .wr-streak { position: absolute; top: 0; right: 0; z-index: 4; pointer-events: none; }
+/* the corner the badge takes from the word's line (see .wr-typeword); a phone's badge is the bare count, and the hero gives the
+   badge its own row above the word instead, so the word keeps the full width */
+.wr-play:has(.wr-streak) { --wr-corner: 124px; }
+@media (max-width: 600px) {
+  .wr-play:has(.wr-streak) { --wr-corner: 0px; }
+  .wr-hero:has(> .wr-streak .combo-badge) { padding-top: 40px; }
+}
 .wr-streak .combo-meter { position: static; flex-direction: column; align-items: flex-end; }
 .wr-streak .combo-count { font-size: var(--fs-panel); }
 .wr-streak .combo-fire .combo-count { font-size: var(--fs-h2); }
