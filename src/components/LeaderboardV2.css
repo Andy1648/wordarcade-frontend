@@ -1507,3 +1507,13 @@
 .lb2:not(.lb2--narrow) .lb2-scroll > .lb2-state { height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
 .lb2--narrow .lb2-scroll:has(> .lb2-state) { display: flex; flex-direction: column; }
 .lb2--narrow .lb2-scroll > .lb2-state { flex: 1 1 auto; height: auto; min-height: 220px; } /* fills the phone list, centred */
+
+/* OFFSCREEN ROWS ARE SKIPPED (dec12 Chromebook pass): the TOP 50 list mounts ~40 rows but shows ~9; each carries a
+   masked league seal whose one-shot shine is its own composited layer. content-visibility lets the browser skip the
+   style / layout / paint (and the shine) of every row outside the scroll box until it scrolls near. The row height is
+   fixed (the auto intrinsic size remembers it once seen). YOUR row is left out: its tilt + hard shadow overflow the
+   row box, and content-visibility's paint containment would clip them. */
+.lb2-scroll .lb2-row:not(.is-me) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(51px * var(--lb2-k));
+}

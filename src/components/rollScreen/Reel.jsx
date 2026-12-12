@@ -65,6 +65,7 @@ const SPIN_KEYS = 64; // keyframes the spin curve is sampled into (linear betwee
 // the cells around the landing one that come ALIVE once the reel stops (Andy oct11 "hover animations and idle ones as well on the
 // roll screen"): the visible neighbours idle (cog turn, glyph bob) and take the hover; the 30+ off-screen cells stay still
 const LIVE_CELLS = 4;
+const POOL_STEP = 4; // idle fill: cells added a side per idle slot (~4 cards — LAND_AT sits near the strip's right end)
 const VISIBLE_CELLS = 5; // the window shows ~7 cells around the landing one; ±5 covers any viewport (first-paint pool)
 const RESULT_RESERVE = 64; // PC FILL: the result line's two lines (name + perks) after a roll, reserved under the band
 const SPARK_SLOTS = Array.from({ length: SPARK_POOL }, (_, i) => i);
@@ -138,13 +139,21 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   // full MarkCards, but only ~7 are in the window at rest. Mounting all 44 on open was the GEARS button's 914 ms freeze
   // (4x CPU). The first frame now renders the cards within VISIBLE_CELLS of the landing cell; the rest fill in right
   // after that frame paints — long before a ROLL can be pressed — and a spin always gets the full pool at once.
-  const [poolFull, setPoolFull] = useState(false);
+  // IDLE FILL (dec12 Chromebook pass): the other ~33 cards used to mount in ONE task right after the first paint (the
+  // GEARS open's second long freeze: ~350 ms of React + ~600 ms of style/layout at 4x CPU). They now grow out from the
+  // landing cell POOL_STEP cells a side per idle slot, so the screen answers input between steps; a ROLL tap before the
+  // pool is whole still mounts the rest at once (spin != null).
+  const [poolR, setPoolR] = useState(VISIBLE_CELLS);
   useEffect(() => {
-    let t = 0;
-    const r = requestAnimationFrame(() => { t = setTimeout(() => setPoolFull(true), 0); }); // after the first paint
-    return () => { cancelAnimationFrame(r); clearTimeout(t); };
-  }, []);
+    if (poolR >= REEL_LEN) return undefined;
+    const ric = typeof window.requestIdleCallback === 'function';
+    const grow = () => setPoolR((r) => r + POOL_STEP);
+    const id = ric ? window.requestIdleCallback(grow, { timeout: 250 }) : setTimeout(grow, 16);
+    return () => { if (ric) window.cancelIdleCallback(id); else clearTimeout(id); };
+  }, [poolR]);
+  const poolFull = poolR >= REEL_LEN;
   const fullPool = poolFull || spin != null;
+  const inPool = (i) => fullPool || Math.abs(i - LAND_AT) <= poolR;
   const reg = (name) => (el) => { if (el) nodes.current[name] = el; };
 
   const anim = (el, frames, opts) => {
@@ -285,11 +294,17 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     const win = nodes.current.win;
     const stage = win && win.closest('.rs-stage');
     if (!stage) return undefined;
+    const PROPS = ['--cw', '--cs', '--slot', '--band'];
     const fit = () => {
-      for (const p of ['--cw', '--cs', '--slot', '--band']) win.style.removeProperty(p);
-      if (window.innerWidth < 1200) return;
-      const base = parseFloat(getComputedStyle(win).getPropertyValue('--cw')) || 0;
+      if (window.innerWidth < 1200) {
+        for (const p of PROPS) win.style.removeProperty(p);
+        return;
+      }
+      // the CSS size is read off the STAGE (it inherits --cw from .rs-overlay; the band's own inline override sits below
+      // it), so the band is never stripped back to the CSS size and re-grown: that was two full restyles of the 44-card
+      // track per fit (dec12 Chromebook pass)
       const st = getComputedStyle(stage);
+      const base = parseFloat(st.getPropertyValue('--cw')) || 0;
       const inner = stage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
       let top = Infinity;
       let bottom = -Infinity;
@@ -308,7 +323,11 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
       const rest = (bottom - top) - win.offsetHeight - slotH; // the gaps + anything else stacked in the panel
       const bandMax = inner - rest - Math.max(slotH, RESULT_RESERVE) - 8; // the band's own 28px padding is the auras' room
       const cw = Math.min(300, Math.max(Math.round(base * 0.85), Math.floor((bandMax - 28) / 1.6667)));
-      if (Math.abs(cw - base) < 2) return;
+      if (Math.abs(cw - base) < 2) {
+        for (const p of PROPS) win.style.removeProperty(p);
+        return;
+      }
+      if (win.style.getPropertyValue('--cw') === `${cw}px`) return; // unchanged: no write, no restyle
       win.style.setProperty('--cw', `${cw}px`);
       win.style.setProperty('--cs', (cw / 180).toFixed(4));
       win.style.setProperty('--slot', `${cw + 16}px`);
@@ -691,8 +710,8 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
                     data-mark={id || undefined}
                   >
                     {/* EPIC+ cells wear the rare-gear glow (GearFx): the passing cells a still aura, the landing cell breathes */}
-                    {m && !fullPool && Math.abs(i - LAND_AT) > VISIBLE_CELLS ? null : m && GLOW_TIERS.has(m.tier) ? <GearFx tier={m.tier} scale={0.6} live={i === LAND_AT} /> : null}
-                    {m && (fullPool || Math.abs(i - LAND_AT) <= VISIBLE_CELLS) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} /> : null}
+                    {m && !inPool(i) ? null : m && GLOW_TIERS.has(m.tier) ? <GearFx tier={m.tier} scale={0.6} live={i === LAND_AT} /> : null}
+                    {m && inPool(i) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} /> : null}
                   </div>
                 </div>
               );
