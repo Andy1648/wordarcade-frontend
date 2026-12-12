@@ -126,7 +126,7 @@ test('SETTINGS (trimmed, Andy oct9; oct14 BEAT SYNC in, RANK PLATE out to the ra
   await expect(mute).toHaveAttribute('aria-checked', 'false');
   await mute.click();
   await expect(mute).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.sp-val')).toHaveText('OFF');
+  await expect(page.locator('.sp-val')).toHaveText('0') // muted reads once: the switch says MUTED, the level just reads 0;
   expect(await page.evaluate(() => localStorage.getItem('taw.sfxEvents'))).toBe('0');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taw.clack')).enabled)).toBe(false);
   await mute.click();
