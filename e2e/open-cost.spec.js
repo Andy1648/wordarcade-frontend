@@ -25,7 +25,7 @@ async function boot(page) {
   await page.route('**/umami.is/**', (r) => r.abort());
   await installBackendMock(page);
   const rows = [row('a', 'ALPHA', { stars: 1, level: 5 }), row('b', 'BRAVO', { rebirths: 9, level: 900 }), row('me', 'NOBUFFCOOKIES', { level: 60, rebirths: 3 })];
-  for (let i = 0; i < 40; i++) rows.push(row(`r${i}`, `PLAYER_${i}`, { level: 40 + i }));
+  for (let i = 0; i < 40; i++) rows.push(row(`r${i}`, `PLAYER_${i}`, { level: 40 + i, rebirths: 4 })); // they outrank you: YOUR entry is a ROW, not a podium seat
   await mockBoard(page, [], { caps: true, shared: { rows, secrets: new Map([[SECRET, 'me']]), saves: new Map() }, econ: true, boardEcon: true, weekly: true, season2: true });
   const marks = {};
   OWN.forEach((id, i) => { marks[id] = { n: 3, first: 1 + i }; });
@@ -57,6 +57,7 @@ test('LEADERBOARD open: offscreen rows are skipped, YOUR row is not, a scrolled-
   const cv = await page.evaluate(() => [...document.querySelectorAll('.lb2-scroll .lb2-row')].map((r) => ({ me: r.classList.contains('is-me'), cv: getComputedStyle(r).contentVisibility })));
   expect(cv.length).toBeGreaterThan(20);
   expect(cv.filter((r) => !r.me).every((r) => r.cv === 'auto'), 'offscreen-capable rows skip rendering').toBe(true);
+  expect(cv.filter((r) => r.me), 'YOUR entry is a scroll row').toHaveLength(1);
   expect(cv.filter((r) => r.me).every((r) => r.cv !== 'auto'), 'YOUR row keeps its overflow').toBe(true);
 
   // a row scrolled into view renders (content-visibility skips only what is off-screen)
