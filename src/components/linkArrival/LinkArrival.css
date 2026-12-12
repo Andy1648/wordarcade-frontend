@@ -1,0 +1,109 @@
+/* LinkArrival.css — the house look: the menu dimmed under a flat scrim, one panel card (coloured outline, hard black
+   shadow), a Bungee title with a black stroke, the code / target on a plate, two chunky buttons. One finite entrance;
+   the busy dots bounce a fixed number of times (finite) — nothing loops at rest. */
+.la {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #0d0618;
+  overflow: auto;
+  --la: #2EFFE0;
+  --la-edge: #14998A;
+}
+.la--yellow { --la: #FFE94A; --la-edge: #B8A21E; }
+.la--orange { --la: #FF6B3D; --la-edge: #B84522; }
+.la-card {
+  width: min(620px, 100%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 26px 30px;
+  background: #1a0b2e;
+  border: 4px solid var(--la-edge);
+  border-radius: 8px;
+  box-shadow: 8px 8px 0 #000;
+  text-align: center;
+  animation: la-in 320ms cubic-bezier(.2, 1.4, .4, 1) 1 both;
+}
+.la-kicker {
+  margin: 0;
+  padding: 4px 12px;
+  background: var(--la);
+  border: 3px solid var(--la-edge);
+  border-radius: 8px;
+  color: #0d0618;
+  font: 400 var(--fs-k18)/1.1 'Bungee', sans-serif;
+  text-transform: uppercase;
+  rotate: -2deg;
+}
+.la-title {
+  margin: 0;
+  font: 400 var(--fs-k44)/1.05 'Bungee', sans-serif;
+  text-transform: uppercase;
+  color: #FF4FA3;
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #000;
+  overflow-wrap: anywhere;
+}
+.la-plate {
+  margin: 0;
+  padding: 6px 18px;
+  background: #0d0618;
+  border: 4px solid var(--la-edge);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  color: var(--la);
+  font: 400 var(--fs-k38)/1.1 'Bungee', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.la-line {
+  margin: 0;
+  font: 700 var(--fs-k18)/1.4 'Space Mono', monospace;
+  text-transform: uppercase;
+  color: #e6dcf7;
+}
+.la-dots { display: flex; gap: 10px; height: 16px; align-items: center; }
+.la-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--la); border: 2px solid var(--la-edge); animation: la-dot 600ms ease-in-out 30 alternate both; }
+.la-dots i:nth-child(2) { animation-delay: 150ms; }
+.la-dots i:nth-child(3) { animation-delay: 300ms; }
+.la-actions { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; width: 100%; margin-top: 4px; }
+.la-btn {
+  flex: 0 1 240px;
+  min-height: 60px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 4px solid;
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 #000;
+  font: 400 var(--fs-k24)/1 'Bungee', sans-serif;
+  text-transform: uppercase;
+  color: #0d0618;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.la-btn--go { background: #FFE94A; border-color: #B8A21E; }
+.la-btn--menu { background: #2EFFE0; border-color: #14998A; }
+@media (hover: hover) { .la-btn:hover { transform: translate(-2px, -2px); } }
+.la-btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #000; }
+.la-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes la-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes la-dot { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@media (max-width: 560px) {
+  .la-card { padding: 24px 16px; gap: 12px; }
+  .la-title { font-size: var(--fs-k32); -webkit-text-stroke-width: 4px; }
+  .la-plate { font-size: var(--fs-k30); }
+  .la-line { font-size: var(--fs-k16); }
+  .la-btn { flex-basis: 100%; min-height: 56px; font-size: var(--fs-k22); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-card, .la-dots i { animation: none; }
+  .la-btn { transition: none; }
+}

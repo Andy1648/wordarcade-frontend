@@ -323,3 +323,16 @@ table.lp-table {
   .lp-tagline { font-size: 19px; margin: 12px 0 18px; }
   .lp-btn-big { font-size: 24px; padding: 16px 40px; }
 }
+
+/* ---- THE DOCUMENTS (privacy, terms — dec12): no painted card and no two-column article. On a PC they read as ONE
+   centred page at a readable measure (~70ch of Space Mono): the title block centred over it, each section a card in
+   a single column (a policy is read top to bottom, never across newspaper columns). ---- */
+@media (min-width: 1100px) {
+  main.lp-doc { column-count: 1; max-width: 72ch; margin-inline: auto; }
+  main.lp-doc .lp-hero { display: block; min-height: 0; text-align: center; padding: 44px 0 40px; }
+  main.lp-doc .lp-hero > * { justify-self: auto; }
+  main.lp-doc .lp-hero h1 { font-size: clamp(64px, 6vw, 104px); }
+  main.lp-doc .lp-tagline { max-width: 56ch; margin: 18px auto 0; }
+  main.lp-doc .lp-section { margin: 0 0 24px; }
+  main.lp-doc .lp-section h2 { font-size: 26px; }
+}

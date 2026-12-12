@@ -225,7 +225,9 @@
 }
 .sat-app .sr-card .sr-lineup-grid { row-gap: 12px; }
 @media (min-width: 1700px) and (min-height: 700px) {
-  .sat-app .sr-stage { width: min(1500px, 80vw); }
+  /* dec12: at 1500px the poster's MENU tab (top-right) ran under the fixed WORDS TO EARN pill (1920x1080: 26x21px) —
+     the page keeps 260px clear each side, so it sits between the two corner pills */
+  .sat-app .sr-stage { width: min(1500px, 80vw, calc(100vw - 520px)); }
   .sat-app .sr-respage { width: min(1500px, 80vw); }
   .sat-app .sr-brief-page { width: min(1600px, 86vw); }
   .sat-app .sr-brief-list {

@@ -125,3 +125,8 @@
     font-size: var(--fs-h1);
   }
 }
+
+/* dec12: the pre-game 3-2-1 (.countdown-overlay, z 50) dims EVERYTHING under it; the pill and the WPM chip ride z 60
+   for the rest of the game, so while the countdown is up they drop under its scrim instead of glowing on top of it. */
+body:has(.countdown-overlay) .wins-hud,
+body:has(.countdown-overlay) .wpm-hud { z-index: 49; }

@@ -14,6 +14,8 @@
 // Motion: kit one-shots (transform / opacity; will-change only while playing); NOTHING loops at rest (the mockup's
 // crown wobble / ▲ bob / ▼ sink / own-row pulse play once on arrival); REDUCE MOTION plays none of it.
 import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './LeaderboardV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -48,7 +50,7 @@ import { boardMoves, boardSnapshot, hasEarned } from '../leaderboard/s2Board.js'
 import { useMomentHold } from '../lib/useMomentSlot';
 import { formatNum } from '../format';
 import CastArt from '../cast/CastArt.jsx';
-import { castFor, castSrc, heroById } from '../cast/cast.js';
+import { castFor, castSrc, heroById, readMain } from '../cast/cast.js';
 import { headImgStyle } from '../cast/faceBox.js';
 import { headSrc, headFallback } from '../cast/headSrc.js';
 import KitIcon from './kit/KitIcon.jsx';
@@ -622,7 +624,7 @@ export default function LeaderboardV2({ onBack }) {
       <div className="lb2-stage">
         <header className="lb2-head">
           <div className="lb2-left">
-            <button type="button" className="lb2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+            <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="lb2-back" />
             {profile && (
               <button type="button" className="lb2-me-btn" onClick={() => setRenaming((v) => !v)} aria-expanded={renaming} aria-label={`Your name is ${profile.username}. Change name`}>
                 <span className="lb2-me-k">YOU</span>
@@ -733,7 +735,13 @@ export default function LeaderboardV2({ onBack }) {
                 </span>
               </div>
             ) : (
-              <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+              // not on the board yet (dec12 fit sweep): the panel was one line at the foot of an empty box. YOUR hero stands
+              // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
+              <div className="lb2-climb-empty">
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
+                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
+              </div>
             )}
             {meRow && climbTo ? (
               <p className="lb2-climb-next">

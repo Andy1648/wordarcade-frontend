@@ -253,6 +253,8 @@
   margin-top: clamp(10px, 1.6vh, 16px);
   padding-top: clamp(10px, 1.6vh, 14px);
   border-top: 5px double var(--ink);
+  /* dec12 live sweep: the 96px multiplier's line box (Bungee's tall descent) hung 4px under the box — hold it */
+  padding-bottom: 6px;
 }
 .sr-reward-label {
   grid-area: label;
@@ -1215,6 +1217,20 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 }
 .sr-btn-ghost {
   background: transparent;
+}
+/* a copy the browser refused (dec12): the summary itself, selected, for Ctrl+C — paper + ink like the rest of the page */
+.sr-copybox {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  color: var(--ink, #1a1410);
+  background: var(--paper, #f4ecd8);
+  border: 3px solid var(--ink, #1a1410);
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 /* staggered entrance: the panels below the counting hero fade in once landed */
 .sr-resstrip,
@@ -2383,8 +2399,11 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     grid-column: 2;
     grid-row: 4 / 6;
     align-self: end;
-    margin-top: 8px;
+    margin-top: 2px;
     padding-top: 8px;
+    /* dec12 live sweep: the 96px REWARD multiplier's line box (Bungee's tall descent) hung 4px under the box — the box
+       now holds it; the 6px comes off the margin above, so the poster is the same height */
+    padding-bottom: 6px;
   }
 }
 
@@ -3665,3 +3684,9 @@ body:has(.sr-app) .wpm-hud {
 .sr-hcell-streak[data-tier='4'] .sr-hlabel,
 .sr-hcell-streak[data-tier='4'] .sr-hval { color: var(--paper); }
 .sr-peak-new { font-style: normal; font-weight: 700; color: var(--redink, #C8321E); }
+/* SMALL LAPTOP, SHORT WINDOW (dec12: 1366x768 at 125% = 1093x614): the fixed WORDS TO EARN pill (top-right) sat on the
+   poster's MENU button and the /WORD stack (top-left) on its SCORE strip — the poster filled the window from y≈15. Under
+   1240 wide (the >=1240 rule above slides the stage left instead) the page starts below the two corner pills. */
+@media (min-width: 900px) and (max-width: 1239px) and (max-height: 650px) {
+  .sr-app { padding-top: 62px; }
+}
