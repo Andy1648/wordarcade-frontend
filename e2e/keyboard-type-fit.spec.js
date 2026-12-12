@@ -85,6 +85,10 @@ for (const plat of ['android', 'ios']) {
           expect.soft(k.onField, `${k.s} is not on the field`).toBe(false);
         }
         // nothing in the visible strip sits on anything else (what is under the keyboard is not seen: an iOS page keeps it)
+        // judged AT REST: the last letter's KEYSTRIKE pop (190 ms, scale 1.6 at its peak) is a sanctioned one-shot that brushes its
+        // neighbour mid-flight; whether the probe lands inside it was timing luck (CI failed 3/3 after the dec12 merges)
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => {}))));
         const probs = await page.evaluate(fitProblems, { rootSel: '#root' });
         const vis = end.vis;
         const under = await page.evaluate((v) => {
