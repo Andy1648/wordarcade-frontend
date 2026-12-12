@@ -48,7 +48,9 @@ for (const [w, h] of SIZES) {
         for (const el of slots) {
           const b = el.getBoundingClientRect();
           let bottom = b.bottom, right = b.right;
-          for (const d of el.querySelectorAll('*')) {
+          // dec12: a worn slot clips to its frame (overflow: clip), so nothing inside can paint past it
+          const clips = getComputedStyle(el).overflow !== 'visible';
+          for (const d of clips ? [] : el.querySelectorAll('*')) {
             if (d.closest('.gfx')) continue; // the rarity aura glows past the slot by design
             const q = d.getBoundingClientRect();
             if (!q.width || !q.height) continue;

@@ -1,6 +1,6 @@
 // src/dailyBlitz/answersPage.js — the DAILY BLITZ ANSWERS page core, host-agnostic (no node:fs):
 // Vercel's api/daily-answers.js and Cloudflare Pages' functions/daily/* both render through renderRequest.
-import { buildAnswers, renderAnswersPage, latestPublishedDay, isPublished } from './answers.js';
+import { buildAnswers, renderAnswersPage, renderNotFoundPage, latestPublishedDay, isPublished } from './answers.js';
 import { parseTallies } from './tallies.js';
 import { dateKeyFor } from './day.js';
 
@@ -36,7 +36,7 @@ export async function renderRequest({ path, nowMs = Date.now(), tallies = fetchD
     return {
       status: 404,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=600' },
-      body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not out yet | Daily Blitz answers</title></head><body style="margin:0;background:#0d0618;color:#fff;font:18px/1.5 monospace;padding:24px"><h1>No answers here (yet)</h1><p>Answers go up once a day is over in every time zone — no spoilers for a puzzle someone is still playing.</p><p><a style="color:#3DA8FF" href="/daily/answers">Latest answers</a> · <a style="color:#3DA8FF" href="/daily">Play today's Daily Blitz</a></p></body></html>`,
+      body: renderNotFoundPage(),
     };
   }
   const t = await tallies(n);

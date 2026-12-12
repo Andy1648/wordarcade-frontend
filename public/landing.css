@@ -63,9 +63,10 @@ body {
 
 .lp-wordmark {
   font-family: 'Bungee Shade', 'Bungee', cursive;
-  font-size: 26px;
-  color: #FF2EC4;
-  -webkit-text-stroke: 2px #000;
+  font-size: 28px;
+  color: #FF4FA3; /* the canonical wordmark pink (#FF2EC4 is the beat flash's) */
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill; /* dec12: a 2px stroke drawn OVER the fill ate Bungee Shade's thin inline, so it read as glyph soup */
   text-decoration: none;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -253,4 +254,72 @@ table.lp-table {
 @media (max-width: 480px) {
   .lp-header { flex-direction: column; }
   .lp-section { padding: 20px 16px; }
+}
+
+/* ---- the painted card (PC only): the mode's own game-card art, beside the hero copy ---- */
+.lp-art { display: none; }
+
+/* ---- PC FILL (Andy dec12 "fill the screen on PC"): at 1100px+ the page stopped being a 780px strip down the middle.
+   The hero is the first screen — the copy + a BIG PLAY on the left, the mode's painted card on the right — and the
+   article flows in TWO columns (each ~620px, a readable measure), a table or the cross-links spanning both. ---- */
+@media (min-width: 1100px) {
+  body { font-size: 17px; }
+  .lp-wrap { max-width: 1360px; padding: 20px 48px 64px; }
+  .lp-wordmark { font-size: 34px; }
+  .lp-btn { font-size: 17px; padding: 12px 26px; }
+
+  .lp-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 56px;
+    align-items: center;
+    align-content: center;
+    text-align: left;
+    padding: 8px 0 24px;
+    min-height: min(calc(100svh - 110px), 760px);
+  }
+  .lp-hero > :not(.lp-art) { grid-column: 1; justify-self: start; }
+  .lp-hero h1 { font-size: clamp(64px, 7.2vw, 120px); -webkit-text-stroke: 3px #000; text-shadow: 7px 7px 0 #000; }
+  .lp-tagline { font-size: 22px; max-width: 640px; margin: 18px 0 26px; }
+  .lp-badge { font-size: 14px; }
+  .lp-btn-big { font-size: 28px; padding: 20px 48px; border-width: 4px; box-shadow: 6px 6px 0 #000; }
+  .lp-cta-note { font-size: 15px; }
+
+  .lp-art {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    position: relative;
+    height: min(calc(100svh - 170px), 620px);
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border: 5px solid var(--acc-line, #991A75);
+    border-radius: 8px;
+    box-shadow: 10px 10px 0 #000;
+    background: #1a0b2e;
+    transform: rotate(3deg);
+  }
+  .lp-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lp-art-hero { transform: translate(0, calc(var(--hy, -11%) + 7%)) scale(calc(var(--hs, 0.76) * 1.08)); transform-origin: 50% 40%; } /* no title bar here: the hero stands lower than on the menu card */
+
+  main { column-count: 2; column-gap: 36px; }
+  .lp-hero, .lp-cta-row, .lp-more, .lp-section:has(table) { column-span: all; }
+  .lp-section { break-inside: avoid; margin: 0 0 32px; }
+  .lp-section h2 { font-size: 28px; }
+  .lp-section h3 { font-size: 19px; }
+  .lp-cta-row { margin: 32px 0 40px; }
+  /* a column-span element drops the margin at the bottom of the columns above it: it brings its own gap */
+  .lp-section:has(table) { margin-top: 32px; }
+  .lp-hero + .lp-section:has(table) { margin-top: 0; }
+  .lp-more-card .lp-more-name { font-size: 19px; }
+  .lp-more-card .lp-more-desc { font-size: 15px; }
+  .lp-footer { font-size: 15px; }
+  table.lp-table { font-size: 16px; }
+  .lp-table th { font-size: 15px; }
+}
+/* a SHORT wide window (1366x625): the hero still fits the first screen */
+@media (min-width: 1100px) and (max-height: 680px) {
+  .lp-hero h1 { font-size: clamp(56px, 11vh, 96px); }
+  .lp-tagline { font-size: 19px; margin: 12px 0 18px; }
+  .lp-btn-big { font-size: 24px; padding: 16px 40px; }
 }

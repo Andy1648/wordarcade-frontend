@@ -18,15 +18,12 @@
      reads through (connecting the splash to the game world) but is darkened so
      the wordmark + mascot stay the focal point. Lighter in the centre where the
      content sits, with a stronger vignette toward the edges. */
-  background: radial-gradient(
-    ellipse at center,
-    rgba(13, 6, 24, 0.52) 0%,
-    rgba(13, 6, 24, 0.72) 60%,
-    rgba(13, 6, 24, 0.88) 100%
-  );
+  background: rgba(13, 6, 24, 0.72); /* dec12: one flat veil, no vignette ramp */
 }
 
-/* Big slowly-rotating starburst behind the wordmark. */
+/* The starburst behind the wordmark: ONE flat yellow flash as the splash lands (dec12). It used to REST there at
+   0.62 opacity, spinning forever — the house yellow at 62% over the dark read as an olive blob over the title. Now
+   it pops in at full #FFE94A and is gone in 380ms; at rest it is invisible (reduced motion: never shown). */
 .splash-burst {
   position: absolute;
   top: 44%;
@@ -34,16 +31,15 @@
   width: min(620px, 94vw);
   height: min(620px, 94vw);
   transform: translate(-50%, -50%);
-  /* was 0.12 — a huge dim wash read as a murky brown blob. A crisp yellow+black comic
-     burst at real opacity frames the wordmark instead (fix/splash). */
-  opacity: 0.62;
+  opacity: 0;
   pointer-events: none;
-  animation: splash-burst-spin 30s linear infinite;
+  animation: splash-burst-flash 380ms cubic-bezier(0.2, 1.2, 0.4, 1) 1 both;
 }
 
-@keyframes splash-burst-spin {
-  from { rotate: 0deg; }
-  to { rotate: 360deg; }
+@keyframes splash-burst-flash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-8deg); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12) rotate(5deg); }
 }
 
 /* ---- Title: massive, dramatic elastic bounce, continuous RGB split ---- */
@@ -345,4 +341,13 @@
   width: 100%;
   display: flex;
   justify-content: center;
+}
+
+/* PC FILL (Andy dec12 "fill the screen on PC"): at 1920 the title, mascot and PLAY sat in an 800px knot in the middle
+   of the window. On a big window the whole set grows, the height guards keep a short one (1920x743) from overflowing. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .splash-logo { font-size: min(calc(var(--fs-hero) * 1.4), 13vh); }
+  .splash-burst { width: min(880px, 82vh); height: min(880px, 82vh); }
+  .splash-hero { height: min(380px, 32vh); }
+  .pp.splash-play { width: min(600px, 34vw, 64vh); }
 }

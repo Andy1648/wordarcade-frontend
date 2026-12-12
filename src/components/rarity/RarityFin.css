@@ -31,9 +31,11 @@
 .rarity-fin.rarity-fin.rarity-fin {
   position: relative;
   color: var(--rar-ink);
-  background: linear-gradient(160deg, var(--rar-hi) 0%, var(--rar) 52%, var(--rar-line) 135%);
+  /* dec12 FLAT (no gradient, no glow): the tier's own fill, its dark line, a hard black offset. --rar-g / --rar-gc stay
+     defined (rarityStyle mirrors them) but nothing paints a blur with them any more. */
+  background: var(--rar);
   border-color: var(--rar-line);
-  box-shadow: var(--rar-off, 3px 3px 0 #000), 0 0 var(--rar-g) var(--rar-gc);
+  box-shadow: var(--rar-off, 3px 3px 0 #000);
 }
 :is(.rarity-fin, .rarity-ink, .rarity-edge).is-common { --rar: #B9B3C6; --rar-hi: #E6E1EE; --rar-line: #5E5770; --rar-ink: #0d0618; --rar-text: #C9C2D6; --rar-g: 0px; --rar-gc: #B9B3C6; }
 :is(.rarity-fin, .rarity-ink, .rarity-edge).is-rare { --rar: #3D8BFF; --rar-hi: #9CC6FF; --rar-line: #1B4A9E; --rar-ink: #0d0618; --rar-text: #5EA2FF; --rar-g: 0px; --rar-gc: #3D8BFF; }
@@ -46,30 +48,31 @@
 .rarity-fin.rarity-fin.rarity-fin.is-tint {
   color: #fff;
   background: #1a0b2e;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--rar) 46%, #1a0b2e) 0%, #1a0b2e 64%);
+  background: color-mix(in srgb, var(--rar) 30%, #1a0b2e);
   border-color: var(--rar);
 }
 /* SECRET: the FILL is the house rainbow (static; RarityFx sweeps it once). Tinted, the rainbow washes the dark
    panel from the corner instead, so light text still reads. (After .is-tint, so both win.) */
 .rarity-fin.rarity-fin.rarity-fin.is-secret {
-  background: linear-gradient(120deg, #FF4FA3 0%, #FF6B3D 24%, #FFE94A 46%, #2EFFE0 70%, #9A1AFF 100%);
+  /* hard-stop BANDS — the rainbow as flat stripes, never a blend */
+  background: linear-gradient(120deg, #FF4FA3 0 20%, #FF6B3D 20% 40%, #FFE94A 40% 60%, #2EFFE0 60% 80%, #9A1AFF 80% 100%);
 }
 .rarity-fin.rarity-fin.rarity-fin.is-secret.is-tint {
   border-color: #FF4FA3;
   background: linear-gradient(160deg,
-    color-mix(in srgb, #FF4FA3 42%, #1a0b2e) 0%,
-    color-mix(in srgb, #FFE94A 30%, #1a0b2e) 22%,
-    color-mix(in srgb, #2EFFE0 26%, #1a0b2e) 42%,
-    color-mix(in srgb, #9A1AFF 30%, #1a0b2e) 60%,
-    #1a0b2e 80%);
+    color-mix(in srgb, #FF4FA3 42%, #1a0b2e) 0 20%,
+    color-mix(in srgb, #FFE94A 30%, #1a0b2e) 20% 40%,
+    color-mix(in srgb, #2EFFE0 26%, #1a0b2e) 40% 60%,
+    color-mix(in srgb, #9A1AFF 30%, #1a0b2e) 60% 80%,
+    #1a0b2e 80% 100%);
 }
 
 /* INK: the tier as text colour + a glow that grows with it (SECRET reads white with a pink glow) */
-.rarity-ink.rarity-ink { color: var(--rar-text); text-shadow: 0 0 var(--rar-g) var(--rar-gc); }
+.rarity-ink.rarity-ink { color: var(--rar-text); text-shadow: none; } /* dec12: the tier colour alone — no glow */
 /* EDGE: the host keeps its fill; a tier stripe along the bottom + the tier glow inside. The shadow is a var, so a
    host whose own rule zeroes box-shadow can re-apply it: `box-shadow: var(--rar-edge)`. */
-.rarity-edge { --rar-edge: inset 0 -6px 0 var(--rar), inset 0 -8px 0 var(--rar-line), inset 0 0 var(--rar-g) var(--rar-gc); }
-.rarity-edge.is-secret { --rar-edge: inset 0 -2px 0 #9A1AFF, inset 0 -4px 0 #2EFFE0, inset 0 -6px 0 #FFE94A, inset 0 -8px 0 #FF4FA3, inset 0 0 var(--rar-g) var(--rar-gc); }
+.rarity-edge { --rar-edge: inset 0 -6px 0 var(--rar), inset 0 -8px 0 var(--rar-line); }
+.rarity-edge.is-secret { --rar-edge: inset 0 -2px 0 #9A1AFF, inset 0 -4px 0 #2EFFE0, inset 0 -6px 0 #FFE94A, inset 0 -8px 0 #FF4FA3; }
 .rarity-edge.rarity-edge { position: relative; box-shadow: var(--rar-edge); }
 
 /* the small inline chip (ticker / receipt) */

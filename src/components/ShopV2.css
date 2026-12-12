@@ -1083,6 +1083,15 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
   .sp2[data-wide] .sp2-look.is-legend .sp2-look-art { width: 84px; height: 84px; }
   .sp2[data-wide] .sp2-looks-grid { margin-bottom: 0; }
 }
+
+/* dec12 THE SPEND POP NEVER LANDS ON RESTOCK (a known open bug): the gems pill's −N pop drops 96px below the pill
+   (KitPill .kp-pop.is-down), and on PC the RESTOCK chip sat at the right end of the shelf head — straight under that
+   pill, so every buy's "−42" flew across the timer. RESTOCK now rides beside the shelf tabs (it is the BOOSTS shelf's
+   clock), which leaves the space under the gems pill to the pop. */
+@media (min-width: 1000px) {
+  .sp2-stock-head { justify-content: flex-start; }
+}
+
 /* SMALL LAPTOP (dec12, 1366x768 at 125% = 1093x614): on PC the overlay is a fixed full-screen stage, never a scroller —
    but overflow:hidden still let a focus/scrollIntoView scroll it sideways (scrollLeft 10 after opening COSMETICS), and
    the whole page slid left with MENU 5px off the window. clip keeps the box but makes it unscrollable. */
