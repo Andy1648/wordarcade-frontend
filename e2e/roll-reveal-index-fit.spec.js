@@ -88,7 +88,12 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1280, 650], [1920, 1080]]) {
     }
     expect(bad, `reveal at ${w}x${h} ${JSON.stringify(boxes)}`).toEqual([]);
     // the card is the reveal's main thing: at least half the window's height
+    const sz = await page.evaluate(() => { const c = document.querySelector('.rv-card').getBoundingClientRect(); const p = document.querySelector('.rv-stats'); const pr = p && p.getBoundingClientRect(); const t = p && [...p.querySelectorAll('*')].filter((e) => e.childNodes[0]?.nodeType === 3).map((e) => parseFloat(getComputedStyle(e).fontSize)); return { cw: c.width, ch: c.height, pw: pr && pr.width, ph: pr && pr.height, pf: t && Math.min(...t) }; });
+    // NOTHING TINY (mission control dec12): the card itself is ≥ 40% of the window height, its ink (frame included) ≥ 45%,
+    // and the perk plate's text never drops under the 16px floor
+    expect(sz.ch / h, `the reveal card's own height (${Math.round(sz.cw)}x${Math.round(sz.ch)})`).toBeGreaterThanOrEqual(0.4);
     expect(boxes.card.b - boxes.card.t, 'the reveal card dominates').toBeGreaterThan(h * 0.45);
+    if (sz.pf != null) expect(sz.pf, 'perk plate text size').toBeGreaterThanOrEqual(16);
 
     await cut.click();
     await expect(cut).not.toHaveClass(/is-on/, { timeout: 5000 });
