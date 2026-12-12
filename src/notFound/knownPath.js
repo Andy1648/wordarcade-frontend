@@ -15,10 +15,23 @@ const norm = (p) => {
 // the SPA every address still never calls them unknown.
 const STATIC = ['/privacy', '/terms', '/daily/answers', '/index.html'];
 
+// RETIRED paths (git history of router.js / main.jsx): they once opened something, and an old post or bookmark may still
+// carry them. They boot the arcade (which lands on the menu) rather than NOT FOUND. '/daily-blitz' was only ever a view
+// id, never a URL — listed anyway, as Reddit posts name the mode that way.
+const LEGACY = ['/run', '/run/play', '/daily/play', '/daily-blitz', '/spring-sandbox'];
+
 const KNOWN = new Set([
-  '/', ...MENU_PATHS, ...PLAY_PATHS, ...APP_PATHS, ...MODE_PATHS, ...STATIC,
+  '/', ...MENU_PATHS, ...PLAY_PATHS, ...APP_PATHS, ...MODE_PATHS, ...STATIC, ...LEGACY,
   ...LANDING_MODES.map((m) => `/${m}`),
 ].map((p) => p.toLowerCase()));
+
+// FAIL-SAFE (mission control, dec12): any query string or hash means someone built this URL on purpose (a share / invite /
+// challenge link, a payment or portal return, a utm'd post, a dev flag) — boot the arcade, never NOT FOUND.
+export function shouldShowNotFound({ pathname, search = '', hash = '' }) {
+  if (search && search !== '?') return false;
+  if (hash && hash !== '#') return false;
+  return !isKnownAppPath(pathname);
+}
 
 export function isKnownAppPath(pathname) {
   const p = norm(pathname).toLowerCase();

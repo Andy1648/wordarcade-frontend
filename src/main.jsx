@@ -22,7 +22,7 @@ const FrenchRushApp = React.lazy(() => import('./satRush/rushApps/RushRoot.jsx')
 const PowersLab = React.lazy(() => import('./powersLab/PowersLab.jsx'))
 const PowersLab2 = React.lazy(() => import('./powersLab/PowersLab2.jsx')) // round 2: /?powers=2
 const NotFound = React.lazy(() => import('./notFound/NotFound.jsx')) // an address no route owns (dec12)
-import { isKnownAppPath } from './notFound/knownPath.js'
+import { shouldShowNotFound } from './notFound/knownPath.js'
 import './index.css'
 import './theme/type.css'
 import './theme/values.css'
@@ -224,8 +224,8 @@ if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   isPowersLab = powersRound === '1' || powersRound === '2'
   // NOT FOUND (dec12 live sweep): an address no route owns used to boot the whole arcade at a 200 — a typo looked like
   // the home page. It now gets the house NOT FOUND view (PLAY / MENU). Default build only: the portal build loads from
-  // whatever nested iframe URL a game portal gives it, so its path means nothing.
-  const isNotFound = !isFrenchRush && !isPowersLab && import.meta.env.VITE_PORTAL !== '1' && !isKnownAppPath(window.location.pathname)
+  // whatever nested iframe URL a game portal gives it, so its path means nothing. Any ?query or #hash boots the App too.
+  const isNotFound = !isFrenchRush && !isPowersLab && import.meta.env.VITE_PORTAL !== '1' && shouldShowNotFound(window.location)
   const lazyRoot = isFrenchRush || isPowersLab || isNotFound
   const Root = isPowersLab ? (powersRound === '2' ? PowersLab2 : PowersLab) : isFrenchRush ? FrenchRushApp : isNotFound ? NotFound : App
   const renderApp = () => ReactDOM.createRoot(document.getElementById('root')).render(

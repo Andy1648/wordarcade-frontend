@@ -47,8 +47,11 @@ test('MENU goes home to the arcade', async ({ page }) => {
   await expect(page.locator('#root > *').first()).toBeVisible();
 });
 
-for (const path of ['/', '/?portal=1', '/sat-rush/play', '/chain/play/', '/fuse/play', '/longshot', '/longshot/play', '/race/play',
-  '/room/WXYZ', '/french-rush', '/spanish-rush', '/word-bomb/play']) {
+for (const path of ['/', '/?portal=1', '/?paid=1', '/?join=ABCDE', '/sat-rush/play', '/chain/play/', '/fuse/play', '/longshot', '/longshot/play',
+  '/longshot?s=share', '/race/play?vs=XAVI&t=41200&n=25', '/room/WXYZ?ref=share', '/french-rush', '/french-rush?class=K7P2QX', '/spanish-rush',
+  '/word-bomb/play?ref=share', '/miner', '/oddball/play', '/daily?s=share', '/daily-blitz', '/run',
+  // the fail-safe: an unknown path that carries a query or a hash boots the arcade
+  '/some-typo?ref=share', '/some-typo?utm_source=reddit', '/some-typo#x']) {
   test(`a real route never shows NOT FOUND: ${path}`, async ({ page }) => {
     await installBackendMock(page);
     await page.goto(path);
