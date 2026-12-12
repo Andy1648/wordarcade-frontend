@@ -639,4 +639,8 @@
    than it is tall by far it takes WIDTH instead: the pack grid gets more columns and the choice reads at a glance. */
 @media (min-width: 1500px) and (max-aspect-ratio: 32/9) and (min-aspect-ratio: 2/1) {
   .mode-dialog-shell.is-blitz { width: min(60vw, 1000px); }
+  /* ...but never ten across (10 + TECH alone on a second row, the window half empty): six columns — 6 + 5 — and the
+     stickers grow into the height that frees (dec12) */
+  .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
+  .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 11vh, 96px); }
 }
