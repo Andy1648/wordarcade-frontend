@@ -91,6 +91,24 @@
   .pf .pc-bio .pc-bio-t { font-size: var(--fs-k18); }
 }
 
+/* PC FILL (Andy dec12 "fill the screen on PC"): on a big desktop (1920x1080) the 980px card sat small in the middle of the
+   menu — it grows to 1240 and everything in it steps up with it; on every desktop the right column centres beside the
+   hero instead of leaving an empty block under ABOUT YOU */
+@media (min-width: 761px) { .pf-body { align-items: center; } }
+@media (min-width: 1500px) and (min-height: 901px) {
+  .pf { width: min(1240px, 100%); padding: 24px 28px; }
+  .pf-title { font-size: var(--fs-k38); }
+  .pf-body { gap: 36px; }
+  .pf-left .hs { max-width: 520px; }
+  .pf-hero { font-size: var(--fs-k38); }
+  .pf-right { gap: 22px; }
+  .pf-name { font-size: var(--fs-k60); }
+  .pf-medal-disc { width: min(184px, 100%); }
+  .pf-medal-v { font-size: var(--fs-k38); -webkit-text-stroke-width: 7px; }
+  .pf-medal-k { font-size: var(--fs-k20); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k20); }
+}
+
 /* oct28 DECLUTTER (Andy "unecessarily cramped … reduced unecessary stuff"): ONE button under your hero — CUSTOMIZE,
    wide and loud (the tagline, CHANGE HERO and the YOUR HEROES strip are gone: CUSTOMIZE's HERO tab is the one place) */
 .pf-kit { min-height: 56px; min-width: min(280px, 100%); margin-top: 10px; padding: 0 28px; font-size: var(--fs-k24); text-transform: uppercase; color: #000; background: #2EFFE0; }
