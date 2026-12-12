@@ -179,3 +179,47 @@
   .pf:has(.pf-signin) .pf-left > .pf-kit { grid-area: kit; align-self: start; width: 100%; min-width: 0; padding: 0 8px; font-size: var(--fs-k16); white-space: nowrap; }
   .pf:has(.pf-signin) .pf-left > .pf-card ~ .pf-kit { grid-row: 1 / span 2; align-self: center; }
 }
+
+/* ===== dec12 PC FILL (Andy: every PC screen as clean and full as the menu; hero-art: at 1920x743 the profile used about a
+   third of the window). On a PC the card IS the screen: it takes the window (16px in), the hero stands as tall as the card
+   allows, and the right column spreads down the height — bigger medallions, the bio slab to the foot. CUSTOMIZE takes the
+   same frame. The phone / tablet layouts above are untouched. e2e/pc-fill-profile.spec.js holds it. ===== */
+@media (min-width: 1000px) {
+  .pf, .pf.is-customize {
+    width: 100%; height: calc(100dvh - 32px); max-height: none;
+    display: flex; flex-direction: column; padding: 16px 28px 22px;
+  }
+  .pf > .pf-head { flex: none; }
+  .pf-title { font-size: var(--fs-k32); }
+  .pf-body {
+    flex: 1 1 auto; min-height: 0; align-items: stretch;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(22px, 3vw, 64px);
+  }
+  /* the hero: as big as the column's height allows (the stage is ~1:1, the name + CUSTOMIZE take ~130px under it) */
+  .pf-left { justify-content: center; min-height: 0; gap: 8px; }
+  .pf-left .hs { width: min(100%, calc(100dvh - 260px)); max-width: 620px; }
+  .pf-left .pf-card { width: min(380px, calc((100dvh - 250px) * .62)); }
+  .pf-hero { font-size: var(--fs-k38); }
+  .pf-right { justify-content: center; gap: clamp(12px, 2.4dvh, 26px); min-height: 0; }
+  .pf-name { font-size: var(--fs-k44); }
+  .pf-medals { gap: clamp(14px, 2vw, 34px); }
+  .pf-medal-disc { width: min(100%, clamp(112px, calc(100dvh * .24), 210px)); }
+  .pf-medal-v { font-size: var(--fs-k34); }
+  .pf-medal-k { font-size: var(--fs-k20); }
+  .pf .pc-badges { grid-template-columns: repeat(3, 76px); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k22); }
+  /* CUSTOMIZE: its menu fills the card, the list scrolls inside it (Customize.css) */
+  .pf.is-customize > .cz { flex: 1 1 auto; min-height: 0; }
+}
+/* a short PC window (1366x625, 1280x650): the medallions and type step down so the column still fits the card */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .pf { padding: 10px 24px 14px; }
+  .pf-title { font-size: var(--fs-k26); }
+  .pf-left .hs { width: min(100%, calc(100dvh - 230px)); }
+  .pf-hero { font-size: var(--fs-k30); }
+  .pf-name { font-size: var(--fs-k34); }
+  .pf-medal-v { font-size: var(--fs-k26); }
+  .pf-medal-k { font-size: var(--fs-k16); }
+  .pf .pc-badges { grid-template-columns: repeat(3, 64px); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k18); }
+}
