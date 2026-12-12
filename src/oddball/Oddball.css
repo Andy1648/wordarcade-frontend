@@ -206,6 +206,14 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-end { top: 8px; max-height: calc(100% - 22px); }
 }
 
+/* a short WIDE screen (a Chromebook, a laptop at 1366x625): six rows stacked ran off the card and scrolled, the sixth cut in
+   half. The card widens and the rows sit two across, so all six and the line under them show (dec12 fit sweep). */
+@media (min-width: 900px) and (max-height: 700px) {
+  .ob-end { width: min(860px, calc(100% - 24px)); }
+  .ob-root .ob-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-items: start; }
+  .ob-rows li { margin-top: 0; }
+}
+
 /* ================= a room ================= */
 /* the standings: a list beside the flight on a laptop, a strip of four across the top on a phone */
 .ob-root .ob-vs { position: absolute; z-index: 1; left: 12px; top: 68px; width: 190px; margin: 0; display: grid; gap: 4px; list-style: none; pointer-events: none; }
@@ -287,4 +295,11 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-lobby { top: 86px; gap: 8px; }
   .ob-root .ob-seats { max-width: none; }
   .is-lobby .ob-odo { font-size: var(--fs-h2); }
+}
+
+/* a short laptop just over 620px tall (1366x625): the 2.5x title pushed ENDLESS / ROOM off the bottom edge (dec12 PC fill) */
+@media (min-width: 761px) and (min-height: 621px) and (max-height: 700px) {
+  .ob-title { top: 4%; }
+  .ob-title h1 { font-size: calc(var(--fs-hero) * 1.9); }
+  .ob-root .ob-title p { margin: 22px auto 12px; }
 }

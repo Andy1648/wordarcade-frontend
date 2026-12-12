@@ -38,7 +38,9 @@
 /* ---- the stage: the mockup's page, scaled ---- */
 .st2-stage {
   position: relative;
-  width: calc(1366px * var(--st2-k));
+  /* PC FILL (dec12): a short-wide window (1920x743) widens the page instead of framing it in empty margins. Every row is
+     left/right anchored, so it stretches; --st2-w is set with --st2-k (StatsV2.jsx useStageScale) */
+  width: calc(var(--st2-w, 1366px) * var(--st2-k));
   height: calc(657px * var(--st2-k));
   flex: none;
 }
@@ -331,7 +333,8 @@
   text-transform: uppercase;
 }
 .st2-chip {
-  --cw: min(222px, calc((1306px - (var(--n) - 1) * var(--gap)) / var(--n)));
+  /* dec12 PC FILL: the row spans the (possibly widened) page — var(--st2-w) − its 30 + 30 sides */
+  --cw: min(300px, calc((var(--st2-w, 1366px) - 60px - (var(--n) - 1) * var(--gap)) / var(--n)));
   position: relative;
   width: calc(var(--cw) * var(--st2-k));
   height: calc(160px * var(--st2-k));
@@ -428,7 +431,7 @@
 .st2-life {
   position: absolute;
   left: calc(30px * var(--st2-k));
-  right: calc(76px * var(--st2-k)); /* the mockup's 36 + room for the app's corner sound control */
+  right: calc(30px * var(--st2-k)); /* dec12: flush with the chain above (the corner sound control is not on this overlay) */
   top: calc(552px * var(--st2-k)); /* CRIT row (oct8) sits above it: was 520 / 98 */
   height: calc(86px * var(--st2-k));
   box-sizing: border-box;
@@ -707,7 +710,7 @@
 .st2-crit {
   position: absolute;
   left: calc(30px * var(--st2-k));
-  right: calc(76px * var(--st2-k));
+  right: calc(30px * var(--st2-k));
   top: calc(496px * var(--st2-k));
   height: calc(46px * var(--st2-k));
   min-height: 40px;

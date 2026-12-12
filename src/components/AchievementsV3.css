@@ -332,6 +332,8 @@
     grid-template-areas: "badge label foot" "badge name foot" "badge nums foot";
     align-items: center;
     column-gap: 12px;
+    row-gap: 2px; /* the name and the count rows never ABUT: under the entrance transform two flush edges measured a hair
+                     into each other on CI (e2e/oct19-ui "the name vs the count") */
     padding: 6px 10px 8px;
     border-width: var(--k-ink-m);
     border-top-width: 8px;
@@ -438,3 +440,78 @@
   .av3-tile-row .av3-bar, .av3-tile-row .av3-claim { grid-row: 1; align-self: center; }
   .av3-tile-row .av3-badge { grid-row: 1; }
 }
+
+/* ===== dec12 PC FILL (Andy: every PC screen as full as the menu). At 1920x743 the 1366x657 stage sat in a centred box with
+   ~190px empty margins, the hero was mostly empty, the bars had no numbers and the badges were small in big tiles. ===== */
+/* the stage is the WINDOW ÷ k (k from useStageScale), so a wide or tall window gets more room instead of margins */
+@media (min-width: 1000px) {
+  .av3-scale { width: calc(100vw / var(--av3-k)); height: calc(100vh / var(--av3-k)); height: calc(100dvh / var(--av3-k)); max-width: none; max-height: none; }
+  /* the gems pill (240px with its icon) ran 30px past the stage's right edge at 1366: it hangs off the header's padding */
+  .av3-head { padding-right: 34px; }
+
+  /* the HERO fills its column: the badge grows with the panel (container units), and the LEGENDARY gear the ladder pays at
+     100% sits above the claim */
+  .av3-hero { container: av3hero / size; }
+  .av3-hero .av3-badge--big { width: clamp(100px, min(28cqh, 62cqw), 230px); height: clamp(100px, min(28cqh, 62cqw), 230px); }
+  .av3-hero-prize {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    padding: 6px 16px 6px 8px;
+    background: var(--k-rule);
+    border: var(--k-ink-m) solid var(--k-ink);
+    border-radius: 8px;
+    box-shadow: var(--k-sh-xs) var(--k-sh-xs) 0 var(--k-ink);
+    transform: rotate(-1.5deg);
+  }
+  .av3-hero-prize img { flex: none; display: block; width: clamp(44px, 11cqh, 72px); height: clamp(44px, 11cqh, 72px); object-fit: contain; filter: brightness(0); opacity: .85; }
+  .av3-hero-prize.is-owned { background: var(--k-plum); border-color: #B07A10; }
+  .av3-hero-prize.is-owned img { filter: none; opacity: 1; }
+  .av3-hero-prize-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+  .av3-hero-prize-k { font-family: var(--k-mono); font-weight: 700; font-size: var(--fs-k14); color: var(--k-mute); white-space: nowrap; }
+  .av3-hero-prize-n { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k20); color: var(--k-gold); -webkit-text-stroke: var(--k-stroke-s) var(--k-ink); paint-order: stroke fill; white-space: nowrap; }
+  .av3-hero.is-stamped .av3-hero-prize { opacity: .35; }
+
+  /* the TILES: the badge grows into the tile (container units), and the bar prints its count */
+  .av3-cell { container: av3cell / size; }
+  .av3-tile-body { justify-content: space-evenly; }
+  .av3-tile-row .av3-badge--small { width: clamp(52px, min(calc(100cqh - 96px), 38cqw), 118px); height: clamp(52px, min(calc(100cqh - 96px), 38cqw), 118px); }
+  .av3-bar { height: 30px; }
+  .av3-bar-n {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: skewX(calc(-1 * var(--k-skew-bar)));
+    font-family: var(--k-display);
+    text-transform: uppercase;
+    font-size: var(--fs-k15);
+    line-height: 1;
+    color: var(--k-white);
+    -webkit-text-stroke: var(--k-stroke-s) var(--k-ink);
+    paint-order: stroke fill;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* a TALL tile (1366x768 and up): name, then the badge big in the middle, then the bar / CLAIM across the tile */
+  @container av3cell (max-aspect-ratio: 5 / 4) {
+    .av3-tile-row { flex: 1 1 auto; min-height: 0; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 8px; }
+    .av3-tile-row .av3-badge--small { align-self: center; width: clamp(52px, min(calc(100cqh - 132px), 56cqw), 140px); height: clamp(52px, min(calc(100cqh - 132px), 56cqw), 140px); }
+    .av3-tile-row .av3-claim { flex: 0 0 auto; }
+    .av3-bar-n { font-size: var(--fs-k17); }
+  }
+  /* LEGENDARIES: the art grows with the room under the tiles */
+  .av3-lg-item img { width: clamp(48px, 7vh, 80px); height: clamp(48px, 7vh, 80px); }
+}
+/* the hero column widens with the stage (it was a fixed 380px however wide the window) */
+@media (min-width: 1200px) {
+  .av3-body { grid-template-columns: clamp(340px, 27%, 480px) minmax(0, 1fr); }
+}
+@media (max-width: 999px) {
+  .av3-hero-prize, .av3-bar-n { display: none; }
+}
+/* a MAXED tile: the kit MAX stamp says it — the badge's own MAX tag would sit under the stamp in the tall tiles */
+.av3-cell.is-max .av3-tile-row .av3-badge-roman { display: none; }

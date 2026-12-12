@@ -487,7 +487,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                     }}
                   >
                     <span className="room-difficulty-name">{diff.label}</span>
-                    <span className="room-difficulty-desc">{difficultyDesc(diff.key)}</span>
+                    <span className="room-difficulty-desc">{difficultyDesc(diff.key).split(' · ').map((part) => <span key={part} className="room-difficulty-part">{part}</span>)}</span>
                   </button>
                 ))}
               </div>

@@ -215,3 +215,11 @@
 .mx-back { background: #9A1AFF; border: 5px solid #5c0fa3; border-radius: 8px; }
 .mx-back:active { box-shadow: 0 0 0 #000; transform: translate(6px, 6px); }
 @media (max-width: 560px) { .mx-back { border-width: 4px; } }
+
+/* PC FILL (Andy dec12 "fill the screen on PC"): on a big screen the grid ran six 180px cards down a 1600px column with
+   ~240px empty a side. The panel spans the window and the cards take the gear sheet's own ×1.2 (216px). BORDER ROOM
+   scales with them: a frame variant hangs 29px (24 × 1.2), so ≥ 60px across (12 + 48) and ≥ 64px down. */
+@media (min-width: 1500px) {
+  .mx-panel { width: min(100%, 1880px); --mc-w: 216px; --mc-s: 1.2; }
+  .mx-grid { column-gap: 48px; row-gap: 64px; }
+}

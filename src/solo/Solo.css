@@ -1879,3 +1879,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (max-height: 720px) {
   .solo-deathcard[data-parade-collapsed] .solo-death-mascot { display: none; }
 }
+
+/* dec12 fit sweep: on a laptop the FEW LEFT / DEAD END caption hangs 30px under the ring, outside the ring's box, so at
+   1366x768 the board's bottom edge cut it in half. When the caption is up the ring keeps the caption's room below it. */
+@media (min-width: 900px) {
+  .solo-hero:has(> .solo-hero-cap) { margin-bottom: calc(30px + var(--fs-body) * 1.5); }
+}
