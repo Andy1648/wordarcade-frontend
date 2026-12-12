@@ -366,7 +366,7 @@ export function MenuGearSlot({ mark, owns = false, onClick, disabled, slot = 1, 
           <span className="hp-gear-art">
             {sheen ? <span className="hp-gear-ring" aria-hidden="true" /> : null}
             <Suspense fallback={<span className="hp-gear-hole" aria-hidden="true" />}>
-              <MarkBadge mark={mark} size={56} className="hp-gear-cog" />
+              <MarkBadge mark={mark} size={56} className="hp-gear-cog" layered />
             </Suspense>
           </span>
         ) : <span className="hp-gear-hole" aria-hidden="true" />}
