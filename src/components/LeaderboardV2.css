@@ -1508,3 +1508,6 @@
   height: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
 }
 .lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-seal { --seal-k: calc((2.3 + var(--lb2-yf, 0) * 1.6) * var(--lb2-k)); }
+/* SMALL LAPTOP (dec12): YOUR row's -1deg tilt pushed its corners 1–2px past the scroll box's sides at 1280x720 / 1093x614,
+   where the box clips sideways (overflow-x hidden) — the border was shaved. A 3px inset keeps the tilted row whole. */
+.lb2-scroll .lb2-row.is-me { margin-left: 3px; margin-right: 3px; }
