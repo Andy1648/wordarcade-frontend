@@ -27,6 +27,7 @@ import { fetchFirstBuy, PAY_RESUME_KEY, readPayResume, fetchPaid, applyPaid, sta
 import { authAvailable, AUTH_LANDED } from '../leaderboard/auth.js';
 import { lazyWithReload } from '../lib/chunkReload';
 import { formatNum, formatShort, grouped } from '../format';
+import useFitScale from '../lib/useFitScale.js';
 
 // ---- usePayBuy: THE ONE BUY FLOW for anything sold for real money (082 gems, 089 roll packs), shared by this panel and the
 // shop's PACKS shelf (pay/PaidPacks.jsx imports it from here — one chunk, no new shared one on the menu's chunk map).
@@ -150,6 +151,8 @@ export default function BuyGems({ onClose, tab0 = 'gems' }) {
   const [tab, setTab] = useState(() => (isRollPack(packById(readPayResume())) || tab0 === 'packs' ? 'packs' : 'gems'));
   const [first, setFirst] = useState(false); // FIRST BUY ×2 still open for this account (088) — GEMS only
   const closeRef = useRef(null);
+  const panelRef = useRef(null);
+  useFitScale(panelRef); // dec12: on a PC the panel grows to fill the screen
   const pay = usePayBuy(); // THE one buy flow for this panel, both tabs (usePayBuy above)
   const { left, busy, note, signed, setWant } = pay;
   const gems = useGems();
@@ -176,7 +179,7 @@ export default function BuyGems({ onClose, tab0 = 'gems' }) {
 
   return (
     <div className="pg-scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className={`pg is-${tab}`} role="dialog" aria-modal="true" aria-label={tab === 'packs' ? 'Buy packs' : 'Buy gems'} data-testid="buy-gems">
+      <div ref={panelRef} className={`pg is-${tab}`} role="dialog" aria-modal="true" aria-label={tab === 'packs' ? 'Buy packs' : 'Buy gems'} data-testid="buy-gems">
         <div className="pg-head">
           <div className="pg-tabs" role="tablist" aria-label="What to buy">
             {[['gems', 'GEMS'], ['packs', 'PACKS']].map(([k, label]) => (
