@@ -69,6 +69,10 @@
      down to the 18px floor. Wider, it fits the band on ONE line at about twice that size. */
   max-width: min(1240px, calc(100vw - 32px));
 }
+/* HUG (dec12): a PC menu tip sits beside its tile at a measured width; even lines, never a one-word last line */
+.ut-line.is-hug {
+  text-wrap: balance;
+}
 .ut-line.is-centered {
   top: 50%;
   transform: translateY(-50%);
