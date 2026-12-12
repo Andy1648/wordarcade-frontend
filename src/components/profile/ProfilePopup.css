@@ -11,7 +11,7 @@
   min-width: 44px; height: 44px; padding: 0 12px; cursor: pointer; font: 400 var(--fs-k16) 'Bungee', sans-serif; color: #fff;
   background: #3a2160; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000;
 }
-.pf-x { margin-left: auto; }
+.pf-x { margin: -4px 0 -4px auto; } /* the house ✕ (52px) overhangs the 44px head row instead of growing it (the hero preview fits with no scroll) */
 .pf-x:focus-visible, .pf-back:focus-visible, .pf-kit:focus-visible { outline: 3px solid #FFE94A; outline-offset: 2px; }
 .pf-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
 .pf-left { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }

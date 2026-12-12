@@ -3,6 +3,8 @@
 // labelled ledger (claims.js → grantWins), so the wins toast + the balance tick exactly as before —
 // the difference is the player pressed the button.
 import { useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from '../components/kit/KitButton.jsx';
+import '../components/kit/tokens.css';
 import { claim, claimAll, claimAmount, CLAIM_KINDS } from '../progress/claims.js';
 import { useClaims } from './useClaims.js';
 import { formatNum } from '../format.js';
@@ -38,9 +40,7 @@ export default function ClaimsPanel({ onClose, onReveal, onStats }) {
       <div className="claims-panel">
         <div className="claims-head">
           <h2 className="claims-title">REWARDS</h2>
-          <button ref={closeRef} type="button" className="claims-close" onClick={onClose} aria-label="Close rewards">
-            ✕
-          </button>
+          <KitCloseButton ref={closeRef} className="claims-close" onClick={onClose} ariaLabel="Close rewards" />
         </div>
         {list.length === 0 ? (
           <div className="claims-empty">ALL CLAIMED</div>

@@ -79,6 +79,9 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   background: var(--k-bg); color: var(--k-white); font-family: var(--k-mono);
   --cx-k: 1;
 }
+/* the back hull lives INSIDE the scaled 1366x657 stage: at 1024x768 (--cx-k .75) the 56px hull drew at 42px, under the
+   44px floor — counter the scale so it never draws under 48px (phones < 700px are unscaled: the kit's 48px stands) */
+@media (min-width: 700px) { .cx3-screen button.kb.kb--back:not(#kb-host) { --kb-back-h: max(56px, calc(48px / var(--cx-k, 1))); } }
 .cx3-stripes { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(-28deg, transparent 0 46px, rgba(255, 107, 61, .07) 46px 50px); }
 .cx3-scale { position: relative; flex: none; width: calc(var(--cx-w, 1366px) * var(--cx-k)); height: calc(var(--cx-h, 657px) * var(--cx-k)); }
 /* the stage is drawn at 1366×657 and scaled from its corner; the wrapper above takes the SCALED size, so the overlay
@@ -190,7 +193,6 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   .cx3-scale { width: 100%; height: 100%; }
   .cx3-screen { width: 100%; height: 100%; transform: none; padding: 8px max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-bottom, 0px)); }
   .cx3-head { min-height: 0; gap: 6px; }
-  .cx3-back { flex: none; transform: scale(.62); transform-origin: left center; margin: -12px -66px -12px 0; }
   .cx3-title { flex: 1 1 auto; text-align: right; font-size: var(--fs-k22); }
   .cx3-title-daily, .cx3-count, .cx3-gems { display: none; }
   .qs-tab { order: 3; height: 44px; }

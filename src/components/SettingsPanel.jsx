@@ -14,6 +14,8 @@
 // It opens from the ONE settings control (AudioControls: the desktop menu's named SETTINGS button in the left rail, the
 // phone rail's cog, the in-game cog) — no new fixed element of its own (CLAUDE.md NO ORPHAN FIXED UI).
 import { useState, useEffect, useCallback } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { createPortal } from 'react-dom';
 import { getMasterVolume, setMasterVolume, ensureCtx } from '../audio/audioCore';
 import { enableEventSounds, disableEventSounds, isEventSoundsEnabled } from '../audio/gameSounds';
@@ -366,7 +368,7 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
           <h2 className="sp-title">SETTINGS</h2>
           {/* CREDITS (Andy oct24 "put credits in settings"): in the title bar, beside CLOSE — no row of its own */}
           {onCredits ? <button type="button" className="sp-credits" onClick={() => { if (onClose) onClose(); onCredits(); }}>CREDITS</button> : null}
-          <button type="button" className="sp-close" onClick={onClose} aria-label="Close settings">CLOSE</button>
+          <KitCloseButton className="sp-close" onClick={onClose} ariaLabel="Close settings" />
         </div>
         {rows}
       </div>

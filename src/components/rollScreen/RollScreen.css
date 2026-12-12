@@ -743,7 +743,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 /* ---- shorter laptops (1366x657, 1280x551) ---- */
 @media (max-height: 760px) {
   .rs-overlay { gap: 8px; padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); --cw: 187px; --cs: 1.0389; --band: calc(var(--cw) * 1.6667 + 22px); }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 48px; height: 48px; }
+  .rs-index-btn, .rs-gems-bal { min-height: 48px; height: 48px; }
   .rs-equipped { min-height: 48px; }
   .rs-roll { height: 96px; width: 340px; }
   .rs-roll-lbl { font-size: var(--fs-k34); } /* "HOLD TO ROLL" at h2 (42px) ran border to border on the 340 slab */
@@ -784,14 +784,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   .rs-msg { position: absolute; right: 0; top: calc(100% + 6px); }
   .rs-equipped { display: none; }
   .rs-topr { grid-column: 4; }
-  .rs-close { padding: 0 10px; letter-spacing: 0; }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
-  .rs-close { min-width: 44px; }
-  /* phones: the back button is its ARROW (big) — the top row is ← · INDEX n/N · gems, and "← MENU" in Bungee pushed
-     INDEX under the gems pill at 390 and 360 wide. MENU stays in the button for screen readers (visually hidden). */
-  .rs-close { justify-content: center; padding: 0 8px; }
-  .rs-close-arrow { font-size: var(--fs-k24); line-height: 1; }
-  .rs-close-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rs-index-btn, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
   .rs-index-btn { padding: 0 10px; letter-spacing: 0; gap: 6px; }
   .rs-index-n { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
   .rs-title { display: none; }
@@ -1002,4 +995,12 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
   .rs-close, .rs-index-btn, .rs-rates-btn, .rs-auto-btn, .rs-equipped { border-width: 4px; }
   .rs-pity-bar { height: 18px; border-width: 3px; }
   .rs-opts .rs-rates-btn { border-width: 4px; }
+}
+
+/* PHONES (dec12 back/close sweep): ← MENU is the kit hull at its one phone size (116x48) like every other screen, so the
+   INDEX button gives up its word (kept for screen readers) and shows the blue face + n/N — at 390 and 360 wide the word
+   ran INDEX under the gems pill. */
+@media (max-width: 420px) {
+  .rs-index-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rs-index-btn { padding: 0 10px; }
 }

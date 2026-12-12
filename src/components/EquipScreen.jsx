@@ -9,6 +9,8 @@
 // Storage is snapshotted on mount (as the INDEX does); the worn id is local state so EQUIP re-pins at once.
 // Motion: the INDEX's — tiles lift on hover / press, the sheet pops in once, EPIC+ tiles wear the GearFx glow.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { markProgress, markById } from '../progress/marks';
 import { viewState, permanentOwnedIds } from '../progress/markRolls';
 import { wearMark } from '../progress/markRollShop';
@@ -91,7 +93,7 @@ export default function EquipScreen({ slot = 1, mainId = null, equippedId = null
     <div className="marks-overlay mx-overlay eq-overlay" data-testid="equip-screen" role="dialog" aria-modal="true" aria-label={slot === 2 ? '2nd gear' : 'Your gear'} data-slot={slot} onPointerMove={stopPointer} onMouseMove={stopPointer}>
       <div className="mx-panel eq-panel">
         <div className="mx-head eq-head">
-          <button type="button" className="mx-close marks-close mx-back" onClick={onClose} aria-label="Close" ref={closeRef}>← MENU</button>
+          <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onClose} className="mx-close marks-close mx-back" ref={closeRef} />
           <div className="mx-titlewrap">
             <h2 className="mx-title eq-title">{slot === 2 ? '2ND GEAR' : 'YOUR GEAR'}</h2>
             <span className="mx-count">{formatNum(owned.length)}</span>

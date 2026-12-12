@@ -12,6 +12,8 @@
 // (089 pay_grant_pack): opening it plays the existing sealed-roll reveal at its tier (SealedRollReveal) — no new FX.
 // Motion: hover / press transforms only; nothing loops.
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from '../kit/KitButton.jsx';
+import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import '../kit/tokens.css';
@@ -72,7 +74,7 @@ export function PackOdds({ pack }) {
       {open ? createPortal(
         <div className="rs-rates-scrim pk-odds-scrim" role="presentation" onClick={() => setOpen(false)}>
           <div className="rs-rates pk-odds-pop" role="dialog" aria-modal="true" aria-label={`${pack.name} odds`} data-testid="pack-odds-pop" onClick={(e) => e.stopPropagation()}>
-            <button ref={closeRef} type="button" className="rs-rates-x" onClick={() => setOpen(false)} aria-label="Close odds">✕</button>
+            <KitCloseButton ref={closeRef} className="rs-rates-x" onClick={() => setOpen(false)} ariaLabel="Close odds" />
             <div className="rs-rates-head"><span>{pack.name}</span></div>
             <p className="pk-odds-lede">ONE GEAR ROLL · {promiseOf(pack)}</p>
             <div className="pk-odds-list">

@@ -211,8 +211,30 @@
 .kb--ghost.is-pressed .kb-gface { transform: translateY(6px); transition: transform var(--k-t-press); will-change: transform; }
 
 /* ---- 02 BACK (arrow hull) ---- */
-.kb--back { width: 184px; height: 76px; }
-.kb--back svg { display: block; overflow: visible; }
+/* ONE SIZE EVERYWHERE (dec12 back/close sweep): every screen's way back is this hull at --kb-back-h (56px; 48px on a
+   phone — over the 44px floor), the host's class only PLACES it. The reset outranks a host rule (button.kb = 0,2,1) so
+   an old host look (a dark box, a cyan hairline, a transform: scale() fit, a hover lift, a beat pop) can never leak onto the
+   hull: :not(#kb-host) lifts it over any class-based host rule. The host keeps PLACEMENT (margin, grid-area, offsets). */
+button.kb.kb--back:not(#kb-host) {
+  --kb-back-h: 56px;
+  display: block;
+  animation: none;
+  opacity: 1;
+  flex: none;
+  width: calc(var(--kb-back-h) * 184 / 76);
+  height: var(--kb-back-h);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+}
+.kb--back svg { display: block; width: 100%; height: 100%; overflow: visible; }
+button.kb.kb--back:not(#kb-host):disabled { opacity: 0.6; cursor: not-allowed; }
 .kb-bface { transition: transform var(--k-t-small-release) var(--k-e-settle); }
 .kb--back text { text-transform: uppercase; }
 @media (hover: hover) {
@@ -273,4 +295,56 @@
     transition: none !important;
   }
   .kb--primary:not(.is-off):hover .kb-face { transition: none !important; }
+}
+
+/* ---- CLOSE (the popup ✕) — one look, one size (dec12 back/close sweep). The face carries the hard shadow; the press
+   sinks it onto the shadow (transform) and the shadow is toggled off, never animated. Same reset as BACK. ---- */
+button.kb.kb--close:not(#kb-host) {
+  --kb-x: 52px; /* 52 on a PC: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
+  display: block;
+  animation: none;
+  flex: none;
+  width: var(--kb-x);
+  height: var(--kb-x);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  color: #fff;
+  cursor: pointer;
+}
+.kb-xface {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: #FF4FA3;
+  border: 4px solid #B8186E;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-k24);
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  transition: transform var(--k-t-small-release) var(--k-e-settle);
+}
+@media (hover: hover) {
+  .kb--close:hover .kb-xface { transform: translate(-2px, -2px); transition: transform 200ms var(--k-e-pop); will-change: transform; }
+}
+.kb--close:active .kb-xface { transform: translate(4px, 4px); box-shadow: none; transition: transform var(--k-t-press); will-change: transform; }
+.kb--close:focus-visible .kb-xface { outline: 3px solid #2EFFE0; outline-offset: 3px; }
+@media (max-width: 560px) {
+  button.kb.kb--back:not(#kb-host) { --kb-back-h: 48px; }
+  button.kb.kb--close:not(#kb-host) { --kb-x: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-xface { transition: none; }
 }
