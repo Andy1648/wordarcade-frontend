@@ -85,8 +85,11 @@ function useStageScale(ref) {
       const k = w >= 1000 ? Math.max(1, Math.min(w / 1280, h / 720)) : 1;
       if (ref.current) {
         ref.current.style.setProperty('--rb2-k', k.toFixed(4));
-        // PC FILL (dec12): a short-wide window (1920x743) widens the stage (up to 1.45x) instead of framing it in margins
-        ref.current.style.setProperty('--rb2-w', `${Math.round(w >= 1000 ? Math.max(1280, Math.min(1280 * 1.45, w / k)) : 1280)}px`);
+        // dec12 PC FILL: the stage is the window ÷ k (a 1920×743 window had ~300px empty each side) — the two columns and
+        // the unlocks track take the extra width. (Supersedes main's 1.45x width cap from the GEARS/STATS/REBIRTH fill: this
+        // fills width AND height; RebirthV2.css's min-width:1000px block reads both vars.)
+        ref.current.style.setProperty('--rb2-w', `${w >= 1000 ? Math.max(1000, Math.floor((w - 2) / k)) : 1280}px`);
+        ref.current.style.setProperty('--rb2-h', `${w >= 1000 ? Math.floor((h - 2) / k) : 720}px`);
       }
       setNarrow(w < 1000);
     };

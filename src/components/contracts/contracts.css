@@ -80,10 +80,10 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   --cx-k: 1;
 }
 .cx3-stripes { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(-28deg, transparent 0 46px, rgba(255, 107, 61, .07) 46px 50px); }
-.cx3-scale { position: relative; flex: none; width: calc(1366px * var(--cx-k)); height: calc(657px * var(--cx-k)); }
+.cx3-scale { position: relative; flex: none; width: calc(var(--cx-w, 1366px) * var(--cx-k)); height: calc(var(--cx-h, 657px) * var(--cx-k)); }
 /* the stage is drawn at 1366×657 and scaled from its corner; the wrapper above takes the SCALED size, so the overlay
    never has a scroll box larger than the window (a Chromebook's 650px scrolled 4px with a 657px layout box) */
-.cx3-screen { box-sizing: border-box; width: 1366px; height: 657px; padding: 16px 30px 24px; display: flex; flex-direction: column; transform: scale(var(--cx-k)); transform-origin: 0 0; }
+.cx3-screen { box-sizing: border-box; width: var(--cx-w, 1366px); height: var(--cx-h, 657px); padding: 16px 30px 24px; display: flex; flex-direction: column; transform: scale(var(--cx-k)); transform-origin: 0 0; }
 
 .cx3-head { display: flex; align-items: center; gap: 20px; min-height: 90px; flex: 0 0 auto; }
 .cx3-title { flex: 1; margin: 0; text-align: center; font-family: var(--k-shade); font-weight: 400; font-size: var(--fs-k44); line-height: 1; color: var(--k-orange); white-space: nowrap; }
