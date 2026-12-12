@@ -14,6 +14,10 @@ import { oldNames } from './support/oldName.js';
 import { menuReady, modeEntry } from './support/menu.js';
 
 const list = (name) => JSON.parse(readFileSync(new URL(`../src/oddball/lists/${listSlug(name)}.json`, import.meta.url), 'utf8'));
+// THE DAY IS PINNED for the daily test (dec12: it failed on the day's prompts, whose deepest answer happened to score only RARE).
+// The page's clock starts at noon on DAY and then runs in real time, so every timer in the game behaves as it does live.
+const DAY = process.env.OB_DAY || '2026-12-11';
+const pinDay = async (page) => { await page.clock.install({ time: new Date(`${DAY}T12:00:00`) }); await page.clock.resume(); };
 const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -38,6 +42,7 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
   test.setTimeout(150_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await installBackendMock(page);
+  await pinDay(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/longshot');
@@ -49,7 +54,7 @@ test("ODDBALL: PLAY (today's 6) — fire, bounce, a near miss is offered, six la
   const go = page.getByTestId('oddball-go');
   await expect(input).toBeFocused();
 
-  const names = dailyLists(dayNumberFor(todayKey()));
+  const names = dailyLists(dayNumberFor(DAY));
   let first = 0;
   for (let i = 0; i < names.length; i++) {
     const L = list(names[i]);

@@ -439,7 +439,7 @@ export default function SoloShell({
                 <span>BEST {formatNum(over.best)}</span>
                 {peak && peak.run >= 2 ? (
                   <span className="solo-peak" data-heat={heatTier(peak.run)} data-testid="solo-peak">
-                    <b>{formatNum(peak.run)}</b> BEST STREAK{peak.isNew ? <i> · NEW RECORD</i> : peak.best > peak.run ? <i>{` · RECORD ${formatNum(peak.best)}`}</i> : null}
+                    <b>{formatNum(peak.run)}</b> BEST STREAK{peak.isNew ? <>{' '}<i>· NEW RECORD</i></> : peak.best > peak.run ? <>{' '}<i>{`· RECORD ${formatNum(peak.best)}`}</i></> : null}
                   </span>
                 ) : null}
                 {/* the NEAR MISS: a run that ends within a quarter of the PB says exactly how close it came */}
