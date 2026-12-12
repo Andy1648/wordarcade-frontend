@@ -1668,21 +1668,6 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}
         <MenuIcons board={board} ach={ach} achSlot={trophy} news={reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
 
-        {/* RIGHT, under the icons: CREDITS + the live room. They JOIN this cluster (no orphan
-            fixed UI) — the mockup has no slot for them. */}
-        <div className="homepage-footer-links hp-extras">
-          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
-          {railLayout ? null : (
-            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
-              CREDITS
-            </button>
-          )}
-          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
-          {roomsChip}
-          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
-          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
-        </div>
-
         {/* BOTTOM RIGHT (Andy oct8 "a timer at the bottom right … like bee swarm sim"): the paged desktop's empty right
             column, below the icons — a grid cell, not a fixed orphan. */}
         <div className="hp-dock hp-dock--grid"><BoostDock /></div>
@@ -1758,6 +1743,21 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           </div>
         </div>
         )}
+        {/* RIGHT, under the icons: CREDITS + the live room. LAST IN THE DOM (dec12, a11y): it is placed by grid-area, so the
+            order only decides the Tab order — the game cards come before CREDITS. They JOIN this cluster (no orphan
+            fixed UI) — the mockup has no slot for them. */}
+        <div className="homepage-footer-links hp-extras">
+          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
+          {railLayout ? null : (
+            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
+              CREDITS
+            </button>
+          )}
+          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
+          {roomsChip}
+          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
+          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
+        </div>
         </>
         )}
       </div>
