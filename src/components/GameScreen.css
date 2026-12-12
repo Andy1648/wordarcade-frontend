@@ -7155,7 +7155,7 @@ html[data-beat='true'] .wb-belly {
    the newest answers are on top, so what you just typed never leaves the screen */
 .cb-round .cb-answers-list[data-fit='3'] { gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .cb-round .cb-answers-list[data-fit='3']::-webkit-scrollbar { display: none; }
-.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: calc(var(--fs-label) * 0.92); padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
+.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: var(--fs-label); /* 13px floor (dec12: was × 0.92 = 12px) */ padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
 /* desktop: the rail is a column the main side sizes, so the list fills whatever the players block leaves */
 @media (min-width: 900px) {
   /* the rail never sizes the row: height 0 + min-height 100% = exactly the main column's height (it used to grow with a
@@ -7177,6 +7177,11 @@ html[data-beat='true'] .wb-belly {
 /* phone: the board stacks, so the list gets a fixed slice (as before) and the same shrink steps fill it */
 @media (max-width: 899px) {
   .cb-round .cb-answers-list { max-height: 22dvh; }
+}
+/* a FULL lobby's race (5+ players) on a phone: the list gives back the height the race needs (dec12 — the race ran off the
+   bottom of a 390x844 under a long category); its last shrink step swipes, the newest answers on top */
+@media (max-width: 480px) {
+  .cb-round-side:has(.rj-list.is-full) .cb-answers-list { max-height: 15dvh; }
 }
 @media (max-width: 480px) {
   /* the title keeps line 1 alone; the sound control opens the controls row on the LEFT, ROUND + LEAVE stay right, so the

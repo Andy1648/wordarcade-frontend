@@ -125,20 +125,31 @@ function RaceRow({ row, slot, hidden, me, top, hot, color }) {
 
 // A full lobby shows a WINDOW of the race, not all of it (it would squeeze YOUR ANSWERS into a scroll): the top three, you,
 // and whoever is right ahead of / behind you — at most 5 rows, each keeping its TRUE rank number, so the gap reads.
+// A PHONE (dec12) shows THREE — the leader, the one right ahead of you, you: under a long category and a full answers list
+// the five-row window ran off the bottom of a 390x844 screen.
 const RACE_WINDOW = 5;
-function raceWindow(rows, myId) {
-  if (rows.length <= RACE_WINDOW) return new Set(rows.map((r) => r.id));
+const RACE_WINDOW_PHONE = 3;
+export function raceWindow(rows, myId, size = RACE_WINDOW) {
+  if (rows.length <= size) return new Set(rows.map((r) => r.id));
   const me = rows.findIndex((r) => r.id === myId);
-  const keep = new Set([0, 1, 2]);
+  const keep = new Set(size >= 5 ? [0, 1, 2] : [0]);
   if (me >= 0) [me, me - 1, me + 1].forEach((i) => { if (i >= 0 && i < rows.length) keep.add(i); });
-  for (let i = 3; keep.size < RACE_WINDOW && i < rows.length; i += 1) keep.add(i);
-  return new Set([...keep].sort((x, y) => x - y).slice(0, RACE_WINDOW).map((i) => rows[i].id));
+  for (let i = 1; keep.size < size && i < rows.length; i += 1) keep.add(i);
+  // the leader and YOU always stay; the rest fill by rank
+  const sorted = [...keep].sort((x, y) => x - y);
+  const must = new Set([0, me].filter((i) => i >= 0));
+  const out = sorted.filter((i) => must.has(i));
+  for (const i of sorted) if (out.length < size && !must.has(i)) out.push(i);
+  return new Set(out.sort((x, y) => x - y).map((i) => rows[i].id));
 }
+const phoneRace = () => {
+  try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 480px)').matches; } catch { return false; }
+};
 
 export function RaceStrip({ race, myId, colorOf, roundKey, all = false }) {
   const hot = useHeat(race.rows, roundKey);
   // all: a watcher's rail is the race alone, so every player gets a row (no window around a seat they don't have)
-  const shown = all ? new Set(race.rows.map((r) => r.id)) : raceWindow(race.rows, myId);
+  const shown = all ? new Set(race.rows.map((r) => r.id)) : raceWindow(race.rows, myId, phoneRace() ? RACE_WINDOW_PHONE : RACE_WINDOW);
   const slots = {};
   race.rows.filter((r) => shown.has(r.id)).forEach((r, i) => { slots[r.id] = i; });
   const n = Object.keys(slots).length;
