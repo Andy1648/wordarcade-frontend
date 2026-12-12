@@ -78,6 +78,8 @@
    sizes are in its own px): the stage + the action fit with no scroll */
 @media (min-width: 1000px) {
   .sp2-shelf-cz .cz-body { overflow: hidden; }
+  /* POP STYLE is a list (no-scroll.spec ALLOW): its later rows were cut off with no way to reach them (1366x768: GOLD…LEGEND) */
+  .sp2-shelf-cz .cz.is-pop .cz-body { overflow-y: auto; }
   .sp2-shelf-cz .cz-stagecol .lst { --st: min(230px, 76cqi); }
   .sp2-shelf-cz .skp-grid { gap: 8px; }
   .sp2-shelf-cz .skp-name { font-size: var(--fs-k30); }
