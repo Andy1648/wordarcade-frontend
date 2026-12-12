@@ -133,5 +133,5 @@
 .cb-round-side.is-watch .rj-row { grid-template-columns: 1.6em minmax(0, 12em) minmax(40px, 1fr) 2.4em; }
 .cb-round-side.is-watch .rj-rank,
 .cb-round-side.is-watch .rj-name { font-size: var(--fs-body); }
-.cb-round-side.is-watch .rj-count { font-size: min(var(--fs-panel), calc(var(--rh) - 12px)); line-height: 1; font-family: 'Bungee', cursive; }
+.cb-round-side.is-watch .rj-count { font-size: max(var(--fs-body), min(var(--fs-panel), calc(var(--rh) - 12px))); line-height: 1; }
 .cb-round-side.is-watch .rj-track { height: clamp(10px, 1.6dvh, 16px); }
