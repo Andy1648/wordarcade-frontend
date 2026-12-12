@@ -9,6 +9,7 @@ export default function OverlaySkeleton({ title = '' }) {
     <div className="ovsk-overlay" role="status" aria-busy="true" aria-label={`Loading ${title}`}>
       <div className="ovsk-panel">
         <div className="ovsk-title">{title}</div>
+        <p className="ovsk-line">LOADING…</p>
         <div className="ovsk-rows">
           {Array.from({ length: 6 }, (_, i) => (
             <div className="ovsk-row" key={i}>
