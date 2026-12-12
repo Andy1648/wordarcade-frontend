@@ -82,11 +82,13 @@
 .sc-chips { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; }
 .sc-chips .cb-answer-chip { font-size: var(--fs-label); padding: 2px 7px; transform: none; }
 .sc-chips .cb-answer-chip.sc-chip-unique { background: #FF4FA3; border-color: #B8226E; color: #fff; }
-.sc-grid[data-fit='1'] .sc-chips .cb-answer-chip { font-size: calc(var(--fs-label) * 0.9); padding: 1px 6px; }
+/* the ladder steps PADDING and BORDER only: the chip text never drops under the 13px --fs-label floor (dec12 phone pass:
+   fit 2/3 rendered 9.5-10.5px at 360x640); what still doesn't fit folds into the +N chip */
+.sc-grid[data-fit='1'] .sc-chips .cb-answer-chip { padding: 1px 6px; }
 .sc-grid[data-fit='2'] .sc-chips { gap: 3px; }
-.sc-grid[data-fit='2'] .sc-chips .cb-answer-chip { font-size: calc(var(--fs-label) * 0.8); padding: 1px 4px; border-width: 2px; }
+.sc-grid[data-fit='2'] .sc-chips .cb-answer-chip { padding: 1px 4px; border-width: 2px; }
 .sc-grid[data-fit='3'] .sc-chips { gap: 2px; }
-.sc-grid[data-fit='3'] .sc-chips .cb-answer-chip { font-size: calc(var(--fs-label) * 0.72); padding: 0 3px; border-width: 1px; letter-spacing: 0; }
+.sc-grid[data-fit='3'] .sc-chips .cb-answer-chip { padding: 0 3px; border-width: 1px; letter-spacing: 0; }
 
 .sc-chips .cb-answer-chip.sc-chip-more { background: #FFE94A; border-color: #B39F1A; color: #0d0618; }
 .sc-missed { flex: none; }
@@ -129,7 +131,7 @@
   animation: sc-slam 380ms cubic-bezier(0.2, 1.6, 0.4, 1) var(--d, 0ms) 1 both;
 }
 .sc-award img { grid-row: 1 / 3; width: 34px; height: 34px; object-fit: contain; }
-.sc-award-title { font-family: 'Space Mono', monospace; font-weight: 700; font-size: calc(var(--fs-label) * 0.85); letter-spacing: 0.08em; color: #FFE94A; }
+.sc-award-title { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); letter-spacing: 0.08em; color: #FFE94A; }
 .sc-award-who { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); color: #fff; overflow-wrap: anywhere; line-height: 1.1; }
 .sc-award-n { display: none; }
 
@@ -146,15 +148,15 @@
   .sc-awards { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 5px; }
   .sc-award { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; justify-items: center; text-align: center; padding: 4px 3px; }
   .sc-award img { grid-row: auto; width: 26px; height: 26px; }
-  .sc-award-title { font-size: calc(var(--fs-label) * 0.75); letter-spacing: 0.02em; }
-  .sc-award-who { font-size: calc(var(--fs-label) * 0.85); }
+  .sc-award-title { font-size: var(--fs-label); letter-spacing: 0; line-height: 1.05; overflow-wrap: anywhere; }
+  .sc-award-who { font-size: var(--fs-label); }
   /* the missed answers keep to two lines here; a third ran under the break bar (4 players, 390x844) */
   .sc-missed .cb-missed-answers { max-height: 62px; overflow: hidden; }
   /* the moments sit three across, compact (they were stacking three tall) */
   .sc-moments { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
   .sc-moment { flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 6px; }
   .sc-moment img { width: 26px; height: 26px; }
-  .sc-moment-title { font-size: calc(var(--fs-label) * 0.8); letter-spacing: 0.04em; }
+  .sc-moment-title { font-size: var(--fs-label); letter-spacing: 0; line-height: 1.05; }
   .sc-moment-who { font-size: var(--fs-label); overflow-wrap: anywhere; line-height: 1.1; }
   /* 5+ players: ONE column of full-width rows (two columns made 175px cards that stacked names letter by letter) */
   .sc-n5 .sc-grid, .sc-n6 .sc-grid, .sc-n7 .sc-grid, .sc-n8 .sc-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
