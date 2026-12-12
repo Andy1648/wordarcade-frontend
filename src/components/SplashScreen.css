@@ -346,3 +346,12 @@
   display: flex;
   justify-content: center;
 }
+
+/* PC FILL (Andy dec12 "fill the screen on PC"): at 1920 the title, mascot and PLAY sat in an 800px knot in the middle
+   of the window. On a big window the whole set grows, the height guards keep a short one (1920x743) from overflowing. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .splash-logo { font-size: min(calc(var(--fs-hero) * 1.4), 13vh); }
+  .splash-burst { width: min(880px, 82vh); height: min(880px, 82vh); }
+  .splash-hero { height: min(380px, 32vh); }
+  .pp.splash-play { width: min(600px, 34vw, 64vh); }
+}

@@ -245,7 +245,9 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     if (mode === 'title') {
       const s = you && (you.sprites.win || you.sprites.hero);
       const hop = still ? 0 : Math.abs(Math.sin(now / 260)) * 16;
-      if (s && VH > 130) sprite(s.img, s.w, s.h, VW > 220 ? VW / 2 - 72 : VW / 2, GY + 5 - hop);
+      // stand clear of the title's button column (Oddball.css .ob-title .ob-btns, 392px wide → 196 css px a side): at 3 css
+      // px a world px (1366x625) a fixed 72 put BOMB under ENDLESS (dec12 PC fill)
+      if (s && VH > 130) sprite(s.img, s.w, s.h, VW > 220 ? VW / 2 - Math.max(72, Math.min(Math.ceil(196 / S) + 26, VW / 2 - 20)) : VW / 2, GY + 5 - hop);
     } else if (mode === 'lobby') {
       const gap = Math.min(46, (VW - 34) / Math.max(1, actors.length - 1));
       actors.forEach((p, i) => {
