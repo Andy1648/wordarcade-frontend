@@ -100,7 +100,7 @@
   letter-spacing: -0.02em;
   font-size: var(--fs-h1);
   color: #ff4fa3;
-  -webkit-text-stroke: 2px #000;
+  -webkit-text-stroke: 4px #000;
   paint-order: stroke fill;
   line-height: 1.1;
   transform: rotate(-1deg);
@@ -127,13 +127,19 @@
   to { transform: none; opacity: 1; }
 }
 
+/* dec12: the reason reads as a sentence at body size (was a tiny caps label), in a house card under the title */
 .connlost-sub {
+  box-sizing: border-box;
   font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-label);
-  color: #FFE94A;
-  max-width: 420px;
+  font-size: var(--fs-k16);
+  line-height: 1.45;
+  color: #e6dcf7;
+  max-width: min(440px, 100%);
+  padding: 12px 16px;
+  background: #1a0b2e;
+  border: 3px solid #5a1499;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
 }
 
 .connlost-btn {
