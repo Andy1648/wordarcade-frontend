@@ -2,7 +2,7 @@
 // PATCH_ID and the popup shows once more to every returning player. Every number here is what actually pays
 // (DUPE_GEMS, the per-gear substats, JACKPOT's gemsPct — markRollsCore.js); the gift (PATCH_GIFT_ROLLS × the live roll price) is credited by grantGems on COLLECT.
 export { PATCH_ID } from './patchSeen.js';
-export const PATCH_LABEL = 'GEAR STORM';
+export const PATCH_LABEL = 'LONGSHOT';
 /** The gift, in ROLLS: the gems are rolls × the live roll price (ROLL_PRICE_GEMS is swapped to 75 in season 2), so
  *  the "= N FREE ROLLS" line is always exactly what the gems buy. */
 export const PATCH_GIFT_ROLLS = 2;
@@ -21,10 +21,10 @@ export const PATCH_STRIP = [
 /** tag: NEW | BUFF | TWEAK | GIFT. `num` renders big (numbers ≥ 18px), the rest is the line. Every number is what pays:
  *  LEVEL CHESTS every 5th level (v3 levelChest), LEGENDARY 1 in 130 + hard pity 60 (markRollsCore, 063). */
 export const PATCH_ITEMS = [
-  { tag: 'NEW', pre: '15 NEW GEARS · EPICS GET PERKS' },
-  { tag: 'NEW', pre: 'DAILY CONTRACTS · A CHEST EVERY 5TH LEVEL' },
-  { tag: 'NEW', pre: 'HEROES IN EVERY SEAT · HOLLOW: OCTOBER ONLY' },
-  { tag: 'BUFF', pre: 'GUARANTEED ROLLS · ROLL TWICE, SEE BOTH' },
-  { tag: 'TWEAK', pre: 'LEGENDARY 1 IN 130 — SURE BY ROLL', num: '60' },
-  { tag: 'TWEAK', pre: 'TYPEWRITER: INK CAN’T BE ERASED' },
+  { tag: 'NEW', pre: 'LONGSHOT · NEW MULTIPLAYER MODE' },
+  { tag: 'NEW', pre: 'SAT RUSH · 3-2-1 COUNTDOWN, NO HEAT' },
+  { tag: 'NEW', pre: 'EVERYONE STARTS AS BOMB · EARN HEROES' },
+  { tag: 'BUFF', pre: 'OPEN ROOMS UPDATE LIVE' },
+  { tag: 'TWEAK', pre: 'BIGGER GAME CARDS ON PC' },
+  { tag: 'TWEAK', pre: 'LEADERBOARD + GEAR LOAD FASTER' },
 ];

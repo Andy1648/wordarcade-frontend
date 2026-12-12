@@ -83,7 +83,11 @@ function useStageScale(ref) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const k = w >= 1000 ? Math.max(1, Math.min(w / 1280, h / 720)) : 1;
-      if (ref.current) ref.current.style.setProperty('--rb2-k', k.toFixed(4));
+      if (ref.current) {
+        ref.current.style.setProperty('--rb2-k', k.toFixed(4));
+        // PC FILL (dec12): a short-wide window (1920x743) widens the stage (up to 1.45x) instead of framing it in margins
+        ref.current.style.setProperty('--rb2-w', `${Math.round(w >= 1000 ? Math.max(1280, Math.min(1280 * 1.45, w / k)) : 1280)}px`);
+      }
       setNarrow(w < 1000);
     };
     set();

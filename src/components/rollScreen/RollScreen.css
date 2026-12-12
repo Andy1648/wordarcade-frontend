@@ -624,6 +624,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rv-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .rv-body { display: grid; justify-items: center; align-items: center; gap: 14px; min-width: 0; }
 .rs-cut-mark { position: relative; }
+/* dec12: a MYTHIC / SECRET frame variant hangs its star (~0.15 card widths) and brackets (~0.1) past the card, outside its box — the stack's gap
+   never saw them, so they ran into "1 IN N" above and TAP TO CONTINUE below (revealCardW reserves the room) */
+.rs-cut.is-mythic .rs-cut-mark, .rs-cut.is-secret .rs-cut-mark { margin: calc(var(--mc-w) * 0.16) 0 calc(var(--mc-w) * 0.11); }
+@media (min-width: 721px) and (max-height: 760px) { .rs-cut.is-full .rs-cut-stamp { font-size: min(11cqw, 64px); -webkit-text-stroke-width: 6px; } }
 .rv-rattle, .rv-card { position: relative; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); }
 .rv-face { position: absolute; left: 0; top: 0; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); } /* sized: the EPIC+ GearFx aura is laid round it */
 .rv-back { position: absolute; left: 0; top: 0; width: calc(var(--mc-w) * 1.0444); opacity: 0; }

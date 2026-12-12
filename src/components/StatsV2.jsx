@@ -218,6 +218,9 @@ function useStageScale(ref) {
       const k = w >= NARROW_W ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
       if (ref.current) {
         ref.current.style.setProperty('--st2-k', k.toFixed(4));
+        // PC FILL (dec12): wider than the mockup's shape, the page widens (up to 1.45x) rather than leaving side margins
+        const dw = w >= NARROW_W ? Math.max(1366, Math.min(1366 * 1.45, (w - 8) / k)) : 1366;
+        ref.current.style.setProperty('--st2-w', `${Math.round(dw)}px`);
         // a SHORT laptop (1280x551: the stage at ~0.84) is too small for the labels' 20px floors — see StatsV2.css [data-tight]
         ref.current.toggleAttribute('data-tight', w >= NARROW_W && k < 0.95);
       }
