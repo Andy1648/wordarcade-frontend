@@ -13,7 +13,7 @@ import { menuReady } from './support/menu.js';
 
 const OUT = process.env.SHOTS || '';
 if (OUT) mkdirSync(OUT, { recursive: true });
-const SIZES = [[1366, 768], [1920, 743], [1366, 625], [1280, 650], [390, 844]];
+const SIZES = [[1366, 768], [1920, 743], [1920, 1080], [1440, 900], [1366, 625], [1280, 650], [390, 844]];
 const ACCEPT = readFileSync(new URL('../src/solo/words.accept.txt', import.meta.url), 'utf8').split(/\s+/).filter((w) => /^[a-z]+$/.test(w));
 const LONG = ACCEPT.filter((w) => w.length >= 15).sort((a, b) => b.length - a.length);
 const ME = 'e2e-player';
@@ -43,6 +43,12 @@ const snap = async (page, tag, rootSel, skip = []) => {
   expect(off, `${tag}: the quest banner's words run off its band (top / bottom / left room)`).toBeNull();
 };
 
+// THE PC FILL (dec12, Andy: "fill the space"): on a wide window the board is the screen, not a 1366 board in the middle of it
+const fills = async (page, sel, tag) => {
+  const m = await page.evaluate((q) => { const r = document.querySelector(`${q}:not(.is-loadstate)`).getBoundingClientRect(); return { w: r.width / innerWidth, h: r.height / innerHeight }; }, sel);
+  expect(m.w, `${tag}: the board takes ${Math.round(m.w * 100)}% of the width`).toBeGreaterThanOrEqual(0.8);
+};
+
 for (const [w, h] of SIZES) {
   const sz = `${w}x${h}`;
   for (const mode of ['chain', 'fuse']) {
@@ -56,7 +62,7 @@ for (const [w, h] of SIZES) {
       const input = page.locator('.solo-root input').first();
       const used = new Set();
       const pick = async () => {
-        const ph = (await input.getAttribute('placeholder')) || '';
+        const ph = (await input.getAttribute('placeholder', { timeout: 3000 }).catch(() => '')) || '';
         const need = (/"([^"]+)"/.exec(ph) || [])[1]?.toLowerCase();
         if (!need) return null;
         const ok = (x) => !used.has(x) && (mode === 'chain' ? x.startsWith(need) : x.includes(need));
@@ -66,14 +72,16 @@ for (const [w, h] of SIZES) {
         const word = await pick();
         if (!word) break;
         used.add(word);
-        await input.fill(word);
-        await input.press('Enter');
+        // a slow machine can run the clock out between two words: the run-over card is the next step anyway
+        const typed = await input.fill(word, { timeout: 3000 }).then(() => input.press('Enter', { timeout: 3000 })).then(() => true, () => false);
+        if (!typed) break;
         await page.waitForTimeout(450);
       }
-      const next = await pick();
-      if (next) await input.fill(next);
+      const next = await page.locator('.solo-deathcard').isVisible() ? null : await pick();
+      if (next) await input.fill(next, { timeout: 3000 }).catch(() => {});
       await snap(page, `${mode}-${sz}-play`, '.solo-root', w < 900 ? ['.solo-hero-cap'] : []);
-      await input.fill('');
+      if (w >= 1700) await fills(page, '.solo-root', `${mode}-${sz}`);
+      await input.fill('', { timeout: 3000 }).catch(() => {});
       await page.locator('.solo-deathcard').waitFor({ state: 'visible', timeout: 40000 });
       await snap(page, `${mode}-${sz}-over`, '.solo-root');
     });
@@ -100,6 +108,7 @@ for (const [w, h] of SIZES) {
     for (let i = 0; i < 9; i++) await input.pressSequentially(words[i], { delay: 2 });
     await input.pressSequentially(words[9].slice(0, 9), { delay: 2 });
     await snap(page, `race-${sz}-play`, '.wr-root');
+    if (w >= 1700) await fills(page, '.wr-root', `race-${sz}`);
     mock.pushToClient({ type: 'race_over', payload: { winnerId: 'b1', reason: 'finish', standings: [
       { id: 'b1', name: 'MAXIMUMOVERDRIVE', place: 1, words: 12, isBot: true },
       { id: 'b2', name: 'QUINTESSENTIALLY', place: 2, words: 11, isBot: true },
