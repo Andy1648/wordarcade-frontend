@@ -630,3 +630,21 @@
   }
   .browser-col--list .browser-divider { margin-top: 0; }
 }
+
+/* ---- WIDE PC WINDOWS: SHOW MORE ROOMS (dec12, "the menu page isnt really filled" carried to JOIN ROOM) ----
+   At 1920 the two-column box was 1040 wide in the middle of an empty screen and its list showed ~3 rooms in a
+   scroller. From 1500px wide the box widens and the room list lays out TWO rooms per row, so the same fixed-height
+   list region shows twice as many rooms. 1366/1440 laptops and Chromebooks keep the layout above unchanged. */
+@media (min-width: 1500px) and (orientation: landscape) {
+  .browser-box {
+    max-width: 1440px;
+    width: 1440px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+  .browser-group-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+}

@@ -73,6 +73,16 @@ test('LOBBY: code tiles, 8 seats (3 players + 5 open), YOU + YOU ARE HOST, a big
   await expect(wrap.locator('.room-players-label')).toContainText('3/8');
   await expect(wrap.locator('.room-you-badge')).toHaveCount(1);
   await expect(wrap.locator('.room-you-host')).toHaveText('YOU ARE HOST');
+  // dec12 PC pass: every seat (player or open) is the same height, and each difficulty reads as exactly two lines
+  // ("15S" / "3 LIVES") — it used to wrap to a third
+  const seatHeights = await wrap.locator('.room-players-list > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+  expect(new Set(seatHeights).size, `seat heights ${seatHeights}`).toBe(1);
+  const descLines = await wrap.locator('.room-difficulty-desc').evaluateAll((els) => els.map((e) => {
+    const lh = parseFloat(getComputedStyle(e.querySelector('.room-difficulty-part')).lineHeight) || 16;
+    return Math.round(e.getBoundingClientRect().height / lh);
+  }));
+  for (const n of descLines) expect(n, `difficulty lines ${descLines}`).toBeLessThanOrEqual(2);
+  if (process.env.RL_SHOTS) await page.screenshot({ path: `${process.env.RL_SHOTS}/lobby-${page.viewportSize().width}.png` });
   const start = wrap.locator('.room-start-btn');
   await expect(start).toContainText('START');
   await expect(start.locator('.room-start-mode')).toHaveText('WORD BOMB');
