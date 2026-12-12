@@ -91,6 +91,9 @@
 .sc-grid[data-fit='3'] .sc-chips .cb-answer-chip { padding: 0 3px; border-width: 1px; letter-spacing: 0; }
 
 .sc-chips .cb-answer-chip.sc-chip-more { background: #FFE94A; border-color: #B39F1A; color: #0d0618; }
+/* phones: the chips print at 14px, not the 13px floor itself — a 13px "+2" chip measured 12.8 on CI's fonts (a 25px
+   chip's rounded box alone costs 2%), so the floor gets real headroom; the fit ladder still trims padding + borders */
+@media (max-width: 600px) { .sc-chips .cb-answer-chip { font-size: max(var(--fs-label), 14px); } }
 .sc-missed { flex: none; }
 .sc-missed .cb-missed { margin: 0; }
 

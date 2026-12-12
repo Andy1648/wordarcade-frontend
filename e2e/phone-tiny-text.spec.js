@@ -49,7 +49,12 @@ const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations
 const sizes = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => {
   const r = e.getBoundingClientRect();
   if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') return null;
-  const scale = e.offsetWidth ? r.width / e.offsetWidth : 1;
+  // the float layout width (offsetWidth rounds to a whole px: ±2% on a 25px "+2" chip)
+  const cs = getComputedStyle(e);
+  const px = (k) => parseFloat(cs[k]) || 0;
+  let w = parseFloat(cs.width);
+  if (w > 0 && cs.boxSizing !== 'border-box') w += px('paddingLeft') + px('paddingRight') + px('borderLeftWidth') + px('borderRightWidth');
+  const scale = w > 0 ? r.width / w : e.offsetWidth ? r.width / e.offsetWidth : 1;
   return { t: e.textContent.trim().slice(0, 24), px: +(parseFloat(getComputedStyle(e).fontSize) * scale).toFixed(1) };
 }).filter(Boolean).sort((a, b) => a.px - b.px), sel);
 
@@ -93,7 +98,8 @@ for (const size of SIZES) {
     for (const sel of ['.sc-moment-title', '.sc-chips .cb-answer-chip']) {
       const s = await sizes(page, sel);
       expect(s.length, `${sel} rendered`).toBeGreaterThan(0);
-      expect(s[0].px, `${sel} smallest: ${JSON.stringify(s[0])}`).toBeGreaterThanOrEqual(FLOOR);
+      // the chips carry headroom over the floor (CI's fonts measured a 13px "+2" chip at 12.8)
+      expect(s[0].px, `${sel} smallest: ${JSON.stringify(s[0])}`).toBeGreaterThanOrEqual(sel.includes('chip') ? 13.5 : FLOOR);
     }
     expect(await overlaps(page, '.sc-moment, .sc-card'), 'break: moments / cards overlap').toEqual([]);
 
