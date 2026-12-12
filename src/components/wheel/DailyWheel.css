@@ -415,3 +415,9 @@
 .dw-earn-t { position: relative; font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-k16); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; white-space: nowrap; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
 /* a short phone: PLAY alone (its line carries the count) — the wheel keeps its size, the foot its SPIN height */
 @media (max-height: 700px) and (max-aspect-ratio: 6/5) { .dw-earn-bar { display: none; } }
+
+/* dec12 PC FILL: a wide PC window that is not tall (1920×743) has room in the side column: the result card + the streak
+   row grow into it (zoom: it lays out; the 1080-tall rule above already zooms the foot) */
+@media (min-width: 1500px) and (min-aspect-ratio: 6/5) and (max-height: 859px) {
+  .dw-foot, .dw-head-row { zoom: 1.2; }
+}

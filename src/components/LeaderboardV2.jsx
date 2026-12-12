@@ -58,6 +58,7 @@ import RankSeal from '../leaderboard/RankSeal.jsx';
 import { gapTo } from '../leaderboard/gap.js';
 import { lazyWithReload } from '../lib/chunkReload';
 import SignInPrompt from './account/SignInPrompt.jsx';
+import KitState from './kit/KitState.jsx';
 
 const fmt = (n) => formatNum(Number(n) || 0);
 // the SAVE YOUR RANK line (SignInPrompt): what a wiped Chromebook would take — your place, else your name
@@ -766,14 +767,15 @@ export default function LeaderboardV2({ onBack }) {
         </div>
         <div className="lb2-list lb2-slide"><div className="lb2-scroll" ref={scrollRef}>
           {!data.loaded && (
-            <div className="lb2-skel" role="status" aria-label="Loading the board">
-              {Array.from({ length: 8 }, (_, i) => <div key={i} className={`lb2-skel-row${i % 2 ? '' : ' is-odd'}`}><span /><span /></div>)}
+            <div className="lb2-skel" aria-label="Loading the board">
+              {Array.from({ length: 8 }, (_, i) => <div key={i} className={`lb2-skel-row${i % 2 ? '' : ' is-odd'}`} aria-hidden="true"><span /><span /></div>)}
+              <KitState kind="loading" className="lb2-state is-over" title="LOADING THE BOARD" testId="lb2-state" />
             </div>
           )}
           {data.loaded && data.error && (
-            <p className="lb2-note">COULDN’T LOAD THE BOARD. <button type="button" className="lb2-retry" onClick={tab === 'week' ? loadWeekTab : loadAll}>RETRY</button></p>
+            <KitState kind="error" className="lb2-state" title="BOARD OFFLINE" line="Couldn’t reach the board. Your levels are saved on this device." action="RETRY" onAction={tab === 'week' ? loadWeekTab : loadAll} testId="lb2-state" />
           )}
-          {data.loaded && !data.error && rows.length === 0 && <p className="lb2-note">{wk ? 'NOBODY HAS CLIMBED THIS WEEK YET. BE FIRST.' : 'NOBODY IS ON THE BOARD YET.'}</p>}
+          {data.loaded && !data.error && rows.length === 0 && <KitState kind="empty" className="lb2-state" title={wk ? 'NOBODY YET THIS WEEK' : 'NOBODY ON THE BOARD YET'} line={wk ? 'Play a game and be the first to climb.' : 'Play a game to take the top spot.'} testId="lb2-state" />}
           {data.loaded && !data.error && list.map((r, k) => {
             const mine = !!(myId && r.id === myId);
             // RIVAL + CHASE (Andy oct15 night "ways for people on leaderboard to feel even more addicted"; research: the

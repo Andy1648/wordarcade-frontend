@@ -1914,7 +1914,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           sub={reveal.title ? 'YOUR FIRST GAME OPENS UP THE MENU' : 'WINS BUY POWER — YOUR MULTIPLIER'}
           avoidTextIn=".homepage-stage"
           plateWhenCrowded
-          avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons"
+          // dec12: and never across the level bar (1920x743 printed it on the bar, the one row above the card)
+          avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons, .menu-xp-bar"
           dim
           holdMs={TOUR_HOLD_MS}
           letterKeysDismiss={false}

@@ -432,3 +432,10 @@
 @media (max-width: 999px) {
   .rb2-head { position: sticky; top: 0; z-index: 6; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--k-bg); }
 }
+
+/* dec12 PC FILL: the stage is the window ÷ k (useStageScale sets --rb2-w / --rb2-h), not a 1280×720 box with bands round
+   it; the grid's two columns + the unlocks track take the room. The narrow (<1000px) layout is untouched. */
+@media (min-width: 1000px) {
+  .rb2-scale { width: var(--rb2-w, 1280px); height: var(--rb2-h, 720px); max-width: none; max-height: none; flex: none; }
+  .rb2-stage { padding-left: clamp(40px, 4%, 90px); padding-right: clamp(40px, 4%, 90px); column-gap: clamp(40px, 6%, 120px); }
+}

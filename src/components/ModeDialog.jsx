@@ -12,6 +12,7 @@ import KitIcon from './kit/KitIcon.jsx';
 import { GEM_RATING } from './gemRating.js';
 import { perWordRateNow } from '../progress/wins';
 import { formatRate } from '../format';
+import useFitScale from '../lib/useFitScale.js';
 
 
 // Open/close feel (fix/dialog-quality item 2): ONE transform+opacity transition on ONE element
@@ -62,6 +63,8 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   // CREATE/JOIN. Driven by `onPlay` being wired AND the mode being flagged solo — the
   // unlocked sibling of LockedPreviewDialog. Everything else (morph, bg, layout) is shared.
   const isSolo = !!onPlay && !!mode.solo;
+  // dec12: on a PC the dialog grows to fill the screen (the `scale` property; the fades below drive `transform`)
+  useFitScale(shellRef);
 
   // OPEN: fade + gentle scale-up the shell as ONE element (transform+opacity, 200ms). No FLIP
   // morph, no content stagger, no canvas repaint. `sourceEl` is unused now (the card→dialog
@@ -72,6 +75,10 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
     const reduce = prefersReduced();
     shell.style.opacity = '0';
     shell.style.transform = reduce ? 'none' : 'scale(0.96)';
+    // will-change only for the fade's run: held at rest it pinned the raster, and a dialog scaled up to fill a PC screen
+    // (useFitScale) read soft
+    shell.style.willChange = 'transform, opacity';
+    const settle = window.setTimeout(() => { shell.style.willChange = ''; }, OPEN_MS + 50);
     const raf = requestAnimationFrame(() => {
       shell.style.transition = reduce ? `opacity ${OPEN_MS}ms ${EASE}` : OPEN_TRANSITION;
       shell.style.opacity = '1';
@@ -82,6 +89,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(scrimRaf);
+      window.clearTimeout(settle);
     };
   }, []);
 
@@ -94,6 +102,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
     if (scrim) scrim.classList.remove('is-in');
     const reduce = prefersReduced();
     if (shell) {
+      shell.style.willChange = 'transform, opacity';
       shell.style.transition = reduce ? `opacity ${OPEN_MS}ms ${EASE}` : OPEN_TRANSITION;
       shell.style.opacity = '0';
       if (!reduce) shell.style.transform = 'scale(0.96)';

@@ -32,3 +32,4 @@ export { createCountTween, COUNT_GAIN_MS, COUNT_SPEND_MS } from './countTween.js
 export { planClimb, createClimbPlayer, CLIMB_MAX_MS } from './climb.js';
 export { kitPlay, fx, FX } from './motion.js';
 import './motionMore.js';
+export { default as KitState } from './KitState.jsx';
