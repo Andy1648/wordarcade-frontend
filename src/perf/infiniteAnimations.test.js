@@ -15,6 +15,8 @@
 // YOUR GEAR slot in MarkBadge.css (cog turn, teeth fast turn, glyph bob, glyph rock) — 49 -> 57. Do not use this as precedent.
 // gear hover v2: Andy oct11 EXPLICITLY asked for the cog to KEEP turning while hovered (was one turn) — the two hover-only
 // fast-turn rules (MarkCard.css .mc-cog-fast, MarkBadge.css .mb-cog > g) became infinite; they never run at rest — 57 -> 59.
+// fix/pc-fill-cold-pages (dec12): the splash starburst stopped resting + spinning behind the wordmark (an olive blob) — it is
+// one 380ms flash now — 59 -> 58.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -24,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const norm = (p) => p.split('\\').join('/');
 
-export const INFINITE_BUDGET = 59;
+export const INFINITE_BUDGET = 58;
 
 function files(dir, pred) {
   const out = [];

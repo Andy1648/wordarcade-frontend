@@ -42,7 +42,8 @@ async function boot(page, me, extra = {}) {
 }
 
 const box = (loc) => loc.evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
-const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+// half a pixel of slack: boxes measured through a transform (the hero's entrance fill) carry float dust on flush edges
+const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
 
 /** Every dot under `sel` is the topmost element at its centre (made hit-testable for the probe only). */
 async function dotsOnTop(page, sel) {

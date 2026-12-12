@@ -296,3 +296,10 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-root .ob-seats { max-width: none; }
   .is-lobby .ob-odo { font-size: var(--fs-h2); }
 }
+
+/* a short laptop just over 620px tall (1366x625): the 2.5x title pushed ENDLESS / ROOM off the bottom edge (dec12 PC fill) */
+@media (min-width: 761px) and (min-height: 621px) and (max-height: 700px) {
+  .ob-title { top: 4%; }
+  .ob-title h1 { font-size: calc(var(--fs-hero) * 1.9); }
+  .ob-root .ob-title p { margin: 22px auto 12px; }
+}
