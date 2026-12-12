@@ -7523,3 +7523,13 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 1700px) and (min-height: 950px) {
   .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
 }
+/* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
+   its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
+   awards strip goes two-up with THINK ALIKE (a two-name award) on a full-width line, so it stops wrapping to 4 lines. */
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .cb-over-card .cb-go-main .game-over-mascot .mascot-img { height: clamp(90px, 26vh, 260px); }
+  .cb-over-card .sc-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
+  .cb-over-card .cb-go-mid { align-self: center; }
+}
