@@ -81,7 +81,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
       expect(payRows, `${id}: pay is one row`).toBeLessThanOrEqual(1);
       await expect(shell.locator('.mode-dialog-title')).toBeVisible();
       // ONE hook line (a phone may wrap it once)
-      const lines = id === 'category-blitz' ? 0 : await shell.locator('.mode-dialog-liner').evaluate((el) => { const c = getComputedStyle(el); const lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.5; return Math.round(el.getBoundingClientRect().height / lh); });
+      const lines = id === 'category-blitz' ? 0 : await shell.locator('.mode-dialog-liner').evaluate((el) => { const c = getComputedStyle(el); const lh = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.5; return Math.round(el.offsetHeight / lh); }); // LAYOUT height: the dialog may be drawn scaled up to fill a PC (useFitScale), the line-height is not
       expect(lines, `${id}: ONE hook line (wraps at most once)`).toBeLessThanOrEqual(2);
       // the painted card art is the hero (BLITZ gives its height to the pack picker below 860 tall)
       const art = shell.locator('.mode-dialog-art');
