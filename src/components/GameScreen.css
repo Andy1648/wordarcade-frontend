@@ -7533,3 +7533,17 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
 }
+
+/* WORD BOMB on a PC (dec12 fit sweep, round 10): the reject line is ONE place at every PC size — just above the typing row, the
+   row's own width, centred — never under the field (at 1920x743 it fell below it, a 1700px red bar half under the frame) and never
+   on the combo. It shows over the board for its moment, like the bare / wide layouts above already did. */
+@media (min-width: 900px) {
+  .game-stage--wb .wb-bottombar { position: relative; }
+  .game-stage--wb .game-toast.rejected,
+  .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
+    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
+    width: max-content; max-width: min(760px, 100%);
+    padding: 10px 28px;
+    transform: translateX(-50%) rotate(-1deg);
+  }
+}
