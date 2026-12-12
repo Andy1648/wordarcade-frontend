@@ -233,3 +233,9 @@
   .room-wrap[data-skin="v2"] .room-box { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .room-wrap[data-skin="v2"] .room-player-chip { padding-left: 12px; border-left-width: 8px; }
 }
+
+/* dec12 PC lobby pass: every seat row is as tall as the tallest (the host's hero chip made row 1 taller than the open
+   seats under it), and a difficulty reads as two clean lines, "15S" / "3 LIVES", never the 3-line break
+   "15S · 3" / "LIVES" it wrapped to in a two-column lobby. */
+.room-wrap[data-skin="v2"] .room-players-list { grid-auto-rows: 1fr; }
+.room-difficulty-part { display: block; white-space: nowrap; }
