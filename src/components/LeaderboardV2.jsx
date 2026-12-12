@@ -48,7 +48,7 @@ import { boardMoves, boardSnapshot, hasEarned } from '../leaderboard/s2Board.js'
 import { useMomentHold } from '../lib/useMomentSlot';
 import { formatNum } from '../format';
 import CastArt from '../cast/CastArt.jsx';
-import { castFor, castSrc, heroById } from '../cast/cast.js';
+import { castFor, castSrc, heroById, readMain } from '../cast/cast.js';
 import { headImgStyle } from '../cast/faceBox.js';
 import { headSrc, headFallback } from '../cast/headSrc.js';
 import KitIcon from './kit/KitIcon.jsx';
@@ -732,7 +732,13 @@ export default function LeaderboardV2({ onBack }) {
                 </span>
               </div>
             ) : (
-              <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+              // not on the board yet (dec12 fit sweep): the panel was one line at the foot of an empty box. YOUR hero stands
+              // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
+              <div className="lb2-climb-empty">
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
+                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
+              </div>
             )}
             {meRow && climbTo ? (
               <p className="lb2-climb-next">

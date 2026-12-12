@@ -1508,3 +1508,22 @@
   height: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
 }
 .lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-seal { --seal-k: calc((2.3 + var(--lb2-yf, 0) * 1.6) * var(--lb2-k)); }
+
+/* NOT ON THE BOARD YET (dec12 fit sweep, round 7): YOUR CLIMB was one line at the foot of an empty panel. Your hero, the
+   line and (no name yet) the CLAIM button stand together in the middle of it. */
+.lb2-climb-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12px * var(--lb2-k)); text-align: center; }
+.lb2-climb-empty .lb2-climb-hero { width: calc(150px * var(--lb2-k)); height: calc(150px * var(--lb2-k)); }
+.lb2-climb-claim {
+  min-height: 48px;
+  padding: 0 calc(22px * var(--lb2-k));
+  font-family: var(--k-display); text-transform: uppercase; font-weight: 400;
+  font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--lb2-k)));
+  color: #000; background: #FFE94A;
+  border: 3px solid #b8a300; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.lb2-climb-claim:hover { transform: translate(-2px, -2px); }
+.lb2-climb-claim:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+/* YOUR row's NEW · <LEAGUE> tag is never cut: the chase line (an ellipsis line) lets the tag run whole */
+.lb2-chase:has(.lb2-new-tier) { overflow: visible; text-overflow: clip; }
+.lb2--narrow .lb2-row .lb2-new-tier { padding: 0 4px; }
