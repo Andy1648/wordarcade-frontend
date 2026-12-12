@@ -15,7 +15,9 @@ for (const [w, h] of [[1920, 950], [1366, 768], [1366, 625], [1280, 593], [1100,
     const mock = await installBackendMock(page);
     await page.addInitScript(() => { for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight']) localStorage.setItem(k, '1'); });
     await page.goto('/?portal=1&season2=1');
-    await page.waitForTimeout(1500);
+    // the room is pushed once the socket is up, not after a fixed wait (a slow load left it on the menu)
+    await expect.poll(() => mock.connectionAttempts(), { timeout: 20000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
     const players = [{ id: ME, name: 'YOU', lives: 3, isHost: true }, { id: 'p2', name: 'RIVAL', lives: 3 }];
     mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', gameType: 'word-bomb', hostId: ME, difficultyKey: 'chill', players } });
     await page.waitForTimeout(80);

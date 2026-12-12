@@ -17,6 +17,12 @@ const SIZES = [[1366, 768], [1920, 743], [1920, 1080], [1440, 900], [1366, 625],
 const ACCEPT = readFileSync(new URL('../src/solo/words.accept.txt', import.meta.url), 'utf8').split(/\s+/).filter((w) => /^[a-z]+$/.test(w));
 const LONG = ACCEPT.filter((w) => w.length >= 15).sort((a, b) => b.length - a.length);
 const ME = 'e2e-player';
+// a full table: seven rivals, the longest names the name filter lets through
+const SEATS = ['MAXIMUMOVERDRIVE', 'QUINTESSENTIALLY', 'BETTERTHANANDY', 'KIMBERLYWOODS', 'SAMWISEGAMGEE', 'ZED', 'LOUISEBELCHER'];
+const OUGH = ['though', 'rough', 'tough', 'dough', 'cough', 'bough', 'enough', 'plough', 'trough', 'slough', 'brought'];
+const TOPPINGS = ['PEPPERONI', 'MUSHROOMS', 'OLIVES', 'PINEAPPLE', 'JALAPENOS', 'ANCHOVIES', 'BASIL', 'BUFFALO CHICKEN', 'HAM', 'BACON',
+  'ONIONS', 'SPINACH', 'GARLIC', 'SAUSAGE', 'FETA', 'ARUGULA', 'CORN', 'CARAMELIZED ONIONS', 'EGG', 'SALAMI', 'CAPERS', 'PESTO',
+  'SUNDRIED TOMATOES', 'TOMATO'];
 
 const seed = (page) => page.addInitScript(() => {
   for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight']) localStorage.setItem(k, '1');
@@ -148,5 +154,82 @@ for (const [w, h] of SIZES) {
     await go.click();
     await root.and(page.locator('[data-phase="results"]')).waitFor({ timeout: 15000 });
     await snap(page, `longshot-${sz}-results`, '.ob-root');
+  });
+  // WORD BOMB: a full 8-seat table with long names, an 11 streak, a 15-letter word typed; then the K.O. card
+  test(`WORD BOMB ${sz}: 8 players, an 11 streak, a 15-letter word and the K.O. fit`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    const mock = await installBackendMock(page);
+    await seed(page);
+    await page.goto('/?portal=1');
+    await menuReady(page);
+    const players = [{ id: ME, name: 'YOU', lives: 3, isHost: true }, ...SEATS.map((name, i) => ({ id: `p${i}`, name, lives: 3, isBot: i % 2 === 0 }))];
+    mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', gameType: 'word-bomb', hostId: ME, difficultyKey: 'chill', players } });
+    await page.waitForTimeout(80);
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
+    const used = [];
+    const turn = (id = ME, ps = players) => mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: id, players: ps, combo: 'ough', timerSeconds: 22, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: used, usedAnswers: [] } });
+    turn();
+    const input = page.locator('.game-input');
+    await expect(input).toBeEnabled({ timeout: 15000 });
+    await page.waitForTimeout(3500); // the 3-2-1
+    for (const word of OUGH) {
+      await input.fill(word);
+      await input.press('Enter');
+      await page.waitForTimeout(300);
+      mock.pushToClient({ type: 'word_result', payload: { accepted: true, word, playerId: ME } });
+      await page.waitForTimeout(150);
+      used.push(word.toUpperCase());
+      turn('p0');
+      await page.waitForTimeout(60);
+      turn();
+      await page.waitForTimeout(100);
+    }
+    await input.fill('thoroughgoingly');
+    await snap(page, `wb-${sz}-play`, '.game-wrap');
+    if (w >= 1700) await fills(page, '.game-stage--wb', `wb-${sz}`);
+    if (w >= 1700 && h >= 900) { // the play cluster (feed rail → used-word rail) spreads across the board, not a 1366 island in it
+      const span = await page.evaluate(() => (document.querySelector('.game-stage--wb .game-used').getBoundingClientRect().right - document.querySelector('.wb-rail--left').getBoundingClientRect().left) / innerWidth);
+      expect(span, `wb-${sz}: the feed-to-used-words span is ${Math.round(span * 100)}% of the width`).toBeGreaterThanOrEqual(0.65);
+    }
+    const final = players.map((p) => ({ ...p, lives: p.id === 'p0' ? 2 : 0 }));
+    turn('p0', final);
+    await page.waitForTimeout(80);
+    mock.pushToClient({ type: 'game_over', payload: { winnerId: 'p0' } });
+    await page.waitForTimeout(2500);
+    await snap(page, `wb-${sz}-over`, 'body');
+  });
+
+  // CATEGORY BLITZ: 8 players, 24 answers (long ones too), an 11 streak; then the game-over
+  test(`CATEGORY BLITZ ${sz}: 8 players, 24 answers and the game-over fit`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    const mock = await installBackendMock(page);
+    await seed(page);
+    await page.addInitScript(() => { window.__TAW_LUCKY = 'off'; window.__TAW_RARE_POP = 'off'; });
+    await page.goto('/?portal=1');
+    await menuReady(page);
+    const players = [{ id: ME, name: 'YOU', isHost: true }, ...SEATS.map((name, i) => ({ id: `p${i}`, name, isBot: i % 2 === 0 }))];
+    mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', gameType: 'category-blitz', hostId: ME, difficultyKey: 'chill', players } });
+    await page.waitForTimeout(80);
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+    await page.waitForTimeout(80);
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 60, category: 'Things a lighthouse keeper would keep in a drawer', categoryId: 'pizza', rerollsRemaining: 1, topN: 376, pack: 'food' } });
+    const input = page.locator('.game-input');
+    await input.waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(5500); // the round countdown
+    for (const answer of TOPPINGS) {
+      mock.pushToClient({ type: 'answer_result', payload: { accepted: true, answer } });
+      await page.waitForTimeout(60);
+    }
+    SEATS.forEach((_, i) => mock.pushToClient({ type: 'player_progress', payload: { playerId: `p${i}`, answerCount: 3 + i } }));
+    await input.fill('extraterrestrialness');
+    await snap(page, `blitz-${sz}-play`, '.game-wrap');
+    if (w >= 1700) await fills(page, '.game-stage--blitz', `blitz-${sz}`);
+    mock.pushToClient({ type: 'game_over', payload: { winnerId: 'p1', finalScores: players.map((p, i) => ({ id: p.id, name: p.name, score: 400 - i * 37 })) } });
+    await page.waitForTimeout(2500);
+    await snap(page, `blitz-${sz}-over`, 'body');
+    // and on a PC nothing is hidden behind a scroll: 8 players, the exits and TRY WORD BOMB all show at once
+    if (w >= 900) expect(await page.evaluate(() => { const c = document.querySelector('.game-over-card'); return c.scrollHeight - c.clientHeight; }), `blitz-${sz}: the card scrolls`).toBeLessThanOrEqual(1);
   });
 }

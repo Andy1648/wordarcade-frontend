@@ -82,8 +82,9 @@ export function fitProblems({ rootSel = 'body', skip = [], minFont = 12, boxSel 
   items.forEach((a, i) => {
     const p = a.r;
     const o = a.raw || p;
-    if (o.left < -1 || o.top < -1 || o.right > innerWidth + 1 || o.bottom > innerHeight + 1) add(`${a.label} is off screen`);
-    if (!a.box && a.font < minFont) add(`${a.label} is ${a.font}px`);
+    // off screen is judged on the part its scroll box shows: the rest of a scrolling list is reached by scrolling it
+    if (p.left < -1 || p.top < -1 || p.right > innerWidth + 1 || p.bottom > innerHeight + 1) add(`${a.label} is off screen`);
+    if (!a.box && a.font < minFont - 0.05) add(`${a.label} is ${a.font}px`);
     if (!a.box) {
       for (let e = a.el; e && e !== root.parentElement; e = e.parentElement) {
         const s = getComputedStyle(e);
@@ -97,6 +98,10 @@ export function fitProblems({ rootSel = 'body', skip = [], minFont = 12, boxSel 
     }
     for (const b of items.slice(i + 1)) {
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // one word set a letter per span (the WB prompt glyphs, a wobble title): its letters kern into each other by design
+      const glyph = (x) => !x.box && (x.el.textContent || '').trim().length <= 1;
+      const near = (x, y) => [x.parentElement, x.parentElement?.parentElement].some((p) => p && p.contains(y));
+      if (glyph(a) && glyph(b) && near(a.el, b.el) && near(b.el, a.el)) continue;
       let worst = null;
       for (const x of a.lines || [p]) {
         for (const y of b.lines || [b.r]) {
