@@ -1,6 +1,7 @@
 // ChainGame.jsx — CHAIN mode screen. Loads the (lazy) word data, builds the pure engine,
 // and drives it through the shared clock hook + shell. All rules live in chain.js; this
 // file is glue + presentation.
+import { useRunAnnouncer } from '../a11y/useRunAnnouncer.js';
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { contractEvent } from '../progress/contracts/bus.js';
 import { createChainEngine, DEAD_END_BELOW, FEW_LEFT_BELOW, heatMul } from './chain.js';
@@ -127,6 +128,20 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
     onAccept: touchStreak,
   });
   const s = g.engine.state;
+  // SCREEN READER (dec12): the start, each link / reject + why, the red-zone clock, the end + score (one pooled live node)
+  const lastLink = s.lastLinks.length ? s.lastLinks[s.lastLinks.length - 1] : null;
+  useRunAnnouncer({
+    runKey: g.runIndex,
+    startText: 'CHAIN. Each word starts with the last letter of the one before. The clock starts when you type.',
+    prompt: g.phase === 'playing' ? `Next word starts with ${String(s.requiredLetter || '').toUpperCase()}.` : '',
+    accepted: { count: s.k, word: lastLink && lastLink.word },
+    rejectKey: g.sillKey,
+    rejectText: g.reason,
+    low: g.redZone,
+    lowText: 'Clock running out.',
+    over: g.phase === 'over',
+    endText: `Run over. ${s.k} ${s.k === 1 ? 'link' : 'links'}, score ${formatNum(s.score)}.`,
+  });
 
   // WINS (§2): BANK per completed link as the run plays so leaving mid-run keeps what was
   // earned — no end-of-run payout (that would double-pay). `s.k` is the running link count;

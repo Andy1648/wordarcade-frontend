@@ -10,6 +10,7 @@
 // reject nudges the input. NO infinite animation: the mascot's idle breathe is switched off inside
 // .wr-root (WordRace.css). Under reduced motion nothing moves and every fact is still on screen as
 // text: the lane counts (7/12), the countdown number, the reject reason, the placings.
+import { useRunAnnouncer } from '../a11y/useRunAnnouncer.js';
 import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -348,6 +349,29 @@ export default function WordRaceScreen({
       : RACE_REASON_COPY[result.reason] || 'NOT ACCEPTED'
     : null;
 
+  // SCREEN READER (dec12): the countdown + GO, each word / reject + why, the last 10 s, the placing — one pooled live node
+  // (a11y/useRunAnnouncer.js); read-only from what this screen already shows. A watcher hears only the start and the end.
+  const myWords = race?.myWords || [];
+  const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+  useRunAnnouncer({
+    runKey: seed || 0,
+    startText: watchOnly ? 'Watching a word race.' : `Word race. First to ${target} ${wordsMode ? 'words' : 'answers'} wins. Get ready.`,
+    prompt: !watchOnly && live && !finished && fragment
+      ? (wordsMode ? `Type ${fragment}.` : `Letters: ${String(fragment).toUpperCase().split('').join(' ')}.`)
+      : '',
+    accepted: watchOnly ? null : { count: myWords.length, word: myWords[myWords.length - 1] },
+    rejectKey: !watchOnly && result && !result.accepted ? resultSeq : 0,
+    rejectText: rejectCopy || '',
+    low: !watchOnly && live && !finished && timeLeft <= 10000,
+    lowText: '10 seconds left.',
+    over: !!over,
+    endText: over
+      ? (watchOnly
+        ? 'Race over.'
+        : `Race over. ${iWon ? 'You win!' : myPlace ? `You placed ${ordinal(myPlace)} of ${standings.length}.` : ''} ${myWords.length} of ${target}.`)
+      : '',
+  });
+
   return (
     <div className="wr-root wall-surface" data-race-status={status} data-heat={live && !over ? heatTier(streak) : 0}>
       <div className="wr-heat" aria-hidden="true" />
@@ -488,7 +512,7 @@ export default function WordRaceScreen({
             {/* Andy oct8: no SEND button — the exact word sends itself; ENTER / the keyboard's send key
                 still submits the form. */}
           </form>
-          <p className={`wr-toast${rejectCopy ? ' is-reject' : ''}`} role="status" data-reason={result && !result.accepted ? result.reason : ''}>
+          <p className={`wr-toast${rejectCopy ? ' is-reject' : ''}`} data-reason={result && !result.accepted ? result.reason : ''}>
             {rejectCopy || (result && result.accepted ? `✓ ${result.word.toUpperCase()}` : ' ')}
           </p>
           <p className="wr-earn" aria-label="Earned this race">

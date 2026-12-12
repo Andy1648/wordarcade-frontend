@@ -23,6 +23,7 @@
 // LANGUAGE RUSH (nov24): this is now the screen for every AP world language — French, Spanish, Italian, Latin
 // and Chinese — keyed by `lang` (rushLang.js holds what differs). Each language has its own link and root
 // (FrenchRushApp + rushApps/); the cover's language picker moves between them.
+import { useRushAnnouncer } from '../a11y/useRushAnnouncer.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './SatRush.css';
 import './FrenchRush.css';
@@ -191,6 +192,7 @@ export default function FrenchRushGame({ lang = 'fr' }) {
   const PRESS_BY_SCREEN = L.press;
   const game = useSatRushGame({ packId: L.pack });
   const { view } = game;
+  useRushAnnouncer(view, { name: L.title }); // SCREEN READER (dec12): clues, verdicts, lives, the end — one pooled live node
   const appRef = useRef(null);
   const [bank, setBank] = useState(false);
   // CLASS ROOM: open = the class flow is mounted (and owns the socket). Opens on its own for a join

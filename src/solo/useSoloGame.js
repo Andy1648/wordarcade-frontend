@@ -308,5 +308,7 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
     // BEST CHASE (live): the PB this run chases, and the once-per-run NEW BEST key (0 = not passed yet).
     bestBefore: bestBeforeRef.current,
     bestPassKey: bestPassKeyRef.current,
+    // which run this is (bumps on restart) — the screen-reader announcer keys its start line on it (a11y/useRunAnnouncer.js)
+    runIndex: runIndexRef.current,
   };
 }

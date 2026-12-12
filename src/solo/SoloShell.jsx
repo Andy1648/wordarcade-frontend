@@ -365,7 +365,7 @@ export default function SoloShell({
       ) : null}
 
       {/* Reason line (reject) or the arm hint before the clock starts. */}
-      <div className="solo-reason" aria-live="polite">
+      <div className="solo-reason">
         {phase === 'playing' && reason ? reason : ''}
       </div>
       {/* The arm hint and the first-run teach say the same rule in the same window, and rendering

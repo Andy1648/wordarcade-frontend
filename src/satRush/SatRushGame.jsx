@@ -23,6 +23,7 @@
 // buildChoices) — no field is mounted, so the keyboard never opens; eliminations replace the
 // spell-along. A desktop still types, with the same choices clickable / on keys 1-N.
 // ────────────────────────────────────────────────────────────────────────────
+import { useRushAnnouncer } from '../a11y/useRushAnnouncer.js';
 import { useGameXpRunMark } from '../components/xp/XpEarned';
 import { useEffect, useRef, useState } from 'react';
 import './SatRush.css';
@@ -66,6 +67,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   usePlayClock(); // TIME PLAYED on the profile (visible time on a game screen only)
   const game = useSatRushGame();
   const { view } = game;
+  useRushAnnouncer(view, { name: 'SAT Rush' }); // SCREEN READER (dec12): clues, verdicts, lives, the end — one pooled live node
   const appRef = useRef(null);
 
   // DEEP LINK -> A PLAYABLE RUN, not a cover.

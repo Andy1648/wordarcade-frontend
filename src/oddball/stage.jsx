@@ -150,7 +150,7 @@ export function AnswerBar({ barRef, inputRef, goRef, phase, text, onText, onSubm
         onSubmit(k);
       }}
     >
-      <p className={`ob-msg${bad ? ' is-bad' : ''}`} role="status">{msg}</p>
+      <p className={`ob-msg${bad ? ' is-bad' : ''}`}>{msg}</p>
       <div className={`ob-bar${noField ? ' is-next' : ''}`} ref={barRef}>
         {clock !== null && <span className={`ob-clock${clock <= 5 ? ' is-low' : ''}`} role="timer" aria-label={`${clock} seconds left`}>{clock}</span>}
         <input
@@ -269,7 +269,7 @@ export function LandingCard({ tier, bonk = false, got, word, why, extra }) {
   const ref = useRef(null);
   useEffect(() => { pop(ref.current); }, []);
   return (
-    <div className="ob-card" ref={ref} role="status" data-testid="oddball-reveal" data-tier={tier.id} data-bonk={bonk ? '1' : undefined}>
+    <div className="ob-card" ref={ref} data-testid="oddball-reveal" data-tier={tier.id} data-bonk={bonk ? '1' : undefined}>
       <span className="ob-tier" style={{ background: bonk ? '#e0352b' : tier.deep }}>{bonk ? 'BONK!' : tier.id === 'miss' ? 'DUD' : tier.name}</span>
       <span className="ob-dist">+{fmtM(got)}</span>
       <span className="ob-word">{word}</span>
