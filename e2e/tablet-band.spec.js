@@ -39,6 +39,8 @@ async function bootMenu(page, w, h) {
   await installBackendMock(page);
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue()); // real Bungee: the fallback hides overflow
   const rows = [row('a', 'ALPHA', { stars: 1, level: 5 }), row('b', 'BRAVO', { rebirths: 9, level: 900 }), row('c', 'CHARLIE', { rebirths: 7, level: 100 }), row('me', 'NOBUFFCOOKIES', { level: 60, rebirths: 3 })];
+  // a lived-in board: the top 50 the board shows, so its list fills a tall window like the live one
+  for (let i = 0; i < 40; i++) rows.push(row(`r${i}`, `PLAYER_${String(i).padStart(2, '0')}_TABLET`, { level: 40 + i, rebirths: i % 4 }));
   await mockBoard(page, [], { caps: true, shared: { rows, secrets: new Map([[SECRET, 'me']]), saves: new Map() }, econ: true, boardEcon: true, weekly: true, season2: true });
   const marks = {};
   OWN.forEach((id, i) => { marks[id] = { n: 3, first: 1 + i }; });
@@ -211,9 +213,12 @@ const fillOf = (page, rootSel) => page.evaluate((rootSel) => {
   }
   return { w: +((r - l) / innerWidth).toFixed(2), h: +((b - t) / innerHeight).toFixed(2) };
 }, rootSel);
+// a mode DIALOG is a modal over the menu, not a screen: it has to read as tablet-sized (half the width), not fill the height
+const fillFor = (tag) => (/^dialog-/.test(tag) ? [0.45, 0.3] : [FILL_W, FILL_H]);
 const expectFill = async (page, tag, rootSel) => {
   const f = await fillOf(page, rootSel);
-  expect.soft(f.w >= FILL_W && f.h >= FILL_H, `${tag}: fills ${Math.round(f.w * 100)}% x ${Math.round(f.h * 100)}% of the window (needs ${FILL_W * 100}% x ${FILL_H * 100}%)`).toBe(true);
+  const [FW, FH] = fillFor(tag);
+  expect.soft(f.w >= FW && f.h >= FH, `${tag}: fills ${Math.round(f.w * 100)}% x ${Math.round(f.h * 100)}% of the window (needs ${FW * 100}% x ${FH * 100}%)`).toBe(true);
 };
 
 const snap = async (page, tag, rootSel, skip = []) => {
@@ -226,7 +231,10 @@ const snap = async (page, tag, rootSel, skip = []) => {
     .filter((x) => !/^\.wobble-letter .* is on \.wobble-letter /.test(x))
     // SAT's 96px REWARD multiplier: fitProblems' "cut" reads the text's LINE box (the font's ascent + descent, 16px past
     // the ink each way at 96px); the glyphs and the element's own box sit inside the poster frame
-    .filter((x) => !/^\.sr-mult ".*" is cut by \.sr-cardframe$/.test(x));
+    .filter((x) => !/^\.sr-mult ".*" is cut by \.sr-cardframe$/.test(x))
+    // SAT's CASE FILE is a list in a scrolling page (.sr-respage): a row half past the window's bottom edge is the list
+    // continuing, which fitProblems' "off screen" (the row's unclipped box) cannot tell from a spill
+    .filter((x) => !/^\.sr-(casefile|missing|panel)[\w-]* ".*" is off screen$/.test(x));
   expect.soft(fit, `${tag}: fit`).toEqual([]);
   expect.soft(await clippedControls(page, rootSel), `${tag}: clipped controls`).toEqual([]);
   await expectFill(page, tag, rootSel);
@@ -263,6 +271,8 @@ for (const s of SCREENS) {
       test.setTimeout(60_000);
       await bootMenu(page, w, h);
       await s.go(page);
+      // a tablet has no hover: the mouse that clicked the nav must not leave a row in its hover slide (the board's 8px)
+      await page.mouse.move(1, 1);
       await page.waitForTimeout(700);
       if (OUT) await page.screenshot({ path: `${OUT}/${s.name}-${w}x${h}.png` });
       const d = await layoutDefects(page, { scope: s.root });

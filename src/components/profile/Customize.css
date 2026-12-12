@@ -112,3 +112,16 @@
 @media (min-width: 900px) and (max-width: 1279px) {
   .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 }
+/* PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180, 1024x1366). Side by side, the try-on and a three-up grid split
+   a portrait width, so each hero card was ~150px and FitText drew GOLD 0/100 / ELITE at 8–10px. A portrait tablet has the
+   height to STACK (the phone's order — the try-on on top, the list full width under it, the list scrolls), so the cards get
+   the whole width: three up at 768/820, four at 1024 (never five — a fifth column shrinks them back under 13px). */
+@media (min-width: 761px) and (orientation: portrait) and (min-height: 900px) {
+  .cz-split { display: flex; flex-direction: column; gap: 14px; }
+  .cz-stagecol { flex: none; gap: 10px; }
+  .cz-split .cz-stagecol .lst,
+  .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(200px, calc(100dvh - 900px), 360px), 60cqi); }
+  .cz-split > .skp-list, .cz-split > .cz-list { flex: 1 1 auto; }
+  .cz-split > .skp-list { justify-content: flex-start; }
+  @container (min-width: 960px) { .cz .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+}

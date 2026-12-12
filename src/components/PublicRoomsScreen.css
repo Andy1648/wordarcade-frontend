@@ -650,3 +650,9 @@
     align-items: stretch;
   }
 }
+
+/* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a
+   768x1024 tablet. It takes the tablet's width instead (useFitZoom still scales it to the window). */
+@media (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
+  .browser-box { max-width: min(86vw, 760px); }
+}
