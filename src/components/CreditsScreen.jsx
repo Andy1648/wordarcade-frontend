@@ -2,13 +2,21 @@
 // A standalone credits / attribution page reached from the homepage. For now it
 // just carries the background-music attribution (required by CC BY-SA 4.0), but
 // it's the place to list any future third-party assets too.
+import { useEffect } from 'react';
 import './CreditsScreen.css';
 
 export default function CreditsScreen({ onBack }) {
+  // Esc goes back, like every other screen off the menu (dec12, the keyboard pass); the page is a modal so the focus manager
+  // (a11y/focusManager.js) puts focus on BACK and returns it to CREDITS after
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onBack && onBack(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onBack]);
   return (
-    <div className="credits-wrap">
+    <div className="credits-wrap" role="dialog" aria-modal="true" aria-label="Credits">
       <div className="credits-box">
-        <button className="credits-back-btn" onClick={onBack}>
+        <button type="button" className="credits-back-btn" onClick={onBack}>
           ← BACK
         </button>
 

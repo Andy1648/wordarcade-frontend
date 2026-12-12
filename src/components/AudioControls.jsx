@@ -12,7 +12,7 @@
 // panel, or season 2's five-row SETTINGS sheet — live in AudioPanel.jsx, fetched the first time a pointer or focus
 // reaches the button (and on the click), so the panel is ready by the time it opens. The button's struck-through
 // "all quiet" glyph still reads the live sound state here (the panel reports every switch it flips).
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import './AudioControls.css';
 import { KitIconButton } from './kit/KitNavButton.jsx';
 import KitIcon from './kit/KitIcon.jsx';
@@ -37,6 +37,20 @@ export default function AudioControls({
 }) {
   const [open, setOpen] = useState(false);
   const [snd, setSnd] = useState(() => ({ events: isEventSoundsEnabled(), clack: isClackEnabled() }));
+  // Esc closes the popover too (dec12, the keyboard pass — only the phone SHEET had it), and focus stays on the button that
+  // opened it. Skipped when the panel is a modal sheet: SettingsPanel's own Esc closes that.
+  useEffect(() => {
+    if (!open) return undefined;
+    const btn = document.activeElement && document.activeElement.closest && document.activeElement.closest('.audio-ctrl [aria-expanded]');
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('.sp-sheet[aria-modal="true"]')) return;
+      setOpen(false);
+      if (btn && btn.isConnected) { try { btn.focus({ preventScroll: true }); } catch { /* gone */ } }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   // The corner glyph reflects the master state: struck-through when EVERY sound is off/muted, so
   // "all quiet" reads at a glance without opening the panel.
   const allOff = musicMuted && !snd.events && !snd.clack && (!onToggleSfx || sfxMuted);
