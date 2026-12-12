@@ -550,7 +550,9 @@ export default function LeaderboardV2({ onBack }) {
     });
     root.querySelectorAll('.lb2-mv.is-up .lb2-mv-ico').forEach((el) => kitPlay(el, BOB, { duration: 900, delay: 400, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-mv.is-down .lb2-mv-ico').forEach((el) => kitPlay(el, SINK, { duration: 1300, delay: 400, easing: 'ease-in-out' }));
-    root.querySelectorAll('.lb2-row.is-me').forEach((el) => kitPlay(el, pulse('rotate(-1deg)'), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
+    // YOUR row's pop scales its CELLS, never the tilted row itself: a scaled row pushed its corners 1-2px past the scroll
+    // box (which clips sideways) for the beat (dec12). The plate keeps its tilt; the content inside it pops.
+    root.querySelectorAll('.lb2-row.is-me > *').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-col.is-me .lb2-who').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 600, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-row .lb2-seal').forEach((el, i) => kitPlay(el, STAMP_EDGE, { duration: 300, delay: 380 + Math.min(i, 9) * 55, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }));
     root.querySelectorAll('.lb2-col').forEach((col) => {
@@ -591,12 +593,17 @@ export default function LeaderboardV2({ onBack }) {
       const step = passed.length ? passed[0].offsetHeight : meEl.offsetHeight;
       if (passed.length) {
         const dy = step * passed.length;
+        const climb = { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' };
+        // the row only MOVES; its cells take the lift (a scaled row poked past the scroll box's sides)
         kitPlay(meEl, [
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1)` },
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1.06)`, offset: 0.15 },
-          { transform: 'translateY(-6px) rotate(-1deg) scale(1.06)', offset: 0.75 },
-          { transform: 'translateY(0) rotate(-1deg) scale(1)' },
-        ], { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+          { transform: `translateY(${dy}px) rotate(-1deg)` },
+          { transform: `translateY(${dy}px) rotate(-1deg)`, offset: 0.15 },
+          { transform: 'translateY(-6px) rotate(-1deg)', offset: 0.75 },
+          { transform: 'translateY(0) rotate(-1deg)' },
+        ], climb);
+        meEl.querySelectorAll(':scope > *').forEach((el) => kitPlay(el, [
+          { transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.15 }, { transform: 'scale(1.06)', offset: 0.75 }, { transform: 'scale(1)' },
+        ], climb));
         passed.forEach((el, i) => kitPlay(el, [
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1 },
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1, offset: 0.2 + (0.5 * (passed.length - 1 - i)) / Math.max(1, passed.length) },
