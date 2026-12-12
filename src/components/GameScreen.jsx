@@ -4847,7 +4847,10 @@ function CategoryBlitzScreen({
               <WinnerPopup pay={winnerPay} />
             </Suspense>
           )}
-          <div className="game-over-card has-parade" ref={cbCardRef}>
+          <div className="game-over-card has-parade cb-over-card" ref={cbCardRef}>
+            {/* PC COLUMNS (dec12): the verdict, the money + awards and the scoreboard sit side by side with the exits
+                across the bottom. Each .go-col is display:contents below 900px, so the phone card is the same stack. */}
+            <div className="go-col cb-go-main">
             {/* The mascot's emotional reaction, large and centred above the title. */}
             <Mascot
               pose={iWon ? 'celebrate' : 'panic'}
@@ -4873,6 +4876,8 @@ function CategoryBlitzScreen({
               prompt={(roundResults && roundResults.category) || ''}
               promptLabel="IN"
             />
+            </div>
+            <div className="go-col cb-go-mid">
             {/* GEMS earned this game — never hidden (Andy oct5); on the SAME row as the wins line so the card still fits */}
             <div className="go-earned-row">
               <WinsEarnedTotal amount={winsEarnedTotal} lines={winsBonusLines} />
@@ -4915,6 +4920,8 @@ function CategoryBlitzScreen({
             </div>
             )}
             {showcase && <AwardsRow awards={analyseGame(roundHistoryRef.current, scores)} />}
+            </div>
+            <div className="go-col cb-go-side">
             <div className="cb-scoreboard">
               {scores.map((s, i) => {
                 const pc = resolvePlayerColor(playerColors, s.id);
@@ -4941,6 +4948,8 @@ function CategoryBlitzScreen({
                 );
               })}
             </div>
+            </div>
+            <div className="go-col cb-go-foot">
             <div className="game-over-actions">
               <RebirthReadyButton onGo={onLeave} className="is-compact" />
               {/* mp-audit MEDIUM #3: rematch is no longer host-only. Once the game is
@@ -4978,6 +4987,7 @@ function CategoryBlitzScreen({
             <ClaimPrompt />
             {watchOnly ? null : <NearMiss mode="category-blitz" onPlay={onRematch} disabled={rematchPending} />}
             <TryModeRow current="category-blitz" />
+            </div>
           </div>
         </div>
       </div>
@@ -5287,8 +5297,10 @@ function CategoryBlitzScreen({
 
             </div>
             {/* ---- Side rail: live state (your answers + opponents) ---- */}
-            <div className="cb-round-side">
+            {/* A WATCHER (dec12) has no answers to list: the rail is THE RACE alone, every player in it. */}
+            <div className={`cb-round-side${watchOnly ? ' is-watch' : ''}`}>
 
+          {watchOnly ? null : (
           <div className="cb-my-answers">
             <div className="cb-answers-head">
               <span className="cb-section-label">YOUR ANSWERS</span>
@@ -5311,9 +5323,10 @@ function CategoryBlitzScreen({
               )}
             </div>
           </div>
+          )}
 
           {juice && !isSolo && (
-            <RaceStrip race={race} myId={myId} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
+            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
           )}
           {/* Opponents' live progress - hidden in solo (there are none). */}
           {!isSolo && !juice && (

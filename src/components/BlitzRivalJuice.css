@@ -125,3 +125,13 @@
   .rj-row, .rj-fill { transition: none; }
   .rj-crown, .rj-flame, .rj-res, .rj-res-score, .rj-uniq, .rj-res-crown { animation: none; }
 }
+
+/* ===== A WATCHER'S RAIL (dec12): no YOUR ANSWERS (nothing to type), so THE RACE takes the rail — every player, rows
+   sized to the window, body-size names. Static sizes; the rows still slide on a pass exactly as before. ===== */
+.cb-round-side.is-watch .rj-race { flex: 1 1 auto; }
+.cb-round-side.is-watch .rj-list { --rh: clamp(26px, calc((100dvh - 390px) / 8.5), 58px); --rg: clamp(3px, 0.8dvh, 10px); margin-top: 8px; }
+.cb-round-side.is-watch .rj-row { grid-template-columns: 1.6em minmax(0, 12em) minmax(40px, 1fr) 2.4em; }
+.cb-round-side.is-watch .rj-rank,
+.cb-round-side.is-watch .rj-name { font-size: var(--fs-body); }
+.cb-round-side.is-watch .rj-count { font-size: min(var(--fs-panel), calc(var(--rh) - 12px)); line-height: 1; font-family: 'Bungee', cursive; }
+.cb-round-side.is-watch .rj-track { height: clamp(10px, 1.6dvh, 16px); }
