@@ -239,3 +239,27 @@
    "15S · 3" / "LIVES" it wrapped to in a two-column lobby. */
 .room-wrap[data-skin="v2"] .room-players-list { grid-auto-rows: 1fr; }
 .room-difficulty-part { display: block; } /* a block per part, so "15S" and "3 LIVES" never share a broken line; a narrow 1024 button may still wrap "3 LIVES" rather than spill */
+
+/* dec12 PC HOST PASS. (1) AUTO-START rides BESIDE START on a desktop, not above it: the extra ~50px row made a public
+   lobby taller than a 625-650px laptop, and useFitZoom shrank the whole box to 0.88 (seat names to 11-12px) to fit it. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) { display: flex; align-items: stretch; gap: 14px; }
+  .room-wrap[data-skin="v2"] .room-foot > .room-autostart {
+    flex: none; margin: 0 0 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.1;
+  }
+  .room-wrap[data-skin="v2"] .room-foot > .room-autostart b { display: block; font-size: var(--fs-k34); }
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) > .room-start-btn { flex: 1 1 auto; min-width: 0; }
+}
+/* (2) A SHORT-WIDE WINDOW (1920x743, 1366x625, 1280x650: wider than 17:9) is height-bound, so useFitZoom can't grow the
+   1040px box and it sat in ~45% empty margins. The box takes the width instead: the two-up seats get ~320-500px, so a
+   16-letter or CJK name keeps its full size and a solo bot's "BOT · MEDIUM" + ✕ share ONE line - they used to wrap
+   to a third line, and with every seat row the same height (grid-auto-rows: 1fr) that one seat made the roster 160px
+   taller and zoomed the whole lobby down to 0.75. The setup column's buttons widen with it. */
+@media (min-width: 1200px) and (orientation: landscape) and (min-aspect-ratio: 17/9) {
+  .room-wrap[data-skin="v2"] .room-box { max-width: min(calc(100vw - 140px), 1760px); width: 100%; box-sizing: border-box;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } /* the seats take the gain: a 1280 seat ~310px, not 281 */
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-badge,
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-remove { flex: none; }
+  /* tighter tracking keeps "BOT · MEDIUM" + its 44px ✕ on one line in a ~300px laptop seat (0.08em tipped it over) */
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-badge { letter-spacing: 0.02em; }
+}
