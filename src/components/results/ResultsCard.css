@@ -518,6 +518,9 @@
 /* a narrow laptop (≤ 1100 wide): the hero and the player list give the tally 80u, so the WINS chain keeps to two rows */
 @media (min-width: 701px) and (max-width: 1100px) {
   .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) { --rs2-hero-w: 410px; grid-template-columns: calc(410px * var(--u)) minmax(0, 1fr) calc(320px * var(--u)); }
+  /* dec12 small-laptop pass: YOUR row drops its YOU tag here (the yellow row + white ring already say it) — at 1024x768 /
+     1093x614 a 20-character name was cut and ran under YOU at FitText's floor (the tally keeps its width) */
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) .rs2-prow.is-me .rs2-you { display: none; }
 }
 
 
