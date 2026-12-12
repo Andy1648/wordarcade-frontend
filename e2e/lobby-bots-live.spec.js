@@ -9,7 +9,8 @@
 //   npx vite build && npx vite preview --port 4173      (no VITE_BACKEND_WS_URL = the LIVE Render backend)
 //   LIVE_BASE=http://localhost:4173 npx playwright test e2e/lobby-bots-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.LB_LIVE_SHOTS || '';
@@ -56,8 +57,7 @@ test('a public Word Bomb lobby fills with bots drawn as players; a second human 
   const host = await freshPage(browser, 'host');
   await host.goto('/?portal=1&season2=1');
   await menuReady(host);
-  await (await revealMode(host, 'word-bomb')).click();
-  await host.locator('.mode-dialog-btn-create:visible').first().click();
+  await openCreateRoom(host, 'word-bomb');
   await nameAndGo(host, 'LBHOST', { makePublic: true });
   const code = (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 

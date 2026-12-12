@@ -8,6 +8,7 @@
 //   VITE_BACKEND_WS_URL=ws://localhost:3911 npx vite build && npx vite preview --port 4394
 //   LIVE_BASE=http://localhost:4394 PW_PORT=4394 npx playwright test e2e/blitz-round-break-live.spec.js
 import { test, expect } from '@playwright/test';
+import { openCreateRoom } from './support/liveMenu.js';
 import { gotoMenu } from './support/backendMock.js';
 
 const BASE = process.env.LIVE_BASE || '';
@@ -64,8 +65,7 @@ for (const n of [2, 3]) {
     const expectS = Math.min(10, 4 + n);
     const host = await freshPage(browser);
     await gotoMenu(host);
-    await host.getByRole('button', { name: /CATEGORY BLITZ/i }).first().click();
-    await host.locator('.mode-dialog-btn-create').first().click();
+    await openCreateRoom(host, 'category-blitz');
     await intoRoom(host, 'HOSTBOT');
     const code = (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 
