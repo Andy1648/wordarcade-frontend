@@ -253,6 +253,8 @@
   margin-top: clamp(10px, 1.6vh, 16px);
   padding-top: clamp(10px, 1.6vh, 14px);
   border-top: 5px double var(--ink);
+  /* dec12 live sweep: the 96px multiplier's line box (Bungee's tall descent) hung 4px under the box — hold it */
+  padding-bottom: 6px;
 }
 .sr-reward-label {
   grid-area: label;
@@ -2383,8 +2385,11 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     grid-column: 2;
     grid-row: 4 / 6;
     align-self: end;
-    margin-top: 8px;
+    margin-top: 2px;
     padding-top: 8px;
+    /* dec12 live sweep: the 96px REWARD multiplier's line box (Bungee's tall descent) hung 4px under the box — the box
+       now holds it; the 6px comes off the margin above, so the poster is the same height */
+    padding-bottom: 6px;
   }
 }
 

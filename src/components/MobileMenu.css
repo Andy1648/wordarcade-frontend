@@ -282,6 +282,8 @@
   .hp-m-rail .hp-m-util .kb-iface { width: 44px; height: 44px; }
   .hp-m-rail .hp-m-util .kb-iface .kit-icon { width: 28px; height: 28px; }
   .hp-m-rail:has(.hp-m-util) .kp { flex: 1 1 0; min-width: 0; } /* the pair is wider than CREDITS: the pills share what is left */
+  /* dec12 live sweep: the gems + hangs 14px past its pill (its 44px target), which ran 8px into NEWS — room for it */
+  .hp-m-rail:has(.hp-m-util) .kp.has-plus { margin-right: 10px; }
   /* 2 × 2: two slabs a row (the -14px pull-in on the first of each row keeps the kit's rail overlap) */
   .hp-m-rail .kb-rwrap { flex: 1 1 42%; min-width: 0; }
   .hp-m-rail .kb-rwrap.is-shop,
@@ -310,6 +312,13 @@
     color: var(--k-ink, #000);
   }
   .hp-m-rail .kb-rwrap.is-locked .kb-rlabel { color: var(--k-dim, #9c90b4); }
+  /* dec12 live sweep: the phone tile is too short for centred chains — they crossed the REBIRTH label and the padlock sat
+     ON the LV15 (.kb-rtext is display:contents here, so its z-index never lifted the text). The chains now bind the ICON
+     half of the body (like the 2nd gear slot), and the label + the gate number sit above them. */
+  .hp-m-rail .kb-rwrap.is-locked .kb-chains { inset: auto; left: 3%; top: 21px; width: 40%; height: calc(100% - 23px); }
+  .hp-m-rail .kb-rwrap.is-locked .kb-rlabel,
+  .hp-m-rail .kb-rwrap.is-locked .kb-rval { z-index: 1; }
+  .hp-m-rail .kb-rwrap.is-locked .kb-rval { position: relative; }
   /* THE NUMBER: Bungee in the destination colour, black-stroked, beside its icon — never clipped */
   .hp-m-rail .kb-rval {
     margin: 0;

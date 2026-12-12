@@ -38,7 +38,7 @@ const STEPS = 10;
 function Group({ title, tone, edge, className = '', children, ...rest }) {
   return (
     <section className={`sp-group${className ? ` ${className}` : ''}`} style={{ '--g': tone, '--g-edge': edge }} aria-label={title} {...rest}>
-      <h3 className="sp-group-title">{title}</h3>
+      <h3 className="sp-group-title" data-straddle="">{title}</h3>
       {children}
     </section>
   );
