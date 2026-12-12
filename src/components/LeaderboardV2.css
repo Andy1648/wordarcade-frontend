@@ -1507,3 +1507,7 @@
 .lb2:not(.lb2--narrow) .lb2-scroll > .lb2-state { height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
 .lb2--narrow .lb2-scroll:has(> .lb2-state) { display: flex; flex-direction: column; }
 .lb2--narrow .lb2-scroll > .lb2-state { flex: 1 1 auto; height: auto; min-height: 220px; } /* fills the phone list, centred */
+
+/* SMALL LAPTOP (dec12): YOUR row's -1deg tilt pushed its corners 1–2px past the scroll box's sides at 1280x720 / 1093x614,
+   where the box clips sideways (overflow-x hidden) — the border was shaved. A 3px inset keeps the tilted row whole. */
+.lb2-scroll .lb2-row.is-me { margin-left: 3px; margin-right: 3px; }
