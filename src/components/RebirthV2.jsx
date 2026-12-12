@@ -83,7 +83,13 @@ function useStageScale(ref) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const k = w >= 1000 ? Math.max(1, Math.min(w / 1280, h / 720)) : 1;
-      if (ref.current) ref.current.style.setProperty('--rb2-k', k.toFixed(4));
+      if (ref.current) {
+        ref.current.style.setProperty('--rb2-k', k.toFixed(4));
+        // dec12 PC FILL: the stage is the window ÷ k (a 1920×743 window had ~300px empty each side) — the two columns and
+        // the unlocks track take the extra width
+        ref.current.style.setProperty('--rb2-w', `${w >= 1000 ? Math.max(1000, Math.floor((w - 2) / k)) : 1280}px`);
+        ref.current.style.setProperty('--rb2-h', `${w >= 1000 ? Math.floor((h - 2) / k) : 720}px`);
+      }
       setNarrow(w < 1000);
     };
     set();
