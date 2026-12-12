@@ -24,8 +24,6 @@ import { useReduceMotion } from '../lib/useReduceMotion';
 // payload ratchet (e2e/payload-budget.spec.js). Until it lands, the dashed hole holds the spot.
 const MarkBadge = lazy(() => import('./MarkBadge.jsx'));
 // the crit line's WORDS (critText) stay lazy too — loaded only when the worn gear has a crit rate
-// the EPIC+ glow (aura + motes, Andy oct9 "clash royale cards") — code and art load only when such a gear is worn
-const GearFx = lazy(() => import('./GearFx.jsx'));
 
 /** Focus the control `id` inside `root` (App's overlay-return a11y — see Homepage). */
 export function focusNav(root, id) {
@@ -301,7 +299,12 @@ function useGearRailFit(slotRef, active, key) {
     check();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
-    if (ro) { ro.observe(stage); ro.observe(rail); } // the rail grows when the OTHER slot's gear changes
+    // the rail grows when the OTHER slot's gear changes; dec12: the paged rail is STRETCHED to the stage, so it no longer
+    // resizes when a slot's content grows (the webfont landing) — watch both slots' text columns too
+    if (ro) {
+      ro.observe(stage); ro.observe(rail);
+      rail.querySelectorAll('.hp-gear-text').forEach((t) => ro.observe(t));
+    }
     return () => { live = false; if (ro) ro.disconnect(); rail.removeAttribute('data-gear-tight'); };
   }, [slotRef, active, key]);
 }
@@ -348,7 +351,8 @@ export function MenuGearSlot({ mark, owns = false, onClick, disabled, slot = 1, 
       aria-haspopup={mark || two ? 'dialog' : undefined}
       aria-label={`${two ? '2nd gear' : 'Your gear'}: ${mark ? `${mark.name}, ${tier}, ${stat.big} ${stat.unit}` : 'none'}. Open your gear`}
     >
-      {mark && GLOW_TIERS.has(tier) ? <Suspense fallback={null}><GearFx tier={tier} /></Suspense> : null}
+      {/* dec12 FLAT (Andy via mission control: "no glow, no blur"): the menu slot wears no GearFx aura — rarity is the
+          flat 4px tier border + hard black shadow (Homepage.css). The aura stays on EQUIP / INDEX / SHEET / ROLL. */}
       {sheen ? <span className="hp-gear-sheen" aria-hidden="true"><img className="hp-gear-sheen-band" src="/fx/sheen.svg" alt="" draggable="false" /></span> : null}
       {/* the SHOWCASE's one-shot layers (LEGENDARY+, gearShowcase.js): a tier-colour FLASH over the face and a burst
           RING behind the glyph — opacity 0 at rest, nothing moves until a run */}
