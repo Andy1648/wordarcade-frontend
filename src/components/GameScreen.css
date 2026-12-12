@@ -7538,3 +7538,8 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
 }
+
+/* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
+   centred, its own width, in flow (the board gives it the room) — it was centred in the top band, printed over TYPE A WORD
+   CONTAINING and the combo. */
+.game-stage--wb .wb-bottombar > .game-spectating { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; text-align: center; }
