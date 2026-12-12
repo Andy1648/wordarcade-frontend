@@ -86,6 +86,10 @@ export const ROUTE_PATHS = ['/', '/word-bomb', '/category-blitz', '/sat-rush', '
 // Every playable deep link, for tests and for anything generating share URLs.
 export const PLAY_PATHS = LANDING_MODES.map((id) => `/${id}/play`);
 
+// Every clean path the bridge knows (play deep links, LONGSHOT's names, the bare fallbacks) — notFound/knownPath.js
+// reads it so a real route can never be shown the NOT FOUND view.
+export const APP_PATHS = Object.keys(PATH_TO_QUERY);
+
 // A view id (or a menu+dialog intent) -> the canonical clean path. Only these views own a URL;
 // everything else (lobby/room-waiting/game/shop/stats/browse/credits/cg-arm) stays under the menu's
 // '/' or the room path and is not deep-linkable on its own.
