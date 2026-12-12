@@ -8,7 +8,8 @@
 //   VITE_BACKEND_WS_URL=ws://localhost:3914 npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4397
 //   LIVE_BASE=http://localhost:4397 npx playwright test e2e/public-autostart-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.PA_SHOTS || '';
@@ -43,8 +44,7 @@ test('2 join → a visible countdown; a 3rd join adds ~5 s; it starts on its own
   const host = await player(browser, 'HOSTY');
   await host.goto('/?portal=1&season2=1');
   await menuReady(host);
-  await (await revealMode(host, 'word-bomb')).click();
-  await host.locator('.mode-dialog-btn-create:visible').first().click();
+  await openCreateRoom(host, 'word-bomb');
   const field = host.getByRole('textbox', { name: 'YOUR NAME' });
   await Promise.race([field.waitFor({ timeout: 45000 }), host.locator('.room-wrap').waitFor({ timeout: 45000 })]);
   if (await field.isVisible()) {

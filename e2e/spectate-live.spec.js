@@ -9,7 +9,8 @@
 //   npx vite build && npx vite preview --port 4173      (no VITE_BACKEND_WS_URL = the LIVE Render backend)
 //   LIVE_BASE=http://localhost:4173 npx playwright test e2e/spectate-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.SP_LIVE_SHOTS || '';
@@ -44,8 +45,7 @@ async function freshPage(browser, tag, name, viewport = { width: 1366, height: 7
 async function hostPublicRoom(host, mode, name) {
   await host.goto('/?portal=1&season2=1');
   await menuReady(host);
-  await (await revealMode(host, mode)).click();
-  await host.locator('.mode-dialog-btn-create:visible').first().click();
+  await openCreateRoom(host, mode);
   const field = host.getByRole('textbox', { name: 'YOUR NAME' });
   await Promise.race([field.waitFor({ timeout: 45000 }), host.locator('.room-wrap').waitFor({ timeout: 45000 })]);
   if (await field.isVisible()) {
