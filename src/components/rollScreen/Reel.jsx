@@ -66,6 +66,7 @@ const SPIN_KEYS = 64; // keyframes the spin curve is sampled into (linear betwee
 // roll screen"): the visible neighbours idle (cog turn, glyph bob) and take the hover; the 30+ off-screen cells stay still
 const LIVE_CELLS = 4;
 const VISIBLE_CELLS = 5; // the window shows ~7 cells around the landing one; ±5 covers any viewport (first-paint pool)
+const RESULT_RESERVE = 64; // PC FILL: the result line's two lines (name + perks) after a roll, reserved under the band
 const SPARK_SLOTS = Array.from({ length: SPARK_POOL }, (_, i) => i);
 // the pointer KICK on each of the last NEAR_MISS_TICKS crossings (NIGHT oct8 #4) — transform only, ~110 ms
 const KICK = [{ transform: 'translateX(0) rotate(0deg)' }, { transform: 'translateX(5px) rotate(4deg)', offset: 0.35 }, { transform: 'translateX(0) rotate(0deg)' }];
@@ -274,6 +275,48 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     ro.observe(stage);
     stage.querySelectorAll(':scope > *, :scope > * > *').forEach((el) => ro.observe(el));
     return () => ro.disconnect();
+  }, []);
+
+  // ---- PC FILL (Andy dec12 "fill the screen on PC"): on a desktop the cards grow to fill the panel's height. The CSS
+  // breakpoints pick a card size per height band, so a short-wide window (1920x743) sat 187px cards in a 500px panel.
+  // Here the band takes the panel's free height (never smaller than the CSS size, at most 300px cards). Measured on mount
+  // and window resize only — NOT on the result line landing, so a roll never resizes the cards under the player.
+  useLayoutEffect(() => {
+    const win = nodes.current.win;
+    const stage = win && win.closest('.rs-stage');
+    if (!stage) return undefined;
+    const fit = () => {
+      for (const p of ['--cw', '--cs', '--slot', '--band']) win.style.removeProperty(p);
+      if (window.innerWidth < 1200) return;
+      const base = parseFloat(getComputedStyle(win).getPropertyValue('--cw')) || 0;
+      const st = getComputedStyle(stage);
+      const inner = stage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const el of stage.children) {
+        if (/absolute|fixed/.test(getComputedStyle(el).position)) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.height) continue;
+        top = Math.min(top, r.top);
+        bottom = Math.max(bottom, r.bottom);
+      }
+      if (!Number.isFinite(top) || !base) return;
+      // the result line under the band is empty at rest but takes two lines after a roll (name + perks): reserve them now,
+      // so a roll never pushes it through the panel's bottom frame (1366x625 ran 7px past it)
+      const slot = stage.querySelector('.rs-result-slot');
+      const slotH = slot ? slot.offsetHeight : 0;
+      const rest = (bottom - top) - win.offsetHeight - slotH; // the gaps + anything else stacked in the panel
+      const bandMax = inner - rest - Math.max(slotH, RESULT_RESERVE) - 8; // the band's own 28px padding is the auras' room
+      const cw = Math.min(300, Math.max(Math.round(base * 0.85), Math.floor((bandMax - 28) / 1.6667)));
+      if (Math.abs(cw - base) < 2) return;
+      win.style.setProperty('--cw', `${cw}px`);
+      win.style.setProperty('--cs', (cw / 180).toFixed(4));
+      win.style.setProperty('--slot', `${cw + 16}px`);
+      win.style.setProperty('--band', `${Math.round(cw * 1.6667 + 28)}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, []);
 
   // ---- PLAY a spin (layout effect: the first frame is the frame the tap paints) ----

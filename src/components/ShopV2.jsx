@@ -192,7 +192,14 @@ function useStageScale(ref) {
     const set = () => {
       const w = window.innerWidth;
       const k = w >= 1000 ? Math.max(1, Math.min(w / 1280, window.innerHeight / 720)) : 1; // under 1000 the stacked (phone) layout takes over
-      if (ref.current) ref.current.style.setProperty('--sp2-k', k.toFixed(4));
+      // dec12 (Andy: every PC screen as full as the menu): a screen wider than 16:9 used to leave the 1280 stage in a column
+      // with empty bands either side (1920x743: ~300px each). The stage now takes the screen's own width at that scale.
+      const sw = w >= 1000 ? Math.round(Math.min(1920, Math.max(1280, w / k))) : 1280;
+      if (ref.current) {
+        ref.current.style.setProperty('--sp2-k', k.toFixed(4));
+        ref.current.style.setProperty('--sp2-w', `${sw}px`);
+        ref.current.toggleAttribute('data-wide', sw >= 1500);
+      }
     };
     set();
     window.addEventListener('resize', set);
