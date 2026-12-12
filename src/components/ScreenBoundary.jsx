@@ -34,23 +34,26 @@ export default function ScreenBoundary({ name = 'screen', onBack = null, childre
       captureContext={{ tags: { screen: name } }}
       fallback={({ error, resetError }) => {
         // G1 (Andy oct3): a screen whose chunk is gone after a deploy is not broken — a new version is out.
-        const stale = !!error && (error.name === 'StaleChunkError' || isStaleChunkError(error));
+        // dec12: with NO INTERNET a screen whose chunk can't download is not broken either — say OFFLINE.
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const stale = !offline && !!error && (error.name === 'StaleChunkError' || isStaleChunkError(error));
         return (
           <div className="screen-boundary" role="alert" aria-live="assertive">
             <div className="sb-panel">
-              <div className="sb-emoji" aria-hidden="true">{stale ? '✨' : '🧨'}</div>
-              <div className="sb-title">{stale ? 'NEW VERSION READY' : 'THIS SCREEN BROKE'}</div>
-              <div className="sb-sub">{stale ? 'TYPE A WORD just updated. Reload to get it — your progress is saved.' : 'A quick step back usually fixes it. Your progress is safe.'}</div>
+              <div className="sb-emoji" aria-hidden="true">{offline ? '📡' : stale ? '✨' : '🧨'}</div>
+              <div className="sb-title">{offline ? 'YOU’RE OFFLINE' : stale ? 'NEW VERSION READY' : 'THIS SCREEN BROKE'}</div>
+              <div className="sb-sub">{offline ? 'This screen needs the internet to load. Go back and try again once you’re online — your progress is safe.' : stale ? 'TYPE A WORD just updated. Reload to get it — your progress is saved.' : 'A quick step back usually fixes it. Your progress is safe.'}</div>
               <button
                 type="button"
                 className="sb-back"
                 onClick={() => {
                   if (stale) { try { window.location.reload(); } catch { /* noop */ } return; }
                   try { resetError && resetError(); } catch { /* noop */ }
-                  if (onBack) onBack(); else { try { window.location.reload(); } catch { /* noop */ } }
+                  // Offline, a reload only swaps the game for the browser's own error page: re-render in place instead.
+                  if (onBack) onBack(); else if (!offline) { try { window.location.reload(); } catch { /* noop */ } }
                 }}
               >
-                {stale ? 'RELOAD NOW' : '← GO BACK'}
+                {stale ? 'RELOAD NOW' : offline && !onBack ? 'TRY AGAIN' : '← GO BACK'}
               </button>
             </div>
           </div>

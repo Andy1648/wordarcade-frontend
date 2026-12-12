@@ -12,7 +12,24 @@
 //
 // Styles live in Homepage.css (.connecting*), which is always mounted alongside
 // both consumers (the ModeDialog only ever renders while the Homepage is up).
+// With NO INTERNET (navigator offline) the wait is not a sleeping server: it says OFFLINE and that the
+// player drops in once the connection is back (the socket keeps retrying; the queued action fires on open).
+import { useOnline } from './OfflineNote.jsx';
+
 export default function ConnectingContent({ cold }) {
+  const online = useOnline();
+  if (!online) {
+    return (
+      <span className="connecting is-offline" aria-live="polite">
+        <span className="connecting-spinner" aria-hidden="true" />
+        <span className="connecting-spinner-rm" aria-hidden="true">⏳</span>
+        <span className="connecting-text">
+          <span className="connecting-main">NO INTERNET…</span>
+          <span className="connecting-sub">YOU DROP IN WHEN IT’S BACK.</span>
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="connecting" aria-live="polite">
       <span className="connecting-spinner" aria-hidden="true" />

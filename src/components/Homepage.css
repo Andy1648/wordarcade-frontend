@@ -1144,3 +1144,47 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
    menu frame now that the rail reaches the bottom (gear2-fit). The empty slot's dot sits outside, so it stays unclipped. */
 .homepage-stage .hp-gear.is-worn { border: var(--b4) solid var(--gear-line); box-shadow: var(--b5) var(--b5) 0 #000; overflow: clip; }
 .homepage-stage .hp-gear.is-worn:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 #000; }
+
+/* ---- NEEDS INTERNET (OfflineNote.jsx, dec12) — IN the menu's layout, never a fixed pill over the cards.
+   Desktop: first in the bottom-right extras cluster (CREDITS · live room); phone: in flow above the mode rows.
+   The house status card: flat orange, its darker outline, a hard black offset shadow. Static (no motion). */
+.offline-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: #FF6B3D;
+  border: 2px solid #A63C18;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  color: #0d0618;
+  text-align: left;
+}
+.offline-note-k {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+}
+.offline-note-t {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+.hp-extras .hp-offline {
+  flex-basis: 100%;
+  max-width: 340px;
+  margin-left: auto;
+}
+.homepage-stage[data-paged] .hp-extras .hp-offline { margin-left: 0; }
+@media (min-width: 1200px) {
+  .homepage-stage[data-paged] .hp-extras .hp-offline { margin-left: auto; }
+}
+.hp-m-offline { flex: none; margin: 0 0 8px; padding: 6px 10px; }
+/* while it shows, the mode rows give back the room it takes (52px rows: still well over the 44px touch floor) */
+.hp-m:has(.hp-m-offline) .hp-m-row { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
+.hp-m-offline .offline-note-t { font-size: var(--fs-body); } /* --fs-label (13px) renders 12.8px under the phone menu's fit scale */

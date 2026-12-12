@@ -647,3 +647,10 @@
   .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
   .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 11vh, 96px); }
 }
+
+/* dec12 failure states: the connect label inside a CREATE / JOIN button WRAPS instead of running out of it.
+   "WAKING THE SERVER…" (Bungee, nowrap) was wider than the CREATE button on PC — the dialog clipped it at
+   "WAKING THE SERU" — and the narrow white JOIN button on a phone cut it at "WAKING THE S". */
+.mode-dialog-btn .connecting { max-width: 100%; }
+.mode-dialog-btn .connecting-text { min-width: 0; }
+.mode-dialog-btn .connecting-main { white-space: normal; overflow-wrap: break-word; }
