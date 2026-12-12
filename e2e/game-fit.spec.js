@@ -229,5 +229,7 @@ for (const [w, h] of SIZES) {
     mock.pushToClient({ type: 'game_over', payload: { winnerId: 'p1', finalScores: players.map((p, i) => ({ id: p.id, name: p.name, score: 400 - i * 37 })) } });
     await page.waitForTimeout(2500);
     await snap(page, `blitz-${sz}-over`, 'body');
+    // and on a PC nothing is hidden behind a scroll: 8 players, the exits and TRY WORD BOMB all show at once
+    if (w >= 900) expect(await page.evaluate(() => { const c = document.querySelector('.game-over-card'); return c.scrollHeight - c.clientHeight; }), `blitz-${sz}: the card scrolls`).toBeLessThanOrEqual(1);
   });
 }
