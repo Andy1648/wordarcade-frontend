@@ -28,7 +28,7 @@
 .cz .sp2-looks-h { display: none; } /* the tab already names the shelf */
 /* the card stays put — tabs and header fixed — and only the LIST under them scrolls (the hero grid, the pop styles, the
    sound packs); the FRAME / WIN FX try-on fits without one (e2e/no-scroll.spec.js) */
-.pf.is-customize { display: flex; flex-direction: column; height: min(900px, calc(100dvh - 32px)); overflow: hidden; }
+.pf.is-customize { display: flex; flex-direction: column; height: min(1240px, calc(100dvh - 32px)); overflow: hidden; } /* dec12: was 900 — a 1080 window used 83% */
 .pf.is-customize .cz { flex: 1 1 auto; min-height: 0; }
 .pf.is-customize .cz-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 10px 2px; }
 /* nov30 rework: HERO + FRAME share one SPLIT — the LookStage try-on (left / on top) beside the list (right / under).
@@ -96,3 +96,13 @@
   .sp2-shelf-cz .cz.cz .cz-body { overflow: visible; }
   .sp2-shelf-cz .cz-split > .skp-list, .sp2-shelf-cz .cz-split > .cz-list { overflow: visible; }
 }
+/* dec12 FILL THE PC WINDOW (mission control: "make them fill the PC window at 1920x743 and 1366x768"): the card was a
+   1240px island on a 1920 screen. It now takes the window (less the scrim's margin), and the hero list ADDS COLUMNS as it
+   widens instead of growing three giant cards — so a short wide window (1920x743) shows more heroes, not fewer.
+   e2e/customize-fill.spec.js measures the fill, overlaps and clipping at seven sizes with a new and a collector save. */
+.cz-split > .cz-list { container-type: inline-size; }
+@container (min-width: 760px) { .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 960px) { .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container (min-width: 1200px) { .cz-split.is-hero:has(.hpv) .hp2-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* the HERO tab's try-on has only a two-line caption under it (FRAME has the action too): it takes more of the height */
+@media (min-width: 761px) { .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(170px, calc(100dvh - 330px), 480px), 76cqi); } }
