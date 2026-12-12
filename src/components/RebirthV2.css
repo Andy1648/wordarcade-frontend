@@ -33,7 +33,7 @@
 
 .rb2-scale {
   position: relative;
-  width: 1280px;
+  width: var(--rb2-w, 1280px); /* PC FILL (dec12): widened on a short-wide window (RebirthV2.jsx useStageScale) */
   height: 720px;
   max-width: 100vw;
   max-height: 100vh;

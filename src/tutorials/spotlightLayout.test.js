@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spotlightLayout, findVisibleTarget, SPOT_PAD, SPOT_GAP, SPOT_EDGE } from './spotlightLayout.js';
+import { spotlightLayout, findVisibleTarget, SPOT_PAD, SPOT_GAP, SPOT_EDGE, SPOT_BAND_GAP } from './spotlightLayout.js';
 
 const R = (left, top, width, height) => ({ left, top, width, height });
 
@@ -69,14 +69,14 @@ test('with a clear edge the line hugs the hole from above, inside the band, and 
   // the ROLL screen at 1366x768: reel bottom 430, ROLL at 581..705 (pad 14)
   const { hole, caption } = spotlightLayout(R(492, 581, 382, 124), 1366, 768, 100, 14, 430);
   assert.equal(caption.side, 'above');
-  assert.equal(caption.room, hole.top - SPOT_GAP - (430 + SPOT_GAP));
-  assert.equal(caption.top, hole.top - SPOT_GAP - 100, 'bottom a GAP above the hole');
-  assert.ok(caption.top >= 430 + SPOT_GAP, 'never over the cleared content');
+  assert.equal(caption.room, hole.top - SPOT_BAND_GAP - (430 + SPOT_BAND_GAP));
+  assert.equal(caption.top, hole.top - SPOT_BAND_GAP - 100, 'bottom a GAP above the hole');
+  assert.ok(caption.top >= 430 + SPOT_BAND_GAP, 'never over the cleared content');
 });
 
 test('a line taller than the band holds the band top (never covers the cleared content)', () => {
   const { caption } = spotlightLayout(R(492, 581, 382, 124), 1366, 768, 200, 14, 430);
-  assert.equal(caption.top, 430 + SPOT_GAP);
+  assert.equal(caption.top, 430 + SPOT_BAND_GAP);
 });
 
 test('a clear edge that is not above the hole is ignored (the usual below / above rule)', () => {

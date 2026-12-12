@@ -116,7 +116,7 @@ for (const [w, h] of SIZES) {
     await boot(page, w, h);
     await page.goto('/?portal=1&season2=1');
     await menuReady(page);
-    await expectUncut(page, 'menu-your-gear', w > 480 ? 1 : 0); // the phone menu's GEAR chip wears no aura
+    await expectUncut(page, 'menu-your-gear', 0); // dec12: the menu slot is flat — no aura (the phone chip never had one)
     // EQUIP picker
     await page.locator('.menu-mark').first().click();
     const equip = page.getByTestId('equip-screen');

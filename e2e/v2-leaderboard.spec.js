@@ -193,8 +193,10 @@ for (const vp of [{ width: 1280, height: 551 }, { width: 1366, height: 657 }, { 
         if (el.closest('.lb2-fx')) continue;
         if (el.closest('.rseal-shine')) continue; // a seal's shine stripe rests outside its seal, clipped (overflow:hidden + the seal mask) // the top-3 celebration (aria-hidden, one-shot) may fly past the edge mid-burst
         const sc = el.closest('.lb2-scroll'); // TOP 20: a row scrolled out of the list's box is clipped, not off-screen
-        if (sc && sc !== el) { const b = sc.getBoundingClientRect(); if (rc.bottom <= b.top + 1 || rc.top >= b.bottom - 1) continue; }
-        if (rc.left < -1 || rc.top < -1 || rc.right > W + 1 || rc.bottom > H + 1) off.push(String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className));
+        let bottom = rc.bottom;
+        // ...and the part of a row past the list's foot is clipped by it (dec12: the taller PC list ends nearer the window's foot)
+        if (sc && sc !== el) { const b = sc.getBoundingClientRect(); if (rc.bottom <= b.top + 1 || rc.top >= b.bottom - 1) continue; bottom = Math.min(bottom, b.bottom); }
+        if (rc.left < -1 || rc.top < -1 || rc.right > W + 1 || bottom > H + 1) off.push(String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className));
         const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
         if (hasText && parseFloat(getComputedStyle(el).fontSize) < 12.99) small.push(`${el.className}:${getComputedStyle(el).fontSize}`);
       }

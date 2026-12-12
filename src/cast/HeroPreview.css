@@ -118,3 +118,9 @@
   .hpv-name { font-size: var(--fs-k44); }
   .hpv-tag { font-size: var(--fs-k18); }
 }
+/* dec12 FILL (CUSTOMIZE takes the PC window now): the stage is sized by the window's HEIGHT, so on a wide window its
+   11fr column was half empty and the name sat far off to the right. The two columns now hug the stage and the panel, and
+   the pair sits centred (e2e/customize-fill.spec.js). */
+@media (min-width: 761px) {
+  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 262px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
+}

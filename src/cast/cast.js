@@ -563,6 +563,10 @@ registerWinFrames('brawl-elite', WIN_SEQ6); // boxing crouch → hoists the belt
 registerWinFrames('hex-elite', WIN_SEQ6); // lands → staff high, the crystal glows → floats in a swirl of runes → the book flips itself → a star at you, wink → leans on the staff
 registerWinFrames('buzz', WIN_SEQ6); // lands → pencil high like a trophy → buzzing mid-air, sparkles + honey drops → bites its gold medal → points the pencil at you → pencil on the shoulder
 registerWinFrames('zip', WIN_SEQ6); // ninja landing → flying jump kick → a fan of throwing stars mid-air → they thunk into the floor in a row → a quick bow → arms crossed
+// THE CHASE HEROES MOVE (dec12, mission control: "earned heroes should feel worth earning"): the 30,000-gem drop-only
+// heroes had a WIN still while every 750-gem hero had a flipbook. DRAKE first (ChatGPT, its WIN still attached; the sheet's
+// fire-breath cell ran off the top, so it is left out): crouch → springs up, wings open → airborne, fists high → lands in sparks → the roar
+registerWinFrames('drake', { n: 5, seq: [[1, 260], [2, 460], [3, 520], [4, 900]], rest: 600 });
 /** K.O. flipbooks (oct26, Andy: "use [ChatGPT] on HEROES first … KO flipbooks"): the knocked-out hero on the results
  *  screen acts out a short loop of trying to get back up and failing (frame 0 = the painted K.O. pose, the last frame
  *  lands back on it). Frames are public/cast/anim/<id>-ko-<n>.webp, registered on the lowest point like the WIN frames. */
@@ -595,6 +599,9 @@ registerKoFrames('brawl-elite', KO_SEQ6); // a glove twitches → onto one knee 
 registerKoFrames('hex-elite', KO_SEQ6); // under its hat: peeks out → grabs the staff → a few weak sparkles → the spell backfires in its face
 registerKoFrames('buzz', KO_SEQ6); // a wing twitches → buzzes weakly off the floor → hovers, reaching for its snapped pencil → the wings sputter, it drops
 registerKoFrames('zip', KO_SEQ6); // an eye opens → a ninja kip-up, legs up → springs up halfway, wobbling → steps on its own throwing star, topples
+// DRAKE (dec12): rests flat out under dizzy stars, then a slapstick replay — pops up shocked → KABOOM → tips back, sooty →
+// hits the dirt → X eyes → the stars again. A long rest so the replay reads as a gag, not a twitch.
+registerKoFrames('drake', { n: 6, seq: [[1, 380], [2, 260], [3, 300], [4, 260], [5, 500]], rest: 2400 });
 export const castFrames = (id, pose = 'hero') => (FRAME_SPECS[pose] && FRAME_SPECS[pose][id]) || null;
 export const castLayers = (id, pose = 'hero') => (CAST_LAYERS[id] && CAST_LAYERS[id][pose]) || null;
 /** SIGNATURE IDLES (Andy oct17: "not have the same animation EVERYWHERE"): the profile showcase plays each member's own

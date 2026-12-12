@@ -86,7 +86,8 @@ function useStageScale(ref) {
       if (ref.current) {
         ref.current.style.setProperty('--rb2-k', k.toFixed(4));
         // dec12 PC FILL: the stage is the window ÷ k (a 1920×743 window had ~300px empty each side) — the two columns and
-        // the unlocks track take the extra width
+        // the unlocks track take the extra width. (Supersedes main's 1.45x width cap from the GEARS/STATS/REBIRTH fill: this
+        // fills width AND height; RebirthV2.css's min-width:1000px block reads both vars.)
         ref.current.style.setProperty('--rb2-w', `${w >= 1000 ? Math.max(1000, Math.floor((w - 2) / k)) : 1280}px`);
         ref.current.style.setProperty('--rb2-h', `${w >= 1000 ? Math.floor((h - 2) / k) : 720}px`);
       }
