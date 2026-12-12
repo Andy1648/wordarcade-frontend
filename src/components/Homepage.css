@@ -1137,3 +1137,10 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon { width: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); height: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); }
 .homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rval { font-size: clamp(var(--fs-hptile), 17cqh, 24cqw); }
 .homepage-stage[data-paged] .hp-rail > .hp-gear > .hp-gear-body { flex: 1 1 auto; }
+/* dec12 THE GEAR SLOT IS FLAT (Andy via mission control: "no glow, no blur"): the GearFx aura is off the menu slot, so
+   rarity is the frame alone — a flat border in the tier colour and a HARD BLACK offset shadow, every tier.
+   The border is --b4 (4px at 1366x768, scaling with the menu like every other frame line). A worn slot CLIPS to its
+   frame: with no aura to spill, the LEGENDARY+ showcase's burst ring stays inside the card instead of crossing the
+   menu frame now that the rail reaches the bottom (gear2-fit). The empty slot's dot sits outside, so it stays unclipped. */
+.homepage-stage .hp-gear.is-worn { border: var(--b4) solid var(--gear-line); box-shadow: var(--b5) var(--b5) 0 #000; overflow: clip; }
+.homepage-stage .hp-gear.is-worn:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 #000; }

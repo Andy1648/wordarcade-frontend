@@ -53,18 +53,28 @@ for (const who of ['new', 'geared']) {
         }
         const last = Math.max(...box.map((b) => b.r.bottom));
         const cut = box.filter((b) => b.r.bottom > innerHeight + 1 || b.r.left < -1).map((b) => b.n);
-        // FLAT: no soft (blurred) shadow on the rail's own boxes — the sanctioned gear aura (.gfx*) is the one exception
-        const soft = [...rail.querySelectorAll('*')].filter((e) => !e.closest('[class*="gfx"]')).filter((e) => {
+        // FLAT: no soft (blurred) shadow anywhere in the rail, and no GearFx aura on the gear slots (dec12)
+        const aura = rail.querySelectorAll('.gfx').length;
+        const gear = rail.querySelector('.hp-gear.is-worn');
+        const gearCs = gear && getComputedStyle(gear);
+        const gearFrame = gearCs ? { bw: parseFloat(gearCs.borderTopWidth), bc: gearCs.borderTopColor, shadow: gearCs.boxShadow } : null;
+        const soft = [...rail.querySelectorAll('*')].filter((e) => {
           const cs = getComputedStyle(e);
           const blurShadow = (v) => v && v !== 'none' && v.split(/,(?![^(]*\))/).some((one) => { const px = one.match(/-?[\d.]+px/g) || []; return px.length >= 3 && parseFloat(px[2]) > 0; });
           return blurShadow(cs.boxShadow) || /blur\(/.test(cs.filter) || (cs.filter.includes('drop-shadow') && blurShadow(cs.filter.replace(/drop-shadow\(/g, '').replace(/\)/g, '')));
         }).map((e) => String(e.className).slice(0, 40));
         const tile = rail.querySelector('.kb-rwrap.is-shop .kb--rail').getBoundingClientRect();
-        return { gap: cards.bottom - last, overlaps, cut, soft, tile: { w: tile.width, h: tile.height }, railW: R.width };
+        return { gap: cards.bottom - last, overlaps, cut, soft, aura, gearFrame, tile: { w: tile.width, h: tile.height }, railW: R.width };
       });
       expect(m.overlaps, 'rail overlaps').toEqual([]);
       expect(m.cut, 'rail cut off').toEqual([]);
       expect(m.soft, 'soft shadows on the rail').toEqual([]);
+      expect(m.aura, 'no GearFx aura on the menu gear slots').toBe(0);
+      if (m.gearFrame) {
+        expect(m.gearFrame.bw, 'worn gear: a solid tier border (--b4, 4px at 1366)').toBeGreaterThanOrEqual(3);
+        expect(m.gearFrame.bc, 'worn gear: the border is the tier colour, not black').not.toBe('rgb(0, 0, 0)');
+        expect(m.gearFrame.shadow, 'worn gear: hard black offset shadow').toMatch(/^rgb\(0, 0, 0\) [\d.]+px [\d.]+px 0px/);
+      }
       expect(m.gap, `dead space under the rail (${Math.round(m.gap)}px)`).toBeLessThan(24);
       expect(m.tile.h / m.tile.w, 'a tile is not a sliver').toBeLessThan(1.6);
     });
