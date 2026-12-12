@@ -186,6 +186,7 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
       aria-label={`Tip: ${tutorial.line}`}
       tabIndex={-1}
       data-tut={tutorial.id}
+      data-focus-free="" /* it points at a tile OUTSIDE itself: Tab must reach it (a11y/focusManager.js) */
       onClick={finish}
     >
       {holeStyle ? (
