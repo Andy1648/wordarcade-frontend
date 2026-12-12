@@ -7538,3 +7538,10 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
 }
+
+/* ONE HUD ON A PC (dec12 fit sweep, round 12): WORD BOMB's LEAVE was 32px tall (under the 44px floor; every other mode's way out
+   is 43–63px) and BLITZ's ROUND 1/3 a 13px chip beside a 28px LEAVE (RACE / SAT print their counters at 18px+). */
+@media (min-width: 900px) {
+  .game-leave-btn { min-height: 44px; }
+  .game-meta-round { font-size: var(--fs-body); padding: 6px 10px; }
+}

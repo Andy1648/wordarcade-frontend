@@ -1885,3 +1885,19 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (min-width: 900px) {
   .solo-hero:has(> .solo-hero-cap) { margin-bottom: calc(30px + var(--fs-body) * 1.5); }
 }
+
+/* ONE HUD ON A PC (dec12 fit sweep, round 12 — every mode's HUD compared at 1920x743 / 1366x625 / 1920x1080): the way out sits
+   TOP-RIGHT, where WORD BOMB / BLITZ / RACE / SAT all put theirs (it was the one top-left one, beside the score), and FUSE's life is
+   a HUD stat like its neighbour (it was one 16px heart beside a 28px number). Phones keep their layout. */
+@media (min-width: 900px) {
+  .solo-hud > .solo-exit { order: 9; }
+  .solo-hud .solo-lives {
+    display: inline-block; text-align: center; line-height: 1;
+    font-size: var(--fs-panel); color: #FF5C5C;
+  }
+  .solo-hud .solo-lives::after {
+    content: 'LIVES'; display: block; margin-top: 0.12em;
+    font-family: 'Space Mono', monospace; font-size: var(--fs-body); line-height: 1.1; letter-spacing: 0.08em;
+    color: #fff; opacity: 0.7;
+  }
+}
