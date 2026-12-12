@@ -1,6 +1,6 @@
 // e2e/blitz-round-break-live.spec.js — the scaled Blitz round break against a REAL backend (no mock): N browser contexts
 // in one room, a real round played out. Andy does not run 2-device play-tests (oct21), so this IS the multi-device check
-// for the Tier-1 round break: on EVERY client the results count down from 4s + 1s/player, the next round_start arrives
+// for the Tier-1 round break: on EVERY client the results count down from 8s + 1.5s/player (≤18s), the next round_start arrives
 // exactly that long after round_end (wire timestamps), and no client is out of step with the others.
 //
 // OPT-IN (it needs a running backend and a build pointed at it, so the normal suite skips it):
@@ -59,10 +59,15 @@ function watch(page) {
   }));
 }
 
+// the backend's rule (chain-reaction-backend categoryBlitzLogic.js breakMsFor, Andy oct19/oct22): 8s + 1.5s a player,
+// capped at 18s (solo 5s); the results screen counts the whole seconds up (12.5s reads "IN 13 SECONDS")
+const breakMs = (n) => (n <= 1 ? 5000 : Math.min(18000, 8000 + 1500 * n));
+
 for (const n of [2, 3]) {
-  test(`${n} players: the break is ${Math.min(10, 4 + n)}s on every client, in sync`, async ({ browser }) => {
+  test(`${n} players: the break is ${breakMs(n) / 1000}s on every client, in sync`, async ({ browser }) => {
     test.setTimeout(180000);
-    const expectS = Math.min(10, 4 + n);
+    const breakS = breakMs(n) / 1000;
+    const expectS = Math.ceil(breakS);
     const host = await freshPage(browser);
     await gotoMenu(host);
     await openCreateRoom(host, 'category-blitz');
@@ -90,12 +95,12 @@ for (const n of [2, 3]) {
     const lens = results.map((r) => (r.goneAt - r.shownAt) / 1000);
     console.log(`LIVE n=${n}`, JSON.stringify(results.map((r, i) => ({ text: r.firstText, len: lens[i].toFixed(2) }))));
     for (const r of results) expect(r.firstText).toContain(`IN ${expectS} SECONDS`);
-    for (const len of lens) expect(Math.abs(len - expectS)).toBeLessThan(1.0);
+    for (const len of lens) expect(Math.abs(len - breakS)).toBeLessThan(1.0);
     const wireEnd = all.map((p) => p.wire.round_end?.[0]);
     const wireNext = all.map((p) => p.wire.round_start?.[1]);
     const wireGap = all.map((p, i) => (wireNext[i] - wireEnd[i]) / 1000);
     console.log(`WIRE n=${n}`, JSON.stringify({ gaps: wireGap, endSpreadMs: Math.max(...wireEnd) - Math.min(...wireEnd), nextSpreadMs: Math.max(...wireNext) - Math.min(...wireNext) }));
-    for (const g of wireGap) expect(Math.abs(g - expectS)).toBeLessThan(0.3);
+    for (const g of wireGap) expect(Math.abs(g - breakS)).toBeLessThan(0.3);
     expect(Math.max(...wireEnd) - Math.min(...wireEnd)).toBeLessThan(200);
     expect(Math.max(...wireNext) - Math.min(...wireNext)).toBeLessThan(200);
     const starts = results.map((r) => r.shownAt);
