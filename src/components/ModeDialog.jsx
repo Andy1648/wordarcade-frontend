@@ -1,5 +1,7 @@
 // ModeDialog.jsx
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { createPortal } from 'react-dom';
 import './ModeDialog.css';
 import ModeDialogBackground from './ModeDialogBackground';
@@ -172,13 +174,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
           <div className="mode-dialog-legibility" />
         </div>
 
-        <button
-          className="mode-dialog-close"
-          onClick={handleClose}
-          aria-label="Close"
-        >
-          ✕
-        </button>
+        <KitCloseButton className="mode-dialog-close" onClick={handleClose} ariaLabel="Close" />
 
         <div className={`mode-dialog-content${art ? ' has-art' : ''}`}>
           {/* THE HERO (design audit nov2 #4): the mode's own painted card art — its backdrop + hero, the same 2:3 frame

@@ -14,6 +14,8 @@
 // Motion: kit one-shots (transform / opacity; will-change only while playing); NOTHING loops at rest (the mockup's
 // crown wobble / ▲ bob / ▼ sink / own-row pulse play once on arrival); REDUCE MOTION plays none of it.
 import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './LeaderboardV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -612,7 +614,7 @@ export default function LeaderboardV2({ onBack }) {
       <div className="lb2-stage">
         <header className="lb2-head">
           <div className="lb2-left">
-            <button type="button" className="lb2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+            <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="lb2-back" />
             {profile && (
               <button type="button" className="lb2-me-btn" onClick={() => setRenaming((v) => !v)} aria-expanded={renaming} aria-label={`Your name is ${profile.username}. Change name`}>
                 <span className="lb2-me-k">YOU</span>

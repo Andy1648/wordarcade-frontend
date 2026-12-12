@@ -25,6 +25,8 @@
 // Motion: the sheet pops in once and its card plays its reveal one-shots (cog spin, shine) once; cards spin their cog
 // on hover; nothing loops; reduced motion shows the same states still.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { markProgress, markById } from '../progress/marks';
 import { ACHIEVEMENTS } from '../progress/achievements';
 import { ACHIEVEMENTS_V3 } from '../progress/v3/achievements';
@@ -126,7 +128,7 @@ export default function MarksIndex({
     <div className="marks-overlay mx-overlay" role="dialog" aria-modal="true" aria-label="Index" onPointerMove={stopPointer} onMouseMove={stopPointer}>
       <div className="mx-panel">
         <div className="mx-head">
-          <button type="button" className="mx-close marks-close mx-back" onClick={onClose} aria-label="Close" ref={closeRef}>← ROLL</button>
+          <KitBackButton label="ROLL" ariaLabel="Back to the roll" onClick={onClose} className="mx-close marks-close mx-back" ref={closeRef} />
           <div className="mx-titlewrap">
             <h2 className="mx-title">INDEX</h2>
             <span className="mx-count">{formatNum(col.base)}/{formatNum(col.total)}</span>

@@ -52,7 +52,7 @@ test.describe('menu', () => {
     await (await joinControl(page)).click();
 
     // We leave the menu for the JOIN ROOM / public-rooms browser…
-    const back = page.getByRole('button', { name: /←\s*BACK/ });
+    const back = page.getByRole('button', { name: 'Back to menu' });
     await expect(back).toBeVisible();
     await expect(menuMarkAll(page)).toHaveCount(0);
 
@@ -70,7 +70,7 @@ test.describe('menu', () => {
     await dialog.locator('.mode-dialog-btn-create').click();
 
     // The lobby is a real screen with its own BACK — never a dead-end.
-    const back = page.getByRole('button', { name: /←\s*BACK/ });
+    const back = page.getByRole('button', { name: 'Back to menu' });
     await expect(back).toBeVisible();
     await expect(page.locator('#player-name-input')).toBeVisible();
 

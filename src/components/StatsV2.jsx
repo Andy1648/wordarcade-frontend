@@ -16,6 +16,8 @@
 import StatsBoosts from './StatsBoosts';
 import FitText from './kit/FitText.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './StatsV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -343,7 +345,7 @@ export default function StatsV2({ onBack, onMore }) {
       <div className="st2-stripes" aria-hidden="true" />
       <div className="st2-stage" ref={stageRef}>
         <header className="st2-head">
-          <button type="button" className="st2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+          <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="st2-back" />
           <h2 className="st2-title">STATS</h2>
           <div className="st2-tabs" role="tablist" aria-label="Stat boards">
             {['xp', 'wins', 'boosts'].map((key) => {

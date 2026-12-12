@@ -1,5 +1,6 @@
 // RoomScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { useSound } from '../contexts/SoundContext';
 import WaveText from './WaveText';
 import Mascot from './Mascot';
@@ -274,13 +275,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
             job is the code at the top. Same control, same class, same handler; it now sits
             where every other screen keeps its exit (cf. SoloExit) and is >=44px. */}
         <div className="room-corner">
-          <button
-            className={`room-leave-btn${leaving ? ' disabled' : ''}`}
-            onClick={handleLeave}
-            disabled={leaving}
-          >
-            ← LEAVE
-          </button>
+          <KitBackButton label="LEAVE" tone="leave" ariaLabel="Leave the room" className={`room-leave-btn${leaving ? ' disabled' : ''}`} onClick={handleLeave} disabled={leaving} />
         </div>
         {/* TWO COLUMNS ON A LANDSCAPE DESKTOP (fix/join-screens-scale): SHARE (code, roster)
             on the left, SETUP (bot / mode / difficulty / start) on the right. One stacked column was

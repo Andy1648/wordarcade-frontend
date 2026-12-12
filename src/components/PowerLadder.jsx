@@ -4,6 +4,8 @@
 // only (no copy explaining the mechanic). Rides ShopV2's .sp2-pop scrim: outside tap / Esc (ShopV2) / ✕ close it.
 // Motion: the panel's finite pop-in + a one-shot stagger on the forms (transform / opacity, CSS, reduce motion = none).
 import { useEffect, useRef } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import KitIcon from './kit/KitIcon.jsx';
 import { POWER_FORMS } from '../progress/powerArt.js';
 
@@ -20,7 +22,7 @@ export default function PowerLadder({ current, onClose }) {
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="sp2-pop-in pl-in">
-        <button ref={xRef} type="button" className="sp2-pop-x" onClick={onClose} aria-label="Close the power forms">✕</button>
+        <KitCloseButton ref={xRef} className="sp2-pop-x" onClick={onClose} ariaLabel="Close the power forms" />
         <h3 className="pl-title">POWER</h3>
         <ol className="pl-grid">
           {POWER_FORMS.map((f, i) => {

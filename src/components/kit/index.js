@@ -4,7 +4,7 @@
 export { default as KitIcon, dropFor } from './KitIcon.jsx';
 export { KIT_ICONS, KIT_ICON_NAMES } from './kitIconData.js';
 
-export { KitButton, KitHoldButton, KitGhostButton, KitBackButton, KitIconButton, KitRailButton, KitCycleButton } from './KitButton.jsx';
+export { KitButton, KitHoldButton, KitGhostButton, KitBackButton, KitCloseButton, KitIconButton, KitRailButton, KitCycleButton } from './KitButton.jsx';
 export { KitSlabTabs, KitPlateTabs } from './KitTabs.jsx';
 export { KitToggle } from './KitToggle.jsx';
 

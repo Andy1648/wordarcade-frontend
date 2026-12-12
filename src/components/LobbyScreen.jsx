@@ -1,5 +1,7 @@
 // LobbyScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { getStoredName, rememberName } from '../playerName';
 import { useSound } from '../contexts/SoundContext';
 import useFitZoom from '../hooks/useFitZoom';
@@ -96,15 +98,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   return (
     <div className="lobby-wrap">
       <div className="lobby-box" ref={boxRef}>
-        <button
-          className="lobby-back-btn"
-          onClick={() => {
-            sound.click();
-            onBack();
-          }}
-        >
-          ← BACK
-        </button>
+        <KitBackButton label="BACK" ariaLabel="Back to menu" className="lobby-back-btn" onClick={() => { sound.click(); onBack(); }} />
 
         {/* THE HEADLINE IS GONE. A screen with one job does not need a title naming the job:
             .lobby-title ("JOIN ROOM" / the mode name) and .lobby-subtitle were 20px and 16px of

@@ -10,6 +10,7 @@
 // on an interval so the list doesn't go stale while you read it, and a manual
 // REFRESH button for the impatient.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { GAMES } from '../gameData';
 import { useSound } from '../contexts/SoundContext';
 import { rememberName } from '../playerName';
@@ -234,15 +235,7 @@ export default function PublicRoomsScreen({
     <div className="browser-wrap" data-skin={SEASON2 ? 'v2' : undefined}>
       <div className="browser-box" ref={boxRef}>
         <div className="browser-header">
-          <button
-            className="browser-back-btn"
-            onClick={() => {
-              sound.click();
-              onBack();
-            }}
-          >
-            ← BACK
-          </button>
+          <KitBackButton label="BACK" ariaLabel="Back to menu" className="browser-back-btn" onClick={() => { sound.click(); onBack(); }} />
           <button className="browser-refresh-btn" onClick={handleManualRefresh}>
             ⟳ REFRESH
           </button>
