@@ -25,7 +25,10 @@
 .rs2--narrow[data-parade-collapsed] .rs2-tally { flex: 1 1 auto; min-height: 0; justify-content: center; }
 .rs2--narrow[data-parade-collapsed] .rs2-sum { order: 2; flex-direction: row; align-items: stretch; }
 .rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-gems { flex: 0 0 auto; height: 52px; }
-.rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-total { flex: 1 1 0; }
+.rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-total { flex: 1 1 0; min-width: 0; container: rs2ntotal / inline-size; }
+/* dec12: the figure never runs off the phone (+9,427 lost its last digit next to the gems box) — the laptop's own rule
+   (ResultsCard.css rs2total): (box − the wins icon − gap) ÷ its characters, never above its usual size */
+.rs2--narrow[data-parade-collapsed] .rs2-total-num { font-size: min(var(--fs-k44), calc((100cqi - 38px) / (var(--len, 4) * 0.84))); white-space: nowrap; }
 .rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-srcs,
 .rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-label { display: none; }
 
@@ -35,8 +38,10 @@
   position: relative;
   flex: none;
   box-sizing: border-box;
-  height: calc(52px * var(--u, 1));
-  min-height: 44px;
+  /* dec12: a MIN height — a label too long for one line wraps to a second and the row grows (the fit pass then drops a row if
+     the column is short), so no label or number is ever ellipsis-cut */
+  min-height: max(44px, calc(52px * var(--u, 1)));
+  padding-block: 3px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -55,7 +60,7 @@
 .rp-row--quest.has-plate {
   background: none;
   border: 0 solid transparent;
-  padding: 0 14px 0 10px;
+  padding: 3px 14px 3px 10px;
   box-shadow: none;
   border-image: url('/quests/quest-card-v1.webp') 50 52 44 52 fill / 15px 15px 13px 15px / 0 stretch;
 }
@@ -70,10 +75,10 @@
 .rp-art img { display: block; width: 40px; height: 40px; object-fit: contain; }
 .rp-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .rp-k {
-  display: flex; align-items: baseline; gap: 6px; min-width: 0;
-  font-size: var(--fs-k14); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: block; min-width: 0;
+  font-size: var(--fs-k14); line-height: 1.05; text-wrap: balance; overflow-wrap: normal;
 }
-.rp-tier { flex: none; font-weight: 400; color: var(--rp-c, #2EFFE0); }
+.rp-tier { font-weight: 400; color: var(--rp-c, #2EFFE0); }
 .rp-barline { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rp-bar { position: relative; display: block; flex: 1 1 auto; min-width: 0; height: 10px; background: #0d0618; border: 3px solid #000; overflow: hidden; }
 .rp-fill { position: absolute; inset: 0; background: var(--rp-c, #2EFFE0); transform-origin: 0 50%; }
@@ -151,7 +156,7 @@
 /* a board climb the parade's LEAGUE row already shows is not said twice in the extras */
 .rs2[data-parade-league] .bc { display: none; }
 
-.rs2--narrow .rp-row { height: 46px; padding-right: 8px; }
+.rs2--narrow .rp-row { min-height: 46px; padding-right: 8px; }
 .rs2--narrow .rp-art,
 .rs2--narrow .rp-art img { width: 34px; height: 34px; }
 
@@ -160,7 +165,7 @@
 .rp.rp--flow { position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; flex: none; margin: 4px 0; text-align: left; }
 .rp.rp--flow.is-loading { display: none; }
 .rp.rp--flow[data-phase='fit'] { visibility: hidden; }
-.rp--flow .rp-row { height: 48px; }
+.rp--flow .rp-row { min-height: 48px; }
 /* PHONE (data-parade-collapsed, set by the parade once it has rows): the tally keeps its summary — the WINS TOTAL, the XP + GEMS
    line — and its per-source lines fold away (the same move Word Bomb's card makes); the reaction mascot steps down a size. The
    freed height is the parade's. */

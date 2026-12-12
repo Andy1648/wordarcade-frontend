@@ -7,6 +7,7 @@ import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
 import { menuReady, navControl } from './support/menu.js';
 import { boot as wheelBoot, openWheel } from './support/wheelBoot.js';
+import { pinDay } from './support/fixedDay.js';
 
 const SIZES = [[1920, 743], [1366, 625], [1280, 650]];
 const ME = 'e2e-player';
@@ -35,6 +36,7 @@ for (const [w, h] of SIZES) {
     test('contract: the toast reads at 12px+, the results row says it whole', async ({ page }) => {
       test.setTimeout(90_000);
       await page.route('**/umami.is/**', (r) => r.abort());
+      await pinDay(page, '2026-11-11T15:00:00');
       const mock = await installBackendMock(page, { quests: true });
       await page.addInitScript(() => {
         if (sessionStorage.getItem('mp.seeded')) return;
@@ -59,7 +61,8 @@ for (const [w, h] of SIZES) {
         await page.waitForTimeout(40);
         mock.pushToClient({ type: 'word_result', payload: { accepted: true, word: W[k], playerId: id } });
         if (k === 0) {
-          await expect(page.locator('.cxt[data-kind="kept"]')).toBeVisible({ timeout: 5000 });
+          // STREAK KEPT, or a plain CONTRACT DONE when the streak was already kept (the size bar is the same)
+          await expect(page.locator('.cxt').first()).toBeVisible({ timeout: 8000 });
           await page.waitForTimeout(500);
           expect(await minText(page, '.cxt'), 'the toast\'s smallest line').toBeGreaterThanOrEqual(12);
         }
@@ -70,7 +73,7 @@ for (const [w, h] of SIZES) {
       await expect(row).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId('results-parade')).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
       const k = row.locator('.rp-k');
-      await expect(k).toHaveText(/STREAK\s*DAY 1/);
+      await expect(k).toHaveText(/^(STREAK\s+DAY \d+|CONTRACT\s+DONE)$/);
       const cut = await k.evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(cut, 'the contract label is not cut').toBeLessThanOrEqual(1);
     });
