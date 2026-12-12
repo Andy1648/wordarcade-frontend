@@ -38,6 +38,8 @@ async function player(browser, name) {
   return page;
 }
 const secs = async (p) => Number(((await p.getByTestId('room-autostart').textContent()) || '').replace(/\D+/g, '')) || 0;
+// the clock's DEADLINE (wall time it reads as): seconds-left alone also shrinks by however long the next join took
+const deadline = async (p) => Date.now() + (await secs(p)) * 1000;
 
 test('2 join → a visible countdown; a 3rd join adds ~5 s; it starts on its own for everyone', async ({ browser }) => {
   test.setTimeout(180000);
@@ -61,16 +63,16 @@ test('2 join → a visible countdown; a 3rd join adds ~5 s; it starts on its own
   await two.goto(`/?join=${code}`);
   await two.locator('.room-wrap').waitFor({ timeout: 45000 });
   for (const p of [host, two]) await expect(p.getByTestId('room-autostart')).toContainText(/STARTS IN/, { timeout: 15000 });
-  const before = await secs(host);
+  const before = await deadline(host);
   if (SHOTS) await two.screenshot({ path: `${SHOTS}/autostart-2.png` });
 
   const three = await player(browser, 'THIRDY');
   await three.goto(`/?join=${code}`);
   await three.locator('.room-wrap').waitFor({ timeout: 45000 });
   await expect(three.getByTestId('room-autostart')).toContainText(/STARTS IN/, { timeout: 15000 });
-  // the third arrival added time: the clock reads more than it would have without it (allow a couple of seconds' travel)
-  const after = await secs(host);
-  expect(after, `before ${before}s, after ${after}s`).toBeGreaterThanOrEqual(before + 2);
+  // the third arrival moved the deadline out (backend AUTO_START_STEP_MS = 5 s; the display rounds to whole seconds)
+  const after = await deadline(host);
+  expect(after - before, `the deadline moved ${(after - before) / 1000}s`).toBeGreaterThanOrEqual(3000);
   if (SHOTS) await three.screenshot({ path: `${SHOTS}/autostart-3.png` });
 
   // nobody presses START: it starts for all three

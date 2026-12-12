@@ -13,8 +13,8 @@
 //   VITE_BACKEND_WS_URL=ws://localhost:3912 npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4395
 //   LIVE_BASE=http://localhost:4395 npx playwright test e2e/rooms-watch-all-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
-import { menuReady, joinControl } from './support/menu.js';
-import { openCreateRoom } from './support/liveMenu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom, openJoinList } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.RW_SHOTS || '';
@@ -75,8 +75,7 @@ async function viewerOnMenu(browser, name) {
 
 /** The viewer opens the full JOIN ROOM list (every row, no panel cap) through the menu. */
 async function openList(viewer) {
-  await (await joinControl(viewer)).click(); // the Word Bomb dialog's JOIN WITH CODE: the JOIN ROOM screen
-  await viewer.locator('.browser-wrap').waitFor();
+  await openJoinList(viewer); // the Word Bomb dialog's JOIN WITH CODE: the JOIN ROOM screen
 }
 
 for (const { mode, lobby, start, input, label } of [
@@ -115,7 +114,7 @@ for (const { mode, lobby, start, input, label } of [
   });
 }
 
-test('HOUSE ROOM reads as a real room: small while waiting, players drift in one at a time, the host starts it (no countdown), two humans play together', async ({ browser }) => {
+test('HOUSE ROOM reads as a real room: small while waiting, players drift in one at a time, the auto-start clock starts it, two humans play together', async ({ browser }) => {
   test.setTimeout(240000);
   const a = await viewerOnMenu(browser, 'HOUSEGUEST');
   const b = await freshPage(browser, 'phone', 'HOUSEPAL', { width: 390, height: 844 });
@@ -128,7 +127,8 @@ test('HOUSE ROOM reads as a real room: small while waiting, players drift in one
   const code = await row.getAttribute('data-code');
   const listed = Number(((await row.locator('[data-col="count"]').textContent()) || '').split('/')[0]);
   expect(listed, 'an unvisited house room is small').toBeLessThanOrEqual(2);
-  await expect(row.locator('[data-col="action"]')).not.toContainText(/STARTS/);
+  // (a house lobby of 2 already runs the auto-start clock - backend roomManager.js syncAutoStart: "a HOUSE lobby runs
+  // the same clock with bots only" - so its row may read STARTS IN; that is the shipped behaviour)
   if (SHOTS) await a.screenshot({ path: `${SHOTS}/house-list.png` });
   // the second human is on the list too, ready to join the same room
   await openList(b);
@@ -139,9 +139,9 @@ test('HOUSE ROOM reads as a real room: small while waiting, players drift in one
   await a.locator('.room-wrap').waitFor({ timeout: 30000 });
   await rowB.click();
   await b.locator('.room-wrap').waitFor({ timeout: 30000 });
-  // a lobby like any other: WAITING FOR HOST, no countdown
-  await expect(a.getByText('WAITING FOR HOST')).toBeVisible();
-  await expect(a.getByTestId('room-autostart')).toHaveCount(0);
+  // a public lobby like any other (nov12 AUTO-START): the server's STARTS IN clock, never a WAITING FOR HOST dead end
+  await expect(a.getByTestId('room-autostart')).toBeVisible();
+  await expect(a.getByText('WAITING FOR HOST')).toHaveCount(0);
   if (SHOTS) await a.screenshot({ path: `${SHOTS}/house-waiting.png` });
   // watch the roster until the game starts: it only ever grows by one at a time
   const counts = [];
@@ -151,7 +151,7 @@ test('HOUSE ROOM reads as a real room: small while waiting, players drift in one
     await a.waitForTimeout(250);
   }
   for (let i = 1; i < counts.length; i += 1) expect(counts[i] - counts[i - 1], `the roster grows one at a time (${counts.join(',')})`).toBeLessThanOrEqual(1);
-  // nobody pressed START: the host started it, with both humans in the game
+  // nobody pressed START: the clock started it, with both humans in the game
   await expect(a.locator('.room-wrap')).toHaveCount(0, { timeout: 60000 });
   await expect(b.locator('.room-wrap')).toHaveCount(0, { timeout: 15000 });
   if (SHOTS) { await a.waitForTimeout(4000); await a.screenshot({ path: `${SHOTS}/house-started.png` }); await b.screenshot({ path: `${SHOTS}/house-started-390.png` }); }

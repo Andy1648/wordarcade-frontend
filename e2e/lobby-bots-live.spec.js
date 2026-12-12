@@ -10,7 +10,7 @@
 //   LIVE_BASE=http://localhost:4173 npx playwright test e2e/lobby-bots-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
 import { menuReady } from './support/menu.js';
-import { openCreateRoom } from './support/liveMenu.js';
+import { openCreateRoom, startOrAutoStart } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.LB_LIVE_SHOTS || '';
@@ -52,7 +52,7 @@ async function nameAndGo(page, name, { makePublic = false } = {}) {
 
 const chips = (page) => page.locator('.room-player-chip');
 
-test('a public Word Bomb lobby fills with bots drawn as players; a second human joins; the game starts for both', async ({ browser }) => {
+test('a public Word Bomb lobby gets a bot drawn as a player and the auto-start clock; a second human joins; the game starts for both', async ({ browser }) => {
   test.setTimeout(300000);
   const host = await freshPage(browser, 'host');
   await host.goto('/?portal=1&season2=1');
@@ -61,8 +61,11 @@ test('a public Word Bomb lobby fills with bots drawn as players; a second human 
   await nameAndGo(host, 'LBHOST', { makePublic: true });
   const code = (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 
-  // BOTS DRIFT IN (the first one 6-14 s after the host sits down, then one every 10-30 s): at least two seats more
-  await expect.poll(() => chips(host).count(), { timeout: 90000, intervals: [2000] }).toBeGreaterThanOrEqual(3);
+  // A BOT DRIFTS IN (backend lobbyBots.js: the first 6-14 s after the host sits down, then one change every 10-30 s).
+  // Only the first is certain: 2 seats start the server's AUTO-START clock (roomManager.js syncAutoStart, nov12 — 20 s
+  // after the 2nd seat, +5 s per arrival, ≤45 s), so the lobby usually starts before a third bot is due.
+  await expect.poll(() => chips(host).count(), { timeout: 30000, intervals: [1000] }).toBeGreaterThanOrEqual(2);
+  await expect(host.getByTestId('room-autostart')).toBeVisible(); // the clock is on screen
   // ...drawn as players: no BOT badge, no remove control, every seat has a name
   await expect(host.locator('.room-bot-badge')).toHaveCount(0);
   await expect(host.locator('.room-bot-remove')).toHaveCount(0);
@@ -77,12 +80,15 @@ test('a public Word Bomb lobby fills with bots drawn as players; a second human 
   const guestName = (await guest.locator('.room-player-chip:has(.room-you-badge) .room-player-name').first().textContent()).trim();
   await expect(host.locator('.room-player-name', { hasText: guestName })).toHaveCount(1, { timeout: 20000 });
   await expect(guest.locator('.room-bot-badge')).toHaveCount(0);
+  // the guest sees the same clock, never a WAITING FOR HOST dead end
+  await expect(guest.getByTestId('room-autostart')).toBeVisible();
+  await expect(guest.getByText('WAITING FOR HOST')).toHaveCount(0);
   const seated = await chips(host).count();
   expect(seated).toBeGreaterThanOrEqual(3);
   expect(seated).toBeLessThan(8); // the last seat always stays free for a human
 
-  // START: both humans reach the game (the non-host kick trap), with the bots seated in it
-  await host.locator('.room-start-btn').click();
+  // START (or the clock): both humans reach the game (the non-host kick trap), with the bots seated in it
+  await startOrAutoStart(host);
   await expect(host.locator('.room-wrap')).toHaveCount(0, { timeout: 30000 });
   await expect(guest.locator('.room-wrap')).toHaveCount(0, { timeout: 30000 });
   await expect.poll(() => host.locator('.wb-seat-char:not(.wb-seat-ring)').count(), { timeout: 15000 }).toBeGreaterThanOrEqual(3);
