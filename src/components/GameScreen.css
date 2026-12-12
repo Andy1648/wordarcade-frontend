@@ -7538,3 +7538,10 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
 }
+
+/* BLITZ end card on a phone with a full lobby (dec12 fit sweep, round 13): eight rows ran the card 121px past a 390x844 screen, the
+   last rows sliding under the pinned PLAY AGAIN. From five players on, the rows tighten (the PC card already does, above). */
+@media (max-width: 480px) {
+  .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) { gap: 4px; }
+  .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) .cb-score-row { padding-block: 3px; }
+}

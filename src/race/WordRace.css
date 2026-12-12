@@ -661,3 +661,16 @@
 }
 /* while the parade is up on a phone the GEMS line keeps its total and folds its sources (Word Bomb's card does the same) */
 .wr-over[data-parade-collapsed] .gems-earned-srcs { display: none; }
+
+/* THE END CARD MATCHES THE OTHERS (dec12 fit sweep, round 13 — every mode's game-over compared at 1920x743 / 1366x625 / 1920x1080 /
+   390x844): RACE AGAIN was a 137x44 chip and MENU 78x44 where every other mode's play-again is a 56–74px-tall bar (WORD BOMB, BLITZ,
+   CHAIN / FUSE, SAT, LONGSHOT). Now the same: the play-again first and widest, MENU beside it at the same height. */
+.wr-over-actions > .wr-btn { min-height: 56px; padding: 0 24px; }
+.wr-over-actions > .wr-btn[data-parade-again] { flex: 1 1 200px; max-width: 460px; font-size: max(20px, var(--fs-body)); }
+.wr-over-actions > .wr-btn-ghost { flex: 0 1 140px; }
+/* eight racers on a short PC window: the rows tighten so the card (its header + LEAVE included) fits — it scrolled 50–61px */
+@media (min-width: 900px) and (max-height: 800px) {
+  .wr-over:has(.wr-standings > li:nth-child(5)) { gap: 6px; }
+  .wr-over .wr-standings:has(> li:nth-child(5)) { gap: 2px; }
+  .wr-over .wr-standings:has(> li:nth-child(5)) > li { padding-block: 1px; }
+}
