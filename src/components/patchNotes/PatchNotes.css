@@ -165,3 +165,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pn-panel, .pn-slam, .pn-rise, .pn-card-0, .pn-card-1, .pn-strip-g { animation: none; }
 }
+
+/* dec12 PC FILL: a big PC window (1920×1080) showed the notes at half its width — the panel grows with the window there
+   (zoom, not transform: it lays out, so the sticky COLLECT and the wallet flight measure the real box) */
+@media (min-width: 1500px) and (min-height: 860px) { .pn-panel { zoom: 1.3; } }
+@media (min-width: 1500px) and (min-height: 1000px) and (min-aspect-ratio: 16/10) { .pn-panel { zoom: 1.4; } }

@@ -171,7 +171,7 @@
   transform-origin: left center;
   transform: scaleX(0); /* hidden until the draw fires */
   will-change: transform;
-  filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.75));
+  filter: drop-shadow(3px 3px 0 #000); /* dec12 FLAT: a hard ink offset, not a white bloom */
   /* Feather the very tips to transparent so the lens FADES out at both ends
      instead of ending on a hard geometric point — a real slash has no hard
      cutoff. Static (scales with the blade), so it costs nothing per frame. */
@@ -219,7 +219,7 @@
   margin-top: -9px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 26px 9px rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 4px #000; /* dec12 FLAT: the spark is a white dot in a black ring, no bloom */
   opacity: 0; /* hidden until the draw fires */
   transform: translateX(0);
   will-change: transform;

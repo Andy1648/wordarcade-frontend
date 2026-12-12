@@ -15,6 +15,7 @@ import { useSound } from '../contexts/SoundContext';
 import { rememberName } from '../playerName';
 import useFitZoom from '../hooks/useFitZoom';
 import './PublicRoomsScreen.css';
+import KitState from './kit/KitState.jsx';
 import './kit/tokens.css';
 import './PublicRoomsScreenV2.css';
 import { SEASON2 } from '../progress/season';
@@ -352,32 +353,19 @@ export default function PublicRoomsScreen({
             changes the box's size (the box is centred: a taller list moved the whole screen up and down). */}
         <div className="browser-list-area" data-testid="browser-list-area">
         {loading && isEmpty ? (
-          // Still waiting on the first list - a calm pulse, never the empty state
+          // Still waiting on the first list - the house loading card, never the empty state
           // (which would wrongly read as "no games" before we've heard back).
-          <div className="browser-loading" role="status">
-            <div className="browser-loading-dots" aria-hidden="true">
-              <span>●</span><span>●</span><span>●</span>
-            </div>
-            <div className="browser-loading-text">SCANNING FOR GAMES…</div>
-          </div>
+          <KitState kind="loading" title="SCANNING FOR GAMES" testId="browser-state" />
         ) : isEmpty ? (
-          // CRITICAL: an empty list must never look broken. Friendly nudge +
-          // two ways to start a game right now.
-          <div className="browser-empty">
-            <div className="browser-empty-title">{mode ? `NO ${gameLabel(mode)} ROOMS OPEN` : 'NO PUBLIC GAMES RIGHT NOW'}</div>
-            {/* CLUTTER PASS: no "BE THE ONE WHO STARTS THE PARTY." — the CREATE button below says it. */}
-            {!mode && <div className="browser-empty-actions">
-              <button
-                className="browser-btn browser-btn-create"
-                onClick={() => {
-                  sound.click();
-                  onCreatePublic();
-                }}
-              >
-                + CREATE PUBLIC ROOM
-              </button>
-            </div>}
-          </div>
+          // CRITICAL: an empty list must never look broken. The house empty card + a way to start one right now.
+          <KitState
+            kind="empty"
+            title={mode ? `NO ${gameLabel(mode)} ROOMS OPEN` : 'NO PUBLIC GAMES RIGHT NOW'}
+            line={mode ? 'New rooms show up here on their own. Or start one and others can join.' : 'New rooms show up here on their own.'}
+            action={mode ? null : '+ CREATE PUBLIC ROOM'}
+            onAction={() => { sound.click(); onCreatePublic(); }}
+            testId="browser-state"
+          />
         ) : (
           // ONLY THE LIST SCROLLS: the box keeps its header + code form in view, the groups scroll under sticky heads
           <div className="browser-list" data-testid="browser-list">

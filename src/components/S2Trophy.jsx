@@ -27,6 +27,7 @@ const readyNow = () => {
 };
 
 // the ACHIEVEMENTS screen (P3, v2 kit) — THE ONLY CLAIM PLACE — is its own lazy chunk: downloaded on the first open
+import OverlaySkeleton from './OverlaySkeleton.jsx';
 const AchievementsV3 = lazyWithReload(() => import('./AchievementsV3.jsx'), 'AchievementsV3');
 
 export default function S2Trophy({ variant = 'desk', disabled = false }) {
@@ -66,7 +67,7 @@ export default function S2Trophy({ variant = 'desk', disabled = false }) {
         title="Achievements"
       />
       {open && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<OverlaySkeleton title="ACHIEVEMENTS" />}>
           <AchievementsV3 focusId={focusId} onClose={() => setOpen(false)} />
         </Suspense>
       )}

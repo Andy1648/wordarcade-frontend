@@ -9,6 +9,8 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { fitProblems } from './support/fitProblems.js';
+import { oddballOverlaps } from './support/oddballOverlaps.js';
+import OB_DECK from '../src/oddball/deck.js';
 import { menuReady, revealMode } from './support/menu.js';
 
 const OUT = process.env.SHOTS || '';
@@ -291,5 +293,59 @@ for (const [w, h] of SIZES) {
     await go.click();
     await root.and(page.locator('[data-phase="results"]')).waitFor({ timeout: 15000 });
     await snap(page, `longshot-${sz}-results`, '.ob-root');
+  });
+}
+
+// LONGSHOT ROOM at PC sizes (dec12 fit sweep, round 5): eight players with the longest names, the longest prompt and the longest
+// answers, at every step of a room — the lobby, the question, the flight, the landing and the end card. Nothing on top of
+// anything, nothing cut, nothing tiny. The room's frames come from the backend mock (the wire itself: oddball-room-live.spec.js).
+const OB_PROMPT = Object.entries(OB_DECK.asks).sort((a, b) => b[1].length - a[1].length)[0][0];
+const OB_NAMES = ['ANNA', 'MAXIMILIANOVSKI', 'CHRISTOPHERSONN', 'BARTHOLOMEWWWW', 'GWENDOLYNNNNNNN', 'ALEXANDRIAAAAAA', 'FITZWILLIAMMMMM', 'WOLFGANGAMADEUS'];
+const OB_HEROES = ['riot', 'hype', 'glitch', 'riot', 'hype', 'glitch', 'riot', 'hype'];
+const OB_ANSWERS = ['Democratic Republic of the Congo', 'Saint Vincent and the Grenadines', 'Bosnia and Herzegovina', 'Trinidad and Tobago', 'Papua New Guinea', 'Central African Republic', 'Antigua and Barbuda', null];
+const OB_SIZES = [[1920, 743], [1920, 1080], [1366, 625], [1280, 650]];
+for (const [w, h] of OB_SIZES) {
+  const sz = `${w}x${h}`;
+  test(`LONGSHOT ROOM ${sz}: eight players, long names, long answers — lobby, ask, flight, landing, end fit`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: w, height: h });
+    const mock = await installBackendMock(page);
+    await seed(page);
+    await page.addInitScript(() => { localStorage.setItem('wa_playername', 'ANNA'); localStorage.setItem('taw.reveal', 'all'); });
+    const push = (type, payload) => mock.pushToClient({ type, payload });
+    const players = OB_NAMES.map((name, i) => ({ id: i ? `p${i}` : ME, name, hero: OB_HEROES[i] }));
+    const clear = async (tag) => {
+      await snap(page, `longshot-room-${sz}-${tag}`, '.ob-root');
+      expect(await page.evaluate(oddballOverlaps), tag).toEqual([]);
+    };
+    await page.goto('/longshot');
+    await page.getByTestId('oddball').waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: /^ROOM/ }).click();
+    await page.locator('.browser-title').waitFor();
+    push('room_created', { code: 'ABCDE' });
+    push('room_update', { code: 'ABCDE', gameType: 'oddball', hostId: ME, isPublic: false, players });
+    await page.getByTestId('oddball-lobby').waitFor({ timeout: 15000 });
+    await clear('lobby');
+
+    push('game_started', { gameType: 'oddball', players });
+    const now = Date.now();
+    push('odd_start', { serverNow: now, goAt: now, of: 6, players: players.map((p) => ({ ...p, m: 0, rows: [] })) });
+    await page.getByTestId('oddball-room').waitFor({ timeout: 15000 });
+    push('odd_round', { round: 1, of: 6, prompt: OB_PROMPT, ask: OB_DECK.asks[OB_PROMPT], startsAt: Date.now(), endsAt: Date.now() + 20000, serverNow: Date.now() });
+    await page.locator('[data-testid=oddball-room][data-phase=play]').waitFor({ timeout: 15000 });
+    await page.getByTestId('oddball-input').fill('Saint Vincent and the Grenadines');
+    await clear('ask');
+    push('odd_launch', { round: 1, shots: players.map((p, i) => ({ id: p.id, answer: OB_ANSWERS[i], points: OB_ANSWERS[i] ? 40 + i * 7 : 0, gain: OB_ANSWERS[i] ? 400 + i * 70 : 0 })) });
+    await page.locator('[data-testid=oddball-room][data-phase=fly]').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(1200);
+    await clear('flight');
+    push('odd_land', { round: 1, over: false, deep: 'Saint Vincent and the Grenadines', nextInMs: 20000, players: players.map((p, i) => ({ id: p.id, m: 400 + i * 70 })) });
+    await page.getByTestId('oddball-reveal').waitFor({ timeout: 20000 });
+    await clear('landed');
+
+    const rows = (i) => Array.from({ length: 6 }, (_, r) => ({ prompt: OB_PROMPT, answer: OB_ANSWERS[(i + r) % 7], gain: 300 + r * 50 + i }));
+    push('odd_over', { winnerIds: ['p7'], reason: 'done', standings: players.map((p, i) => ({ ...p, m: 9000 - i * 700, rows: rows(i) })) });
+    await page.getByTestId('oddball-room-over').waitFor({ timeout: 15000 });
+    await clear('over');
   });
 }

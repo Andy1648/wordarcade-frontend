@@ -137,12 +137,12 @@
 .pg-cap b { color: #2EFFE0; font-weight: 400; }
 .pg .pg-odds { min-height: 44px; border-radius: 8px; }
 .pg .pg-odds .rs-rates-k { display: inline; } /* the roll screen's phone rule hides the word; here the word IS the label */
-.pg-low { display: grid; }
+.pg-low { display: grid; position: relative; }
 .pg-low > * { grid-area: 1 / 1; }
 .pg-fine.is-hid { visibility: hidden; }
 .pg-fine { margin: 0; font-family: var(--k-mono, 'Space Mono', monospace); font-size: var(--fs-k14); line-height: 1.4; color: #c9b8e8; }
 .pg-fine b { color: #fff; }
-.pg-note { font-family: var(--k-display, 'Bungee', sans-serif); font-size: var(--fs-k16); line-height: 1.25; color: #FF6B3D; text-transform: uppercase; }
+.pg-note { position: absolute; inset: 0; overflow: hidden; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 10px; background: #1a0b2e; border: 3px solid #B84522; border-radius: 8px; box-shadow: 4px 4px 0 #000; font-family: var(--k-display, 'Bungee', sans-serif); font-size: var(--fs-k16); line-height: 1.25; color: #FF6B3D; text-transform: uppercase; } /* dec12: an error reads as a card laid exactly over the fine print (absolute: it never resizes the cell, so no pack moves) */
 
 /* SIGN IN WITH GOOGLE (085): buying needs a Google account — a tap on a pack, signed out, asks here (BACK returns to the packs) */
 .pg-signin {

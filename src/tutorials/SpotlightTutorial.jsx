@@ -14,15 +14,44 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { spotlightLayout, findVisibleTarget as findTarget } from './spotlightLayout.js';
+import { hugPlace } from './hugPlace.js';
 import './SpotlightTutorial.css';
 
 
 // A line fitted into a `clear` band never goes under this (Bungee on a plate; the phone 16px floor + a margin)
 const FIT_MIN_PX = 18;
 
+// HUG (dec12): on a PC menu the line sits right beside its tile (hugPlace.js) instead of a 760px plate centred mid-menu,
+// tried at these wrap widths (null = its natural one), at the same large size (Andy oct14)
+const HUG_WIDTHS = [null, 560, 460]; // narrower = a word a line at this size, and "MULTIPLIER." spills off its plate
+const HUG_MIN_VW = 1000;
+const HUG_KEYS = ['left', 'top', 'right', 'margin', 'width', 'maxWidth'];
+
+// the menu's visible text (each text node's line boxes) + controls, the target's own excluded: what a hugging line
+// should cover as little of as it can. Read once on show / resize.
+function menuObstacles(root, target) {
+  const out = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const el = t.parentElement;
+    if (!t.textContent.trim() || !el || target.contains(el)) continue;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    for (const r of range.getClientRects()) if (r.width >= 1 && r.height >= 1) out.push(r);
+  }
+  for (const el of root.querySelectorAll('button, a[href], [role="button"]')) {
+    if (el === target || target.contains(el) || el.contains(target)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push(r);
+  }
+  return out;
+}
+
 export default function SpotlightTutorial({ tutorial, onDone }) {
   const [layout, setLayout] = useState(null);
   const [fitPx, setFitPx] = useState(null); // the fitted font size (px) when the line had to shrink into its band
+  const [hug, setHug] = useState(null); // {left, top, w} when the line hugs its tile (a PC menu tip)
   const rootRef = useRef(null);
   const lineRef = useRef(null);
   const doneRef = useRef(false);
@@ -71,8 +100,30 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
         line.style.fontSize = fit ? `${fit}px` : '';
         if (fit == null) line.classList.remove('is-fit');
       }
+      const lay = spotlightLayout(r, vw, vh, capH, tutorial.pad, clearBottom);
+      // HUG: a PC menu tip (no `clear` band) — measure the line at each wrap width, then let hugPlace pick its spot
+      let hugAt = null;
+      const stage = el && el.closest('.homepage-stage');
+      if (line && lay.hole && clearBottom == null && stage && vw >= HUG_MIN_VW) {
+        const h = lay.hole;
+        const ring = { left: h.left, top: h.top, right: h.left + h.width, bottom: h.top + h.height };
+        for (const k of HUG_KEYS) line.style[k] = '';
+        line.classList.add('is-hug');
+        Object.assign(line.style, { left: '0px', right: 'auto', margin: '0px' });
+        const forms = HUG_WIDTHS.map((mw) => {
+          line.style.maxWidth = mw ? `${mw}px` : '';
+          return { mw, w: line.offsetWidth, h: line.offsetHeight, spills: line.scrollWidth > line.clientWidth + 1 };
+        }).filter((f) => !f.spills);
+        const spot = hugPlace(ring, forms, menuObstacles(stage, el), vw, vh);
+        if (spot) hugAt = { left: spot.left, top: spot.top, w: spot.w };
+        // leave the DOM exactly as the render will draw it (React diffs props, not the DOM)
+        for (const k of HUG_KEYS) line.style[k] = '';
+        if (hugAt) Object.assign(line.style, hugStyle(hugAt));
+        else line.classList.remove('is-hug');
+      }
+      setHug(hugAt);
       setFitPx(fit);
-      setLayout(spotlightLayout(r, vw, vh, capH, tutorial.pad, clearBottom));
+      setLayout(lay);
     };
     measure();
     window.addEventListener('resize', measure);
@@ -114,7 +165,7 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
   const hole = layout && layout.hole;
   const cap = layout ? layout.caption : null;
   const holeStyle = hole ? { left: `${hole.left}px`, top: `${hole.top}px`, width: `${hole.width}px`, height: `${hole.height}px` } : null;
-  const lineStyle = cap && cap.top != null ? { top: `${cap.top}px`, ...(fitPx ? { fontSize: `${fitPx}px` } : null) } : null;
+  const lineStyle = hug ? hugStyle(hug) : cap && cap.top != null ? { top: `${cap.top}px`, ...(fitPx ? { fontSize: `${fitPx}px` } : null) } : null;
   // the tap CATCHERS: four strips round the hole take "tap anywhere" - the hole itself catches nothing, so the target
   // under it gets its own tap
   const catchers = hole ? [
@@ -146,10 +197,15 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
       ) : (
         <div className="ut-dim" aria-hidden="true" />
       )}
-      <div ref={lineRef} className={`ut-line${lineStyle ? '' : ' is-centered'}${fitPx ? ' is-fit' : ''}`} style={lineStyle || undefined} aria-live="polite">
+      <div ref={lineRef} className={`ut-line${lineStyle ? '' : ' is-centered'}${fitPx ? ' is-fit' : ''}${hug ? ' is-hug' : ''}`} style={lineStyle || undefined} aria-live="polite">
         {tutorial.line}
       </div>
     </div>,
     document.body,
   );
+}
+
+// the hugging line's box: placed by its top-left, at the width it was measured at (so it wraps exactly as measured)
+function hugStyle(h) {
+  return { left: `${h.left}px`, top: `${h.top}px`, right: 'auto', margin: '0px', width: `${h.w}px`, maxWidth: 'none' };
 }

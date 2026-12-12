@@ -169,7 +169,7 @@ export default function MenuRooms({
       </header>
       {list.length === 0 ? (
         <p className={`mr-empty${heard ? '' : ' is-loading'}`} data-testid="menu-rooms-empty">
-          <span>no open rooms ·</span>
+          <span>no open rooms</span>
           <button type="button" className="mr-create" onClick={handleCreate} disabled={navigating || !heard}>CREATE ONE</button>
         </p>
       ) : (

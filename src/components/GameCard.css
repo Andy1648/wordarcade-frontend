@@ -191,7 +191,6 @@ html[data-beat='true'] .game-card.featured {
 .game-card::after {
   /* Two tunables — easy to change: */
   --beat-glow-peak: 0.9;    /* peak opacity on a kick (then scaled by --beat-intensity) */
-  --beat-glow-blur: 22px;   /* neon bloom softness */
   content: '';
   position: absolute;
   inset: 0;
@@ -202,7 +201,7 @@ html[data-beat='true'] .game-card.featured {
   /* INSET so the neon blooms INWARD from the edge — an outer glow would be clipped
      by the card's overflow:hidden. The 2px spread keeps the inward rim from reading
      too faint. */
-  box-shadow: inset 0 0 var(--beat-glow-blur) 2px var(--card-glow, #fff);
+  box-shadow: inset 0 0 0 4px var(--card-glow, #fff); /* dec12 FLAT: a hard inner rim, no bloom */
 }
 
 /* Andy oct15 "for beat sync, no flashing for anything": the beat no longer fires this glow —
@@ -226,15 +225,13 @@ html[data-beat='true'] .game-card.featured {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    6px 6px 0 #111,
-    0 14px 32px -8px rgba(0, 0, 0, 0.75);
+    6px 6px 0 #111;
 }
 [data-game='sat-rush'] .game-card:hover {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    4px 4px 0 #111,
-    0 18px 40px -8px rgba(0, 0, 0, 0.85);
+    4px 4px 0 #111;
 }
 
 /* BEAT — ink, not neon. The neon inset glow is replaced by a Ben-Day halftone
@@ -274,7 +271,7 @@ html[data-beat='true'] .game-card.featured {
   0%   { opacity: 0; }
   15%  { opacity: 1; box-shadow: inset var(--glitch-off, 4px) 0 0 rgba(255, 46, 196, 0.9), inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(46, 255, 224, 0.9); }
   30%  { opacity: 1; box-shadow: inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(255, 46, 196, 0.7), inset var(--glitch-off, 4px) 0 0 rgba(46, 255, 224, 0.7); }
-  45%  { opacity: 0.8; box-shadow: inset 0 0 12px var(--card-glow, #fff); }
+  45%  { opacity: 0.8; box-shadow: inset 0 0 0 4px var(--card-glow, #fff); }
   100% { opacity: 0; }
 }
 
@@ -364,7 +361,8 @@ html[data-beat='true'] .game-card.featured {
      put the FEATURED / AI BUILT band over the mode NAME once a short viewport's squat card brought
      the bar up into the corner (card-fit gate (f)). The ribbon is decoration; the name is not. */
   z-index: 5;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.8) 46%, transparent 100%);
+  /* dec12 FLAT: two hard bands (dark under the name, a lighter lip above it) — no fade ramp over the art */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0 72%, rgba(0, 0, 0, 0.5) 72% 100%);
 }
 
 .game-card-name {

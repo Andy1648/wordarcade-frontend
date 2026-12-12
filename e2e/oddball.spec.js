@@ -345,7 +345,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080], [390, 844]]) {
     await page.getByRole('button', { name: /^ROOM/ }).click();
     await expect(page.locator('.browser-title')).toHaveText('LONGSHOT ROOM');
     push(mock, 'public_rooms', { rooms: [] });
-    await expect(page.locator('.browser-empty-title')).toHaveText('NO LONGSHOT ROOMS OPEN');
+    await expect(page.locator('[data-testid="browser-state"] .kstate-title')).toHaveText('NO LONGSHOT ROOMS OPEN');
     await clean('rooms');
     push(mock, 'public_rooms', { rooms: [{ code: 'ABCDE', gameType: 'oddball', hostName: 'BEN', playerCount: 1, maxPlayers: 8, status: 'waiting' }] });
     await clean('rooms with one open');

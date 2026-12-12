@@ -288,6 +288,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       const put = [];
       for (const t of tags.sort((a, b) => (b.you ? 1 : 0) - (a.you ? 1 : 0))) {
         const half = t.text.length * 2 + 1;
+        t.x = Math.min(Math.max(t.x, half + 1), VW - half - 1); // a hero at the edge keeps a whole name tag over it
         const clash = () => put.some((o) => Math.abs(o.x - t.x) < o.half + half && Math.abs(o.y - t.y) < 8);
         if (clash()) t.y -= 8;
         if (clash()) continue;
