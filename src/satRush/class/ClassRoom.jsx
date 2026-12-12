@@ -687,7 +687,8 @@ function JoinScreen({ initialCode, onJoin, error, onBack, busy }) {
         </label>
         <label>
           <span className="sr-setup-label">your name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="given-name" />
+          {/* a class link (?class=CODE) brings the code: the one thing left to do is the name, so the caret waits there (dec12) */}
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="given-name" autoFocus={code.trim().length >= 4 && !name.trim()} data-testid="fr-class-name" />
         </label>
         {error && <div className="fr-class-error">{error.message}</div>}
       </form>

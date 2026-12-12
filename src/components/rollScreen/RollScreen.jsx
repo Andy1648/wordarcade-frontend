@@ -20,6 +20,8 @@
 // A DOUBLE ROLL's extra shows on the line ("+NAME"), and a first-time mark anywhere in the roll gets the full reveal.
 // Coming back from the INDEX never replays the last roll (the `played` ref outlives the Reel's remount).
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from '../kit/KitButton.jsx';
+import '../kit/tokens.css';
 import { registerMarkGlyphs } from '../MarkBadge';
 import { ROLLED_GLYPHS, GLYPH_FINISH } from '../markGlyphsRolled.jsx';
 import Reel from './Reel';
@@ -485,9 +487,7 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
     <div className={`marks-overlay rs-overlay${reduced ? ' is-reduced' : ''}${tut && tutDef ? ' is-tut' : ''}`} role="dialog" aria-modal="true" aria-label="Roll for a mark" ref={setCoverHost} onPointerMove={stopMenuPointer} onMouseMove={stopMenuPointer}>
       <div className="rs-top">
         {/* NIGHT oct8 #4 (RollV3 mockup): ← MENU · INDEX n/N · EQUIPPED <stat> … the GEMS pill */}
-        <button type="button" className="rs-close marks-close" onClick={onClose} aria-label="Close" ref={closeRef}>
-          <span className="rs-close-arrow" aria-hidden="true">←</span> <span className="rs-close-t">MENU</span>
-        </button>
+        <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onClose} className="rs-close marks-close" ref={closeRef} />
         {/* INDEX (RATES moved to the options cluster beside AUTO — overlap audit oct29: in the top row the EQUIPPED pill
             lay over it at 1024 and at 360 it sat off-canvas past the gems pill, scrolling the screen sideways) */}
         <span className="rs-top-pair">

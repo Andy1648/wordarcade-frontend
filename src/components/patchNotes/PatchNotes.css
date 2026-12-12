@@ -147,7 +147,10 @@
   .pn-scroll { display: flex; flex-direction: column; align-items: center; gap: inherit; width: 100%; box-sizing: border-box; margin-top: -10px; padding: 44px 4px 4px 0; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; }
   /* AURA ROOM (Andy nov2): .pn-scroll clips at its padding box, and the fanned cards' MYTHIC / SECRET glow (GearFx at
      ×0.8 → 34px, the fan's tilt adds a few) rose 24–30px past its top edge, sheared flat — 44px of top padding clears it */
-  .pn-foot { flex: none; padding-top: 2px; }
+  .pn-foot { flex: none; padding-top: 8px; }
+  /* dec12 live sweep: a row cut by the list's bottom edge read as hidden UNDER the big button — the list now ends on a
+     hard rule, 8px above the button, so the cut reads as a list that scrolls */
+  .pn-scroll { border-bottom: 4px solid #9A1AFF; }
 }
 @media (max-width: 420px) {
   .pn { padding: 112px 10px 10px; align-items: flex-start; }

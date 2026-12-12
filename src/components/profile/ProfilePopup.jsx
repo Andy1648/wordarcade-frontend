@@ -7,6 +7,8 @@
 // oct28 (Andy "unecessarily cramped … reduced unecessary stuff"): the hero's tagline, CHANGE HERO and the YOUR HEROES
 // strip are gone — the HERO tab of CUSTOMIZE is the one place to pick. Lazy (its own chunk); pops in once, nothing loops.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from '../kit/KitButton.jsx';
+import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
 import { heroById, readMain, writeMain, BOMB } from '../../cast/cast.js';
 import HeroShowcase from '../../cast/HeroShowcase.jsx';
@@ -102,7 +104,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
         <div className="pf-head">
           {view !== 'profile' ? <button type="button" className="pf-back" onClick={() => setView('profile')} aria-label="Back to your profile">←<span className="pf-back-w"> PROFILE</span></button> : null}
           <span className="pf-title">{view === 'customize' ? 'CUSTOMIZE' : 'PROFILE'}</span>
-          <button type="button" className="pf-x" onClick={onClose} aria-label="Close profile">✕</button>
+          <KitCloseButton className="pf-x" onClick={onClose} ariaLabel="Close profile" />
         </div>
         {view === 'customize' ? (
           <Customize hero={h.id} kit={kit} onKit={(slot, v) => setKit((k) => ({ ...k, [slot]: v }))} onEquip={equip} onBought={bought} tab0={tab0} />
