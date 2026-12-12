@@ -118,12 +118,18 @@
   .fr-app .sr-cover.fr-cover {
     min-height: min(100%, 680px);
   }
-  .fr-app .fr-cover .sr-title {
-    font-size: min(14cqw, 12vh);
+  /* sized to the page by its letter count (dec12: 14cqw printed FRENCH RUSH 25px past both edges of the page on a phone):
+     a Bungee capital is ~0.84em wide, 0.86 leaves room for the off-register plate */
+  .fr-app .fr-cover .sr-title,
+  .fr-app .fr-cover .sr-title.fr-title-long {
+    font-size: min(12vh, calc((100cqw - 6px) / (var(--len, 11) * 0.86)));
   }
-  .fr-app .fr-cover-pair .sr-btn {
-    letter-spacing: 0.01em;
+  /* the paired buttons are half a page wide: a single long word (REJOINDRE, PALABRAS, APERĪ) ran out of its button. The type
+     fits the longest word any language puts there (9 letters at ~0.84em, plus border + padding), never under 16px */
+  .fr-app .fr-cover-actions .fr-cover-pair .sr-btn {
+    letter-spacing: 0;
     padding-inline: 4px;
+    font-size: max(16px, min(var(--fs-frbtn), calc((50cqw - 22px) / 7.8)));
   }
 }
 .fr-cover-actions {
@@ -667,11 +673,6 @@
 /* a 12-letter title (SPANISH / ITALIAN / CHINESE RUSH) prints a size down so it stays inside the page */
 .fr-app .fr-cover .sr-title.fr-title-long {
   font-size: min(10.6cqw, 14vh, 112px);
-}
-@media (max-width: 520px) {
-  .fr-app .fr-cover .sr-title.fr-title-long {
-    font-size: min(12cqw, 11vh);
-  }
 }
 /* the language picker sits beside WORD BANK, as tall as the buttons; its "language" label is read by a
    screen reader but not printed (the choice — Français, Español… — names itself) */
