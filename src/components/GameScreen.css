@@ -7538,3 +7538,16 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
 }
+
+/* CATEGORY BLITZ on a PC (dec12 fit sweep, round 11 — matches Word Bomb): the reject sits JUST ABOVE the field, its own width,
+   in a slot that is always kept (the field never jumps when it lands). It was a full-width red bar UNDER the field that grew
+   the column. Between the clock bar and the field; never on either, never on the category. */
+@media (min-width: 900px) {
+  .game-stage--blitz .cb-round-main > .game-toast {
+    order: 1; align-self: center; box-sizing: border-box; height: 36px; max-width: 100%;
+    margin: 0 0 8px; padding: 0 24px; line-height: 30px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .game-stage--blitz .cb-round-main > .game-input-row { order: 2; margin-top: 44px; }
+  .game-stage--blitz .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}

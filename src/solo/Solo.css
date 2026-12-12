@@ -1885,3 +1885,13 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (min-width: 900px) {
   .solo-hero:has(> .solo-hero-cap) { margin-bottom: calc(30px + var(--fs-body) * 1.5); }
 }
+
+/* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11 — matches Word Bomb): the reason line sits JUST ABOVE the field, sized to
+   its words, never on the hero / its clock. It was the column's third row, under the field and the first-run teach — 300px from
+   where you were typing. Same reserved 20px row, only moved, so nothing shifts when a reason lands. Phones keep their order. */
+@media (min-width: 900px) {
+  .solo-secondary > .solo-reason { order: -1; }
+  /* the field now sits level with the ring's middle, so the streak badge beside the ring keeps the phones' 4px offset: at
+     1366x768 the 4 HITS badge (10px out) clipped the field's corner by 2px */
+  .solo-streak { left: calc(100% + 4px); }
+}
