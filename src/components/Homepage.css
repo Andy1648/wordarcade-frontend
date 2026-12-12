@@ -1119,3 +1119,21 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
   width: calc(var(--hp-tile-ico) * 2.1);
   height: calc(var(--hp-tile-ico) * 2.1);
 }
+
+/* dec12 THE LEFT COLUMN FILLS ITS HEIGHT (mission control: "dead space under them at 1920x743 … proportionate to the
+   bigger game cards from Dec 10"). The rail used to stop where its fixed-height tiles ran out — 75–240px short of the
+   cards' bottom. On the paged desktop it now runs the full column: the spare height is shared by the two tile rows and
+   the two gear slots (never below the old sizes), the rail widens with a wide window (15vw, capped), and a tile's icon
+   and number grow with the tile (container units) so a taller tile reads as a bigger card, not an empty box.
+   e2e/menu-left-flat.spec.js holds it at 1920x743 / 1920x1080 / 1366x768 / 1366x625 / 1280x650. */
+.homepage-stage[data-paged] { --hp-nav-w: max(228px, calc(236 * var(--u)), min(15vw, 300px)); }
+.homepage-stage[data-paged] .hp-rail {
+  align-self: stretch;
+  grid-template-rows: auto auto minmax(var(--hp-tile-h), 1fr) minmax(var(--hp-tile-h), 1fr) auto minmax(min-content, 1.1fr) minmax(min-content, 1.1fr);
+}
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap { display: flex; flex-direction: column; min-height: 0; }
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap > .kb--rail { height: auto; flex: 1 1 auto; min-height: var(--hp-tile-h); container-type: size; }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rface .kit-icon { width: clamp(var(--hp-tile-ico), 30cqh, 40cqw); height: clamp(var(--hp-tile-ico), 30cqh, 40cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon { width: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); height: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rval { font-size: clamp(var(--fs-hptile), 17cqh, 24cqw); }
+.homepage-stage[data-paged] .hp-rail > .hp-gear > .hp-gear-body { flex: 1 1 auto; }
