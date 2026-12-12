@@ -55,14 +55,30 @@ const magnet = (() => {
     for (const c of cards) c.rect = c.el.getBoundingClientRect();
   }
 
+  // SLEEPS AT REST (dec12 Chromebook pass): the loop used to reschedule itself every frame forever, rewriting
+  // three transforms 60x a second on an idle menu (a style recalc per frame — 32 rAF/s, 20 long tasks per
+  // 10 s idle at 4x CPU). It now runs only while a card is still easing toward its target, and wakes on
+  // pointer movement / leave / hover. will-change is on only while it runs (CLAUDE.md animation budget).
+  function wake() {
+    if (!active || raf || !cards.size) return;
+    for (const c of cards) c.el.style.willChange = 'transform';
+    raf = requestAnimationFrame(frame);
+  }
+  function sleep() {
+    raf = 0;
+    for (const c of cards) c.el.style.willChange = '';
+  }
   function onMove(e) {
     cursor = { x: e.clientX, y: e.clientY };
+    wake();
   }
   function onLeave() {
     cursor = null; // pointer left the window/viewport - settle back to rest
+    wake();
   }
 
   function frame() {
+    let moving = false;
     for (const c of cards) {
       let tRx = 0;
       let tRy = 0;
@@ -83,11 +99,14 @@ const magnet = (() => {
       c.rx += (tRx - c.rx) * SMOOTH;
       c.ry += (tRy - c.ry) * SMOOTH;
       c.lift += (tLift - c.lift) * SMOOTH;
+      if (Math.abs(tRx - c.rx) > 0.01 || Math.abs(tRy - c.ry) > 0.01 || Math.abs(tLift - c.lift) > 0.01) moving = true;
+      else { c.rx = tRx; c.ry = tRy; c.lift = tLift; }
       c.el.style.transform =
         `rotate(${c.rest}deg) rotateX(${c.rx.toFixed(2)}deg) ` +
         `rotateY(${c.ry.toFixed(2)}deg) translateY(${(-c.lift).toFixed(2)}px)`;
     }
-    raf = requestAnimationFrame(frame);
+    if (moving) raf = requestAnimationFrame(frame);
+    else sleep();
   }
 
   function start() {
@@ -101,7 +120,7 @@ const magnet = (() => {
     document.addEventListener('mouseleave', onLeave);
     window.addEventListener('resize', measure);
     measure();
-    raf = requestAnimationFrame(frame);
+    wake();
   }
 
   function stop() {
@@ -123,19 +142,16 @@ const magnet = (() => {
       c.el.style.willChange = '';
     }
     start();
-    if (active) for (const c of cards) c.el.style.willChange = 'transform';
   });
 
   return {
     register(card) {
       cards.add(card);
       if (cards.size === 1) start();
-      else if (active) card.rect = card.el.getBoundingClientRect();
-      // Promote the wrapper ONLY when the tilt loop is actually running (fine-pointer +
-      // motion). On touch / reduced-motion `active` is false and the layer is never
-      // promoted — the will-change no longer sits idle on every card.
-      if (active) card.el.style.willChange = 'transform';
+      else if (active) { card.rect = card.el.getBoundingClientRect(); wake(); }
+      // will-change is set by wake() for the life of the loop only — never on a card at rest.
     },
+    wake,
     unregister(card) {
       cards.delete(card);
       card.el.style.transform = ''; // hand the rest pose back to CSS
@@ -207,12 +223,12 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
   const [fxOn, setFxOn] = useState(false);
   function handleEnter() {
     if (onHover) onHover(game.id);
-    if (cardRef.current) cardRef.current.hovered = true;
+    if (cardRef.current) { cardRef.current.hovered = true; magnet.wake(); }
     if (game.artLayers && game.artLayers.fx && !fxOn) setFxOn(true);
   }
   function handleLeave() {
     if (onHover) onHover(null);
-    if (cardRef.current) cardRef.current.hovered = false;
+    if (cardRef.current) { cardRef.current.hovered = false; magnet.wake(); }
   }
 
   const cardClassName = [
