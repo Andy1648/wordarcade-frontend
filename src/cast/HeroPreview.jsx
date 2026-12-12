@@ -97,6 +97,19 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
+  // Esc = BACK to the hero list, not out of the screen behind (dec12 shop pass: in UPGRADES it closed the whole shop). A
+  // capture listener runs before the shop's / profile's own Esc; the NEW HERO reveal over a fresh buy keeps its own Esc.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[data-testid="hero-unlock"]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   const r = rarityOf(h);
   const tier = r.tier || 'crew';
