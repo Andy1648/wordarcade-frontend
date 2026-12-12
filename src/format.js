@@ -26,7 +26,8 @@ export const THIN = ',';
 // Pluralize a count-noun: `plural(1, 'answer')` → "1 answer", `plural(3, 'answer')` → "3 answers".
 // Pass an explicit plural form for irregulars: `plural(2, 'life', 'lives')`. The count is formatted
 // with formatNum so big counts stay compact.
-export function plural(n, singular, pluralForm = `${singular}s`) {
+// An UPPER-CASE noun takes an upper-case S (race standings read "12 WORDs" before dec12).
+export function plural(n, singular, pluralForm = `${singular}${singular === singular.toUpperCase() && /[A-Z]/.test(singular) ? 'S' : 's'}`) {
   const count = Number.isFinite(n) ? n : 0;
   return `${formatNum(count)} ${count === 1 ? singular : pluralForm}`;
 }
