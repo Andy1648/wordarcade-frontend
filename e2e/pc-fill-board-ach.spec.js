@@ -169,6 +169,9 @@ for (const vp of SIZES) {
       expect(b.fits, `${s}: "${b.text}" fits its bar`).toBe(true);
     }
     await expect(ach.locator('[data-ach="bots"] .av3-bar-n')).toHaveText('4,200 / 5,000');
+    // TYPE WORDS at 988K of 100 is READY: the hero reads 100 / 100, never a count past its goal
+    await expect(ach.locator('.av3-hero')).toHaveAttribute('data-hero', 'type');
+    await expect(ach.locator('.av3-hero .av3-have')).toHaveText('100');
     await expect(ach.locator('.av3-hero .av3-hero-prize')).toBeVisible();
     await expectNoLayoutDefects(expect, page, `achievements ${s}`, { scope: '.av3-overlay' });
     // MASTERY: the road on screen too

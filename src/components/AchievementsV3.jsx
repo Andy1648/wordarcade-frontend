@@ -242,12 +242,13 @@ export default function AchievementsV3({ onClose, focusId = null }) {
                 <div className="av3-hero-badge"><Badge r={hero} size="big" /></div>
                 <div className="av3-hero-name">{nameOf(hero)}</div>
                 {/* ONE progress read-out (Andy oct22 "5 bars … and then 0/5 again"): the count — no bar, no %, no ladder */}
-                <div className="av3-hero-nums" aria-label={hero.maxed ? 'maxed' : `${hero.have} of ${hero.need}`}>
+                {/* a count past its goal reads CAPPED at the goal ("100 / 100", READY) — never "988K / 100" (dec12) */}
+                <div className="av3-hero-nums" aria-label={hero.maxed ? 'maxed' : `${Math.min(hero.have, hero.need)} of ${hero.need}`}>
                   {heroStamped ? (
                     <span className="av3-need">NEXT {stamp.next}</span>
                   ) : hero.maxed ? null : (
                     <>
-                      <span className={`av3-have${hero.ready ? ' is-ready' : ''}`}>{formatNum(hero.have)}</span>
+                      <span className={`av3-have${hero.ready ? ' is-ready' : ''}`}>{formatNum(Math.min(hero.have, hero.need))}</span>
                       <span className="av3-need">/ {formatNum(hero.need)}</span>
                     </>
                   )}
