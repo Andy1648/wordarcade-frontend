@@ -4621,8 +4621,10 @@ function CategoryBlitzScreen({
   useEffect(() => {
     if (roundNumber != null && roundNumber !== prevRoundRef.current) {
       prevRoundRef.current = roundNumber;
-      // SPECTATE: a watcher's snapshot lands MID-round (round_start { spectate }) - no 3-2-1 over a live round
-      if (!(categoryRound && categoryRound.spectate)) setShowCountdown(true);
+      // SPECTATE: a watcher's snapshot lands MID-round (round_start { spectate }) - no 3-2-1 over a live round. And a
+      // WATCHER never gets one at all (dec12): the next round's start used to play the full 3-2-1-GO + burst over the
+      // board for someone who can't type (Word Bomb already skips it for watchOnly).
+      if (!watchOnly && !(categoryRound && categoryRound.spectate)) setShowCountdown(true);
       streak.reset();
     }
     // streak.reset is stable; we only react to the round number changing.
@@ -5035,8 +5037,8 @@ function CategoryBlitzScreen({
             Blitz is turn-based, so typing speed there is meaningless (§2). */}
         <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />
         {/* !gameOver: dismiss the round-start countdown the instant the game ends, so it never
-            co-renders over the Category Blitz results (see the Word Bomb site above). */}
-        {showCountdown && !gameOver && (
+            co-renders over the Category Blitz results (see the Word Bomb site above). A watcher never sees it. */}
+        {showCountdown && !gameOver && !watchOnly && (
           <CountdownOverlay
             /* the match-win banner once per GAME (round 1's countdown), only with a human rival */
             banner={(!categoryRound || (categoryRound.round || 1) <= 1) && hasHumanRival(roomPlayers, myId)
