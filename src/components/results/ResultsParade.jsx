@@ -194,6 +194,17 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the card is mounted once per game
 
+  // THE PAGE KNOWS THE PARADE IS UP (dec12 in-game frame audit): an in-flow parade marks its page once its rows land (the same
+  // commit that drops .is-loading, before paint). SAT RUSH reads it instead of `:has(.rp--flow:not(.is-loading)) … > *`: a
+  // universal subject behind :has() made Chrome restyle the whole document on every DOM change DURING PLAY (~800 elements a
+  // key at 4x CPU), for a rule that only applies on the results page.
+  useLayoutEffect(() => {
+    const card = inFlow && data && cardRef && cardRef.current;
+    if (!card) return undefined;
+    card.dataset.paradeReady = '1';
+    return () => { delete card.dataset.paradeReady; };
+  }, [inFlow, data]); // eslint-disable-line react-hooks/exhaustive-deps -- cardRef is the card root (stable)
+
   // ---- the data: this game's quest RESULT (questsLive settles it on the game's end event), the contracts, the board
   useEffect(() => {
     let live = true;
