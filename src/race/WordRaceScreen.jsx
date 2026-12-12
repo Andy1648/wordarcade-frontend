@@ -11,6 +11,7 @@
 // .wr-root (WordRace.css). Under reduced motion nothing moves and every fact is still on screen as
 // text: the lane counts (7/12), the countdown number, the reject reason, the placings.
 import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
+import { copyText } from '../share/copyText.js';
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
@@ -329,17 +330,15 @@ export default function WordRaceScreen({
         await navigator.share({ text, url });
         return;
       }
-    } catch {
-      /* cancelled / unsupported — fall through to the clipboard */
+    } catch (err) {
+      // a closed share sheet is the player's choice — don't also copy behind their back (dec12); anything else falls through
+      if (err && err.name === 'AbortError') return;
     }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShareLabel('COPIED');
-      clearTimeout(shareTimerRef.current);
-      shareTimerRef.current = setTimeout(() => setShareLabel(null), 1600);
-    } catch {
-      /* clipboard blocked — nothing else to offer */
-    }
+    // the clipboard (or the old execCommand copy); a failure SAYS so instead of doing nothing (dec12)
+    const ok = await copyText(`${text} ${url}`);
+    setShareLabel(ok ? 'COPIED' : 'COPY FAILED');
+    clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = setTimeout(() => setShareLabel(null), 1600);
   }
 
   const rejectCopy = result && !result.accepted

@@ -6,6 +6,8 @@
 // UNLOCK (an EARNED gear: ACHIEVEMENT + its task) and only the COUNT of what is hidden ("2 EXTRA STATS · 1 PERK") —
 // no values, and no EQUIP.
 import { useEffect, useRef } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { markProgress, markById } from '../progress/marks';
 import { indexEntry } from '../progress/markRolls';
 import { flavourOf } from '../progress/markFlavour';
@@ -56,7 +58,7 @@ export default function GearSheet({ e, have, on, view, howTo, onSet, onClose, pe
         style={{ '--mx-tier': lineOf(e) }}
         onClick={(ev) => ev.stopPropagation()}
       >
-        <button type="button" className="mx-close mx-sheet-close" onClick={onClose} aria-label="Close" ref={closeRef}>✕</button>
+        <KitCloseButton className="mx-close mx-sheet-close" onClick={onClose} ariaLabel="Close" ref={closeRef} />
         <div className="mx-sheet-card">
           {GLOW_TIERS.has(e.tier) ? <GearFx tier={e.tier} /> : null}
           <MarkCard

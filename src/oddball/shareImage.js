@@ -52,17 +52,25 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
 
   ctx.textBaseline = 'alphabetic';
   const font = (px) => { ctx.font = `400 ${px}px 'Jersey 10', 'Space Mono', monospace`; };
+  // every line FITS its width (dec12): a 7-digit distance, a long host in the link or the wider fallback face shrink the
+  // line instead of running off the card. Measured once per line at render — never on a hot path.
+  const fit = (text, px, maxW, min = Math.round(px * 0.4)) => {
+    let size = px;
+    font(size);
+    while (size > min && ctx.measureText(text).width > maxW) { size -= 2; font(size); }
+    return size;
+  };
   ctx.textAlign = 'left';
-  font(190);
+  fit(MODE_NAME, 190, W - 96);
   strokeText(ctx, MODE_NAME, 48, 170, '#FFE94A', 22);
-  font(80);
+  fit(`#${dayNumber}`, 80, W - 108);
   strokeText(ctx, `#${dayNumber}`, 54, 250, '#fff', 14);
 
   // the score panel: distance, one square per prompt, streak, link
   ctx.fillStyle = '#140826';
   ctx.fillRect(40, 720, 1000, 320);
   ctx.textAlign = 'center';
-  font(170);
+  fit(`${formatNum(total)} m`, 170, 940);
   ctx.fillStyle = '#FFE94A';
   ctx.fillText(`${formatNum(total)} m`, W / 2, 850);
   const size = 70;
@@ -73,10 +81,12 @@ export async function renderShareImage({ dayNumber, rows = [], total = 0, streak
     ctx.fillStyle = r && r.tier ? r.tier.color : '#4a3a66';
     ctx.fillRect(x0 + i * (size + gap), 878, size, size);
   }
-  font(54);
   ctx.fillStyle = '#fff';
   const link = shareLink(origin).replace(/^https?:\/\//, '').replace(/\?.*$/, '');
-  ctx.fillText(streak >= 2 ? `${streak}-day streak · ${link}` : link, W / 2, 1012);
+  let foot = streak >= 2 ? `${streak}-day streak · ${link}` : link;
+  fit(foot, 54, 940, 36); // 36px at 1080 stays readable once a feed shrinks the card to ~400px
+  if (ctx.measureText(foot).width > 940) { foot = link; fit(foot, 54, 940, 36); } // still too long: the link wins
+  ctx.fillText(foot, W / 2, 1012);
 
   return new Promise((resolve) => {
     try {
