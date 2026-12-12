@@ -69,7 +69,7 @@ async function openPanel(page) {
 }
 /** The whole panel on screen, nothing scrolling, every control a real target, no two controls overlapping, no tiny text. */
 async function expectPanelFits(panel) {
-  await expect.poll(() => panel.evaluate((el) => Math.abs(el.getBoundingClientRect().width - el.offsetWidth) < 0.05)).toBe(true); // the one finite enter scales it
+  await expect.poll(() => panel.evaluate((el) => Math.abs(el.getBoundingClientRect().width - el.offsetWidth * (parseFloat(el.style.scale) || 1)) < 0.05)).toBe(true); // the one finite enter scales it (and on a PC, useFitScale holds a `scale` to fill the screen)
   const m = await panel.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = (p, q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1;
