@@ -4847,7 +4847,10 @@ function CategoryBlitzScreen({
               <WinnerPopup pay={winnerPay} />
             </Suspense>
           )}
-          <div className="game-over-card has-parade" ref={cbCardRef}>
+          <div className="game-over-card has-parade cb-over" ref={cbCardRef}>
+            {/* COLUMNS (dec12 fit sweep): on a PC the verdict + money sit left, the scores right, the exits along the
+                bottom. Below 900px every .go-col is display:contents, so the phone card is the same single stack. */}
+            <div className="go-col go-col-main">
             {/* The mascot's emotional reaction, large and centred above the title. */}
             <Mascot
               pose={iWon ? 'celebrate' : 'panic'}
@@ -4885,7 +4888,7 @@ function CategoryBlitzScreen({
             </div>
             {cbPeak && cbPeak.run >= 2 ? (
               <div className="cb-peak" data-heat={heatTier(cbPeak.run)} data-testid="cb-peak">
-                <b>{formatNum(cbPeak.run)}</b> BEST STREAK{cbPeak.isNew ? <i> · NEW RECORD</i> : cbPeak.best > cbPeak.run ? <i>{` · RECORD ${formatNum(cbPeak.best)}`}</i> : null}
+                <b>{formatNum(cbPeak.run)}</b> BEST STREAK{cbPeak.isNew ? <>{' '}<i>· NEW RECORD</i></> : cbPeak.best > cbPeak.run ? <>{' '}<i>{`· RECORD ${formatNum(cbPeak.best)}`}</i></> : null}
               </div>
             ) : null}
             {/* THE PROGRESS PARADE (nov14): the quests / contract / league rows this game moved, in the card's own column */}
@@ -4915,6 +4918,8 @@ function CategoryBlitzScreen({
             </div>
             )}
             {showcase && <AwardsRow awards={analyseGame(roundHistoryRef.current, scores)} />}
+            </div>
+            <div className="go-col go-col-side">
             <div className="cb-scoreboard">
               {scores.map((s, i) => {
                 const pc = resolvePlayerColor(playerColors, s.id);
@@ -4941,6 +4946,8 @@ function CategoryBlitzScreen({
                 );
               })}
             </div>
+            </div>
+            <div className="go-foot">
             <div className="game-over-actions">
               <RebirthReadyButton onGo={onLeave} className="is-compact" />
               {/* mp-audit MEDIUM #3: rematch is no longer host-only. Once the game is
@@ -4978,6 +4985,7 @@ function CategoryBlitzScreen({
             <ClaimPrompt />
             {watchOnly ? null : <NearMiss mode="category-blitz" onPlay={onRematch} disabled={rematchPending} />}
             <TryModeRow current="category-blitz" />
+            </div>
           </div>
         </div>
       </div>
