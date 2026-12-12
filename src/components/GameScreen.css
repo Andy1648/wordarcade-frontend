@@ -7468,3 +7468,28 @@ html[data-beat='true'] .wb-belly {
 .cb-peak[data-heat='2'] { color: #FFE94A; }
 .cb-peak[data-heat='3'] { color: #FF6B3D; }
 .cb-peak[data-heat='4'] { color: #FF4FA3; }
+
+/* CATEGORY BLITZ RESULTS ON A PC (dec12 small-laptop pass). The >= 900px results grid above is built for the WORD BOMB card,
+   whose blocks sit in .go-col wrappers; the Blitz card (.has-parade) has none, so its ten children were AUTO-PLACED into
+   'main side / mid side / foot foot': YOUR SCORE stretched into a 490px empty box, TOP SCORE / PLAYERS ran under REMATCH,
+   TRY WORD BOMB fell off the window (1280x720, 1024x768, 1920x1080) and the card outgrew a 614px window. Its own layout:
+   the verdict stacks on the left, the 8-row SCOREBOARD fills the right, the exits run across the bottom on one line. */
+@media (min-width: 900px) {
+  .game-over-card.has-parade:has(> .cb-scoreboard) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-areas: none;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    row-gap: 0;
+    align-items: start;
+  }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > * { grid-column: 1; min-width: 0; margin-top: 0; margin-bottom: 10px; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .cb-scoreboard { grid-column: 2; grid-row: 1 / span 18; align-self: center; margin: 0; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .cb-stats-summary { align-self: stretch; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) .go-summary-item { align-self: start; }
+  /* the exits: one row under both columns (row 20 is past every stacked block) */
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .game-over-actions { grid-row: 20; display: flex; flex-direction: row; align-items: stretch; gap: 10px; margin: 6px 0 0; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .try-mode-row { grid-row: 20; grid-column: 2; align-self: stretch; display: flex; margin: 6px 0 0; }
+  .game-over-card.has-parade:has(> .cb-scoreboard) > .try-mode-row > * { flex: 1 1 auto; margin: 0; }
+}
