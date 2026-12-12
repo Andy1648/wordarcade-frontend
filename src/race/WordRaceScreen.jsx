@@ -529,7 +529,7 @@ export default function WordRaceScreen({
           </div>
           {peak && peak.run >= 2 ? (
             <p className="wr-peak" data-heat={heatTier(peak.run)} data-testid="race-peak">
-              <b>{formatNum(peak.run)}</b> PERFECT IN A ROW{peak.isNew ? <i> · NEW RECORD</i> : peak.best > peak.run ? <i>{` · RECORD ${formatNum(peak.best)}`}</i> : null}
+              <b>{formatNum(peak.run)}</b> PERFECT IN A ROW{peak.isNew ? <>{' '}<i>· NEW RECORD</i></> : peak.best > peak.run ? <>{' '}<i>{`· RECORD ${formatNum(peak.best)}`}</i></> : null}
             </p>
           ) : null}
           <ol className="wr-standings">

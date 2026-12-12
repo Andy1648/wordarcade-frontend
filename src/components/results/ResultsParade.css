@@ -134,7 +134,11 @@
   padding: 6px 16px 6px 20px; /* the text area of the old flat nudge (12px + 4px border): a 9-slice must never re-wrap it */
   border-image: url('/quests/nudge-banner-v1.webp') 40 175 40 175 fill / 7px 30px 7px 30px / 0 stretch;
 }
-.rp-nudge-t { font-size: var(--fs-k16); line-height: 1.1; }
+.rp-nudge-t { font-size: var(--fs-k16); line-height: 1.1; text-wrap: balance; }
+/* dec12 fit sweep: in a narrow column (a phone, CHAIN's card at 1366x625) the line wraps, and the second line ran onto the
+   banner's bottom edge and the left tail. The text keeps clear of the band's edges and the tails at every width. */
+.rp-nudge.has-art { padding: 10px 26px 10px 30px; }
+.rp-nudge.has-art .rp-nudge-t { line-height: 1.05; }
 .rp-nudge-go { flex: none; font-size: var(--fs-k20); line-height: 1; }
 
 .rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
