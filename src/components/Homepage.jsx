@@ -134,7 +134,8 @@ import { V3, SEASON2 } from '../progress/season';
 import { leagueOf, leagueMove, LEAGUE_ART } from '../leaderboard/leagues.js';
 import { takeRefundNote } from '../progress/cosmeticsRetire';
 import DailyTile from './contracts/DailyTile.jsx'; // DAILY CONTRACTS + the streak flame (joins the rail)
-import { PAYMENTS_ON } from '../payments/flag.js'; // PAID GEMS (default OFF): the lazy pick-up below
+import { PAYMENTS_ON } from '../payments/flag.js';
+import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (default OFF): the lazy pick-up below
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
@@ -749,7 +750,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   useEffect(() => {
     if (!PAYMENTS_ON || paidAsked) return;
     paidAsked = true;
-    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, setGemFly)).catch(() => {});
+    // the fly waits while PAYMENT RECEIVED is on screen (linkArrival/arrivalHold.js): its COLLECT sends the gems in
+    const flyWhenSeen = (v) => whenArrivalClosed(() => setGemFly(v), v && Array.isArray(v.amounts) ? v.amounts.reduce((a, b) => a + b, 0) : 0);
+    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, flyWhenSeen)).catch(() => {});
   }, []);
   const shownGems = Math.max(0, gems - gemsInFlight);
   // the lazy fly layer's ref: called once it has mounted — fly, then unmount it when every gem has landed
