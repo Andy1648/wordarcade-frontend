@@ -92,7 +92,7 @@ function QuestRow({ row }) {
         <img src={q.tier === WEEK && QUEST_ART.weekly ? QUEST_ART.weekly : MODE_ART[q.mode] || MODE_ART.any} alt="" width="64" height="64" draggable="false" />
       </span>
       <span className="rp-main">
-        <span className="rp-k">{q.tier === WEEK ? <b className="rp-tier">WEEKLY</b> : null}{q.goal}</span>
+        <span className="rp-k">{q.tier === WEEK ? <><b className="rp-tier">WEEKLY</b>{' '}</> : null}{q.goal}</span>
         <span className="rp-barline">
           <span className="rp-bar" aria-hidden="true"><span className="rp-fill" style={{ transform: `scaleX(${clamp01(to / target)})` }} data-from={clamp01(from / target)} /></span>
           {done && pay && pay.wins > 0 ? <span className="rp-pay rp-reward">+{formatNum(pay.wins)}</span> : null}
@@ -117,7 +117,7 @@ function XpRow({ row }) {
     <>
       <span className="rp-art rp-art--xp" aria-hidden="true"><img src="/results/xp-hex.webp" alt="" width="64" height="64" draggable="false" /></span>
       <span className="rp-main">
-        <span className="rp-k"><b className="rp-tier">QUEST XP</b>+{formatNum(Math.round(row.gained))}</span>
+        <span className="rp-k"><b className="rp-tier">{'QUEST\u00A0XP'}</b>{' '}+{formatNum(Math.round(row.gained))}</span>
         <span className="rp-bar rp-bar--xp" aria-hidden="true"><span className="rp-fill" style={{ transform: `scaleX(${clamp01(row.to.frac)})` }} data-from={up > 0 ? 0 : clamp01(row.from.frac)} /></span>
       </span>
       <span className="rp-n rp-lv">LV {formatNum(Math.floor(row.to.level))}</span>
@@ -131,7 +131,8 @@ function ContractRow({ row }) {
     <>
       <span className="rp-art" aria-hidden="true"><img src="/cast/props/flame.webp" alt="" width="64" height="64" draggable="false" /></span>
       <span className="rp-main">
-        <span className="rp-k"><b className="rp-tier">CONTRACT</b>{row.kept ? `STREAK ${formatNum(row.streak)} KEPT` : 'CONTRACT DONE'}</span>
+        {/* dec12: said once — the KEPT chip already says KEPT, the flame + orange strip say CONTRACT (it was cut to "STRE" on a PC) */}
+        <span className="rp-k">{row.kept ? <><b className="rp-tier">STREAK</b> DAY {formatNum(row.streak)}</> : <><b className="rp-tier">CONTRACT</b> DONE</>}</span>
         <span className="rp-pips" aria-hidden="true">{Array.from({ length: row.of }, (_, i) => <i key={i} className={i < row.done ? 'is-on' : ''} />)}</span>
       </span>
       <span className="rp-n" data-from={`${formatNum(row.from)}/${formatNum(row.of)}`} data-to={`${formatNum(row.done)}/${formatNum(row.of)}`}>{formatNum(row.done)}/{formatNum(row.of)}</span>
@@ -145,7 +146,7 @@ function LeagueRow({ row }) {
     <>
       <span className="rp-league"><LeagueBadge rank={row.to} /></span>
       <span className="rp-main">
-        <span className="rp-k"><b className="rp-tier">BOARD</b>▲{formatNum(row.from - row.to)}</span>
+        <span className="rp-k"><b className="rp-tier">BOARD</b>{' '}▲{formatNum(row.from - row.to)}</span>
       </span>
       <span className="rp-n rp-place" data-from={`#${formatNum(row.from)}`} data-to={`#${formatNum(row.to)}`}>#{formatNum(row.to)}</span>
       {row.move && row.move.dir === 'up' ? <span className="rp-done"><span className="rp-chip rp-chip--promo">PROMOTED</span></span> : null}

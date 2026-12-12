@@ -106,3 +106,9 @@
 @container (min-width: 1200px) { .cz-split.is-hero:has(.hpv) .hp2-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 /* the HERO tab's try-on has only a two-line caption under it (FRAME has the action too): it takes more of the height */
 @media (min-width: 761px) { .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(170px, calc(100dvh - 330px), 480px), 76cqi); } }
+/* SMALL LAPTOP (dec12, 1024x768 / 1366x768 at 125% = 1093x614): the 5:7 split left each hero card ~170px wide, so FitText
+   shrank an ELITE plate ("ROCKSTAR RIOT") to 11.7px and the GOLD 0/100 chip to 12px. In this band the stage gives the grid
+   a twelfth more (4:8) — the cards reach ~200px and every label stays ≥ 13px (e2e/small-laptop.spec.js). */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+}

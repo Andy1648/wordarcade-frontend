@@ -332,6 +332,10 @@ html[data-reduce-motion] .sp-codes-msg.is-bad { animation: none; }
   }
   .sp-sheet .sp-col { gap: 26px; }
   .sp-sheet .sp-reset { margin-top: auto; } /* the DANGER ZONE sits apart, at the foot of the column */
+  /* …and SAVE CODE grows down to it, so the right column has no hole between its cards (SOUND + GAMEPLAY on the left are
+     the taller pair): the save rows share the card's height evenly instead of leaving one empty band */
+  .sp-sheet .sp-save { flex: 1 1 auto; justify-content: space-evenly; }
+  .sp-sheet .sp-save:not(:has(.sp-account)) { justify-content: center; } /* no sign-in line: the two code rows stay together */
 }
 /* the switch column is narrower than the bars want at 760–1100: the bars give back width */
 @media (min-width: 760px) and (max-width: 1100px) {

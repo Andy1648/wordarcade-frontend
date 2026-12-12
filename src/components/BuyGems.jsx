@@ -17,6 +17,8 @@
 //   * a refund line: reply to the Stripe receipt (or VITE_REFUND_EMAIL); refunded gems are taken back off.
 // Motion: hover / press transforms and one finite enter; nothing loops.
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { createRoot } from 'react-dom/client';
 import './BuyGems.css';
 import RatesPop from './rollScreen/RatesPop.jsx';
@@ -192,7 +194,7 @@ export default function BuyGems({ onClose, tab0 = 'gems' }) {
           <span className="pg-have" data-testid="pay-have" aria-label={`You have ${formatNum(gems)} gems`}>
             <GemIcon size={26} /><span className="pg-have-n" aria-hidden="true">{formatShort(gems)}</span>
           </span>
-          <button type="button" className="pg-close" ref={closeRef} onClick={close} aria-label="Close">CLOSE</button>
+          <KitCloseButton className="pg-close" ref={closeRef} onClick={close} ariaLabel="Close" />
         </div>
 
         {tab === 'packs' ? <Suspense fallback={null}><PacksTab pay={pay} onClose={onClose} /></Suspense> : (

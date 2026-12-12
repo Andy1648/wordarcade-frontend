@@ -157,3 +157,13 @@
   color: #c9b8e8; text-decoration: underline; text-underline-offset: 4px;
 }
 .credits-legal-link:hover { color: #2EFFE0; }
+
+/* A BIG PC (dec12 fit sweep, round 6): a 440px card with label-sized words was a postage stamp in a 1920 window. The card
+   and its words step up one size; the layout is the same. */
+@media (min-width: 1600px) {
+  .credits-box { max-width: 640px; padding: 34px 36px 38px; }
+  .credits-title { font-size: var(--fs-hero); }
+  .credits-section { padding: 22px 20px; }
+  .credits-creator { font-size: var(--fs-panel); }
+  .credits-section-label, .credits-creator-name { font-size: var(--fs-body); }
+}
