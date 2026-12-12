@@ -26,6 +26,7 @@ import { XpEarnedLine } from '../components/xp/XpEarned';
 import { withArticle } from './speak';
 import SayButton from './SayButton';
 import { rushLang } from './rushLang';
+import { copyText } from '../share/copyText.js';
 
 const C = JUICE.CELEBRATION;
 
@@ -81,6 +82,8 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
   const RU = (ui && ui.results) || null;
   const speak = !!(ui && ui.stamps); // FRENCH RUSH reads words aloud (its pack has its own stamps)
   const [copied, setCopied] = useState(false);
+  // a copy that FAILED (no clipboard, denied): the text shows, selected, for Ctrl+C — never a fake "Copied!" (dec12)
+  const [copyBox, setCopyBox] = useState('');
   const pageRef = useRef(null); // the results page: the parade's tap-to-skip surface + its fit box
   const [pageNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
   // BEST STREAK vs the all-time record (nov12, the Word Bomb pass): recorded ONCE per results page (a ref guards a re-run)
@@ -257,20 +260,27 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
                   `Level: ${sp.difficulty || '—'} · ${sp.pace === 'self' ? 'my pace' : 'timed'}`,
                   missed.length ? `To review: ${missed.join(', ')}` : 'No words to review',
                 ].join('\n');
-                const done = () => {
+                copyText(text).then((ok) => {
+                  if (!ok) { setCopyBox(text); return; }
+                  setCopyBox('');
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 2200);
-                };
-                try {
-                  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
-                  else done();
-                } catch {
-                  done();
-                }
+                });
               }}
             >
               {copied ? (RU.copied || 'Copied!') : RU.copy || 'Copy my results'}
             </button>
+          )}
+          {copyBox && (
+            <textarea
+              className="sr-copybox"
+              data-testid="sr-copybox"
+              readOnly
+              value={copyBox}
+              rows={4}
+              ref={(el) => { if (el && document.activeElement !== el) { el.focus({ preventScroll: true }); el.select(); } }}
+              onFocus={(e) => e.target.select()}
+            />
           )}
           {/* A deep-link visitor has never seen the menu, so their way on is the OFFER below —
               the whole grid — and the generic Menu button beside it would be a second control
