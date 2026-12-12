@@ -208,8 +208,8 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
 
 /* a short WIDE screen (a Chromebook, a laptop at 1366x625): six rows stacked ran off the card and scrolled, the sixth cut in
    half. The card widens and the rows sit two across, so all six and the line under them show (dec12 fit sweep). */
-@media (min-width: 900px) and (max-height: 700px) {
-  .ob-end { width: min(860px, calc(100% - 24px)); }
+@media (min-width: 900px) and (max-height: 700px), (min-width: 1600px) {
+  .ob-end { width: min(1100px, calc(100% - 24px)); }
   .ob-root .ob-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-items: start; }
   .ob-rows li { margin-top: 0; }
 }
@@ -295,4 +295,14 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-lobby { top: 86px; gap: 8px; }
   .ob-root .ob-seats { max-width: none; }
   .is-lobby .ob-odo { font-size: var(--fs-h2); }
+}
+
+/* A BIG PC (>= 1600 wide, dec12 fit sweep round 5): the pixel world already fills the window (whole-pixel scale, world.js);
+   the words on it were laptop-sized. The standings list beside the flight cut every long name and answer at 190px, the bar
+   sat at 680px, and a room's end card was a 520px column whose eighth player scrolled out of sight. */
+@media (min-width: 1600px) {
+  .ob-root .ob-vs { width: 300px; }
+  .is-room :is(.ob-prompt, .ob-live) { left: 324px; right: 324px; }
+  .is-room .ob-card { max-width: calc(100vw - 648px); }
+  .ob-foot { width: min(900px, calc(100% - 24px)); }
 }
