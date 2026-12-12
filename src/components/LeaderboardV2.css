@@ -337,16 +337,6 @@
 .lb2-skel-row span { height: 12px; border-radius: 6px; background: rgba(92, 15, 163, 0.35); }
 .lb2-skel-row span:first-child { width: calc(34px * var(--lb2-k)); }
 .lb2-skel-row span:last-child { width: 38%; }
-.lb2-note { margin: 0; padding: 14px; font-size: var(--fs-k14); color: #c9b8e8; }
-.lb2-retry {
-  min-height: 44px;
-  padding: 0 12px;
-  background: #FFE94A;
-  color: #000;
-  border: 3px solid #000;
-  font: inherit;
-  cursor: pointer;
-}
 .lb2-row {
   position: relative;
   z-index: 1;
@@ -1508,3 +1498,12 @@
   height: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
 }
 .lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-seal { --seal-k: calc((2.3 + var(--lb2-yf, 0) * 1.6) * var(--lb2-k)); }
+
+/* EMPTY / LOADING / ERROR (dec12): the house KitState card, centred in the list panel at its full height — never a line
+   of small print at the top of an empty box. Loading keeps the stripes behind the card (the list does not jump). */
+.lb2-skel { position: relative; }
+.lb2-state.is-over { position: absolute; inset: 0; }
+.lb2-scroll > .lb2-state { height: calc(470px * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-scroll > .lb2-state { height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
+.lb2--narrow .lb2-scroll:has(> .lb2-state) { display: flex; flex-direction: column; }
+.lb2--narrow .lb2-scroll > .lb2-state { flex: 1 1 auto; height: auto; min-height: 220px; } /* fills the phone list, centred */

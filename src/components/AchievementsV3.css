@@ -331,6 +331,8 @@
     grid-template-areas: "badge label foot" "badge name foot" "badge nums foot";
     align-items: center;
     column-gap: 12px;
+    row-gap: 2px; /* the name and the count rows never ABUT: under the entrance transform two flush edges measured a hair
+                     into each other on CI (e2e/oct19-ui "the name vs the count") */
     padding: 6px 10px 8px;
     border-width: var(--k-ink-m);
     border-top-width: 8px;

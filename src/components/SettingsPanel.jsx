@@ -324,7 +324,8 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
             {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`sp-seg${i < vol ? ' is-on' : ''}`} style={{ '--sp-h': `${34 + i * 7.3}%` }} />)}
           </span>
           <button type="button" className="sp-step" aria-label="Volume up" disabled={vol === STEPS} onClick={() => setLevel(Math.min(STEPS, vol + 1))}>+</button>
-          <span className="sp-val">{vol === 0 ? 'OFF' : formatNum(vol * 10)}</span>
+          {/* muted reads ONCE: the MUTED switch says it, the level just reads 0 (it said MUTED and OFF side by side) */}
+          <span className="sp-val">{formatNum(vol * 10)}</span>
         </Row>
         <Row label="MUSIC">
           <OnOff on={!musicMuted} onClick={onToggleMusic} label="Music" />

@@ -131,7 +131,8 @@ function ContractRow({ row }) {
     <>
       <span className="rp-art" aria-hidden="true"><img src="/cast/props/flame.webp" alt="" width="64" height="64" draggable="false" /></span>
       <span className="rp-main">
-        <span className="rp-k"><b className="rp-tier">CONTRACT</b>{row.kept ? `STREAK ${formatNum(row.streak)} KEPT` : 'CONTRACT DONE'}</span>
+        {/* dec12: said once — the KEPT chip already says KEPT, the flame + orange strip say CONTRACT (it was cut to "STRE" on a PC) */}
+        <span className="rp-k">{row.kept ? <><b className="rp-tier">STREAK</b>DAY {formatNum(row.streak)}</> : <><b className="rp-tier">CONTRACT</b>DONE</>}</span>
         <span className="rp-pips" aria-hidden="true">{Array.from({ length: row.of }, (_, i) => <i key={i} className={i < row.done ? 'is-on' : ''} />)}</span>
       </span>
       <span className="rp-n" data-from={`${formatNum(row.from)}/${formatNum(row.of)}`} data-to={`${formatNum(row.done)}/${formatNum(row.of)}`}>{formatNum(row.done)}/{formatNum(row.of)}</span>

@@ -63,7 +63,7 @@
   /* opacity/transform are driven imperatively from JS for the single open/close transition.
      Centre origin so the 0.96→1 scale pops from the middle, not the corner. */
   transform-origin: center;
-  will-change: transform, opacity;
+  /* will-change is set by ModeDialog.jsx for the open / close fade only */
   overflow: hidden;
 }
 
@@ -636,4 +636,10 @@
   .mode-dialog-content.has-art .mode-dialog-actions.has-choices { flex-direction: column; align-items: stretch; }
   .mode-dialog-actions.has-choices .mode-dialog-btn-choice { flex: 0 0 auto; gap: 4px; padding-block: 10px; }
   .mode-dialog-choice-line { text-wrap: balance; }
+}
+
+/* WIDE PC (dec12): the dialogs grow to fill the screen (useFitScale). BLITZ already takes the height, so on a screen wider
+   than it is tall by far it takes WIDTH instead: the pack grid gets more columns and the choice reads at a glance. */
+@media (min-width: 1500px) and (max-aspect-ratio: 32/9) and (min-aspect-ratio: 2/1) {
+  .mode-dialog-shell.is-blitz { width: min(60vw, 1000px); }
 }

@@ -70,6 +70,7 @@ export default function GearSheet({ e, have, on, view, howTo, onSet, onClose, pe
             PERK in its own panel → odds + ★ progress → EQUIP / UNEQUIP. LOCKED: the odds as the main line, how to get it, and
             only the COUNT of what is hidden. */}
         <div className="mx-sheet-body">
+          <div className="mx-sheet-stats">
           {/* the RARITY as a banner (gear UI v3) — it climbs the ladder, MYTHIC / SECRET a different class */}
           <TierBanner tier={e.tier} kind={e.kind} className="mx-sheet-banner" />
           {have ? (
@@ -110,6 +111,10 @@ export default function GearSheet({ e, have, on, view, howTo, onSet, onClose, pe
             </div>
           ) : null}
           {hidden ? <div className="mx-hidden" data-testid="mark-hidden">{hidden}</div> : null}
+          </div>
+          {/* dec12 PC FIT: the second column on a wide window (GearSheet.css .mx-sheet-side) — the perk, odds, facts and
+              EQUIP sit beside the stats, so the sheet never hides EQUIP below a short window. Elsewhere display:contents. */}
+          <div className="mx-sheet-side">
           {perks.length ? (
             <div className="mx-sheet-perk" data-testid="mark-perk">
               <span className="mx-perk-kick">PERK{perks.length > 1 ? 'S' : ''}</span>
@@ -150,6 +155,7 @@ export default function GearSheet({ e, have, on, view, howTo, onSet, onClose, pe
               </button>
             </div>
           ) : null}
+          </div>
         </div>
       </div>
     </div>

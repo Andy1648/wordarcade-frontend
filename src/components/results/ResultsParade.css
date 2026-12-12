@@ -140,6 +140,9 @@
 .rp-nudge.has-art { padding: 10px 26px 10px 30px; }
 .rp-nudge.has-art .rp-nudge-t { line-height: 1.05; }
 .rp-nudge-go { flex: none; font-size: var(--fs-k20); line-height: 1; }
+/* dec12 (1920x743 Blitz card): the line shrank to its balanced min-content and wrapped to three lines, the third on the
+   banner's shaded bottom fold, with the band's width empty beside it. The line takes the band's width. */
+.rp-nudge-t { flex: 1 1 auto; min-width: 0; }
 
 .rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
