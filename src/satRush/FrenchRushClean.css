@@ -926,3 +926,13 @@
     display: none;
   }
 }
+
+/* PC FILL (dec12 fit sweep, round 4): on a wide PC (>= 1700 x 700 — Andy's 1920x743 Chrome included) the study page,
+   the play page and the results stopped at 1120-1240px, ~60% of the window. They take most of it now; the study page
+   deals its cards three across. Under 1700px wide nothing changes. */
+@media (min-width: 1700px) and (min-height: 700px) {
+  .fr-app .sr-stage:has(> .sr-body) { width: min(1600px, 86vw); }
+  .fr-app .sr-brief-page,
+  .fr-app .sr-respage { width: min(1600px, 86vw); }
+  .fr-app .sr-brief-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
