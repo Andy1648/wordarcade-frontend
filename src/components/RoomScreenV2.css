@@ -238,4 +238,4 @@
    seats under it), and a difficulty reads as two clean lines, "15S" / "3 LIVES", never the 3-line break
    "15S · 3" / "LIVES" it wrapped to in a two-column lobby. */
 .room-wrap[data-skin="v2"] .room-players-list { grid-auto-rows: 1fr; }
-.room-difficulty-part { display: block; white-space: nowrap; }
+.room-difficulty-part { display: block; } /* a block per part, so "15S" and "3 LIVES" never share a broken line; a narrow 1024 button may still wrap "3 LIVES" rather than spill */
