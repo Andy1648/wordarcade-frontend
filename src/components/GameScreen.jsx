@@ -4621,8 +4621,10 @@ function CategoryBlitzScreen({
   useEffect(() => {
     if (roundNumber != null && roundNumber !== prevRoundRef.current) {
       prevRoundRef.current = roundNumber;
-      // SPECTATE: a watcher's snapshot lands MID-round (round_start { spectate }) - no 3-2-1 over a live round
-      if (!(categoryRound && categoryRound.spectate)) setShowCountdown(true);
+      // SPECTATE: a watcher's snapshot lands MID-round (round_start { spectate }) - no 3-2-1 over a live round. And a
+      // WATCHER never gets one at all (dec12): the next round's start used to play the full 3-2-1-GO + burst over the
+      // board for someone who can't type (Word Bomb already skips it for watchOnly).
+      if (!watchOnly && !(categoryRound && categoryRound.spectate)) setShowCountdown(true);
       streak.reset();
     }
     // streak.reset is stable; we only react to the round number changing.
@@ -4847,7 +4849,10 @@ function CategoryBlitzScreen({
               <WinnerPopup pay={winnerPay} />
             </Suspense>
           )}
-          <div className="game-over-card has-parade" ref={cbCardRef}>
+          <div className="game-over-card has-parade cb-over-card" ref={cbCardRef}>
+            {/* PC COLUMNS (dec12): the verdict, the money + awards and the scoreboard sit side by side with the exits
+                across the bottom. Each .go-col is display:contents below 900px, so the phone card is the same stack. */}
+            <div className="go-col cb-go-main">
             {/* The mascot's emotional reaction, large and centred above the title. */}
             <Mascot
               pose={iWon ? 'celebrate' : 'panic'}
@@ -4873,6 +4878,8 @@ function CategoryBlitzScreen({
               prompt={(roundResults && roundResults.category) || ''}
               promptLabel="IN"
             />
+            </div>
+            <div className="go-col cb-go-mid">
             {/* GEMS earned this game — never hidden (Andy oct5); on the SAME row as the wins line so the card still fits */}
             <div className="go-earned-row">
               <WinsEarnedTotal amount={winsEarnedTotal} lines={winsBonusLines} />
@@ -4915,6 +4922,8 @@ function CategoryBlitzScreen({
             </div>
             )}
             {showcase && <AwardsRow awards={analyseGame(roundHistoryRef.current, scores)} />}
+            </div>
+            <div className="go-col cb-go-side">
             <div className="cb-scoreboard">
               {scores.map((s, i) => {
                 const pc = resolvePlayerColor(playerColors, s.id);
@@ -4941,6 +4950,8 @@ function CategoryBlitzScreen({
                 );
               })}
             </div>
+            </div>
+            <div className="go-col cb-go-foot">
             <div className="game-over-actions">
               <RebirthReadyButton onGo={onLeave} className="is-compact" />
               {/* mp-audit MEDIUM #3: rematch is no longer host-only. Once the game is
@@ -4978,6 +4989,7 @@ function CategoryBlitzScreen({
             <ClaimPrompt />
             {watchOnly ? null : <NearMiss mode="category-blitz" onPlay={onRematch} disabled={rematchPending} />}
             <TryModeRow current="category-blitz" />
+            </div>
           </div>
         </div>
       </div>
@@ -5025,8 +5037,8 @@ function CategoryBlitzScreen({
             Blitz is turn-based, so typing speed there is meaningless (§2). */}
         <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />
         {/* !gameOver: dismiss the round-start countdown the instant the game ends, so it never
-            co-renders over the Category Blitz results (see the Word Bomb site above). */}
-        {showCountdown && !gameOver && (
+            co-renders over the Category Blitz results (see the Word Bomb site above). A watcher never sees it. */}
+        {showCountdown && !gameOver && !watchOnly && (
           <CountdownOverlay
             /* the match-win banner once per GAME (round 1's countdown), only with a human rival */
             banner={(!categoryRound || (categoryRound.round || 1) <= 1) && hasHumanRival(roomPlayers, myId)
@@ -5287,8 +5299,10 @@ function CategoryBlitzScreen({
 
             </div>
             {/* ---- Side rail: live state (your answers + opponents) ---- */}
-            <div className="cb-round-side">
+            {/* A WATCHER (dec12) has no answers to list: the rail is THE RACE alone, every player in it. */}
+            <div className={`cb-round-side${watchOnly ? ' is-watch' : ''}`}>
 
+          {watchOnly ? null : (
           <div className="cb-my-answers">
             <div className="cb-answers-head">
               <span className="cb-section-label">YOUR ANSWERS</span>
@@ -5311,9 +5325,10 @@ function CategoryBlitzScreen({
               )}
             </div>
           </div>
+          )}
 
           {juice && !isSolo && (
-            <RaceStrip race={race} myId={myId} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
+            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
           )}
           {/* Opponents' live progress - hidden in solo (there are none). */}
           {!isSolo && !juice && (

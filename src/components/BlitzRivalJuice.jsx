@@ -135,9 +135,10 @@ function raceWindow(rows, myId) {
   return new Set([...keep].sort((x, y) => x - y).slice(0, RACE_WINDOW).map((i) => rows[i].id));
 }
 
-export function RaceStrip({ race, myId, colorOf, roundKey }) {
+export function RaceStrip({ race, myId, colorOf, roundKey, all = false }) {
   const hot = useHeat(race.rows, roundKey);
-  const shown = raceWindow(race.rows, myId);
+  // all: a watcher's rail is the race alone, so every player gets a row (no window around a seat they don't have)
+  const shown = all ? new Set(race.rows.map((r) => r.id)) : raceWindow(race.rows, myId);
   const slots = {};
   race.rows.filter((r) => shown.has(r.id)).forEach((r, i) => { slots[r.id] = i; });
   const n = Object.keys(slots).length;

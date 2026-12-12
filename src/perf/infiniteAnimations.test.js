@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const norm = (p) => p.split('\\').join('/');
 
-export const INFINITE_BUDGET = 58;
+export const INFINITE_BUDGET = 57;
 
 function files(dir, pred) {
   const out = [];
