@@ -26,15 +26,15 @@
   inset: 0;
   opacity: 0.55;
   background-color: #160c24;
-  background-image: linear-gradient(165deg, #241436 0%, #160c24 48%, #0f0819 100%);
+  background-image: none; /* dec12 FLAT: one wall tone, no ramp */
 }
 
-/* The single permitted environmental gradient: the alley darkens toward the
-   ground. */
+/* The alley's GROUND shade: dec12 FLAT — the fade toward the bottom went (a gradient), and a hard band read as a stray
+   horizon line across every screen, so the wall is one flat tone. The node stays for the scene's layer order. */
 .wall-floor-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+  background: none;
 }
 
 /* ---- Urban details ---- */

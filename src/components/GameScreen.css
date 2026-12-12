@@ -7468,3 +7468,68 @@ html[data-beat='true'] .wb-belly {
 .cb-peak[data-heat='2'] { color: #FFE94A; }
 .cb-peak[data-heat='3'] { color: #FF6B3D; }
 .cb-peak[data-heat='4'] { color: #FF4FA3; }
+
+/* ===== CATEGORY BLITZ FINAL CARD ON PC (dec12). The card had no layout of its own: its blocks were direct children of
+   the shared >=900px card grid and auto-placed into whatever cell came next (REMATCH bottom-left, TRY WORD BOMB mid-card,
+   an 8-player scoreboard squeezed into two 200px columns that ran off the card with 16-letter and CJK names). It now has
+   columns of its own (.cb-go-* wrappers, display:contents below 900px — the phone card is unchanged): the verdict, the
+   money + awards, the SCOREBOARD as the widest column, and the exits on one line across the bottom. Static layout only. */
+.cb-score-name { min-width: 0; }
+/* the name box takes the row's free width, so FitText shrinks a long name INTO the row instead of past it */
+.cb-score-name .cb-score-name-text { flex: 1 1 0; min-width: 0; text-align: left; }
+@media (min-width: 900px) {
+  .game-over-card.cb-over-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-areas:
+      'main side'
+      'mid  side'
+      'foot foot';
+    row-gap: 10px;
+  }
+  .cb-over-card .cb-go-main { display: block; grid-area: main; align-self: start; }
+  .cb-over-card .cb-go-mid { display: block; grid-area: mid; align-self: start; }
+  .cb-over-card .cb-go-side { display: block; grid-area: side; align-self: center; min-width: 0; }
+  .cb-over-card .cb-go-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; margin-top: 4px; }
+  .cb-over-card .cb-go-foot .game-over-actions { margin: 0; flex: 1 1 320px; max-width: 820px; display: flex; flex-direction: row; align-items: stretch; gap: 10px; }
+  .cb-over-card .cb-go-foot .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .cb-over-card .cb-go-foot .game-over-actions > .game-over-rematch { flex-grow: 1.6; }
+  .cb-over-card .cb-go-foot .try-mode-row { margin: 0; flex: 0 1 auto; }
+  .cb-over-card .cb-go-main > :last-child,
+  .cb-over-card .cb-go-mid > :last-child,
+  .cb-over-card .cb-scoreboard { margin-bottom: 0; }
+  .cb-over-card .go-earned-row { justify-content: center; }
+}
+@media (min-width: 1160px) {
+  .game-over-card.cb-over-card {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 1.45fr);
+    grid-template-areas:
+      'main mid  side'
+      'foot foot foot';
+  }
+}
+/* A PC window with the height for it: up to 8 players read as ONE ranked column (two columns halved every name);
+   compact rows so 8 of them clear a 600px window. Short windows keep BlitzShowcase.css's two columns. */
+@media (min-width: 1160px) and (min-height: 600px) {
+  .game-over-card.cb-over-card:has(.sc-awards) .cb-scoreboard:has(> .cb-score-row:nth-child(5)):not(:has(> .cb-score-row:nth-child(9))) {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) .cb-score-row { padding-block: 4px; }
+}
+/* BIG WINDOWS: the card was capped at 1160px in a 1920px window. It takes the width, and on a tall window the whole
+   card reads 1.25x (zoom lays out; nothing animates). */
+@media (min-width: 1500px) {
+  .game-over-card.cb-over-card { max-width: min(1560px, calc(100vw - 120px)); }
+}
+@media (min-width: 1700px) and (min-height: 950px) {
+  .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
+}
+/* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
+   its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
+   awards strip goes two-up with THINK ALIKE (a two-name award) on a full-width line, so it stops wrapping to 4 lines. */
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .cb-over-card .cb-go-main .game-over-mascot .mascot-img { height: clamp(90px, 26vh, 260px); }
+  .cb-over-card .sc-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
+  .cb-over-card .cb-go-mid { align-self: center; }
+}
