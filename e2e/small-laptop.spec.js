@@ -141,6 +141,9 @@ for (const [w, h] of SIZES) {
       await boot(page, w, h);
       await s.go(page);
       await page.waitForTimeout(700);
+      // measure the REST state: a screen's entrance one-shots (the board's YOUR-row pop scales the tilted row ~0.4% for a
+      // beat, poking a corner 1-2px past the scroll box) are finite and settle; infinite loops are ignored
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 8000 }).catch(() => {});
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${s.name}-${w}x${h}.png` });
       const d = await layoutDefects(page, { scope: s.root });
       const m = await smallAndClipped(page, s.root);

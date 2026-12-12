@@ -1511,3 +1511,11 @@
 /* SMALL LAPTOP (dec12): YOUR row's -1deg tilt pushed its corners 1–2px past the scroll box's sides at 1280x720 / 1093x614,
    where the box clips sideways (overflow-x hidden) — the border was shaved. A 3px inset keeps the tilted row whole. */
 .lb2-scroll .lb2-row.is-me { margin-left: 3px; margin-right: 3px; }
+/* TABLET (dec12 tablet band): a row's tilt (YOUR row's, and a row's own peek tilt) grows with its width — up to 4px a side
+   on a 768–1024 wide narrow board — so the scroll box keeps a 6px side pad there; and the narrow board's 12px side pad put
+   ← MENU 3px under the page's 15px scrollbar gutter (the app root clips at it on a desktop browser at tablet width). */
+@media (min-width: 601px) {
+  .lb2--narrow .lb2-scroll { padding-left: 6px; padding-right: 6px; }
+  .lb2--narrow .lb2-scroll .lb2-row.is-me { margin-left: 0; margin-right: 0; }
+  .lb2--narrow .lb2-stage { padding-left: 18px; padding-right: 18px; }
+}

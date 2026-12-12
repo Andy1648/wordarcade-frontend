@@ -602,7 +602,9 @@
 .mode-dialog-payrow {
   display: inline-flex;
   flex: none;
-  flex-wrap: nowrap;
+  /* dec12 tablet band: nowrap let "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were
+     wider than the column (every tablet size); the two halves now wrap as units, as this header always said */
+  flex-wrap: wrap;
   max-width: 100%;
   box-sizing: border-box;
   align-items: center;
