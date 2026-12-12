@@ -52,12 +52,14 @@
 
 .browser-back-btn {
   color: #2EFFE0;
-  border: 2.5px solid #2EFFE0;
+  border: 4px solid #2EFFE0; /* dec12: was 2.5px — a thin outline next to the lobby's 4px LEAVE */
+  box-shadow: 4px 4px 0 #000;
 }
 
 .browser-refresh-btn {
   color: #FFE94A;
-  border: 2.5px solid #FFE94A;
+  border: 4px solid #FFE94A;
+  box-shadow: 4px 4px 0 #000;
 }
 
 .browser-back-btn:active,
