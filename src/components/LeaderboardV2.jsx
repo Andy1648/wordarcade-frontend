@@ -168,7 +168,7 @@ function nums(row, tab, gains) {
   const st = Number(row.stars) || 0;
   return { r: `${st > 0 ? `★${fmt(st)} ` : ''}R${fmt(row.rebirths)}`, lv: fmt(row.level) };
 }
-/** The 1366×657 mockup fit to the window (measured on mount / resize only). */
+/** The 1366×657 mockup fit to the window, plus the room left over (measured on mount / resize only). */
 function useStageScale(ref) {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1000); // Andy oct14: tablets + narrow laptops take the stacked layout (was < 700 — a 1280/1366 stage squeezed or shrunk to 0.6)
   useLayoutEffect(() => {
@@ -176,7 +176,16 @@ function useStageScale(ref) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const k = w >= 1000 ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
-      if (ref.current) ref.current.style.setProperty('--lb2-k', k.toFixed(4));
+      // dec12 PC FILL (Andy: every PC screen as full as the menu): the room the 1366×657 stage leaves in the window, in
+      // stage px — LeaderboardV2.css widens the left column and the list by it, and lengthens the list (no empty margins)
+      const x = w >= 1000 ? Math.max(0, Math.floor((w - 8) / k - 1366)) : 0;
+      const y = w >= 1000 ? Math.max(0, Math.floor((h - 4) / k - 657)) : 0;
+      if (ref.current) {
+        ref.current.style.setProperty('--lb2-k', k.toFixed(4));
+        ref.current.style.setProperty('--lb2-x', `${x}px`);
+        ref.current.style.setProperty('--lb2-y', `${y}px`);
+        ref.current.style.setProperty('--lb2-yf', (y / 657).toFixed(4));
+      }
       setNarrow(w < 1000);
     };
     set();
