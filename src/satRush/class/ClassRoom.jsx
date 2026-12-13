@@ -25,6 +25,7 @@ import SayButton from '../SayButton';
 import { formatNum } from '../../format';
 import EnglishLine from '../EnglishLine';
 import './ClassRoom.css';
+import '../satFonts.js'; // SAT/language display faces (dec12 cold load)
 import FitText from '../../components/kit/FitText.jsx';
 import { LevelLabel } from '../CaseSetup';
 import { getPack, posLabelOf } from '../packs';

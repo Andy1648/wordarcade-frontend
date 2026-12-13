@@ -9,7 +9,8 @@
 //   VITE_BACKEND_WS_URL=ws://localhost:3911 npx vite build && npx vite preview --port 4394
 //   LIVE_BASE=http://localhost:4394 PW_PORT=4394 npx playwright test e2e/room-heroes-live.spec.js
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.RH_SHOT_DIR || '';
@@ -54,8 +55,7 @@ for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const host = await freshPage(browser, 'mecha', vp);
     await host.goto('/?portal=1&season2=1'); // the URL wins over the suite's season-1 storage switch
     await menuReady(host);
-    await (await revealMode(host, 'word-bomb')).click();
-    await host.locator('.mode-dialog-btn-create:visible').first().click();
+    await openCreateRoom(host, 'word-bomb');
     await intoRoom(host, 'HOSTBOT');
     const code = (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 

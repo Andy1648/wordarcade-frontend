@@ -25,6 +25,7 @@
 // (FrenchRushApp + rushApps/); the cover's language picker moves between them.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './SatRush.css';
+import './satFonts.js'; // Dela Gothic One + Bangers ride this chunk, not index.html (dec12 cold load)
 import './FrenchRush.css';
 import { useSatRushGame } from './useSatRushGame';
 import { setShakeTarget } from './juice';
