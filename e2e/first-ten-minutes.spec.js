@@ -8,7 +8,11 @@
 //   - a step with no way on (PLAY missing, the game never dealing a turn, no MENU on results, Esc not closing);
 //   - the first turn's input not focused once the 3-2-1 ends (the first word typed would be lost);
 //   - the results card's XP receipt printing a rate that rounds to 0 ("18 × 0" beside +3 — fixed dec13);
-//   - any text under 13px, overlapping, cut or off screen on the title menu, the results card and the opened menu.
+//   - any text under 13px, overlapping, cut or off screen on the title menu, the results card, the opened menu and the
+//     GEARS preview;
+//   - tour step 2 not closing on a typed letter once it has been up to read (or swallowing that letter's XP);
+//   - the padlocked GEARS tile naming a gate that is not the blocker ("LV6" when a roll's worth of gems opens it first),
+//     or a tap on it doing nothing (it opens the GEARS preview: what gears are, the gem gate with progress, the level).
 // Shots: FIRST10_SHOTS=<dir>.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -92,6 +96,12 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await expect(page.locator('.spotlight-caption')).toContainText('PLAY GAMES', { timeout: 15_000 });
     await settle();
     await shot('title-tour');
+    // step 2 closes on a typed LETTER too once it has been up to read (dec13) — and that letter still counts as XP
+    await page.waitForTimeout(1600);
+    const xpBefore = await page.evaluate(() => window.__tawXp().intoLevel);
+    await page.keyboard.press('KeyK');
+    await expect(page.locator('.spotlight-overlay'), 'a typed letter closes tour step 2').toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__tawXp().intoLevel), { message: 'the closing letter is never swallowed' }).toBeGreaterThan(xpBefore);
     const play = page.locator('.tp-play');
     await expect(play, 'the title menu offers ONE obvious next step: PLAY').toBeVisible();
     expect(await defects(page, '.tp'), 'title menu').toEqual([]);
@@ -140,6 +150,32 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await shot('menu');
     expect(await defects(page, '.homepage-stage'), 'opened menu').toEqual([]);
 
+    // GEARS: the padlocked teaser names the gate the player is closer to — a roll's worth of gems after a bot win, not
+    // "LV6" — and a tap opens its preview (dec13: the tap was a dead click)
+    const gearsTile = navControl(page, 'gears').locator('visible=true').first();
+    await expect(gearsTile).toHaveAttribute('data-locked', '');
+    await expect(gearsTile).toHaveAttribute('aria-label', /unlocks at \d+ gems/i);
+    const tileGate = (await gearsTile.locator('.kb-rval').textContent()).trim();
+    expect(tileGate, 'the tile says the gem gate').toMatch(/^\d+ GEMS$/);
+    const gb = await gearsTile.boundingBox();
+    await page.mouse.click(gb.x + gb.width / 2, gb.y + gb.height / 2);
+    const gp = page.getByTestId('gears-preview');
+    await expect(gp, 'a tap on the locked GEARS tile opens its preview').toBeVisible();
+    await settle(700);
+    await shot('gears-preview');
+    const gemRow = gp.locator('[data-gate="gems"]');
+    await expect(gemRow).toContainText(`OPENS AT ${tileGate}`);
+    const [have, price, toGo] = (await gemRow.locator('.glp-row-v').textContent()).match(/\d+/g).map(Number);
+    expect(price).toBe(Number(tileGate.split(' ')[0]));
+    expect(have, 'the preview counts the gems the results card paid').toBeGreaterThan(0);
+    expect(have + toGo).toBe(price);
+    await expect(gp.locator('[data-gate="level"]')).toContainText(/OPENS AT LV \d+/);
+    expect(await defects(page, '[data-testid="gears-preview"]'), 'gears preview').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(gp).toHaveCount(0);
+    await settle(1200);
+    while (await page.locator('.ut-line:visible').count()) { await page.keyboard.press('Escape'); await settle(1200); }
+
     // CHAIN is level-gated for a newcomer: its preview says so, and Esc closes it
     // a locked card is aria-disabled (Playwright's click waits for "enabled" forever) — a player's mouse still opens it
     const chainBox = await modeEntry(page, 'chain').first().boundingBox();
@@ -179,10 +215,8 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await settle(1500);
     while (await page.locator('[role="dialog"]:visible, .ut-line:visible').count()) { await page.keyboard.press('Escape'); await settle(1200); }
 
-    // GEARS: still the ONE padlocked teaser after two games, and it says what opens it
-    const gears = navControl(page, 'gears').locator('visible=true').first();
-    await expect(gears).toBeVisible();
-    await expect(gears).toHaveAttribute('aria-label', /unlocks at level \d+/i);
+    // GEARS after two games: still padlocked (two bot wins are short of a roll) and still naming the gem gate
+    await expect(gearsTile).toHaveAttribute('aria-label', /unlocks at \d+ gems/i);
     await shot('gears-teaser');
   });
 }
