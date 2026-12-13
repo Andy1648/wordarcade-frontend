@@ -123,3 +123,19 @@
 @media (min-width: 761px) {
   .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 270px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
 }
+
+/* dec12 cosmetics pass: EQUIP ROCKSTAR RIOT wrapped to three 30px lines on a phone (the preview scrolled): the hero's name
+   is a second, smaller line under the verb */
+@media (max-width: 760px) { .hpv-cta-n { display: block; font-size: var(--fs-k18); line-height: 1.1; } }
+/* a phone that is not tall (390x844): the stage, the version's tier tag and the two-line EQUIP ran the preview 22–74px
+   past the panel — a shorter stage and tighter rows keep the whole preview (VERSIONS included) on one screen */
+@media (max-width: 760px) and (max-height: 900px) {
+  .hpv { gap: 6px; }
+  .hpv-body { gap: 8px; }
+  .hpv-right { gap: 8px; }
+  .hpv-stage { aspect-ratio: 1 / 0.72; }
+  /* the hero + pedestal shrink with the stage, so a tall pose (WIN, K.O.) is never cut by its top edge */
+  .hpv-hero { width: 57%; }
+  .hpv-pedestal { width: 64%; }
+  .hpv-name { font-size: var(--fs-k38); }
+}

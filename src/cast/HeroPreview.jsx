@@ -145,7 +145,7 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
             {owned ? (
               h.id === current
                 ? <span className="hpv-cta is-on">EQUIPPED</span>
-                : <button type="button" className="hpv-cta" onClick={() => onEquip(h.id)}>EQUIP {h.name}</button>
+                : <button type="button" className="hpv-cta" onClick={() => onEquip(h.id)}>EQUIP <span className="hpv-cta-n">{h.name}</span></button>
             ) : (
               <>
                 {prog ? (
