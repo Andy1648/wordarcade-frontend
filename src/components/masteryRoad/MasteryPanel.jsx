@@ -12,6 +12,7 @@ import { roadStatus, claimRoadNode, ROAD_MODES, ROAD_LEVELS } from '../../progre
 import { formatNum } from '../../format';
 import { reduceMotion } from '../../lib/reduceMotion';
 import { KitIcon } from '../kit/index.js';
+import FitText from '../kit/FitText.jsx';
 import './MasteryPanel.css';
 
 const MODES = Object.keys(ROAD_LEVELS);
@@ -107,7 +108,8 @@ export default function MasteryPanel({ onPaid }) {
             <button key={r.mode} type="button" role="tab" aria-selected={on} aria-label={`${rm.name} mastery ${r.level}`} className={`mp-mode${on ? ' is-on' : ''}`} style={{ '--mp-c': rm.color }}
               data-mode={r.mode} onClick={() => { setMode(r.mode); setSaid({ i: -1, text: '' }); }}>
               <span className="mp-mode-name"><span className="mp-long">{rm.name}</span><span className="mp-short">{SHORT[r.mode]}</span></span>
-              <b className="mp-mode-lv">{formatNum(r.level)}</b>
+              {/* a big level never leaves its chip (dec12: a phone's BOMB chip spilled "M1,234" past its edge) */}
+              <FitText as="b" className="mp-mode-lv fit-end" min={0.5}><small className="mp-mode-m">M</small>{formatNum(r.level)}</FitText>
               {r.ready ? <span className="mp-dot" aria-hidden="true" /> : null}
             </button>
           );
@@ -120,6 +122,8 @@ export default function MasteryPanel({ onPaid }) {
           <small>{next ? `NEXT · M${next.level}` : m.name}</small>
           <b>{next ? next.reward.name : 'ROAD COMPLETE'}</b>
         </div>
+        {/* every stop reached but some not taken yet (dec12: a maxed road with 12 waiting said only ROAD COMPLETE) */}
+        {!next && s.ready ? <span className="mp-next-words mp-next-ready"><b>{formatNum(s.ready)}</b> TO CLAIM</span> : null}
         {next ? (
           <div className="mp-next-go">
             {next.reward.gems ? <span className="mp-next-gems"><KitIcon name="gems" size={28} shadow={2} extras={false} />{formatNum(next.reward.gems)}</span> : null}

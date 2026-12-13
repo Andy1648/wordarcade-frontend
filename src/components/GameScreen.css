@@ -7155,7 +7155,7 @@ html[data-beat='true'] .wb-belly {
    the newest answers are on top, so what you just typed never leaves the screen */
 .cb-round .cb-answers-list[data-fit='3'] { gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .cb-round .cb-answers-list[data-fit='3']::-webkit-scrollbar { display: none; }
-.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: calc(var(--fs-label) * 0.92); padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
+.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: var(--fs-label); /* 13px floor (dec12: was × 0.92 = 12px) */ padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
 /* desktop: the rail is a column the main side sizes, so the list fills whatever the players block leaves */
 @media (min-width: 900px) {
   /* the rail never sizes the row: height 0 + min-height 100% = exactly the main column's height (it used to grow with a
@@ -7177,6 +7177,11 @@ html[data-beat='true'] .wb-belly {
 /* phone: the board stacks, so the list gets a fixed slice (as before) and the same shrink steps fill it */
 @media (max-width: 899px) {
   .cb-round .cb-answers-list { max-height: 22dvh; }
+}
+/* a FULL lobby's race (5+ players) on a phone: the list gives back the height the race needs (dec12 — the race ran off the
+   bottom of a 390x844 under a long category); its last shrink step swipes, the newest answers on top */
+@media (max-width: 480px) {
+  .cb-round-side:has(.rj-list.is-full) .cb-answers-list { max-height: 15dvh; }
 }
 @media (max-width: 480px) {
   /* the title keeps line 1 alone; the sound control opens the controls row on the LEFT, ROUND + LEAVE stay right, so the
@@ -7532,4 +7537,35 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .sc-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
   .cb-over-card .cb-go-mid { align-self: center; }
+}
+
+/* CATEGORY BLITZ FINAL CARD ON A PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180). Under 900px the card is the
+   phone column — 470px down the middle of the tablet, and on a 768x1024 the 8-row scoreboard pushed TRY WORD BOMB off
+   the window. A portrait tablet takes the PC card's two columns (the verdict + money | the scoreboard, the exits across
+   the bottom). The 1024-wide portrait tablet is already >= 900 and gets the PC card itself. Static layout only. */
+@media (min-width: 700px) and (max-width: 899px) and (orientation: portrait) and (min-height: 900px) {
+  .game-over-card.cb-over-card {
+    max-width: min(92vw, 820px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-areas:
+      'main side'
+      'mid  side'
+      'foot foot';
+    column-gap: 18px;
+    row-gap: 10px;
+    align-content: start;
+    padding: 22px 20px;
+  }
+  .cb-over-card .cb-go-main { display: block; grid-area: main; align-self: start; }
+  .cb-over-card .cb-go-mid { display: block; grid-area: mid; align-self: start; }
+  .cb-over-card .cb-go-side { display: block; grid-area: side; align-self: center; min-width: 0; }
+  .cb-over-card .cb-go-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; margin-top: 4px; }
+  .cb-over-card .cb-go-foot .game-over-actions { margin: 0; flex: 1 1 320px; display: flex; flex-direction: row; align-items: stretch; gap: 10px; }
+  .cb-over-card .cb-go-foot .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .cb-over-card .cb-go-foot .game-over-actions > .game-over-rematch { flex-grow: 1.6; }
+  .cb-over-card .cb-go-foot .try-mode-row { margin: 0; flex: 0 1 auto; }
+  .cb-over-card .cb-go-main > :last-child,
+  .cb-over-card .cb-go-mid > :last-child,
+  .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }

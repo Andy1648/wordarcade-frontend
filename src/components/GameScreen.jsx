@@ -1,4 +1,5 @@
 // GameScreen.jsx
+import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
@@ -1590,6 +1591,18 @@ export default function GameScreen({
   onShakeRef.current = onShake;
 
   const isMyTurn = !!gameState && gameState.currentPlayerId === myId;
+  // SCREEN READER (dec12): accepted / rejected + why, whose turn (your letters), lives lost, the winner — one pooled polite
+  // live node, written on game events only (a11y/usePlayAnnouncer.js). Word Bomb here; Category Blitz in its own screen.
+  usePlayAnnouncer({
+    gameType,
+    myId,
+    lastWordResult: gameType === 'word-bomb' ? lastWordResult : null,
+    rejectText: (r) => rejectionMessage(r.reason, { combo: (gameState && gameState.combo) || '', message: r.message }),
+    players: gameType === 'word-bomb' && gameState ? gameState.players : null,
+    currentPlayerId: gameState ? gameState.currentPlayerId : null,
+    combo: gameState ? gameState.combo : '',
+    gameOver: gameType === 'word-bomb' ? gameOver : null,
+  });
   // STEP 54: joined a round in progress by code → I'm WATCHING until the next turn deals me in
   // (the server lists me in turn_update.spectators; I am not in players yet).
   const isLateJoiner = !!gameState && Array.isArray(gameState.spectators) && gameState.spectators.some((p) => p.id === myId);
@@ -4522,6 +4535,17 @@ function CategoryBlitzScreen({
   // while the results are up.
   // The FIRST frame of the results reads the server's number too (a live 3-player test caught a one-frame "5 SECONDS"
   // before the clock's first tick replaced it with 7): breakShown falls back to nextInMs, not to a flat 5.
+  // SCREEN READER (dec12): the round's category, accepted / rejected answers + why, the round's results, the winner
+  usePlayAnnouncer({
+    gameType: 'category-blitz',
+    myId,
+    lastWordResult,
+    rejectText: (r) => rejectionMessage(r.reason, { isCategory: true, message: r.message }),
+    categoryRound,
+    roundResults,
+    gameOver,
+    players: roomPlayers,
+  });
   const breakTotalMs = roundResults && Number.isFinite(roundResults.nextInMs) && roundResults.nextInMs > 0 ? roundResults.nextInMs : 5000;
   const [breakLeft, setBreakLeft] = useState(null);
   const breakShown = breakLeft ?? Math.ceil(breakTotalMs / 1000);
@@ -4534,6 +4558,19 @@ function CategoryBlitzScreen({
     const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
   }, [roundResults, breakTotalMs]);
+
+  // A LIVE ROUND holds the contract toasts (dec12, contracts/live.js): on a PC they slid in over YOUR ANSWERS. The flag is a
+  // DOM attribute (the lazy toast module reads it); leaving the round — its break, the game's end, an unmount — releases them.
+  const blitzLive = !!categoryRound && !roundResults && !gameOver && !watchOnly;
+  useEffect(() => {
+    if (!blitzLive) return undefined;
+    const html = document.documentElement;
+    html.dataset.blitzLive = '1';
+    return () => {
+      delete html.dataset.blitzLive;
+      window.dispatchEvent(new Event('taw:blitz-break'));
+    };
+  }, [blitzLive]);
 
   const streak = useCombo();
   // BEST STREAK (nov12, the Word Bomb pass): this screen remounts per game, so the peak is this game's; the game-over names it

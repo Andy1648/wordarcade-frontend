@@ -787,7 +787,9 @@ html[data-beat='true'] .room-leave-btn {
 .room-main {
   display: contents;
 }
-@media (min-width: 900px) and (orientation: landscape) {
+/* (dec12 tablet band) a PORTRAIT TABLET (>= 700 wide, >= 900 tall) takes this two-column lobby too: one column, 8 seats
+   + setup made the box tall and narrow, and the fit zoom shrank it to a phone strip (37% of a 768x1024 screen) */
+@media (min-width: 900px) and (orientation: landscape), (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
   .room-box {
     max-width: clamp(380px, 76vw, 1040px);
     display: grid;

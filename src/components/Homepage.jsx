@@ -134,7 +134,8 @@ import { V3, SEASON2 } from '../progress/season';
 import { leagueOf, leagueMove, LEAGUE_ART } from '../leaderboard/leagues.js';
 import { takeRefundNote } from '../progress/cosmeticsRetire';
 import DailyTile from './contracts/DailyTile.jsx'; // DAILY CONTRACTS + the streak flame (joins the rail)
-import { PAYMENTS_ON } from '../payments/flag.js'; // PAID GEMS (default OFF): the lazy pick-up below
+import { PAYMENTS_ON } from '../payments/flag.js';
+import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (default OFF): the lazy pick-up below
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
@@ -749,7 +750,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   useEffect(() => {
     if (!PAYMENTS_ON || paidAsked) return;
     paidAsked = true;
-    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, setGemFly)).catch(() => {});
+    // the fly waits while PAYMENT RECEIVED is on screen (linkArrival/arrivalHold.js): its COLLECT sends the gems in
+    const flyWhenSeen = (v) => whenArrivalClosed(() => setGemFly(v), v && Array.isArray(v.amounts) ? v.amounts.reduce((a, b) => a + b, 0) : 0);
+    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, flyWhenSeen)).catch(() => {});
   }, []);
   const shownGems = Math.max(0, gems - gemsInFlight);
   // the lazy fly layer's ref: called once it has mounted — fly, then unmount it when every gem has landed
@@ -1668,21 +1671,6 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}
         <MenuIcons board={board} ach={ach} achSlot={trophy} news={reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
 
-        {/* RIGHT, under the icons: CREDITS + the live room. They JOIN this cluster (no orphan
-            fixed UI) — the mockup has no slot for them. */}
-        <div className="homepage-footer-links hp-extras">
-          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
-          {railLayout ? null : (
-            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
-              CREDITS
-            </button>
-          )}
-          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
-          {roomsChip}
-          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
-          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
-        </div>
-
         {/* BOTTOM RIGHT (Andy oct8 "a timer at the bottom right … like bee swarm sim"): the paged desktop's empty right
             column, below the icons — a grid cell, not a fixed orphan. */}
         <div className="hp-dock hp-dock--grid"><BoostDock /></div>
@@ -1758,6 +1746,21 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           </div>
         </div>
         )}
+        {/* RIGHT, under the icons: CREDITS + the live room. LAST IN THE DOM (dec12, a11y): it is placed by grid-area, so the
+            order only decides the Tab order — the game cards come before CREDITS. They JOIN this cluster (no orphan
+            fixed UI) — the mockup has no slot for them. */}
+        <div className="homepage-footer-links hp-extras">
+          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
+          {railLayout ? null : (
+            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
+              CREDITS
+            </button>
+          )}
+          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
+          {roomsChip}
+          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
+          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
+        </div>
         </>
         )}
       </div>

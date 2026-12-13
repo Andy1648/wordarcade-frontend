@@ -41,7 +41,7 @@ function chrome(page, sel) {
     return {
       sel: el.className.toString().split(' ')[0], w: Math.round(r.width), h: Math.round(r.height),
       border: parseFloat(c.borderTopWidth), radius: parseFloat(c.borderTopLeftRadius),
-      bungee: /Bungee/.test(c.fontFamily), shadow: c.boxShadow !== 'none',
+      bungee: /Bungee/.test(c.fontFamily), shadow: c.boxShadow !== 'none', hull: el.classList.contains('kb--back'), hull: el.classList.contains('kb--back'),
       onScreen: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
     };
   }), sel);
@@ -50,6 +50,9 @@ function expectKit(list, what) {
   expect(list.length, `${what}: drawn`).toBeGreaterThan(0);
   for (const b of list) {
     expect(b.w >= 44 && b.h >= 44, `${what} ${b.sel} ≥ 44px (${b.w}x${b.h})`).toBe(true);
+    expect(b.onScreen, `${what} ${b.sel} on screen`).toBe(true);
+    // the way back is the kit arrow hull (dec12 back/close sweep): its outline, shadow and Bungee are drawn in its SVG
+    if (b.hull) continue;
     expect(b.border, `${what} ${b.sel} outline ≥ 4px`).toBeGreaterThanOrEqual(4);
     expect(b.radius, `${what} ${b.sel} 8px corners`).toBe(8);
     expect(b.bungee, `${what} ${b.sel} Bungee`).toBe(true);

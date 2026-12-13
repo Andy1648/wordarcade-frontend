@@ -6,6 +6,8 @@
 // body (inside the roll screen it stacked BEHIND the reel panel — the odds were effectively hidden) and closes on the
 // pity guarantees ("EPIC+ GUARANTEED WITHIN 10 ROLLS").
 import { useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from '../kit/KitButton.jsx';
+import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
 import './RatesPop.css';
 import KitIcon from '../kit/KitIcon.jsx';
@@ -56,7 +58,7 @@ export default function RatesPop({ pity = null, label = 'ODDS', className = '' }
       {open ? createPortal(
         <div className="rs-rates-scrim" role="presentation" onClick={() => setOpen(false)}>
           <div className="rs-rates" role="dialog" aria-modal="true" aria-label="Your next roll's odds" data-testid="roll-rates-pop" onClick={(e) => e.stopPropagation()}>
-            <button ref={closeRef} type="button" className="rs-rates-x" onClick={() => setOpen(false)} aria-label="Close rates">✕</button>
+            <KitCloseButton ref={closeRef} className="rs-rates-x" onClick={() => setOpen(false)} ariaLabel="Close rates" />
             <div className="rs-rates-head">
               <KitIcon name="luck" size={34} shadow={2} extras={false} />
               <span>YOUR NEXT ROLL</span>
