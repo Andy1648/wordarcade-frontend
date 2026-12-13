@@ -35,7 +35,8 @@ import { canAffordAny, buyKeyPower, wornPopStyle, EQUIP_CHANGE } from '../progre
 import { runAutomation } from '../progress/stars';
 import { isModeLocked } from '../progress/modeAccess';
 import { peakLevel } from '../progress/peakLevel';
-import { liveReveal, gearsGate } from '../progress/reveal'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
+import { liveReveal } from '../progress/reveal';
+import { gearsGate } from '../progress/gearsGate'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
 import TitlePlay from './TitlePlay.jsx'; // the fresh menu's TITLE (hero + PLAY) — stage 0 of the reveal
 // unlock-ladder: FRAME cosmetics + the NEXT-unlock teaser. The ladder's THEME half was dropped
 // on merge — main's themes system (syncThemeUnlocks above) supersedes it — so this only supplies
