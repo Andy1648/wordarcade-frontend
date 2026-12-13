@@ -233,7 +233,7 @@
 /* nov9 ("nothing tiny" holds for EVERY name, 20 characters included): on a desktop lobby the PLAYERS column gets more of
    the box than the setup column (which never needed half), and a seat's left edge is trimmed - so a 20-character name
    holds >= 11px in a two-up seat at 1280 without shrinking the heroes. */
-@media (min-width: 900px) and (orientation: landscape) {
+@media (min-width: 900px) and (orientation: landscape), (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
   .room-wrap[data-skin="v2"] .room-box { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .room-wrap[data-skin="v2"] .room-player-chip { padding-left: 12px; border-left-width: 8px; }
 }

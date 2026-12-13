@@ -141,7 +141,9 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
       const w = window.innerWidth;
       const h = window.innerHeight;
       setNarrow(w <= 700);
-      const k = Math.max(0.5, Math.min((w - 24) / 1366, (h - 24) / 657));
+      // a portrait tablet (dec12) draws the TALL 940u sheet (ResultsCard.css PORTRAIT TABLET); everything else the 1366×657 one
+      const tall = w > 700 && h > w;
+      const k = tall ? Math.max(0.5, Math.min((w - 24) / 940, (h - 24) / 1120)) : Math.max(0.5, Math.min((w - 24) / 1366, (h - 24) / 657));
       if (root.current) root.current.style.setProperty('--rs-k', k.toFixed(4));
     };
     fit();
