@@ -83,7 +83,7 @@ for (const [w, h] of [[1920, 743], [1366, 625], [390, 844]]) {
     await boot(page, w, h, true);
     await page.locator('[data-nav="gears"]:visible').first().click();
     await page.locator('.rs-roll').waitFor({ timeout: 40_000 });
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 8000 }).catch(() => {});
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${sz}-reel.png` });
     // the cards in the window (the pool keeps off-window ones too)
     const px = await page.evaluate(() => {
