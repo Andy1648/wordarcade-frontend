@@ -11,7 +11,6 @@ import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
 import { menuReady, navControl } from './support/menu.js';
 
-process.env.SHOT_FONTS = '1';
 const SHOTS = process.env.SHOTS;
 const SECRET = 'c3'.repeat(24);
 const FUTURE = Date.now() + 3_600_000;
