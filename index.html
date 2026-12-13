@@ -22,12 +22,12 @@
          void background (#0d0618) and the manifest theme_color. -->
     <meta name="theme-color" content="#0d0618" />
     <title>TYPE A WORD — Free Multiplayer Word Games Online</title>
-    <meta name="description" content="TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
+    <meta name="description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <link rel="canonical" href="https://typeaword.com/" />
     <!-- Open Graph / social share -->
     <meta property="og:site_name" content="Type a Word" />
     <meta property="og:title" content="TYPE A WORD" />
-    <meta property="og:description" content="TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
+    <meta property="og:description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://typeaword.com/" />
     <meta property="og:image" content="https://typeaword.com/og-image.png" />
@@ -37,7 +37,7 @@
     <meta property="og:image:alt" content="Type a Word - multiplayer word games" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Type a Word" />
-    <meta name="twitter:description" content="Fast, chaotic multiplayer word games - Word Bomb and AI Category Blitz - plus SAT Rush, solo SAT vocab as an arcade run. Type fast, die slow." />
+    <meta name="twitter:description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <meta name="twitter:image" content="https://typeaword.com/og-image.png" />
     <meta name="twitter:image:alt" content="Type a Word - multiplayer word games" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -82,7 +82,7 @@
             "typeaword.com"
           ],
           "url": "https://typeaword.com/",
-          "description": "TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow."
+          "description": "Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow."
         },
         {
           "@type": "Organization",
@@ -153,6 +153,16 @@
           "playMode": "SinglePlayer",
           "gamePlatform": "Web browser",
           "isAccessibleForFree": true
+        },
+        {
+          "@type": "VideoGame",
+          "name": "LONGSHOT",
+          "url": "https://typeaword.com/longshot",
+          "description": "LONGSHOT: name something nobody else would and get fired out of a cannon. The rarer your answer, the further you fly.",
+          "genre": "Word game",
+          "playMode": ["MultiPlayer", "SinglePlayer"],
+          "gamePlatform": "Web browser",
+          "isAccessibleForFree": true
         }
       ]
     }
@@ -165,7 +175,7 @@
       html, body { background: #0d0618; }
       @font-face { font-family: 'Bungee Shade'; src: url('/fonts/bungee-shade-latin.woff2') format('woff2'); font-display: swap; }
       .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; background: #0d0618; }
-      .boot-t { font: 400 clamp(32px, 5vw, 48px)/1 'Bungee Shade', Impact, 'Arial Black', sans-serif; color: #ff4fa3; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: rotate(-2deg); text-align: center; }
+      .boot-t { margin: 0; font: 400 clamp(32px, 5vw, 48px)/1 'Bungee Shade', Impact, 'Arial Black', sans-serif; color: #ff4fa3; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: rotate(-2deg); text-align: center; }
       .boot-b { width: min(420px, 70vw); height: 12px; box-sizing: border-box; background: #1a0b2e; border: 3px solid #5c0fa3; border-radius: 8px; overflow: hidden; }
       .boot-b i { display: block; height: 100%; background: #ff4fa3; transform: scaleX(.92); transform-origin: 0 50%; animation: boot-b 30s cubic-bezier(.08, .7, .2, 1) 1 backwards; }
       @keyframes boot-b { from { transform: scaleX(.04); } }
@@ -174,7 +184,7 @@
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" role="status" aria-label="Loading TYPE A WORD"><div class="boot-t">TYPE A WORD</div><div class="boot-b"><i></i></div></div></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading TYPE A WORD"><h1 class="boot-t">TYPE A WORD</h1><div class="boot-b"><i></i></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
