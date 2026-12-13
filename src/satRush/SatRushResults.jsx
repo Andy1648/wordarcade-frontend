@@ -306,7 +306,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
 
         {/* The mode's own numbers, one ruled line (was three boxed panels + a strip). */}
         {/* FRENCH RUSH keeps its page to the result + the words: no ante / mastery stat line */}
-        {!RU && <div className="sr-resline in">
+        {!RU && <div className="sr-resline in" data-fold-keep>
           <span>score <b>{fmt(results.score)}</b></span>
           <span>avg ante <b>{avgAnte}</b></span>
           <span data-testid="sr-peak">best streak <b>{results.bestStreak || 0}</b>{peak && peak.isNew ? <em className="sr-peak-new"> new record</em> : peak && peak.best > (results.bestStreak || 0) ? <em> · record {formatNum(peak.best)}</em> : null}</span>
