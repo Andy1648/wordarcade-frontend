@@ -39,9 +39,11 @@
     animation: none;
   }
 }
-/* NAME | WHAT: only the name gives way to a narrow column (it ellipsizes, 3 letters at least); the moment never clips.
+/* NAME | WHAT: only the name gives way to a narrow column (it ellipsizes); the moment never clips. In Space Mono the
+   longest moment leaves the name ~4 letters at 1366; a WIDER fallback font (Google Fonts blocked — CI, some school
+   networks) needs up to 217px of the 228, so the name may give way entirely (min-width 0) rather than push the moment out.
    `pre` keeps the leading space of " reached " (a flex item would trim it). */
-.live-tick-name { flex: 0 1 auto; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-tick-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-tick-what { flex: 0 0 auto; white-space: pre; }
 /* the rarity-dressed TIER in a tick (src/components/rarity/RarityFin.css); the tick clips, so no outer glow room */
 .live-tick-tag { margin: 0 2px; --rar-off: 0 0 #0000; }

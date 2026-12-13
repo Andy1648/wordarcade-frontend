@@ -2,6 +2,9 @@
 // right column (228px at 1366) a 16-letter name pushed the payoff off the end ("MMMMMMMMMMMMMMMM REA…"). Now the NAME
 // ellipsizes and the moment ("hit REBIRTH 108", "ROLLED SECRET", "took #100", "hit LV 1,935") always shows whole, on one
 // line, inside the ticker, at 1920 / 1366 / 390. The realtime socket is faked (live.js e2e seam, __TAW_LIVE_WS).
+// FONTS: the suite blocks Google Fonts, so the ticker runs in the monospace FALLBACK, whose width differs per machine (CI's
+// Linux fallback is wider than Space Mono). The moment-fits rules hold in ANY font; "some of the name still shows" is only
+// asserted when Space Mono itself loaded (SHOT_FONTS=1 lets it through) — in a wider fallback the name may give way entirely.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
@@ -57,7 +60,10 @@ for (const vp of [{ width: 1920, height: 743 }, { width: 1366, height: 625 }, { 
       sock.send(JSON.stringify({ topic: 'realtime:taw-lobby', event: 'broadcast', payload: { type: 'broadcast', event: 'tick', payload: { k: t.k, n: t.n, v: t.v } }, ref: null }));
       const tick = page.locator('.live-ticker .live-tick');
       await expect(tick.locator('.live-tick-what')).toHaveText(` ${t.what}`);
-      await page.waitForTimeout(650); // the 560 ms landing one-shot
+      // the 560 ms landing one-shot (it SCALES the tick from 1.15): measured only once it has finished — a fixed wait read it
+      // mid-scale on a busy machine (4px past the edge)
+      await tick.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((an) => an.finished.catch(() => null))));
+      await page.evaluate(() => document.fonts.ready);
       const m = await page.evaluate(() => {
         const t = document.querySelector('.live-ticker');
         const r = (el) => el.getBoundingClientRect();
@@ -66,12 +72,12 @@ for (const vp of [{ width: 1920, height: 743 }, { width: 1366, height: 625 }, { 
         const mid = (el) => (r(el).top + r(el).bottom) / 2;
         const offLine = Math.abs(mid(name) - mid(what)); // same line: centres together (the rarity chip is a bit taller)
         const tall = r(t).height / parseFloat(getComputedStyle(t).fontSize); // one line, not two
-        return { tickerL: r(t).left, tickerR: r(t).right, whatL: r(what).left, whatR: r(what).right, whatSw: what.scrollWidth, whatCw: what.clientWidth, nameW: r(name).width, vw: innerWidth, offLine, tall };
+        return { mono: document.fonts.check('700 16px "Space Mono"') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Space Mono' && f.status === 'loaded'), tickerL: r(t).left, tickerR: r(t).right, whatL: r(what).left, whatR: r(what).right, whatSw: what.scrollWidth, whatCw: what.clientWidth, nameW: r(name).width, vw: innerWidth, offLine, tall };
       });
       expect(m.whatR, `${t.k}: the moment ends inside the ticker`).toBeLessThanOrEqual(m.tickerR + 1);
       expect(m.whatL).toBeGreaterThanOrEqual(m.tickerL - 1);
       expect(m.whatSw).toBeLessThanOrEqual(m.whatCw + 1); // never clipped itself
-      expect(m.nameW, `${t.k}: some of the name still shows`).toBeGreaterThan(20);
+      if (m.mono) expect(m.nameW, `${t.k}: some of the name still shows`).toBeGreaterThan(20);
       expect(m.tickerR).toBeLessThanOrEqual(m.vw);
       expect(m.offLine).toBeLessThan(6);
       expect(m.tall).toBeLessThan(2.2);
