@@ -4422,10 +4422,8 @@ html[data-beat='true'] .cb-category-display {
   transform: scale(1.01);
   animation-play-state: paused !important;
 }
-.game-stage.hitlag * {
-  animation-play-state: paused !important;
-  transition: none !important;
-}
+/* The descendants freeze through their animation objects (GameScreen.jsx `hitlagPausedRef`), NOT a `.game-stage.hitlag *`
+   rule: that restyled the whole stage (~180 elements) on the class going on and off, every accepted word (dec12 perf). */
 
 /* Bomb-fail white flash: a SOFT full-screen wash fired with the blast (LIGHT
    setting - peak 0.55, not a harsh strobe), easing out over ~250ms. */
@@ -7543,3 +7541,34 @@ html[data-beat='true'] .wb-belly {
    centred, its own width, in flow (the board gives it the room) — it was centred in the top band, printed over TYPE A WORD
    CONTAINING and the combo. */
 .game-stage--wb .wb-bottombar > .game-spectating { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; text-align: center; }
+
+/* CATEGORY BLITZ FINAL CARD ON A PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180). Under 900px the card is the
+   phone column — 470px down the middle of the tablet, and on a 768x1024 the 8-row scoreboard pushed TRY WORD BOMB off
+   the window. A portrait tablet takes the PC card's two columns (the verdict + money | the scoreboard, the exits across
+   the bottom). The 1024-wide portrait tablet is already >= 900 and gets the PC card itself. Static layout only. */
+@media (min-width: 700px) and (max-width: 899px) and (orientation: portrait) and (min-height: 900px) {
+  .game-over-card.cb-over-card {
+    max-width: min(92vw, 820px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-areas:
+      'main side'
+      'mid  side'
+      'foot foot';
+    column-gap: 18px;
+    row-gap: 10px;
+    align-content: start;
+    padding: 22px 20px;
+  }
+  .cb-over-card .cb-go-main { display: block; grid-area: main; align-self: start; }
+  .cb-over-card .cb-go-mid { display: block; grid-area: mid; align-self: start; }
+  .cb-over-card .cb-go-side { display: block; grid-area: side; align-self: center; min-width: 0; }
+  .cb-over-card .cb-go-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; margin-top: 4px; }
+  .cb-over-card .cb-go-foot .game-over-actions { margin: 0; flex: 1 1 320px; display: flex; flex-direction: row; align-items: stretch; gap: 10px; }
+  .cb-over-card .cb-go-foot .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .cb-over-card .cb-go-foot .game-over-actions > .game-over-rematch { flex-grow: 1.6; }
+  .cb-over-card .cb-go-foot .try-mode-row { margin: 0; flex: 0 1 auto; }
+  .cb-over-card .cb-go-main > :last-child,
+  .cb-over-card .cb-go-mid > :last-child,
+  .cb-over-card .cb-scoreboard { margin-bottom: 0; }
+}

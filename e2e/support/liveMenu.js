@@ -15,12 +15,30 @@ const LABEL = {
 export function modeButton(page, id) {
   const label = LABEL[id];
   if (!label) throw new Error(`liveMenu: no label for mode "${id}"`);
-  // the title row's "WORD BOMB", or the card's "WORD BOMB - BASE 10 / WORD" — never "Play Word Bomb against a bot"
-  return page.getByRole('button', { name: new RegExp(`^${label}(\\s[-—]\\s.*)?$`) }).first();
+  // the title row's "WORD BOMB", or the card's "WORD BOMB - BASE 10 / WORD" — never "Play Word Bomb against a bot";
+  // the full PHONE menu (≤480 wide, MobileMenu.jsx) has its own mode rows instead of cards
+  const byName = page.getByRole('button', { name: new RegExp(`^${label}(\\s[-—]\\s.*)?$`) });
+  return byName.or(page.locator(`.hp-m-row--${id}`)).first();
 }
 
 /** Click the mode, then CREATE ROOM in its dialog. */
 export async function openCreateRoom(page, id) {
   await modeButton(page, id).click();
   await page.locator('.mode-dialog-btn-create:visible').first().click();
+}
+
+/** The JOIN ROOM screen (the public-games list) through the mode's dialog → JOIN WITH CODE. */
+export async function openJoinList(page, id = 'word-bomb') {
+  await modeButton(page, id).click();
+  await page.locator('.mode-dialog-btn-join:visible').first().click();
+  await page.locator('.browser-wrap').waitFor();
+}
+
+/**
+ * START a public lobby now — unless the server's AUTO-START (backend roomManager.js syncAutoStart, nov12: a public
+ * lobby of 2+ starts AUTO_START_BASE_MS = 20s after its 2nd seat, +5s per arrival, ≤45s) got there first.
+ */
+export async function startOrAutoStart(page) {
+  const btn = page.locator('.room-start-btn');
+  if (await btn.isEnabled().catch(() => false)) await btn.click().catch(() => { /* the auto-start won the race */ });
 }

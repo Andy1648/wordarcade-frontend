@@ -10,7 +10,7 @@
 //   LIVE_BASE=http://localhost:4173 npx playwright test e2e/spectate-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
 import { menuReady } from './support/menu.js';
-import { openCreateRoom } from './support/liveMenu.js';
+import { openCreateRoom, openJoinList, startOrAutoStart } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.SP_LIVE_SHOTS || '';
@@ -61,7 +61,7 @@ async function hostPublicRoom(host, mode, name) {
   return (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 }
 
-test('Word Bomb: a live public game stays listed (IN LOBBY → JOIN, then PLAYING → SPECTATE); watching is read-only; LEAVE returns to the menu', async ({ browser }) => {
+test('Word Bomb: a live public game stays listed (IN LOBBY / STARTS → JOIN, then PLAYING → SPECTATE); watching is read-only; LEAVE returns to the menu', async ({ browser }) => {
   test.setTimeout(300000);
   const host = await freshPage(browser, 'host', null);
   const code = await hostPublicRoom(host, 'word-bomb', 'SPHOST');
@@ -72,21 +72,26 @@ test('Word Bomb: a live public game stays listed (IN LOBBY → JOIN, then PLAYIN
   await menuReady(viewer);
   const row = viewer.locator(`.mr-row[data-code="${code}"]`);
   await expect(row).toBeVisible({ timeout: 30000 });
-  await expect(row.getByTestId('menu-room-status')).toHaveText('IN LOBBY');
+  // a lobby of 2 (the host + its bot) runs the server's AUTO-START clock (nov12), so the row reads STARTS Ns
+  await expect(row.getByTestId('menu-room-status')).toHaveText(/^(IN LOBBY|STARTS \d+s?)$/);
   await expect(row.locator('.mr-action')).toHaveText('JOIN');
 
-  await host.locator('.room-start-btn').click();
+  await startOrAutoStart(host);
   await expect(host.locator('.room-wrap')).toHaveCount(0, { timeout: 30000 });
   await expect.poll(() => host.locator(SEATS).count(), { timeout: 15000 }).toBeGreaterThanOrEqual(2);
   const seats = await host.locator(SEATS).count();
 
-  // ...the SAME row stays listed and flips to PLAYING → SPECTATE (the menu polls every 8 s)
-  await expect(row.getByTestId('menu-room-status')).toHaveText('PLAYING', { timeout: 30000 });
-  await expect(row.locator('.mr-action')).toHaveText('SPECTATE');
-  if (SHOTS) await viewer.screenshot({ path: `${SHOTS}/spectate-menu-1366.png` });
+  // ...it stays listed and flips to PLAYING → SPECTATE. The menu panel lists LOBBIES FIRST and fits as many rows as its
+  // height allows, so with the house lobbies open (backend houseRooms.js) a live game can sit behind "+N MORE" — the
+  // JOIN ROOM list shows every room, so the flip is read there.
+  await openJoinList(viewer);
+  const live = viewer.locator(`[data-testid="browser-room-row"][data-code="${code}"]`);
+  await expect(live).toHaveAttribute('data-status', 'playing', { timeout: 30000 });
+  await expect(live.locator('.browser-row-status')).toHaveText('SPECTATE');
+  if (SHOTS) await viewer.screenshot({ path: `${SHOTS}/spectate-list-1366.png` });
 
   // SPECTATE: the viewer lands on the live board, read-only
-  await row.locator('.mr-join').click();
+  await live.click();
   await expect(viewer.getByTestId('watch-chip')).toBeVisible({ timeout: 20000 });
   await expect(viewer.getByTestId('watch-bar')).toBeInViewport();
   await expect(viewer.locator('.game-input')).toHaveCount(0);
@@ -132,16 +137,18 @@ test('Category Blitz: a watcher lands mid-round - no 3-2-1, no answer field', as
   test.setTimeout(240000);
   const host = await freshPage(browser, 'host', null);
   const code = await hostPublicRoom(host, 'category-blitz', 'CBHOST');
-  await host.locator('.room-start-btn').click();
+  await startOrAutoStart(host);
   await expect(host.locator('.room-wrap')).toHaveCount(0, { timeout: 30000 });
 
   const viewer = await freshPage(browser, 'viewer', 'CBWATCH');
   await viewer.goto('/?portal=1&season2=1');
   await menuReady(viewer);
-  const row = viewer.locator(`.mr-row[data-code="${code}"]`);
-  await expect(row.getByTestId('menu-room-status')).toHaveText('PLAYING', { timeout: 30000 });
+  // the JOIN ROOM list (the menu panel puts lobbies first and can push a live game behind "+N MORE")
+  await openJoinList(viewer);
+  const row = viewer.locator(`[data-testid="browser-room-row"][data-code="${code}"]`);
+  await expect(row).toHaveAttribute('data-status', 'playing', { timeout: 30000 });
   await viewer.waitForTimeout(4000); // past the host's round-1 countdown: the watcher joins a running round
-  await row.locator('.mr-join').click();
+  await row.click();
   await expect(viewer.getByTestId('watch-bar')).toBeInViewport({ timeout: 20000 });
   await expect(viewer.locator('.countdown-overlay')).toHaveCount(0);
   await expect(viewer.locator('.game-input')).toHaveCount(0);
