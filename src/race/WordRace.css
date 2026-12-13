@@ -674,3 +674,11 @@
   .wr-over .wr-standings:has(> li:nth-child(5)) { gap: 2px; }
   .wr-over .wr-standings:has(> li:nth-child(5)) > li { padding-block: 1px; }
 }
+
+/* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11 — matches Word Bomb): the feedback line (NEEDS "X" / ✓ WORD) sits JUST
+   ABOVE the field instead of under it. Its 1.4em row is always there (a blank when quiet), so the field never jumps. */
+@media (min-width: 900px) {
+  .wr-play > .wr-toast { order: 1; }
+  .wr-play > .wr-form { order: 2; }
+  .wr-play > .wr-earn { order: 3; }
+}
