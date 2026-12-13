@@ -7,8 +7,13 @@
 // specific routes and never reach this file.
 import { notFoundStatus } from '../src/notFound/knownPath.js';
 
-export async function onRequest({ request, next }) {
+// KILL SWITCH: set to false (one line, redeploy) — or set the Pages env var TAW_REAL_404=off — and every request passes
+// through untouched, exactly as before this function existed (unknown pages back to the soft-404 200).
+export const REAL_404 = true;
+
+export async function onRequest({ request, next, env }) {
   const res = await next();
+  if (!REAL_404 || (env && String(env.TAW_REAL_404).toLowerCase() === 'off')) return res;
   const status = notFoundStatus(request.method, new URL(request.url), res.status);
   if (status === res.status) return res;
   const headers = new Headers(res.headers);

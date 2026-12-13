@@ -263,7 +263,16 @@ function routesPlugin(outDir) {
         const { knownExactPaths } = await import('./src/notFound/knownPath.js')
         const { routesFor } = await import('./src/notFound/pagesRoutes.js')
         const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(resolve(d, e.name)) : [e.name]))
-        writeFileSync(resolve(outDir, '_routes.json'), `${JSON.stringify(routesFor(walk(outDir), knownExactPaths()), null, 2)}\n`)
+        const routes = routesFor(walk(outDir), knownExactPaths())
+        // THE ROLLBACK NET: every route ever shipped, through THIS table + the real handler. Any 404 fails the build
+        // (CI and the deploy build), so a bad routes table or a dropped path never reaches typeaword.com.
+        const { checkShippedRoutes } = await import('./src/notFound/everShipped.js')
+        const { onRequest } = await import('./functions/[[path]].js')
+        const sm = existsSync(resolve(outDir, 'sitemap.xml')) ? readFileSync(resolve(outDir, 'sitemap.xml'), 'utf8') : ''
+        const sitemapLocs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+        const bad = await checkShippedRoutes({ routes, onRequest, sitemapLocs })
+        if (bad.length) throw new Error(`real 404 would break shipped routes: ${bad.join(', ')}`)
+        writeFileSync(resolve(outDir, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`)
       },
     },
   }
