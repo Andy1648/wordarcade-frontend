@@ -307,15 +307,19 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
   useLayoutEffect(() => { if (lateRef.current) lateRef.current(); }, [lines.length]);
   // HERO TIGHT (dec13 end-strip): on a short laptop (1366x625) the FOOT's extras wrap to two lines (REBIRTH READY over a TRY
   // row), the foot row grows and the hero row shrinks under its content — the BEST WORD chip sat ON the REBIRTH READY button.
-  // When the hero's content is taller than its row, the chip (flavour) goes. Measured on mount and when a part resizes (the
-  // extras arrive late), never per frame; once tight it stays tight (no show/hide flapping).
+  // When the hero's content is taller than its row, the flavour goes in two steps: 1 = the BEST WORD chip, 2 = the BEST STREAK
+  // chip too (at 1366x625 the streak chip then sat on the button). Measured on mount and when a part resizes (the extras arrive
+  // late), never per frame; a step is never undone (no show/hide flapping).
   useLayoutEffect(() => {
     const el = root.current;
     const inner = el && el.querySelector('.rs2-hero-in');
     if (!inner) return undefined;
     const check = () => {
-      if (!el.isConnected || el.dataset.heroTight || !inner.querySelector('.rs2-best')) return;
-      if (inner.scrollHeight - inner.clientHeight > 1) el.dataset.heroTight = '1';
+      if (!el.isConnected) return;
+      for (let step = Number(el.dataset.heroTight || 0); step < 2; step += 1) {
+        if (!(inner.scrollHeight - inner.clientHeight > 1)) return;
+        el.dataset.heroTight = String(step + 1); // one more layout read below, after the drop — mount / resize only
+      }
     };
     check();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);

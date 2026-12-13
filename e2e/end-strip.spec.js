@@ -8,7 +8,7 @@
 //   * a phone's WINS total is never smaller than the gems figure beside it (+19.8M printed at 14px beside a 28px +10.1K);
 //   * the wins total paints its stroke BEHIND the fill (a phone's +13.9M read as solid black);
 //   * the board row's "▲N" never runs into "#N" (the race panel squeezed it to 22px);
-//   * Word Bomb's BEST WORD chip never sits on the REBIRTH READY button (1920x743 / 1366x625).
+//   * nothing in Word Bomb's hero (BEST WORD, BEST STREAK) sits on the REBIRTH READY button (1920x743 / 1366x625).
 // Reduced motion: every block is measured at its end state.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
@@ -169,9 +169,16 @@ for (const [name, play] of Object.entries(MODES)) {
         const wb = await page.evaluate(() => {
           const card = document.querySelector('.rs2');
           const r = (e) => e && e.getBoundingClientRect();
-          const best = card.querySelector('.rs2-best');
-          const bestBox = best && best.getClientRects().length ? r(best) : null;
-          const hits = bestBox ? [...card.querySelectorAll('.rs2-foot button, .rs2-foot a')].filter((b) => { const q = r(b); return q.width && Math.min(q.right, bestBox.right) - Math.max(q.left, bestBox.left) > 1 && Math.min(q.bottom, bestBox.bottom) - Math.max(q.top, bestBox.top) > 1; }).map((b) => b.textContent.trim()) : [];
+          // every item of the hero (BEST WORD, BEST STREAK, the stamp…) against every foot button
+          const parts = [...card.querySelectorAll('.rs2-hero-in > *')].filter((e) => e.getClientRects().length && getComputedStyle(e).opacity !== '0');
+          const hits = [];
+          for (const part of parts) {
+            const a = r(part);
+            for (const b of card.querySelectorAll('.rs2-foot button, .rs2-foot a')) {
+              const q = r(b);
+              if (q.width && Math.min(q.right, a.right) - Math.max(q.left, a.left) > 1 && Math.min(q.bottom, a.bottom) - Math.max(q.top, a.top) > 1) hits.push(`${part.className} × ${b.textContent.trim()}`);
+            }
+          }
           const rp = card.querySelector('.rp--narrow');
           const total = card.querySelector('.rs2-total-num');
           const gems = card.querySelector('.rs2-gems .gems-earned-num');
@@ -182,7 +189,7 @@ for (const [name, play] of Object.entries(MODES)) {
             gems: gems && gems.getClientRects().length ? parseFloat(getComputedStyle(gems).fontSize) : 0,
           };
         });
-        expect(wb.hits, 'BEST WORD sits on a foot button').toEqual([]);
+        expect(wb.hits, 'a hero item (BEST WORD / BEST STREAK) sits on a foot button').toEqual([]);
         if (wb.parade) {
           expect(wb.parade.l, 'the phone parade hangs past the card').toBeGreaterThanOrEqual(wb.parade.cl);
           expect(wb.parade.r).toBeLessThanOrEqual(wb.parade.cr);
