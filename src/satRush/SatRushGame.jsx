@@ -26,6 +26,7 @@
 import { useGameXpRunMark } from '../components/xp/XpEarned';
 import { useEffect, useRef, useState } from 'react';
 import './SatRush.css';
+import './satFonts.js'; // Dela Gothic One + Bangers ride this chunk, not index.html (dec12 cold load)
 import './SatRushPlay.css';
 import { bankWordWins, bankWeight, awardWordXp, perWordRateNow, subscribeWins } from '../progress/wins';
 import { cappedWordMult, modePower } from '../progress/xp';
