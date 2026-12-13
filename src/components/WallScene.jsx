@@ -290,12 +290,19 @@ function WallScene({ intensity = 'calm', resetKey }) {
     setTags([]);
   }, [resetKey]);
 
+  // NOT DURING A GAME (dec12, Chromebook idle-Blitz trace): a fresh tag's graffiti-draw animates stroke-dashoffset +
+  // fill-opacity on SVG text — a main-thread repaint of the whole wall every frame for 2.5 s. At 4x CPU an idle Blitz
+  // round ran 185-230 main frames per 15 s with it and ~60 without (paint + layerize 3-8x lower). The game screen
+  // covers the wall anyway, so the wall only self-writes on the other screens. (resetKey IS the current view.)
+  const viewRef = useRef(resetKey);
+  useEffect(() => { viewRef.current = resetKey; }, [resetKey]);
   useEffect(() => {
     let alive = true;
     let timer;
     const schedule = () => {
       timer = setTimeout(() => {
         if (!alive) return;
+        if (viewRef.current === 'game') { schedule(); return; }
         setTags((prev) => {
           const next = [...prev, makeGraffitiTag(tagIdRef.current++)];
           return next.length > MAX_LIVE_TAGS ? next.slice(next.length - MAX_LIVE_TAGS) : next;
@@ -313,9 +320,8 @@ function WallScene({ intensity = 'calm', resetKey }) {
   // ---- Cursor parallax ----
   // A smoothed, layered offset that gives the wall a fake-3D sense of depth as
   // the mouse moves - the scene reacts as if you lean around it ("nothing is
-  // ever static"). Purely additive: we only publish two normalised CSS vars
-  // (--mx / --my, each -1..1, eased toward the cursor) on the root; the CSS
-  // turns those into per-layer transl(e). Skipped entirely for reduced-motion
+  // ever static"). Purely additive: a normalised offset (each -1..1, eased toward
+  // the cursor) becomes each layer's own transform (see `place` below). Skipped entirely for reduced-motion
   // and non-cursor (touch) devices so neither tracks a phantom pointer.
   const rootRef = useRef(null);
   // Live: flipping REDUCE MOTION in the settings panel re-runs this effect (on → torn down).
@@ -334,6 +340,17 @@ function WallScene({ intensity = 'calm', resetKey }) {
     // layers that move and a hint on their parent promotes the wrong box.
     const layers = [...root.querySelectorAll('.wall-parallax-layer')];
     const hint = (v) => { for (const el of layers) el.style.willChange = v; };
+    // Each step writes the three layers' OWN transform (dec12, perf). It used to publish --mx / --my on the scene ROOT,
+    // and an inherited custom property changed on the root restyles every node under it — the whole ~410-node wall, each
+    // frame of the glide (measured at 4x CPU: 1.3-3.3 s of style work per 1.5 s of mouse movement, including the pointer
+    // move that opens any overlay). A transform on the layer itself restyles that one node. Same numbers as the CSS rest
+    // pose in WallScene.css (deep scale 1.05 + -5/-4 px, mid 9/7 px, front 16/13 px per unit of --mx / --my).
+    const TRAVEL = { 'wall-layer-deep': [-5, -4, 'scale(1.05) '], 'wall-layer-mid': [9, 7, ''], 'wall-layer-front': [16, 13, ''] };
+    const plan = layers.map((el) => [el, TRAVEL[[...el.classList].find((c) => TRAVEL[c])] || [0, 0, '']]);
+    const px = (n) => `${Number(n.toFixed(4))}px`;
+    const place = (x, y) => {
+      for (const [el, [kx, ky, pre]] of plan) el.style.transform = `${pre}translate(${px(x * kx)}, ${px(y * ky)})`;
+    };
 
     let targetX = 0;
     let targetY = 0;
@@ -354,8 +371,7 @@ function WallScene({ intensity = 'calm', resetKey }) {
       // rather than snapping 1:1 - the one spot where smooth/floaty is correct.
       curX += (targetX - curX) * 0.08;
       curY += (targetY - curY) * 0.08;
-      root.style.setProperty('--mx', curX.toFixed(4));
-      root.style.setProperty('--my', curY.toFixed(4));
+      place(Number(curX.toFixed(4)), Number(curY.toFixed(4)));
       // Keep easing until we've effectively arrived, then idle until the next move.
       if (Math.abs(targetX - curX) > 0.0005 || Math.abs(targetY - curY) > 0.0005) {
         rafId = requestAnimationFrame(tick);
@@ -386,8 +402,7 @@ function WallScene({ intensity = 'calm', resetKey }) {
       if (rafId != null) cancelAnimationFrame(rafId);
       hint('');
       root.classList.remove('parallax-on');
-      root.style.removeProperty('--mx');
-      root.style.removeProperty('--my');
+      for (const el of layers) el.style.transform = '';
     };
   }, [reduceOn]);
 
