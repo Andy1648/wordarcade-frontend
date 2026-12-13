@@ -58,7 +58,28 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1920, 1080], [390, 844]]) {
             .map((e) => `${(e.className || e.tagName).toString().slice(0, 40)} scrolls ${e.scrollHeight - e.clientHeight}px`));
           expect.soft(scroll, 'nothing scrolls').toEqual([]);
         }
-        expect.soft(await page.evaluate(fitProblems, { rootSel: m.card }), `${name} ${w}x${h} end card`).toEqual([]);
+        let fit = await page.evaluate(fitProblems, { rootSel: m.card });
+        if (b.scrolls) {
+          // SAT's CASE FILE is a list in a scrolling page (.sr-results scrolls; the window does not): a row half past the window's
+          // bottom edge is the list continuing, which fitProblems' "off screen" (the row's unclipped box) cannot tell from a spill.
+          // dec13: 7 runs in 10 flagged whichever row ("cogent", 834-855 of 844) happened to straddle the fold — the same probe
+          // gap tablet-band closed in #866. Rows a scroll away are fine; a row the scroller can't reach, or past the side, is not:
+          fit = fit.filter((x) => !/^\.sr-(casefile|missing|panel|brief)[\w-]* ".*" is off screen$/.test(x));
+          const spill = await page.evaluate(() => {
+            let el = document.querySelector('.sr-respage');
+            while (el && el !== document.body && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+            const sc = el && el !== document.body ? el : document.scrollingElement;
+            const reach = (sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top) + sc.scrollHeight - sc.scrollTop;
+            return [...document.querySelectorAll('.sr-respage :is(.sr-casefile-word, .sr-casefile-out, .sr-casefile-mastery)')].map((e) => {
+              const r = e.getBoundingClientRect();
+              if (r.bottom > reach + 1) return `${e.textContent} is past the end of the page's scroll`;
+              if (r.left < -1 || r.right > innerWidth + 1) return `${e.textContent} spills sideways`;
+              return '';
+            }).filter(Boolean);
+          });
+          expect.soft(spill, `${name} ${w}x${h}: case-file rows a scroll can reach, inside the width`).toEqual([]);
+        }
+        expect.soft(fit, `${name} ${w}x${h} end card`).toEqual([]);
       });
     }
   }
