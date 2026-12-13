@@ -86,7 +86,7 @@ import { queueClaim, trimClaimInbox } from '../progress/claims.js';
 import { moments } from '../lib/moments';
 import { momentOpts, MENU_MOMENTS, CARD_MS, WALL_SETTLE_MS } from '../lib/menuMoments';
 import { useMomentHold } from '../lib/useMomentSlot';
-import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
+import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, startClimbPush, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
 // Rare one-shot moments ride their own lazy chunks: they render on a tiny fraction of menu visits,
 // so they stay out of the homepage's initial payload (e2e/payload-budget ratchet).
 const ProfilePopup = lazyWithReload(() => import('./profile/ProfilePopup.jsx'), 'ProfilePopup');
@@ -1235,6 +1235,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // flight, the late result is dropped instead of re-raising news the board already consumed.
     const epoch = getBoardSeenEpoch();
     submitBoardStats(true) // forced: the rank check must see THIS visit's stats (the DB throttles at 5 s)
+      .then((pushed) => { startClimbPush(); return pushed; }) // dec12: then keep the row current (once per page; climbPush.js)
       .then(() => checkRankUp(epoch))
       .then((r) => {
         if (live && r && r.kind === 'passed') {
