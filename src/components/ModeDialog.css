@@ -629,6 +629,10 @@
 .mode-dialog-lower--blitz .mode-dialog-liner { display: none; }
 .mode-dialog-lower--blitz .mode-dialog-payrow { padding: 0; background: none; border: 0; box-shadow: none; }
 @media (max-width: 379px) { .mode-dialog-payrow { flex-wrap: wrap; } } /* 360 wide: the gems ride above the WINS line */
+/* dec12 TABLET BAND (561–1366 wide AND ≥ 800 tall — a tablet, never a PC window or a phone): nowrap let
+   "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were wider than the column; there the two
+   halves wrap as units. PC (1366x768) and phones keep their one row (design-audit-text #4). */
+@media (min-width: 561px) and (max-width: 1366px) and (min-height: 800px) { .mode-dialog-payrow { flex-wrap: wrap; } }
 
 /* SAT RUSH's two choices (Andy dec10: "briefing and lineup are going outside of the buttons"): beside the art each button
    was ~130px wide and its name ~150px. They stack now, full width: the name, then its one line under it. */
@@ -654,3 +658,27 @@
 .mode-dialog-btn .connecting { max-width: 100%; }
 .mode-dialog-btn .connecting-text { min-width: 0; }
 .mode-dialog-btn .connecting-main { white-space: normal; overflow-wrap: break-word; }
+
+/* GIVE UP (dec12): SERVER ASLEEP / NO INTERNET in place of CREATE / JOIN once the wait ends. Static — a one-shot
+   state, nothing loops. The title is display type (Bungee at --fs-panel), the line Space Mono. */
+.mode-dialog-gaveup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mdg-title {
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-panel);
+  line-height: 1;
+  color: #FFE94A;
+  text-shadow: 3px 3px 0 #000;
+}
+.mdg-line {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: #f4ecff;
+}
+.mode-dialog-gaveup .mode-dialog-actions { margin-top: 2px; }
