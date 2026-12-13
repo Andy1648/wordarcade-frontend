@@ -22,12 +22,12 @@
          void background (#0d0618) and the manifest theme_color. -->
     <meta name="theme-color" content="#0d0618" />
     <title>TYPE A WORD — Free Multiplayer Word Games Online</title>
-    <meta name="description" content="TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
+    <meta name="description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <link rel="canonical" href="https://typeaword.com/" />
     <!-- Open Graph / social share -->
     <meta property="og:site_name" content="Type a Word" />
     <meta property="og:title" content="TYPE A WORD" />
-    <meta property="og:description" content="TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
+    <meta property="og:description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://typeaword.com/" />
     <meta property="og:image" content="https://typeaword.com/og-image-v2.jpg" />
@@ -37,7 +37,7 @@
     <meta property="og:image:alt" content="Type a Word - multiplayer word games" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Type a Word" />
-    <meta name="twitter:description" content="Fast, chaotic multiplayer word games - Word Bomb and AI Category Blitz - plus SAT Rush, solo SAT vocab as an arcade run. Type fast, die slow." />
+    <meta name="twitter:description" content="Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow." />
     <meta name="twitter:image" content="https://typeaword.com/og-image-v2.jpg" />
     <meta name="twitter:image:alt" content="Type a Word - multiplayer word games" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,16 +53,22 @@
     <!-- Google Fonts CSS loaded NON-render-blocking (perf/assets, Job 17): media="print" +
          onload swap so the stylesheet parse never blocks first paint. Every family is
          display=swap, so text paints in the fallback immediately regardless; <noscript>
-         keeps it working with JS off. -->
+         keeps it working with JS off.
+         COLD LOAD (dec12): Dela Gothic One (123 of the 141 @font-face blocks — ~107 KB of a 122 KB stylesheet, a
+         CJK font) and Bangers are SAT RUSH's alone; they load with its chunk (src/satRush/satFonts.js), so a first
+         visit on a slow link no longer spends its bandwidth on them before the app's own JS. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media='all'"
+      onload="this.media='all';try{['400 1em Bungee','400 1em \'Bungee Inline\'','400 1em \'Bungee Outline\'','400 1em \'Space Mono\'','700 1em \'Space Mono\''].forEach(function(f){document.fonts.load(f)})}catch(e){}"
     />
+    <!-- dec12 (menu fit once): the onload above also STARTS the menu's faces loading the moment their @font-face rules
+         exist, instead of when the menu's first layout asks for them. They are in long before the boot fuse ends, so
+         the menu's card fit (Homepage.jsx) measures real fonts once, instead of fallback-then-webfont twice. -->
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
         rel="stylesheet"
       />
     </noscript>
@@ -82,7 +88,7 @@
             "typeaword.com"
           ],
           "url": "https://typeaword.com/",
-          "description": "TYPE A WORD is a free multiplayer word game in your browser: Word Bomb, AI Category Blitz, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow."
+          "description": "Free multiplayer word games in your browser: Word Bomb, Category Blitz, LONGSHOT, SAT Rush, CHAIN and FUSE. No download, no account. Type fast, die slow."
         },
         {
           "@type": "Organization",
@@ -153,6 +159,16 @@
           "playMode": "SinglePlayer",
           "gamePlatform": "Web browser",
           "isAccessibleForFree": true
+        },
+        {
+          "@type": "VideoGame",
+          "name": "LONGSHOT",
+          "url": "https://typeaword.com/longshot",
+          "description": "LONGSHOT: name something nobody else would and get fired out of a cannon. The rarer your answer, the further you fly.",
+          "genre": "Word game",
+          "playMode": ["MultiPlayer", "SinglePlayer"],
+          "gamePlatform": "Web browser",
+          "isAccessibleForFree": true
         }
       ]
     }
@@ -165,7 +181,7 @@
       html, body { background: #0d0618; }
       @font-face { font-family: 'Bungee Shade'; src: url('/fonts/bungee-shade-latin.woff2') format('woff2'); font-display: swap; }
       .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; background: #0d0618; }
-      .boot-t { font: 400 clamp(32px, 5vw, 48px)/1 'Bungee Shade', Impact, 'Arial Black', sans-serif; color: #ff4fa3; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: rotate(-2deg); text-align: center; }
+      .boot-t { margin: 0; font: 400 clamp(32px, 5vw, 48px)/1 'Bungee Shade', Impact, 'Arial Black', sans-serif; color: #ff4fa3; -webkit-text-stroke: 4px #000; paint-order: stroke fill; transform: rotate(-2deg); text-align: center; }
       .boot-b { width: min(420px, 70vw); height: 12px; box-sizing: border-box; background: #1a0b2e; border: 3px solid #5c0fa3; border-radius: 8px; overflow: hidden; }
       .boot-b i { display: block; height: 100%; background: #ff4fa3; transform: scaleX(.92); transform-origin: 0 50%; animation: boot-b 30s cubic-bezier(.08, .7, .2, 1) 1 backwards; }
       @keyframes boot-b { from { transform: scaleX(.04); } }
@@ -174,7 +190,7 @@
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" role="status" aria-label="Loading TYPE A WORD"><div class="boot-t">TYPE A WORD</div><div class="boot-b"><i></i></div></div></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading TYPE A WORD"><h1 class="boot-t">TYPE A WORD</h1><div class="boot-b"><i></i></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
