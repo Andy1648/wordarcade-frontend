@@ -140,11 +140,29 @@ function onMutations(muts) {
   }
 }
 
-export function installFocusManager() {
+// LAZY (dec13, payload budget): main.jsx imports this chunk on the first Tab / Enter / Space keydown or pointerdown
+// (a11y/focusManagerLoad.js), and hands over the event that triggered it, so that first activation still counts as the
+// opener. A popup it opened may already be mounted by the time the chunk lands: it is adopted here, like a fresh mount.
+export function installFocusManager(seed) {
   if (installed || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   installed = true;
   document.addEventListener('keydown', onActivate, true);
   document.addEventListener('pointerdown', onActivate, true);
   document.addEventListener('keydown', onTab);
   new MutationObserver(onMutations).observe(document.body, { childList: true, subtree: true });
+  if (seed && seed.target) {
+    onActivate(seed);
+    if (act.el && seed.timeStamp) act.at = seed.timeStamp; // its own time, not the chunk's arrival
+    if (seed.type === 'keydown' && seed.key === 'Tab') {
+      const m = topModal();
+      if (m && !m.contains(document.activeElement) && !m.hasAttribute('data-focus-free')) focusInto(m); // the Tab this chunk missed
+    }
+    if (act.el && now() - act.at < OPEN_MS) {
+      for (const m of document.querySelectorAll(MODAL)) {
+        if (owned.has(m) || m.contains(act.el)) continue;
+        owned.set(m, { opener: act.el, key: act.key });
+        requestAnimationFrame(() => requestAnimationFrame(() => focusInto(m)));
+      }
+    }
+  }
 }
