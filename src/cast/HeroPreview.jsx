@@ -96,6 +96,19 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
+  // ESCAPE goes back to the hero grid (dec12, 838's follow-up): on the shop's COSMETICS shelf the shop's own window Escape
+  // closed the WHOLE shop from a hero's preview. This listens in the CAPTURE phase (ahead of the shop's bubble-phase one)
+  // and stops it there; a NEW HERO reveal or an odds pop on top keeps Escape for itself.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || !onClose) return;
+      if (document.querySelector('[data-testid="hero-unlock"], [data-testid="roll-rates-pop"], [data-testid="pack-odds-pop"]')) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   const r = rarityOf(h);
   const tier = r.tier || 'crew';
