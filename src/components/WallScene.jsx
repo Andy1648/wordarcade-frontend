@@ -290,12 +290,19 @@ function WallScene({ intensity = 'calm', resetKey }) {
     setTags([]);
   }, [resetKey]);
 
+  // NOT DURING A GAME (dec12, Chromebook idle-Blitz trace): a fresh tag's graffiti-draw animates stroke-dashoffset +
+  // fill-opacity on SVG text — a main-thread repaint of the whole wall every frame for 2.5 s. At 4x CPU an idle Blitz
+  // round ran 185-230 main frames per 15 s with it and ~60 without (paint + layerize 3-8x lower). The game screen
+  // covers the wall anyway, so the wall only self-writes on the other screens. (resetKey IS the current view.)
+  const viewRef = useRef(resetKey);
+  useEffect(() => { viewRef.current = resetKey; }, [resetKey]);
   useEffect(() => {
     let alive = true;
     let timer;
     const schedule = () => {
       timer = setTimeout(() => {
         if (!alive) return;
+        if (viewRef.current === 'game') { schedule(); return; }
         setTags((prev) => {
           const next = [...prev, makeGraffitiTag(tagIdRef.current++)];
           return next.length > MAX_LIVE_TAGS ? next.slice(next.length - MAX_LIVE_TAGS) : next;

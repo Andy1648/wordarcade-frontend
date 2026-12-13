@@ -194,7 +194,8 @@ function Tile({ icon, value, label, tone, children }) {
   return (
     <div className="pc-tile" style={{ '--pc-tone': tone }}>
       <KitIcon name={icon} size={34} shadow={2} extras={false} className="pc-tile-ico" />
-      <span className="pc-tile-v">{value}</span>
+      {/* a big number never ends in "…" (dec12: 99/127 GEARS FOUND read "99/1…" at 360): it shrinks to the tile instead */}
+      <FitText className="pc-tile-v" min={0.55}>{value}</FitText>
       <span className="pc-tile-k">{label}</span>
       {children}
     </div>
