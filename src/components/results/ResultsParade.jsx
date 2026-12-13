@@ -167,6 +167,14 @@ function LeagueRow({ row }) {
  * @param {boolean}   p.foldFit   with inFlow, for a page that scrolls BY DESIGN (SAT's case file under the fold): the fit keeps
  *                                the parade above the fold instead (rows drop until its bottom is on the first screen).
  */
+/** foldFit: the lowest thing that must stay on the first screen — the parade, or a line the page marks `data-fold-keep` (SAT's
+ *  stat line sits UNDER the parade: dec12, a quest row pushed MASTERED off a 1093x614 screen while the parade itself fitted). */
+function foldBottom(el, card) {
+  const keep = card && card.querySelector('[data-fold-keep]');
+  const b = el.getBoundingClientRect().bottom;
+  return keep ? Math.max(b, keep.getBoundingClientRect().bottom) : b;
+}
+
 export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, inFlow = false, foldFit = false, clearBottom = 0 }) {
   const mountAt = useRef(Date.now());
   const [data, setData] = useState(null); // { rows, nudge }
@@ -263,7 +271,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!el || !card) { setPhase('run'); return; }
     let over;
     if (inFlow && foldFit) {
-      over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
+      over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
     } else if (inFlow) {
       // the card's own column: neither it nor the page may scroll (it scrolls only when it is the scroller, so both are read)
       const de = document.scrollingElement || document.documentElement;
@@ -304,7 +312,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!card || !el || !rows) return undefined;
     const ro = new ResizeObserver(() => {
       let over;
-      if (foldFit) over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8);
+      if (foldFit) over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8);
       else {
         let sc = card.parentElement;
         while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;

@@ -3690,3 +3690,14 @@ body:has(.sr-app) .wpm-hud {
 @media (min-width: 900px) and (max-width: 1239px) and (max-height: 650px) {
   .sr-app { padding-top: 62px; }
 }
+/* SHORT PC WINDOWS (dec12, small-laptop-game 1093x614): the page only tightened once the parade's lazy chunk had LOADED — while it
+   loaded, the exits stacked one per row and the stat line (MASTERED) fell off a 614px screen, then jumped back up. On a short PC
+   window the tight layout is the page's own from its first frame (size/position only). */
+@media (min-width: 900px) and (max-height: 700px) {
+  .sr-respage { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .sr-respage .sr-results-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .sr-respage .sr-results-actions > * { flex: 1 1 auto; }
+  .sr-respage .sr-results-actions > [data-parade-again],
+  .sr-respage .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
+  .sr-respage .sr-dead { margin-bottom: 0; }
+}
