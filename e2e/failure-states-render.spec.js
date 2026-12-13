@@ -109,9 +109,10 @@ for (const [W, H] of SIZES) {
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await page.locator('.mode-dialog-btn-create').click();
-    await expect(page.locator('.mode-dialog-btn-create .connecting-main')).toHaveText('NO INTERNET…');
-    expect(await inside(page, '.mode-dialog-btn-create .connecting-sub', '.mode-dialog-btn')).toBe('ok');
-    await readable(page, '.mode-dialog-btn-create .connecting');
+    // (merged with main's connect GIVE UP: offline, the wait is skipped and the dialog says NO INTERNET in place of CREATE / JOIN)
+    await expect(page.locator('.mode-dialog-gaveup .mdg-title')).toHaveText('NO INTERNET');
+    expect(await inside(page, '.mode-dialog-gaveup .mdg-line', '.mode-dialog-gaveup')).toBe('ok');
+    await readable(page, '.mode-dialog-gaveup');
     await shot(page, 'offline-create');
   });
 
