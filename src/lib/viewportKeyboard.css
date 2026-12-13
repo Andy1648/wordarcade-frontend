@@ -62,3 +62,14 @@ html[data-kb] .sr-bank-field:not(.grow) { display: none; }
 /* JOIN ROOM on a short strip: JOIN and BACK share one row while you type, so YOUR NAME is never clipped by the page */
 html[data-kb] .fr-class-foot { flex-wrap: nowrap; }
 html[data-kb] .fr-class-foot .sr-btn { flex-basis: 0; }
+
+/* CHAIN + FUSE, round 9 (dec12, a tall keyboard: 360x640 seen as 360x330): the HUD wrapped to two rows (141px) and pushed the field
+   under the keyboard. On a short strip the WORDS TO EARN pill steps aside too (it is back the moment the keyboard drops). And the
+   FEW LEFT / DEAD END caption hung 30px under the ring, onto the field: with the keyboard up it rides beside the ring instead. */
+html[data-kb='short'] .solo-hud-wins,
+html[data-kb='short'] .solo-hud .solo-mult { display: none; } /* CHAIN's SCORE ×N chip: LINKS joins the SCORE row */
+html[data-kb='short'] .solo-hud-stats { column-gap: 24px; } /* "SCORE · BEST 0" and "LINKS" read as two things, not one line */
+/* iOS keeps the page 844 tall under the keyboard, so the phone's own height rules never fire there: the per-word rate chip kept
+   its row (Android drops it at that height) and pushed the ring onto the score and the clock onto the field */
+html[data-kb] .solo-hud-stack { display: none; }
+html[data-kb] .solo-hero-cap { top: 50%; left: calc(100% + 14px); margin-top: 0; transform: translateY(-50%); }
