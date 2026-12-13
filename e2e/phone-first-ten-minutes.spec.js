@@ -132,6 +132,16 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
       await shot(`${tag}-results`);
       expect(await defects(page, '.game-over-overlay .rs2'), `${tag} results`).toEqual([]);
       expect(await smallTargets(page, '.game-over-overlay'), `${tag} results targets`).toEqual([]);
+      // the XP line shows on a phone (it was folded away with the tally) and sits right under the hero: no empty band
+      const xp = await page.evaluate(() => {
+        const hero = document.querySelector('.rs2 .rs2-hero').getBoundingClientRect();
+        const line = document.querySelector('.rs2 .rs2-xp');
+        const b = line && line.getBoundingClientRect();
+        return { shown: !!b && b.height > 0, gap: b ? Math.round(b.top - hero.bottom) : null, why: (document.querySelector('[data-testid="rs2-xp-why"]') || {}).textContent || '' };
+      });
+      expect(xp.shown, `${tag}: the XP line shows on a phone`).toBe(true);
+      expect(xp.gap, `${tag}: the XP line sits under the hero, no empty band`).toBeLessThanOrEqual(24);
+      expect(xp.why).toMatch(/^\d+ × \d+(\.\d+)?$/);
       expect(await page.evaluate(() => scrollY), 'results never scroll the page').toBe(0);
       await tap(card.getByRole('button', { name: /^menu$/i }), 'MENU');
       await menuReady(page);
@@ -212,6 +222,26 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
     expect(await defects(page, '.room-box'), 'room').toEqual([]);
     expect(await smallTargets(page, '.room-box'), 'room targets').toEqual([]);
     await shot('room');
+    // two FULL seats above START without scrolling — at 2, 4 and 8 players (dec13: 360x640 showed YOU + a bot sliver)
+    for (const n of [2, 4, 8]) {
+      while (g.players.length < n) g.players.push({ id: `p${g.players.length}`, name: `XX_SPEEDDEMON_${g.players.length}`, lives: 3, isBot: g.players.length % 2 === 1, botDifficulty: 'easy' });
+      g.push('room_update', { code: 'FRST', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: g.players });
+      await settle(700);
+      const fit = await page.evaluate(() => {
+        const list = document.querySelector('.room-players-list').getBoundingClientRect();
+        const seats = [...document.querySelectorAll('.room-players-list > .room-player-slot:not(.room-seat-open)')].map((e) => e.getBoundingClientRect());
+        const start = document.querySelector('.room-start-btn').getBoundingClientRect();
+        return { full: seats.filter((b) => b.top >= list.top - 1 && b.bottom <= list.bottom + 1).length, startOn: start.top >= 0 && start.bottom <= innerHeight, scrollY };
+      });
+      expect(fit.full, `${n} players: at least two full seats in view`).toBeGreaterThanOrEqual(2);
+      expect(fit.startOn, `${n} players: START on screen`).toBe(true);
+      expect(fit.scrollY).toBe(0);
+      expect(await defects(page, '.room-box'), `room with ${n}`).toEqual([]);
+      await shot(`room-${n}`);
+    }
+    g.players.splice(2);
+    g.push('room_update', { code: 'FRST', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: g.players });
+    await settle(500);
     const start = page.getByRole('button', { name: /^start/i }).first();
     await tap(start, 'START');
     await playGame('g2');
