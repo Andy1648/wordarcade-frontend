@@ -7320,6 +7320,7 @@ html[data-beat='true'] .wb-belly {
   }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card.eliminated { opacity: 0.45; }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat-char { display: none; }
+  .wb-plate-face { display: none; } /* only a PC plate shows the face (below) */
   /* name over hearts, beside the face */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name {
     flex: 1 1 auto;
@@ -7406,6 +7407,29 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat--name-out-up .game-player-name-text { font-size: var(--fs-body); }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts svg,
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
+  /* dec13 WORN IN-GAME: a PC plate 180px+ wide shows its hero's FACE. Measured with eight 20-character names: a 187px
+     plate (1280x720 / 1366x768 / 1920x743) keeps them at 11.4px beside a 32px face; a narrower plate (the short-window
+     'wide' grid: 166px at 1366x625, 141px at 1093x614) would push them under the 11px floor, so it stays face-free -
+     e2e/seat-names-fit.spec.js + small-laptop-game.spec.js. The plate's seat is the size container. */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat { container-type: inline-size; }
+}
+@container (min-width: 180px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face {
+    display: block;
+    flex: none;
+    position: relative;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border: 2px solid var(--pc-dark, #3d2a5c);
+    border-radius: 6px;
+    background: #2a1647;
+    box-sizing: border-box;
+  }
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face > img { position: absolute; max-width: none; object-fit: contain; }
+}
+@media (max-width: 700px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; } /* a phone plate never shows it (any width) */
 }
 
 /* SHORT BOARDS (dec9: the plates ran over the typing box) - wbRingSize.js seatPlan() writes data-seats from the height really

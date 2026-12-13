@@ -10,6 +10,9 @@ import SprayReveal from './SprayReveal';
 import { resolvePlayerColor } from '../playerColors';
 import { castSrc, readMain, heroById } from '../cast/cast.js';
 import CastArt, { rarityOf } from '../cast/CastArt.jsx';
+import { headSrc, headFallback } from '../cast/headSrc.js';
+import { headImgStyle } from '../cast/faceBox.js';
+import { wornMascotSrc } from '../cast/wornMascot.js';
 import { MORE_MODES } from '../gameData';
 import { soloHeadlineScore } from '../soloScore';
 import { exampleFor } from '../categoryExamples';
@@ -3553,6 +3556,12 @@ function GameScreen({
                         {sh
                           ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} />
                           : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} alt="" aria-hidden="true" draggable="false" />}
+                        {/* dec13 WORN IN-GAME: a 6+ seat board is PLATES (no room for the standing hero) - on a PC plate the
+                            hero still shows as a FACE (the leaderboard rows' head crop); hidden on the phone (CSS), lazy so a
+                            hidden one never loads */}
+                        <span className="wb-plate-face" aria-hidden="true" data-hero={sh || 'bomb'}>
+                          <img src={headSrc(sh || 'bomb')} onError={headFallback} style={headImgStyle(sh || 'bomb')} alt="" draggable="false" decoding="async" loading="lazy" />
+                        </span>
                       </>
                     );
                   })()}
@@ -4937,6 +4946,7 @@ function CategoryBlitzScreen({
               emote={iWon ? 'celebrate' : 'slump'}
               size={150}
               className="game-over-mascot"
+              heroSrc={wornMascotSrc(iWon)}
             />
             <div className={`game-over-title${iWon ? ' win winner-bounce' : ''}`}>
               {iWon ? 'YOU WIN!' : <WobbleText text="GAME OVER" />}

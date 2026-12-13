@@ -55,6 +55,7 @@ import { TierSlam } from '../components/FeelLadder';
 import { heatTier } from '../juice/ladder';
 import { recordBestStreak } from '../solo/bestStreak.js';
 import CastArt from '../cast/CastArt.jsx';
+import { wornMascotSrc } from '../cast/wornMascot.js';
 import useSeatHeroes from '../cast/useSeatHeroes.js';
 
 // H4: the WINNER popup — its own lazy chunk (shared with GameScreen), fetched only on a win.
@@ -506,7 +507,7 @@ export default function WordRaceScreen({
             </Suspense>
           )}
           <div className="wr-over-hero">
-            <Mascot pose={iWon ? 'celebrate' : 'panic'} emote={iWon ? 'celebrate' : 'slump'} size={96} />
+            <Mascot pose={iWon ? 'celebrate' : 'panic'} emote={iWon ? 'celebrate' : 'slump'} size={96} heroSrc={watchOnly ? null : wornMascotSrc(iWon, heroOf(myId))} />
             <div>
               <h2 className="wr-over-title">
                 {watchOnly
