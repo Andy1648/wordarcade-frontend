@@ -167,6 +167,14 @@ function LeagueRow({ row }) {
  * @param {boolean}   p.foldFit   with inFlow, for a page that scrolls BY DESIGN (SAT's case file under the fold): the fit keeps
  *                                the parade above the fold instead (rows drop until its bottom is on the first screen).
  */
+/** foldFit: the lowest thing that must stay on the first screen — the parade, or a line the page marks `data-fold-keep` (SAT's
+ *  stat line sits UNDER the parade: dec12, a quest row pushed MASTERED off a 1093x614 screen while the parade itself fitted). */
+function foldBottom(el, card) {
+  const keep = card && card.querySelector('[data-fold-keep]');
+  const b = el.getBoundingClientRect().bottom;
+  return keep ? Math.max(b, keep.getBoundingClientRect().bottom) : b;
+}
+
 export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, inFlow = false, foldFit = false, clearBottom = 0 }) {
   const mountAt = useRef(Date.now());
   const [data, setData] = useState(null); // { rows, nudge }
@@ -193,6 +201,17 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       if (card) card.removeEventListener('pointerdown', early);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the card is mounted once per game
+
+  // THE PAGE KNOWS THE PARADE IS UP (dec12 in-game frame audit): an in-flow parade marks its page once its rows land (the same
+  // commit that drops .is-loading, before paint). SAT RUSH reads it instead of `:has(.rp--flow:not(.is-loading)) … > *`: a
+  // universal subject behind :has() made Chrome restyle the whole document on every DOM change DURING PLAY (~800 elements a
+  // key at 4x CPU), for a rule that only applies on the results page.
+  useLayoutEffect(() => {
+    const card = inFlow && data && cardRef && cardRef.current;
+    if (!card) return undefined;
+    card.dataset.paradeReady = '1';
+    return () => { delete card.dataset.paradeReady; };
+  }, [inFlow, data]); // eslint-disable-line react-hooks/exhaustive-deps -- cardRef is the card root (stable)
 
   // ---- the data: this game's quest RESULT (questsLive settles it on the game's end event), the contracts, the board
   useEffect(() => {
@@ -263,7 +282,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!el || !card) { setPhase('run'); return; }
     let over;
     if (inFlow && foldFit) {
-      over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
+      over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
     } else if (inFlow) {
       // the card's own column: neither it nor the page may scroll (it scrolls only when it is the scroller, so both are read)
       const de = document.scrollingElement || document.documentElement;
@@ -304,7 +323,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!card || !el || !rows) return undefined;
     const ro = new ResizeObserver(() => {
       let over;
-      if (foldFit) over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8);
+      if (foldFit) over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8);
       else {
         let sc = card.parentElement;
         while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;

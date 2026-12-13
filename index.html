@@ -53,16 +53,22 @@
     <!-- Google Fonts CSS loaded NON-render-blocking (perf/assets, Job 17): media="print" +
          onload swap so the stylesheet parse never blocks first paint. Every family is
          display=swap, so text paints in the fallback immediately regardless; <noscript>
-         keeps it working with JS off. -->
+         keeps it working with JS off.
+         COLD LOAD (dec12): Dela Gothic One (123 of the 141 @font-face blocks — ~107 KB of a 122 KB stylesheet, a
+         CJK font) and Bangers are SAT RUSH's alone; they load with its chunk (src/satRush/satFonts.js), so a first
+         visit on a slow link no longer spends its bandwidth on them before the app's own JS. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media='all'"
+      onload="this.media='all';try{['400 1em Bungee','400 1em \'Bungee Inline\'','400 1em \'Bungee Outline\'','400 1em \'Space Mono\'','700 1em \'Space Mono\''].forEach(function(f){document.fonts.load(f)})}catch(e){}"
     />
+    <!-- dec12 (menu fit once): the onload above also STARTS the menu's faces loading the moment their @font-face rules
+         exist, instead of when the menu's first layout asks for them. They are in long before the boot fuse ends, so
+         the menu's card fit (Homepage.jsx) measures real fonts once, instead of fallback-then-webfont twice. -->
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
         rel="stylesheet"
       />
     </noscript>

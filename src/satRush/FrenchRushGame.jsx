@@ -25,6 +25,7 @@
 // (FrenchRushApp + rushApps/); the cover's language picker moves between them.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './SatRush.css';
+import './satFonts.js'; // Dela Gothic One + Bangers ride this chunk, not index.html (dec12 cold load)
 import './FrenchRush.css';
 import { useSatRushGame } from './useSatRushGame';
 import { setShakeTarget } from './juice';
@@ -86,7 +87,7 @@ function Cover({ lang, onPlay, onBank, onCreate, onJoin }) {
           <span className="fr-visa-native">{L.native}</span>
           <span className="fr-visa-hello">{M.hello}</span>
         </div>
-        <div className={`sr-title sr-print${L.title.length > 11 ? ' fr-title-long' : ''}`} data-v={L.title}>
+        <div className={`sr-title sr-print${L.title.length > 11 ? ' fr-title-long' : ''}`} data-v={L.title} style={{ '--len': L.title.length }}>
           {first}&nbsp;{second}
         </div>
         <div className="fr-cover-actions">
