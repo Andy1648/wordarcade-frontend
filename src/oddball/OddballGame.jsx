@@ -8,6 +8,7 @@
 // phase: title -> play (type) -> fly (in the air: one bounce) -> reveal (the landing card, NEXT) -> results | over.
 // ONE main button at any moment, and Enter does the same: SKIP (empty box, click only) / FIRE / YES / BOUNCE / NEXT.
 // world.js draws; this file owns the rules. Distance is saved the moment a shot is fired, so a reload can't replay it.
+import { announce } from '../a11y/announce.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { localDateKey } from '../daily/dailySeed.js';
@@ -530,6 +531,42 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
     setShareNote(await shareOut({ text: shareText, file, name: `${MODE_NAME.toLowerCase()}-${today.day}.png` }));
     setTimeout(() => setShareNote(''), 1600);
   }
+
+  // SCREEN READER (dec12): the prompt, a refused answer + why, the landing (how far + why), lives, the last 5 s, the run's end —
+  // one pooled polite live node (a11y/announce.js). Read-only: it watches what the screen already shows (refs, no state).
+  const sr = useRef({ phase: 'title', ask: '', note: null, landing: null, low: false });
+  useEffect(() => {
+    const was = sr.current.phase;
+    sr.current.phase = phase;
+    if (phase === was) return;
+    if (phase === 'play' && was === 'title') announce(`${MODE_NAME}. ${mode === 'endless' ? `Endless, ${ENDLESS_LIVES} lives.` : `Today's ${DAILY_COUNT}.`} Name what nobody else would.`);
+    if (phase === 'results' && mode === 'daily') announce(`Done for today. ${heroName} flew ${fmtM(flown(run.rows))}.`);
+    if (phase === 'over') announce(`Out of lives. ${heroName} flew ${fmtM(endless ? endless.total : 0)} on ${endless ? endless.answers : 0} answers.${newBest ? ' New best!' : ''}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+  const askNow = phase === 'play' && list && listName ? askFor(listName) : '';
+  useEffect(() => {
+    if (askNow && askNow !== sr.current.ask) announce(`${askNow}${mode === 'daily' ? ` ${secs} seconds.` : ''}`);
+    sr.current.ask = askNow;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askNow]);
+  useEffect(() => {
+    if (note === sr.current.note) return;
+    sr.current.note = note;
+    if (note && note.bad && note.msg) announce(note.msg);
+  }, [note]);
+  useEffect(() => {
+    if (!landing || landing === sr.current.landing) return;
+    sr.current.landing = landing;
+    announce([`${landing.word}.`, landing.got ? `${fmtM(landing.got)}.` : '', landing.why, landing.extra].filter(Boolean).join(' '));
+  }, [landing]);
+  // lives: the landing line already carries "Too common. N lives left"
+  const lowNow = phase === 'play' && !!list && secs > 0 && secs <= 5;
+  useEffect(() => {
+    if (lowNow && !sr.current.low) announce(`${secs} seconds.`);
+    sr.current.low = lowNow;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lowNow]);
 
   // ================================== RENDER ==================================
   const origin = typeof window !== 'undefined' ? window.location.origin : undefined;

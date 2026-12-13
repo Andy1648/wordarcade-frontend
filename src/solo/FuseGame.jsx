@@ -1,6 +1,7 @@
 // FuseGame.jsx — FUSE mode screen. Loads the (lazy) word data + the fragment pools,
 // builds the pure engine, and drives it through the shared clock hook + shell. Rules
 // live in fuse.js; this file is glue + presentation.
+import { useRunAnnouncer } from '../a11y/useRunAnnouncer.js';
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { contractEvent } from '../progress/contracts/bus.js';
 import '../frenzy/MechanicScale.css';
@@ -185,6 +186,20 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
     onAccept: touchStreak,
   });
   const s = g.engine.state;
+  // SCREEN READER (dec12): the start, each word / reject + why, lives lost, the red-zone fuse, the end + score (one pooled node)
+  useRunAnnouncer({
+    runKey: g.runIndex,
+    startText: 'FUSE. Type a word that contains the letters shown before the fuse burns out.',
+    prompt: g.phase === 'playing' && s.fragment ? `Letters: ${String(s.fragment).toUpperCase().split('').join(' ')}.` : '',
+    accepted: { count: s.wordsSolved, word: s.lastWord },
+    rejectKey: g.sillKey,
+    rejectText: g.reason,
+    lives: s.lives,
+    low: g.redZone,
+    lowText: 'Fuse running out.',
+    over: g.phase === 'over',
+    endText: `Run over. ${s.wordsSolved} ${s.wordsSolved === 1 ? 'word' : 'words'}.`,
+  });
 
   // WINS (§2): BANK per solved word as the run plays so leaving mid-run keeps what was earned —
   // no end-of-run payout (that would double-pay). `s.wordsSolved` is the running count; bank the
