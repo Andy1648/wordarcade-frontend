@@ -20,9 +20,13 @@
 .rs2 .rp.rp--narrow { display: none; gap: 7px; }
 .rs2--narrow[data-parade-collapsed] .rp.rp--narrow { display: flex; order: 1; flex: none; }
 .rs2--narrow[data-parade-collapsed] .rp.rp--narrow[data-phase='fit'] { visibility: hidden; }
-.rs2--narrow[data-parade-collapsed] .rs2-tally > :not(.rs2-sum):not(.rp) { display: none; }
-/* the freed height is shared above and below the progress block, so the PLAY AGAIN foot keeps its bottom edge */
-.rs2--narrow[data-parade-collapsed] .rs2-tally { flex: 1 1 auto; min-height: 0; justify-content: center; }
+.rs2--narrow[data-parade-collapsed] .rs2-tally > :not(.rs2-sum):not(.rp):not(.rs2-xp) { display: none; }
+/* dec13 phone layout pass: the XP line stays (it was folded away with the rest, so a phone never saw what a game paid in XP —
+   the PC card shows it), first, in the band the collapse freed under the hero */
+.rs2--narrow[data-parade-collapsed] .rs2-tally > .rs2-xp { order: 0; flex: none; }
+/* the progress block sits right under the hero (dec13: centred, it left a ~110-135px empty band under #1 WIN); the spare
+   height gathers above the foot, which keeps its bottom edge */
+.rs2--narrow[data-parade-collapsed] .rs2-tally { flex: 1 1 auto; min-height: 0; justify-content: flex-start; }
 .rs2--narrow[data-parade-collapsed] .rs2-sum { order: 2; flex-direction: row; align-items: stretch; }
 .rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-gems { flex: 0 0 auto; height: 52px; }
 .rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-total { flex: 1 1 0; min-width: 0; container: rs2ntotal / inline-size; }

@@ -65,8 +65,10 @@ export function KitIconButton({ icon, art, tone = 'yellow', rot = 0, tag, tagTon
  * `value` = the live line under the label — a string, or { full, short } (a narrow slab shows `short`, e.g. "55" for "55 ROLLS") (Andy oct6 SEASON 2 #5: "1,250 WINS", "3 ROLLS", "IN 12 LV", "14/120").
  * `locked` = the gate it opens at ("R2", "LV10"): the face goes dark, the icon becomes the padlock, the value line
  * says the gate, and a tap SHAKES the face instead of opening (the button stays focusable — aria-disabled).
+ * `onLocked` = what a tap on the LOCKED tile opens after the shake (the GEARS teaser's preview, dec13: a locked tile that
+ * only shook was a dead click for a newcomer). A gate longer than a number ("75 GEMS") shrinks to the tile (FitText).
  */
-export function KitRailButton({ icon, art, label, tone = 'yellow', active = false, dot = false, value, locked, onClick, className, ...rest }) {
+export function KitRailButton({ icon, art, label, tone = 'yellow', active = false, dot = false, value, locked, onLocked, onClick, className, ...rest }) {
   const ptrRef = useRef(null);
   const dotRef = useRef(null);
   const faceRef = useRef(null);
@@ -80,6 +82,7 @@ export function KitRailButton({ icon, art, label, tone = 'yellow', active = fals
   const click = locked
     ? () => {
         fx(faceRef.current, FX.shake);
+        if (onLocked) onLocked();
       }
     : onClick;
   const sub = locked ? locked : value;
@@ -126,6 +129,8 @@ export function KitRailButton({ icon, art, label, tone = 'yellow', active = fals
                       </span>
                     )}
                   </>
+                ) : locked ? (
+                  <FitText className="kb-rval-lockfit fit-center">{sub}</FitText>
                 ) : (
                   sub
                 )}

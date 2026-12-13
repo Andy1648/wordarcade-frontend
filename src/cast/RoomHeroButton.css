@@ -76,3 +76,14 @@
     .room-wrap[data-skin="v2"] .room-player-chip > .rh-btn { width: 76px; height: 96px; }
   }
 }
+/* a SHORT PHONE (360x640 class, dec13 phone layout pass): two full seats must fit above START without scrolling — the 96px
+   seat with its 124px hero showed YOU and a sliver of the bot you had just added. Compact plates: the name and its tags
+   share ONE row, the hero stands in a 50px lane, and YOUR seat drops the YOU badge (EDIT is only ever on your own seat,
+   so it already says so). Static, nothing animates. */
+@media (max-width: 480px) and (max-height: 700px) {
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) { min-height: 56px; padding-top: 4px; padding-bottom: 4px; padding-right: 50px; row-gap: 2px; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-player-name { flex: 0 1 auto; min-width: 0; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-seat-tags { margin-top: 0; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .room-rename-btn) > .room-you-badge { display: none; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip > .rh-btn { width: 48px; height: 52px; right: 1px; bottom: 2px; }
+}
