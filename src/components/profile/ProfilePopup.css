@@ -153,7 +153,14 @@
   .pf-scrim { padding: 12px; }
   .pf-head { margin-bottom: 6px; }
   .pf-body { gap: 10px; }
-  .pf-left .hs { max-width: 164px; } /* dec12: 210 left a full account (long bio) 48px past the card at 390x844 */
+  /* dec13: the hero stays the biggest thing (> 55% of the card, e2e/customize-fit) — a full account (long bio) still fits
+     (e2e/profile-pass) because the medals step down and the bio's EDIT joins its label row instead of a row of its own */
+  .pf-left .hs { max-width: 206px; }
+  .pf-medal-disc { width: min(92px, 100%); }
+  .pf .pc-bio.is-mine:not(.is-editing) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-k { grid-row: 1; grid-column: 1; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-btn { grid-row: 1; grid-column: 2; justify-self: end; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-t { grid-column: 1 / -1; }
 }
 /* a short phone (360x640): the hero stands beside its name + CUSTOMIZE — on a taller phone it stays on top, the biggest thing */
 @media (max-width: 760px) and (max-height: 720px) {
