@@ -115,33 +115,16 @@ export function simpleSpecificity(sel) {
 }
 
 /**
- * Scope a selector LIST. Selectors with identical (simple) specificity share ONE scope:
- *   `.a, .b > .c`  →  `:where([data-reduce-motion]) :is(.a,.b > .c)`
- * which matches exactly the same elements with exactly the same specificity (`:is()` takes the
- * specificity of its most specific argument, and they are all equal). It keeps the boot stylesheet
- * from paying the scope's bytes once per selector. Everything else is scoped one by one.
+ * Scope a selector LIST, one selector at a time:
+ *   `.a, .b > .c`  →  `:where([data-reduce-motion]) .a, :where([data-reduce-motion]) .b > .c`
+ * NEVER grouped into a shared `:where(…) :is(.a,.b > .c)` (dec12 perf, in-game frame audit): a selector whose subject
+ * is an `:is()` list cannot be bucketed by class, so Chrome tried every grouped rule against EVERY element on EVERY
+ * style recalc — the single biggest selector cost in a CHAIN run (~47 % of matching time, Chrome selector stats at 4x
+ * CPU). Scoped one by one, each lands in its own class bucket and is only tried on elements that carry that class.
+ * It costs the boot stylesheet a few gzipped bytes per selector, paid once; the matching cost was paid every frame.
  */
 export function scopeSelectors(selectors, mode) {
-  const groups = new Map();
-  const out = [];
-  for (const sel of selectors) {
-    const spec = simpleSpecificity(sel);
-    if (!spec) {
-      out.push(scopeSelector(sel, mode));
-      continue;
-    }
-    const key = spec.join(',');
-    if (!groups.has(key)) {
-      groups.set(key, []);
-      out.push(key); // placeholder keeps the group at its first member's position
-    }
-    groups.get(key).push(sel.trim());
-  }
-  return out.map((x) => {
-    const g = groups.get(x);
-    if (!g) return x;
-    return g.length === 1 ? scopeSelector(g[0], mode) : `${SCOPE[mode]} :is(${g.join(',')})`;
-  });
+  return selectors.map((sel) => scopeSelector(sel, mode));
 }
 
 function insideKeyframes(node, stop) {
