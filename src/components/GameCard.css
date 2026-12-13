@@ -112,6 +112,15 @@
 /* Promote ONLY while a transform/opacity animation is running (never on the idle node):
    the face composites its transform on hover/press and on each beat kick; the ::after
    beat-glow composites opacity on a kick. The two magnet wrappers are JS-toggled above. */
+/* The card face's own transform inputs are REGISTERED NON-INHERITED (dec12 perf). Unregistered, a custom property inherits:
+   every beat edge (html[data-beat] → --card-beat) and every hover (--card-hover / --card-tilt) restyled each card's WHOLE
+   layered subtree (~25 nodes a card, ~190 on the menu per beat edge, measured at 4x CPU). Registered with inherits:false they
+   change only the .game-card that reads them. Only .game-card reads these three — keep it that way (a descendant reading one
+   would now see the initial value). --cs is NOT registered: the roll screen's cells inherit it. */
+@property --card-beat { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-hover { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-tilt { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
 .game-card:hover,
 .game-card:focus-within,
 .game-card:active,
