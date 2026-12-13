@@ -355,6 +355,11 @@
   color: #fff;
   overflow-wrap: anywhere;
 }
+/* dec13 social-screens pass: FitText scaled a 20-character host name to ~9.7px in the 1920 two-column list and on a 360
+   phone. The name WRAPS instead (at word gaps first, mid-word only when one word is too long) and keeps its full size. */
+.browser-row-host.fit-box,
+.browser-row-host .fit-in { white-space: normal; }
+.browser-row-host .fit-in { display: block; overflow-wrap: anywhere; }
 .browser-row-sub {
   display: flex;
   flex-wrap: wrap;
@@ -453,6 +458,7 @@
   .browser-title { font-size: var(--fs-panel); }
   .browser-list-area { flex: 1 1 auto; height: auto; min-height: 120px; }
   .browser-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .browser-row-host { font-size: var(--fs-label); } /* the ~120px name column: two lines at 13px, not three at 16 (dec13) */
   .browser-row { grid-template-columns: 40px minmax(0, 1fr) 96px; grid-template-areas: 'face main act' 'face count act'; row-gap: 2px; padding: 8px; column-gap: 8px; }
   .browser-row-face { grid-area: face; width: 40px; height: 40px; align-self: start; }
   .browser-row-main { grid-area: main; }
@@ -573,6 +579,8 @@
     gap: 14px;
     align-items: stretch;
   }
+  /* two rows abreast leave the name ~110px: the label size wraps a 20-character name to two lines, not three (dec13) */
+  .browser-row-host { font-size: var(--fs-label); }
 }
 
 /* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a

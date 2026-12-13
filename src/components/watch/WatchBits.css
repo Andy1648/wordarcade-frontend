@@ -48,3 +48,12 @@
   border-radius: 8px;
   box-shadow: 3px 3px 0 #000;
 }
+
+/* dec13 social-screens pass: a WATCHER's header cluster on a phone (SPECTATING + N WATCHING + sound + LEAVE) is ~350px
+   in a 308-338px header, so LEAVE left the card at 390 and the window at 360. When it doesn't fit, the cluster wraps
+   (right-aligned) instead of running off: LEAVE and the sound control drop under the two chips. A player's cluster
+   (no SPECTATING pill) is untouched. Static. */
+@media (max-width: 480px) {
+  .game-header-right:has(.watch-pill, .game-watch-pill) { flex-shrink: 1; min-width: 0; max-width: 100%; }
+  .game-header-actions:has(.watch-pill, .game-watch-pill) { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+}

@@ -659,6 +659,10 @@
   transform: skewX(-4deg) translate(2px, 2px);
   box-shadow: 1px 1px 0 #000;
 }
+/* dec13 social-screens pass: on a PC the drawn button is ~32px tall; its hit area reaches 44px (the ⚙ beside it does
+   the same) without changing how it looks. */
+.game-leave-btn { position: relative; }
+.game-leave-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; min-height: 100%; transform: translateY(-50%); }
 
 /* Mute toggle + LEAVE sit side by side under the meta badges. */
 .game-header-actions {

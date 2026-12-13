@@ -378,7 +378,9 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
             Also shown briefly on a join so the excited pop can play even once the
             room has become startable. */}
         {((!canStart && !canAddBot) || joinPop) && (
-          <div className="room-waiting">
+          // shown ONLY for the join pop (the room can already start): it floats over the corner instead of taking a row,
+          // so a join no longer shoves the seats down and back for 600ms (dec13: at 360x640 it hid the roster)
+          <div className={`room-waiting${!canStart && !canAddBot ? '' : ' room-waiting--pop'}`}>
             <div className="room-waiting-mascot">
               <Mascot
                 pose={joinPop ? 'celebrate' : 'idle'}
