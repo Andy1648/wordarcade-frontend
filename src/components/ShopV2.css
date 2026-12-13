@@ -207,7 +207,9 @@
      DROP tile sits above the tabs, so a row is never allowed under its content (--sp2-row-min): on a very short window
      the grid scrolls instead of clipping the gem price off a card. */
   --sp2-row-min: 198px;
-  grid-auto-rows: max(var(--sp2-row-min), calc((100% - 18px) / 2));
+  /* (dec12 shop pass 3) − 8px more: a tilted card overhangs its cell ~7px, and at 1920x743 that made the two rows 4px
+     taller than the panel — a stray scrollbar on a shelf that fits */
+  grid-auto-rows: max(var(--sp2-row-min), calc((100% - 26px) / 2));
   gap: 18px;
   padding: 0 9px 9px 0;
   overflow-y: auto;
@@ -401,7 +403,7 @@
      leave their boxes. The phone shop already scrolls, so the taller row costs nothing. */
   .sp2-grid { grid-template-rows: none; grid-auto-rows: 224px; gap: 12px; padding: 0 7px 7px 0; }
   .sp2-card .kstc-card { box-shadow: 5px 5px 0 var(--k-ink); border-width: var(--k-ink-m); }
-  .sp2-card .kstc-anchor { transform: scale(.5); }
+  .sp2-card .kstc-anchor { transform: scale(.56); } /* the SOLD OUT stamp: 25px × .5 drew at 12.5px; × .56 = 14px (dec12 shop pass 3) */
   .sp2-band { height: 36px; padding: 0 4px; flex-direction: column; justify-content: center; align-items: center; font-size: var(--fs-k14); line-height: 1.05; }
   .sp2-ico { width: 40px; height: 40px; margin-top: 4px; }
   .sp2-big { font-size: var(--fs-k22); -webkit-text-stroke-width: var(--k-stroke-m); }

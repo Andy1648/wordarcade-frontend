@@ -75,25 +75,9 @@
 .la-dots i:nth-child(2) { animation-delay: 150ms; }
 .la-dots i:nth-child(3) { animation-delay: 300ms; }
 .la-actions { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; width: 100%; margin-top: 4px; }
-.la-btn {
-  flex: 0 1 240px;
-  min-height: 60px;
-  padding: 0 18px;
-  box-sizing: border-box;
-  border: 4px solid;
-  border-radius: 8px;
-  box-shadow: 6px 6px 0 #000;
-  font: 400 var(--fs-k24)/1 'Bungee', sans-serif;
-  text-transform: uppercase;
-  color: #0d0618;
-  cursor: pointer;
-  transition: transform 120ms ease-out;
-}
-.la-btn--go { background: #FFE94A; border-color: #B8A21E; }
-.la-btn--menu { background: #2EFFE0; border-color: #14998A; }
-@media (hover: hover) { .la-btn:hover { transform: translate(-2px, -2px); } }
-.la-btn:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #000; }
-.la-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* the buttons are KitButtons (dec12 shop pass 3): this only places them */
+.la-btn { flex: none; }
+.la-actions.is-wait { min-height: 72px; } /* the lazy kit buttons hold their row while they load (no jump) */
 @keyframes la-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
 @keyframes la-dot { from { transform: translateY(0); } to { transform: translateY(-6px); } }
 @media (max-width: 560px) {
@@ -101,9 +85,7 @@
   .la-title { font-size: var(--fs-k32); -webkit-text-stroke-width: 4px; }
   .la-plate { font-size: var(--fs-k30); }
   .la-line { font-size: var(--fs-k16); }
-  .la-btn { flex-basis: 100%; min-height: 56px; font-size: var(--fs-k22); }
 }
 @media (prefers-reduced-motion: reduce) {
   .la-card, .la-dots i { animation: none; }
-  .la-btn { transition: none; }
 }
