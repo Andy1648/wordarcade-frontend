@@ -304,14 +304,16 @@ export async function submitStats(force = false, { internal = false, keepalive =
 
 /**
  * THE CLIMB PUSH (climbPush.js, dec12): keep the board row's level / rebirths current while this tab plays: at most one
- * push per 30 s and only on a change, visible tab only, plus one keepalive push when the page is hidden. Every push is
+ * push per 120 s (15 s for the first after a rebirth) and only on a change, visible tab only, plus one keepalive push when the page is hidden. Every push is
  * a plain submitStats (its B3 guards + the server's rules decide). Installed once, after the menu's own mount push.
  */
 export function startClimbPush() {
   if (!LEADERBOARD_ENABLED || !getMyProfile() || typeof window === 'undefined') return;
   installClimbPush({
     read: () => ({ level: readLevel(), rebirths: getRebirths() || 0 }),
-    push: ({ keepalive }) => (keepalive ? submitStats(true, { keepalive: true }) : submitStats()),
+    // forced: climbPush throttles itself (120 s / 15 s after a rebirth); submitStats' own 30 s client throttle would hold
+    // the post-rebirth push back. The B3 guards and the pending-rebirth settle still run (force skips neither).
+    push: ({ keepalive }) => submitStats(true, { keepalive: !!keepalive }),
     meta: pushMeta,
   });
 }

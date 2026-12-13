@@ -1,20 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { climbPushDue, installClimbPush, CLIMB_GAP_MS, CLIMB_CHECK_MS, HIDE_GAP_MS } from './climbPush.js';
+import { climbPushDue, installClimbPush, CLIMB_GAP_MS, REBIRTH_GAP_MS, CLIMB_CHECK_MS, HIDE_GAP_MS } from './climbPush.js';
 
 const last = { at: 1000, level: 1, rebirths: 78 };
 
-test('due: a level change after the 30 s gap', () => {
+test('the gaps: 120 s for a climb, 15 s for the first push after a rebirth', () => {
+  assert.equal(CLIMB_GAP_MS, 120000);
+  assert.equal(REBIRTH_GAP_MS, 15000);
+});
+test('due: a level change after the 120 s gap', () => {
   assert.equal(climbPushDue({ now: 1000 + CLIMB_GAP_MS, cur: { level: 40, rebirths: 78 }, last }), true);
 });
 test('not due inside the gap, however much changed', () => {
-  assert.equal(climbPushDue({ now: 1000 + CLIMB_GAP_MS - 1, cur: { level: 400, rebirths: 79 }, last }), false);
+  assert.equal(climbPushDue({ now: 1000 + CLIMB_GAP_MS - 1, cur: { level: 400, rebirths: 78 }, last }), false);
 });
 test('not due when nothing changed, however long ago', () => {
   assert.equal(climbPushDue({ now: 1e12, cur: { level: 1, rebirths: 78 }, last }), false);
 });
-test('a rebirth alone counts as a change', () => {
+test('a rebirth alone counts as a change, and only waits 15 s', () => {
   assert.equal(climbPushDue({ now: 1e9, cur: { level: 1, rebirths: 79 }, last }), true);
+  assert.equal(climbPushDue({ now: 1000 + REBIRTH_GAP_MS - 1, cur: { level: 30, rebirths: 79 }, last }), false);
+  assert.equal(climbPushDue({ now: 1000 + REBIRTH_GAP_MS, cur: { level: 30, rebirths: 79 }, last }), true);
 });
 test('never from a hidden tab, never before the first answered push', () => {
   assert.equal(climbPushDue({ now: 1e9, cur: { level: 9, rebirths: 78 }, last, hidden: true }), false);
@@ -38,14 +44,30 @@ function rig({ level = 1, rebirths = 78 } = {}) {
 }
 const flush = () => new Promise((r) => setImmediate(r));
 
-test('an hour of nonstop climbing: ≤ 1 push per 30 s, single-flight', async () => {
+test('an hour of nonstop climbing: ≤ 1 push per 120 s (30 an hour), single-flight', async () => {
   const st = rig();
   for (let t = CLIMB_CHECK_MS; t <= 3600 * 1000; t += CLIMB_CHECK_MS) {
     st.now = t; st.level += 3; st.tick(); st.tick(); // a double tick in the same instant must not double-push
     await flush();
   }
-  assert.equal(st.pushes.length, 120);
+  assert.equal(st.pushes.length, 30);
   for (let i = 1; i < st.pushes.length; i += 1) assert.ok(st.pushes[i].at - st.pushes[i - 1].at >= CLIMB_GAP_MS);
+  st.uninstall();
+});
+
+test('an hour of climbing with a rebirth every 5 min (the server allows 12/h): 30 + 12 pushes, each post-rebirth push within 25 s', async () => {
+  const st = rig();
+  const rebirthAt = [];
+  for (let t = CLIMB_CHECK_MS; t <= 3600 * 1000; t += CLIMB_CHECK_MS) {
+    st.now = t; st.level += 3;
+    if (t % 300000 === 0) { st.rebirths += 1; st.level = 1; rebirthAt.push(t); }
+    st.tick(); await flush();
+  }
+  assert.ok(st.pushes.length <= 30 + 12, `${st.pushes.length} pushes`);
+  for (const t of rebirthAt) {
+    const next = st.pushes.find((p) => p.at >= t);
+    if (next) assert.ok(next.at - t <= 25000, `rebirth at ${t}: first push ${next.at - t} ms later`);
+  }
   st.uninstall();
 });
 

@@ -1,11 +1,12 @@
 // e2e/board-climb-push.spec.js: THE CLIMB PUSH (dec12, board-oddities: TOASTER sat at R78 / LV 1 because nothing pushed
 // the climb after a rebirth). The board API is MOCKED (boardMock: lb.e2e.invalid, nothing leaves the machine). A player
 // whose row the server just rebirthed (R5 / LV 1) loads the menu (the mount push), then climbs. Checks:
-//   * the climb reaches the board on its own: one lb_submit3 carrying the new level, ≥ 30 s after the mount push;
+//   * the climb reaches the board on its own: one lb_submit3 carrying the new level, ≥ 120 s after the last push;
+//   * a REBIRTH is followed by a push within 15-25 s (not 120);
 //   * nothing more while nothing changes (an idle menu writes nothing);
 //   * a HIDDEN tab never pushes on the timer, however far the level moved;
 //   * pagehide sends one last push with fetch keepalive.
-// The page clock is Playwright's (page.clock) so the 30 s gaps take no wall time.
+// The page clock is Playwright's (page.clock) so the 120 s gaps take no wall time.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
@@ -48,10 +49,13 @@ async function boot(page) {
   await menuReady(page);
   return { board, subs };
 }
-const setLevel = (page, lv) => page.evaluate((l) => localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: l, f: 0, rc: 5, v: 10 })), lv);
+const setLevel = (page, lv, rc = 5) => page.evaluate(([l, r]) => {
+  localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: l, f: 0, rc: r, v: 10 }));
+  localStorage.setItem('taw.s2.rebirths', String(r));
+}, [lv, rc]);
 const levels = (subs) => subs.map((s) => s.body.p_level);
 
-test('after a rebirth the climb reaches the board within 30 s; idle writes nothing; hidden never on a timer; pagehide keepalive', async ({ page }) => {
+test('the climb reaches the board ≤ 1 per 120 s; a rebirth is pushed within 25 s; idle writes nothing; hidden never on a timer; pagehide keepalive', async ({ page }) => {
   test.setTimeout(90_000);
   const { subs } = await boot(page);
   // the menu's own mount push (LV 1, R5)
@@ -69,27 +73,37 @@ test('after a rebirth the climb reaches the board within 30 s; idle writes nothi
   await expect.poll(() => subs.length, { timeout: 10000 }).toBe(mount + 1);
   expect(levels(subs).at(-1)).toBe(40);
 
-  // inside 30 s of that push a further climb waits; after the gap it goes
+  // inside 120 s of that push a further climb waits; after the gap it goes
   await setLevel(page, 60);
-  await page.clock.runFor(20_000);
-  expect(subs.length, '≤ 1 push per 30 s').toBe(mount + 1);
-  await page.clock.runFor(15_000);
+  await page.clock.runFor(100_000);
+  expect(subs.length, '≤ 1 push per 120 s').toBe(mount + 1);
+  await page.clock.runFor(30_000);
   await expect.poll(() => subs.length, { timeout: 10000 }).toBe(mount + 2);
   expect(levels(subs).at(-1)).toBe(60);
+
+  // A REBIRTH (R5 → R6, LV 1, then climbing): pushed within 25 s, not after the 120 s gap
+  await setLevel(page, 1, 6);
+  await page.clock.runFor(10_000);
+  expect(subs.length, 'not inside 15 s').toBe(mount + 2);
+  await setLevel(page, 12, 6);
+  await page.clock.runFor(15_000);
+  await expect.poll(() => subs.length, { timeout: 10000 }).toBe(mount + 3);
+  expect(subs.at(-1).body.p_rebirths).toBe(6);
+  expect(levels(subs).at(-1)).toBe(12);
 
   // HIDDEN TAB: the timer never pushes, however far the level moves
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
   });
-  await setLevel(page, 90);
+  await setLevel(page, 90, 6);
   await page.clock.runFor(4_000); // (still inside the 5 s hide gap: the hide push needs ≥ 5 s since the last)
   await page.clock.runFor(120_000);
-  expect(subs.length, 'a hidden tab never pushes on the timer').toBe(mount + 2);
+  expect(subs.length, 'a hidden tab never pushes on the timer').toBe(mount + 3);
 
   // PAGEHIDE: one last push, sent with keepalive
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-  await expect.poll(() => subs.length, { timeout: 10000 }).toBe(mount + 3);
+  await expect.poll(() => subs.length, { timeout: 10000 }).toBe(mount + 4);
   expect(levels(subs).at(-1)).toBe(90);
   const sent = await page.evaluate(() => window.__submits);
   expect(sent.at(-1).keepalive, 'the pagehide push outlives the page').toBe(true);
