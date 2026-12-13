@@ -211,6 +211,8 @@ window.addEventListener('resize', applyAppScale);
 // this branch, its lazy import and the whole kit chunk are compiled out of what ships. Not linked
 // anywhere in the app.
 /* global __KIT_GALLERY__ */
+// E2E reward hook (dec12): same build-time gate — window.__TAW_REWARDS puts extreme numbers on a real end card
+if (__KIT_GALLERY__) import('./e2e/rewardSeam.js')
 if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   import('./components/kit/gallery/boot.jsx')
 } else {

@@ -305,6 +305,24 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
   }, []);
   // a new tally line rendered while the tally runs (before paint, so it never flashes in early)
   useLayoutEffect(() => { if (lateRef.current) lateRef.current(); }, [lines.length]);
+  // HERO TIGHT (dec13 end-strip): on a short laptop (1366x625) the FOOT's extras wrap to two lines (REBIRTH READY over a TRY
+  // row), the foot row grows and the hero row shrinks under its content — the BEST WORD chip sat ON the REBIRTH READY button.
+  // When the hero's content is taller than its row, the chip (flavour) goes. Measured on mount and when a part resizes (the
+  // extras arrive late), never per frame; once tight it stays tight (no show/hide flapping).
+  useLayoutEffect(() => {
+    const el = root.current;
+    const inner = el && el.querySelector('.rs2-hero-in');
+    if (!inner) return undefined;
+    const check = () => {
+      if (!el.isConnected || el.dataset.heroTight || !inner.querySelector('.rs2-best')) return;
+      if (inner.scrollHeight - inner.clientHeight > 1) el.dataset.heroTight = '1';
+    };
+    check();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    if (ro) { ro.observe(inner); const foot = el.querySelector('.rs2-foot'); if (foot) ro.observe(foot); }
+    return () => { if (ro) ro.disconnect(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const heroLabel = iWon
     ? `You win. Placed #${place} of ${of}.`
