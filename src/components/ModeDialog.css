@@ -85,8 +85,8 @@
    fades in as one unit, so nothing here animates separately. */
 .mode-dialog-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 8px;
+  right: 8px;
   z-index: 3;
   /* Unified with the app's canonical close ✕ control (StatsScreen/ShopScreen): 40×40, dark
      #0d0618 fill with a white glyph, 3px black outline, 8px radius, hard 3px offset shadow
@@ -578,6 +578,9 @@
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-actions:not(.has-solo):not(.has-choices) .mode-dialog-btn { flex: 1 1 100%; min-height: 56px; }
   /* the title's inline boxes stand taller than its 0.98 line: room above so the first word is never clipped */
   .mode-dialog-content.has-art .mode-dialog-title { padding-top: 6px; }
+  /* a gutter for the house ✕ in the corner (KitCloseButton, back/close sweep): beside the art a long title (WORD BOMB at
+     1366x625) ran its last letter under it; it wraps instead (BLITZ keeps its one nowrap line and its own width) */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title { padding-right: 24px; }
 }
 /* BLITZ keeps its single column (the pack picker needs the width): the art is a banner over the title — only on a
    screen tall enough (≥ 1000px) that the six-across packs still show without a scroll (e2e/blitz-pack-picker-fit) */
