@@ -50,7 +50,7 @@ import { boardMoves, boardSnapshot, hasEarned } from '../leaderboard/s2Board.js'
 import { useMomentHold } from '../lib/useMomentSlot';
 import { formatNum } from '../format';
 import CastArt from '../cast/CastArt.jsx';
-import { castFor, castSrc, heroById } from '../cast/cast.js';
+import { castFor, castSrc, heroById, readMain } from '../cast/cast.js';
 import { headImgStyle } from '../cast/faceBox.js';
 import { headSrc, headFallback } from '../cast/headSrc.js';
 import KitIcon from './kit/KitIcon.jsx';
@@ -438,6 +438,16 @@ export default function LeaderboardV2({ onBack }) {
     }
   }, []);
 
+  // the board is an opaque full-screen layer: mark <html> so the menu, wall art and particles it covers skip rendering
+  // (LeaderboardV2.css, content-visibility - the ROLL screen's pattern). Board review dec12: under the board the wall's
+  // parallax, the graffiti, the cursor dot and the menu kept restyling + repainting every frame for nothing (idle main
+  // thread 1.7-2.4 s per 3 s -> 0.3-0.9 s). Beats are NOT held: the LEGEND seal on the board pops with the music.
+  useEffect(() => {
+    const de = document.documentElement;
+    de.setAttribute('data-lb-cover', '');
+    return () => de.removeAttribute('data-lb-cover');
+  }, []);
+
   useEffect(() => {
     markBoardSeen();
     let live = true;
@@ -550,7 +560,9 @@ export default function LeaderboardV2({ onBack }) {
     });
     root.querySelectorAll('.lb2-mv.is-up .lb2-mv-ico').forEach((el) => kitPlay(el, BOB, { duration: 900, delay: 400, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-mv.is-down .lb2-mv-ico').forEach((el) => kitPlay(el, SINK, { duration: 1300, delay: 400, easing: 'ease-in-out' }));
-    root.querySelectorAll('.lb2-row.is-me').forEach((el) => kitPlay(el, pulse('rotate(-1deg)'), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
+    // YOUR row's pop scales its CELLS, never the tilted row itself: a scaled row pushed its corners 1-2px past the scroll
+    // box (which clips sideways) for the beat (dec12). The plate keeps its tilt; the content inside it pops.
+    root.querySelectorAll('.lb2-row.is-me > *').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-col.is-me .lb2-who').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 600, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-row .lb2-seal').forEach((el, i) => kitPlay(el, STAMP_EDGE, { duration: 300, delay: 380 + Math.min(i, 9) * 55, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }));
     root.querySelectorAll('.lb2-col').forEach((col) => {
@@ -591,12 +603,17 @@ export default function LeaderboardV2({ onBack }) {
       const step = passed.length ? passed[0].offsetHeight : meEl.offsetHeight;
       if (passed.length) {
         const dy = step * passed.length;
+        const climb = { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' };
+        // the row only MOVES; its cells take the lift (a scaled row poked past the scroll box's sides)
         kitPlay(meEl, [
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1)` },
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1.06)`, offset: 0.15 },
-          { transform: 'translateY(-6px) rotate(-1deg) scale(1.06)', offset: 0.75 },
-          { transform: 'translateY(0) rotate(-1deg) scale(1)' },
-        ], { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+          { transform: `translateY(${dy}px) rotate(-1deg)` },
+          { transform: `translateY(${dy}px) rotate(-1deg)`, offset: 0.15 },
+          { transform: 'translateY(-6px) rotate(-1deg)', offset: 0.75 },
+          { transform: 'translateY(0) rotate(-1deg)' },
+        ], climb);
+        meEl.querySelectorAll(':scope > *').forEach((el) => kitPlay(el, [
+          { transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.15 }, { transform: 'scale(1.06)', offset: 0.75 }, { transform: 'scale(1)' },
+        ], climb));
         passed.forEach((el, i) => kitPlay(el, [
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1 },
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1, offset: 0.2 + (0.5 * (passed.length - 1 - i)) / Math.max(1, passed.length) },
@@ -735,7 +752,13 @@ export default function LeaderboardV2({ onBack }) {
                 </span>
               </div>
             ) : (
-              <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+              // not on the board yet (dec12 fit sweep): the panel was one line at the foot of an empty box. YOUR hero stands
+              // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
+              <div className="lb2-climb-empty">
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
+                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
+              </div>
             )}
             {meRow && climbTo ? (
               <p className="lb2-climb-next">

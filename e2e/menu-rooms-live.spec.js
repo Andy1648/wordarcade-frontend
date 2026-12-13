@@ -10,7 +10,8 @@
 //   LIVE_BASE=http://localhost:4517 PW_PORT=4517 npx playwright test e2e/menu-rooms-live.spec.js --workers=1
 // Against a backend WITHOUT hostName/hostHero the row falls back to the mode name + icon: set MR_OLD_BACKEND=1.
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.MR_SHOT_DIR || '';
@@ -57,8 +58,7 @@ test('two browsers: a public room appears on the OTHER menu, JOIN puts both in t
   const host = await freshPage(browser, 'mecha', 'HOSTBOT');
   await host.goto('/?portal=1&season2=1');
   await menuReady(host);
-  await (await revealMode(host, 'word-bomb')).click();
-  await host.locator('.mode-dialog-btn-create:visible').first().click();
+  await openCreateRoom(host, 'word-bomb');
   await intoRoom(host, 'HOSTBOT');
   const code = (await host.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
 
