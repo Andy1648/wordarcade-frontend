@@ -335,12 +335,16 @@ export function settleGame(state, { mode, gameWins = 0, now = Date.now(), need =
 /**
  * The NUDGE: the unfinished quest closest to done and what finishes it — { id, text, left } or null when every quest on
  * the board is done. Closest = the smallest share of the target left (a 1-thing quest counts as half done).
+ * `mode` (dec13): the game just played. When given, only that mode's quests and the any-game ones count — a WORD RACE end
+ * card said "A BLITZ WIN FINISHES A QUEST". `null` (a game with no quests of its own) keeps the any-game ones only.
  */
-export function nudge(state) {
+export function nudge(state, mode) {
+  const only = mode === undefined ? undefined : modeOf(mode);
   let best = null;
   for (const id of boardIds(state)) {
     if (state.done.includes(id)) continue;
     const q = BY_ID[id];
+    if (only !== undefined && q.mode !== 'any' && q.mode !== only) continue;
     const have = progressOf(state, id);
     const left = Math.max(1, q.target - have);
     const score = q.target === 1 ? 0.5 : left / q.target;

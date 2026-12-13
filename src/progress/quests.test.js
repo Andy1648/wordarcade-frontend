@@ -203,6 +203,14 @@ test('nudge: the closest quest and what finishes it', () => {
   assert.equal(nudge(modes).text, '1 MORE MODE FINISHES A QUEST');
   const all = { ...s, done: [...s.picks, s.wpick] };
   assert.equal(nudge(all), null);
+  // dec13: the hint names the mode just played — a race never hears about a BLITZ win
+  const race = { ...s, picks: ['q-bl-win', 'q-ra-words', 'q-games3'], wpick: 'w-games25', prog: { 'q-ra-words': 3, 'q-games3': 0 }, done: [] };
+  assert.equal(nudge(race).text, 'A BLITZ WIN FINISHES A QUEST');
+  assert.equal(nudge(race, 'word-race').text, '12 MORE WORDS FINISH A QUEST');
+  assert.equal(nudge(race, 'race').id, 'q-ra-words');
+  assert.equal(nudge(race, 'category-blitz').text, 'A BLITZ WIN FINISHES A QUEST');
+  assert.equal(nudge(race, null).id, 'q-games3');
+  assert.equal(nudge({ ...race, picks: ['q-bl-win'] }, 'chain').id, 'w-games25');
   assert.equal(board(s).length, 4);
   assert.equal(board(s)[3].slot, -1);
 });

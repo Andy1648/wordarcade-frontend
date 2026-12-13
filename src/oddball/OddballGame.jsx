@@ -30,6 +30,7 @@ import { sndWordRejected, sndRunOver, sndStreakExtended } from '../audio/gameSou
 import { sndBoom, sndLand, sndLoaded, sndMaybe, sndTick, sndTada } from './sounds.js';
 import { track } from '../lib/analytics.js';
 import { formatNum } from '../format';
+import { XpEarnedLine, useGameXpRound } from '../components/xp/XpEarned';
 import { heroById, readMain } from '../cast/cast.js';
 import { SHARE_ARRIVAL } from './launch.js';
 import {
@@ -68,6 +69,10 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
   const [run, setRunState] = useState(() => resumeAt(loadRun(today.day)).run);
   const [mode, setMode] = useState('daily'); // daily | endless
   const [phase, setPhaseState] = useState('title');
+  // GAME XP (dec13): every accepted answer credits XP (payout.js awardWordXp) — the end card says how much, like every mode.
+  // One mark per RUN (begin() bumps runNo, beside the WINS reset), never per prompt: phase flips play → fly → reveal each answer.
+  const [runNo, setRunNo] = useState(0);
+  const xpSince = useGameXpRound(runNo);
   const [listName, setListName] = useState(null);
   const [loadErr, setLoadErr] = useState(false);
   const [list, setListState] = useState(null);
@@ -405,6 +410,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
     clearTimers();
     pay.current = { words: 0, weight: 0 };
     setEarned(0);
+    setRunNo((n) => n + 1);
     setMisses([]);
     setNewBest(false);
     fresh.current = true;
@@ -571,6 +577,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
             })}
           </ol>
           <p className="ob-end-note">{notes.join(' ')}</p>
+          <XpEarnedLine since={xpSince} className="ob-xp" />
           <MissList misses={misses} />
         </div>
         <div className="ob-btns">
@@ -603,6 +610,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
           ))}
         </ol>
         {earned > 0 && <p className="ob-end-note">+{formatNum(earned)} WINS</p>}
+        <XpEarnedLine since={xpSince} className="ob-xp" />
         <MissList misses={misses} />
       </div>
       <div className="ob-btns">

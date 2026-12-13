@@ -95,7 +95,7 @@ function settle(state, ev) {
     ticks: [...ticks.values()],
     payouts,
     xp: xpGained > 0 ? { from: { level: xpFrom.level, frac: xpFrom.frac }, to: { level: xpTo.level, frac: xpTo.frac }, gained: xpGained } : null,
-    nudge: nudge(next),
+    nudge: nudge(next, mode), // the game just played: never a hint for another mode
   };
   ticks = new Map();
   return next;

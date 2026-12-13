@@ -227,7 +227,8 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       live = false;
       if (result) shownAt = Math.max(shownAt, result.at);
       let n = result && result.nudge;
-      if (!n) { try { n = nudgeOf(today()); } catch { n = null; } }
+      // the hint names the mode just played (or any game) — with no result the mode is unknown, so any-game quests only
+      if (!n) { try { n = nudgeOf(today(), result ? result.mode : null); } catch { n = null; } }
       // SAVE YOUR RANK (nov21): a guest PROMOTED into a new league is asked once (signInNudge.js caps it: 3 days between
       // asks, NOT NOW rests it a week). The quest nudge steps aside for that game; the tap opens the sign-in sheet.
       try {
@@ -236,6 +237,8 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       let rows = [];
       try { rows = buildRows({ result, contract: contractRow(gemsSince), league }); } catch { rows = []; } // never a stuck card
       setData({ rows, nudge: n });
+      // Word Bomb's card (.rs2): its BoardClimb steps aside for good once the board read lands (a row the fit drops has no room
+      // in that card — handing the climb back overlapped its tally). Other cards follow paradeLeagueShown below.
       const card = cardRef && cardRef.current;
       if (card && league) card.dataset.paradeLeague = '1';
     };
@@ -273,6 +276,16 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     return () => mo.disconnect();
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps -- one end layout per card
   useEffect(() => () => { const card = cardRef && cardRef.current; if (card) delete card.dataset.paradeCollapsed; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // SAID ONCE (dec13 — Category Blitz at 1920 showed the climb twice): a PROMOTION is the parade's to tell (its PROMOTED row; the
+  // card's BoardClimb steps aside while that row is drawn — a fit that drops it hands the climb back). A plain climb is the
+  // BoardClimb's (it names who you passed): the parade's BOARD row hides beside it (ResultsParade.css).
+  useEffect(() => {
+    const card = cardRef && cardRef.current;
+    if (!card) return;
+    if (rows && rows.some((r) => r.kind === 'league' && r.move && r.move.dir === 'up')) card.dataset.paradeLeagueShown = '1';
+    else delete card.dataset.paradeLeagueShown;
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps -- the card root is stable
+  useEffect(() => () => { const card = cardRef && cardRef.current; if (card) { delete card.dataset.paradeLeague; delete card.dataset.paradeLeagueShown; } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- FIT (one layout pass, never per frame): drop the least important row until the parade fits its column
   useLayoutEffect(() => {

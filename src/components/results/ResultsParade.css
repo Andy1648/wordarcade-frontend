@@ -171,6 +171,10 @@
 .rs2.has-parade:not(.rs2--narrow) .rs2-prow:not(.is-me):nth-child(n+4) { display: none; }
 /* a board climb the parade's LEAGUE row already shows is not said twice in the extras */
 .rs2[data-parade-league] .bc { display: none; }
+/* dec13 SAID ONCE on every other end card (Category Blitz at 1920 said it twice): a PROMOTION is the parade's PROMOTED row;
+   a plain climb is the BoardClimb's, and the parade's BOARD row hides beside it (scoped :has — results page only) */
+[data-parade-league-shown] .bc { display: none; }
+[data-parade-ready]:not(.rs2):not([data-parade-league-shown]):has(.bc) .rp-row--league { display: none; }
 
 .rs2--narrow .rp-row { min-height: 46px; padding-right: 8px; }
 .rs2--narrow .rp-art,

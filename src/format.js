@@ -61,6 +61,21 @@ export function formatRank(n) {
   return '#' + (r < 1e6 ? grouped(r) : formatNum(r));
 }
 
+/**
+ * A rank on a 4-CHARACTER sticker (dec13, the menu's board button): the exact place below 1,000, then whole thousands
+ * rounded DOWN (#10K = somewhere in 10,000–10,999), then tenths of a million. Measured: the sticker has 72px to the next
+ * tile at 1366 and 68px at 390 — "#500" / "#99K" fit, "#10.7K" (75px) and "#10,650" (85px) cover the neighbour. The exact
+ * place stays in the button's label and on the board.
+ */
+export function formatRankTag(n) {
+  const r = Math.floor(Number(n));
+  if (!Number.isFinite(r) || r < 1) return '#?';
+  if (r < 1000) return `#${r}`;
+  if (r < 1e5) return `#${Math.floor(r / 1000)}K`;
+  if (r < 1e7) return `#${Math.floor(r / 1e5) / 10}M`;
+  return `#${Math.floor(r / 1e6)}M`;
+}
+
 export function grouped(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, THIN);
 }
