@@ -438,6 +438,16 @@ export default function LeaderboardV2({ onBack }) {
     }
   }, []);
 
+  // the board is an opaque full-screen layer: mark <html> so the menu, wall art and particles it covers skip rendering
+  // (LeaderboardV2.css, content-visibility - the ROLL screen's pattern). Board review dec12: under the board the wall's
+  // parallax, the graffiti, the cursor dot and the menu kept restyling + repainting every frame for nothing (idle main
+  // thread 1.7-2.4 s per 3 s -> 0.3-0.9 s). Beats are NOT held: the LEGEND seal on the board pops with the music.
+  useEffect(() => {
+    const de = document.documentElement;
+    de.setAttribute('data-lb-cover', '');
+    return () => de.removeAttribute('data-lb-cover');
+  }, []);
+
   useEffect(() => {
     markBoardSeen();
     let live = true;
