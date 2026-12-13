@@ -16,7 +16,10 @@ import { layoutDefects } from './support/overlap.js';
 import { smallAndClipped } from './support/fitScan.js';
 import { PATCH_ID } from '../src/components/patchNotes/patchSeen.js';
 
-process.env.SHOT_FONTS = '1'; // the real Bungee: the fallback font hides overflow and mis-sizes FitText
+// the real Bungee (the fallback font hides overflow and mis-sizes FitText) — let Google Fonts through on THIS spec's pages
+// only: setting process.env.SHOT_FONTS at module scope leaked into every CI worker (the runner loads all specs) and
+// moved text in ~80 unrelated fit gates
+const realFonts = (page) => page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (r) => r.continue());
 const SHOTS = process.env.SHOTS;
 const SIZES = [[1920, 743], [1366, 625], [390, 844]];
 const SAVES = {
@@ -28,6 +31,7 @@ async function boot(page, w, h, s) {
   await page.setViewportSize({ width: w, height: h });
   await page.route('**/umami.is/**', (r) => r.abort());
   await installBackendMock(page);
+  await realFonts(page);
   await page.route('**/api/checkout', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"url":"/"}' }));
   await page.route('**/rest/v1/rpc/pay_gems_pending', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rows: [], spent_cents: 0, cap_cents: 2000, flagged: false, profile: true }) }));
   await page.route('**/rest/v1/rpc/pay_first_buy_open', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: 'true' }));
