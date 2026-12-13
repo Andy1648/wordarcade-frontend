@@ -20,7 +20,7 @@ import { markXpBoost, tryLetterCredit, popXpMult } from './letterXp';
 import { boostMult } from './boost';
 import { letterPerkMult } from './markPerks';
 import { playClack } from './clack';
-import { loadRarityIndex, rarityOf } from './rarityIndex';
+import { preloadRarityIndex, rarityOf } from './rarityIndex';
 import { wpmStart, wpmAddWord, wpmEnd, wpmKeyStroke } from './wpmLive';
 import { equippedPopColors } from '../theme/themes';
 import { wornPopStyle, EQUIP_CHANGE } from './shop';
@@ -87,7 +87,7 @@ export function useXpCapture({ fxRef, active = true, isBlocked, onCredit } = {})
 
   useEffect(() => {
     if (!active) return undefined;
-    loadRarityIndex(); // warm the rank index so the menu self-test can score words
+    preloadRarityIndex(); // warm the rank index (after load + idle) so the menu self-test can score words
     wpmStart('menu'); // WPM: menu free-typing is its own self-test session
     // THEME: the per-keystroke pop colours follow the equipped theme. Read once here (stable for
     // the menu session — equipping a theme remounts this hook via the shop round-trip, like

@@ -53,16 +53,19 @@
     <!-- Google Fonts CSS loaded NON-render-blocking (perf/assets, Job 17): media="print" +
          onload swap so the stylesheet parse never blocks first paint. Every family is
          display=swap, so text paints in the fallback immediately regardless; <noscript>
-         keeps it working with JS off. -->
+         keeps it working with JS off.
+         COLD LOAD (dec12): Dela Gothic One (123 of the 141 @font-face blocks — ~107 KB of a 122 KB stylesheet, a
+         CJK font) and Bangers are SAT RUSH's alone; they load with its chunk (src/satRush/satFonts.js), so a first
+         visit on a slow link no longer spends its bandwidth on them before the app's own JS. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Bungee+Outline&family=Space+Mono:wght@400;700&display=swap"
         rel="stylesheet"
       />
     </noscript>
