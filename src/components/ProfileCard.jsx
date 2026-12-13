@@ -17,7 +17,7 @@ import LeagueBadge from '../leaderboard/LeagueBadge.jsx';
 import { kitPlay } from './kit/motion.js';
 import { CARD_RAR, cardTier } from './markCard/palette.js';
 import { rollMarkById } from '../progress/markRollsCore.js';
-import { fetchShowcase, knownShowcase, saveBio, myBio, fetchUnlistedFinds } from '../leaderboard/showcase.js';
+import { fetchShowcaseResult, knownShowcase, saveBio, myBio, fetchUnlistedFinds } from '../leaderboard/showcase.js';
 import { unlistedById, unlistedArt } from '../unlisted/unlisted.js';
 import { bioVerdict, BIO_MAX } from '../leaderboard/nameFilter.js';
 import { formatNum } from '../format';
@@ -194,7 +194,8 @@ function Tile({ icon, value, label, tone, children }) {
   return (
     <div className="pc-tile" style={{ '--pc-tone': tone }}>
       <KitIcon name={icon} size={34} shadow={2} extras={false} className="pc-tile-ico" />
-      <span className="pc-tile-v">{value}</span>
+      {/* a big number never ends in "…" (dec12: 99/127 GEARS FOUND read "99/1…" at 360): it shrinks to the tile instead */}
+      <FitText className="pc-tile-v" min={0.55}>{value}</FitText>
       <span className="pc-tile-k">{label}</span>
       {children}
     </div>
@@ -209,6 +210,7 @@ export default function ProfileCard({ row, mine = false, onClose }) {
   // opens whole: nothing to wait for, nothing that moves when it lands
   const [show, setShow] = useState(() => knownShowcase(row.id));
   const [waited] = useState(show === undefined); // opened before its data: the description's room is held from the start
+  const [failed, setFailed] = useState(false); // dec12: the read BROKE (offline / 5xx) — not "no showcase yet"
   const [gear, setGear] = useState(null); // the gear whose sheet is open
   const [finds, setFinds] = useState([]); // 052 THE UNLISTED: this player's server serials (the worn one's FINDER # on its card)
   const cardRef = useRef(null);
@@ -216,7 +218,9 @@ export default function ProfileCard({ row, mine = false, onClose }) {
   useEffect(() => {
     let live = true;
     // yours is asked for again: you may have changed gear since the board was read (and only your card shows badges)
-    fetchShowcase(row.id, { fresh: mine }).then((s) => { if (live && (s || !mine || !knownShowcase(row.id))) setShow(s || null); });
+    fetchShowcaseResult(row.id, { fresh: mine }).then(({ row: s, failed: f }) => {
+      if (live && (s || !mine || !knownShowcase(row.id))) { setShow(s || null); setFailed(!s && f); }
+    });
     return () => { live = false; };
   }, [row.id, mine]);
   // the server serials are only ever printed on a worn UNLISTED gear's own card
@@ -258,7 +262,9 @@ export default function ProfileCard({ row, mine = false, onClose }) {
           <span className="pc-sub-c"><KitIcon name="rebirth" size={26} shadow={1} extras={false} /> R{formatNum(Number(row.rebirths) || 0)}</span>
           <span className="pc-sub-c"><KitIcon name="levels" size={26} shadow={1} extras={false} /> LV {formatNum(Number(row.level) || 1)}</span>
         </div>
-        {waited && !mine && !s.bio ? <div className="pc-bio is-wait" aria-hidden="true" data-loading={loading ? '' : undefined}><span className="pc-bio-k">ABOUT</span><p className="pc-bio-t">{WAIT}</p></div>
+        {/* dec12: a read that BROKE says so, in the description's room (the "?" tiles below alone read as "nothing to show") */}
+        {failed ? <p className="pc-failed" role="status" data-testid="profile-failed">COULDN’T LOAD — CHECK YOUR CONNECTION.</p> : null}
+        {failed && !mine ? null : waited && !mine && !s.bio ? <div className="pc-bio is-wait" aria-hidden="true" data-loading={loading ? '' : undefined}><span className="pc-bio-k">ABOUT</span><p className="pc-bio-t">{WAIT}</p></div>
           : <Bio text={typeof s.bio === 'string' ? s.bio : mine ? myBio() : ''} mine={mine} />}
         <div className="pc-gears" data-testid="profile-gears">
           <Gear id={s.gear1} slot={1} known={!!show} loading={loading} onOpen={setGear} />
