@@ -122,7 +122,7 @@ import { makeLuckyOracle, luckyReward, randomSeed } from './progress/luck';
 import { recordAcceptedWord } from './progress/collection';
 import { noteWord, noteSession, noteLucky } from './progress/records';
 import { markComboKeep, markRarityStep } from './progress/marks';
-import { loadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
+import { preloadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
 import { bumpRarity } from './progress/rarity';
 import {
   saveDailyState,
@@ -562,7 +562,7 @@ function App() {
   // Preload the rarity rank index once (its own lazy chunk) so word-value scoring is ready by the
   // time play starts. Idempotent + single-flight; a failed load degrades to all-COMMON (×1).
   useEffect(() => {
-    loadRarityIndex();
+    preloadRarityIndex(); // after load + idle (dec12 cold load); an early game word waits via whenRarityReady
     // WORD SENSE was deleted (feat/cut-secrets-rarity). Anyone who bought tiers gets the full
     // purchase price back on this boot, once, silently — see progress/wordSenseRefund.js for why
     // it is silent and why it is safe to call on every load.
