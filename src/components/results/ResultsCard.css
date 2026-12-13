@@ -542,3 +542,27 @@ body:has(.rs2) .wct { display: none; }
 .rs2-gems:has(.gems-earned[data-gems-total='0']) { display: none; }
 .rs2-total:has([data-wins-total='0']) { display: none; }
 .rs2-sum:not(:has(> :not(.rs2-gems:has(.gems-earned[data-gems-total='0'])):not(.rs2-total:has([data-wins-total='0'])))) { display: none; }
+
+/* PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180, 1024x1366). The 1366×657 sheet scaled to a portrait window's
+   WIDTH is ~0.55× — a small landscape card in the top half of the screen, with 8 names crushed into a 180px list. A
+   portrait window gets a TALL sheet instead (940u wide; ResultsCard.jsx scales it to the window): the hero and the
+   tally side by side, the full-width player list under them, the footer last. */
+@media (min-width: 701px) and (orientation: portrait) {
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) {
+    --rs2-hero-w: 430px;
+    width: calc(940px * var(--u));
+    height: auto;
+    grid-template-columns: calc(430px * var(--u)) minmax(0, 1fr);
+    grid-template-rows: calc(58px * var(--u)) minmax(calc(400px * var(--u)), auto) auto auto;
+    grid-template-areas: 'top top' 'hero tally' 'players players' 'foot foot';
+    row-gap: calc(18px * var(--u));
+  }
+  .game-over-overlay .game-over-card.rs2.has-learn:not(.rs2--narrow) {
+    grid-template-rows: calc(58px * var(--u)) minmax(calc(320px * var(--u)), auto) auto auto auto;
+    grid-template-areas: 'top top' 'hero tally' 'learn tally' 'players players' 'foot foot';
+  }
+  /* the list has the card's width: its rows keep their full height, YOU fits beside a 20-character name again */
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) .rs2-prow.is-me .rs2-you { display: flex; }
+  /* ...and it has the height for the whole table (the landscape sheet keeps the podium + YOU beside the parade) */
+  .game-over-overlay .game-over-card.rs2.has-parade:not(.rs2--narrow) .rs2-prow:not(.is-me):nth-child(n+4) { display: flex; }
+}
