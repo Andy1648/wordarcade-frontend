@@ -17,8 +17,16 @@ import { MODE_NAME, MODE_PATH } from './src/oddball/name.js'
 // This middleware makes the local servers match: an extensionless request whose `<path>/index.html`
 // exists on disk is served that file, exactly as Vercel would, and everything else falls through to
 // the SPA fallback untouched. It runs in dev and preview only — it emits nothing into the bundle.
+// THE OUTPUT FOLDER (dec12): the plugins below write into / serve from the build's RESOLVED outDir — `vite build --outDir x`
+// and `vite preview --outDir x` included. Handing them the config's default ('dist') let a build into another folder write its
+// route shells into dist/ and a preview of that folder serve dist's stale shell (whose hashed index-*.js was long gone).
+export const outDirOf = (config, fallback) => {
+  const o = config && config.build && config.build.outDir
+  return o ? resolve(config.root || process.cwd(), o) : fallback
+}
+
 function vercelStaticParity(rootDirs) {
-  const roots = [].concat(rootDirs)
+  const roots = [].concat(rootDirs) // [build output, public]
   const serveIfPresent = (req, res, next) => {
     try {
       const raw = (req.url || '/').split('?')[0].split('#')[0]
@@ -58,6 +66,8 @@ function vercelStaticParity(rootDirs) {
       server.middlewares.use((req, res, next) => serveIfPresent(req, res, next))
     },
     configurePreviewServer(server) {
+      // preview: the folder actually being previewed (--outDir included) stands in for the default build output
+      roots.splice(0, 1, outDirOf(server.config, roots[0]))
       server.middlewares.use((req, res, next) => serveIfPresent(req, res, next))
     },
   }
@@ -164,10 +174,12 @@ export function renderSitemap(lastmod) {
 // Emit dist/sitemap.xml at build time with today's date as <lastmod>. Skipped for
 // the portal build (an isolated iframe embed that isn't crawled, so it needs no
 // sitemap). Runs after the bundle is written so nothing overwrites it.
-function sitemapPlugin(outDir) {
+export function sitemapPlugin(defaultOutDir) {
+  let outDir = defaultOutDir
   return {
     name: 'generate-sitemap',
     apply: 'build',
+    configResolved(config) { outDir = outDirOf(config, defaultOutDir) },
     writeBundle() {
       const lastmod = new Date().toISOString().slice(0, 10) // YYYY-MM-DD (build date)
       writeFileSync(resolve(outDir, 'sitemap.xml'), renderSitemap(lastmod))
@@ -231,10 +243,12 @@ function stripHtmlCommentsPlugin() {
   }
 }
 
-function pageMetaPlugin(outDir) {
+export function pageMetaPlugin(defaultOutDir) {
+  let outDir = defaultOutDir
   return {
     name: 'page-meta-shells',
     apply: 'build',
+    configResolved(config) { outDir = outDirOf(config, defaultOutDir) },
     closeBundle() {
       const shell = resolve(outDir, 'index.html')
       if (!existsSync(shell)) return
