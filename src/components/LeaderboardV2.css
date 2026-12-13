@@ -2,6 +2,13 @@
    page, every length × --lb2-k (set on mount / resize); the podium reads --pk (= --lb2-k; 0.5 on a phone). Small text
    floors at 13px. Flat fills, black ink, hard offset shadows, a plain WHITE podium. Motion is kit one-shots (transform /
    opacity); nothing loops at rest. */
+/* while the board covers the page (LeaderboardV2 sets html[data-lb-cover]), what it covers is not rendered at all - no
+   style, layout or paint for the hidden menu, wall art and particles (they keep their state; closing the board shows them) */
+html[data-lb-cover] .homepage-stage,
+html[data-lb-cover] .menu-xp-fx,
+html[data-lb-cover] .wall-scene,
+html[data-lb-cover] .particle-field,
+html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2 {
   --lb2-k: 1;
   --pk: var(--lb2-k);
