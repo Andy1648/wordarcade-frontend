@@ -11,7 +11,6 @@ import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
 import { menuReady } from './support/menu.js';
 
-process.env.SHOT_FONTS = '1';
 const SHOTS = process.env.SHOTS;
 const SECRET = 'a7'.repeat(24);
 const TID = '2b6f5a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b';
