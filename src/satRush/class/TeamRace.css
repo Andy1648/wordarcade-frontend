@@ -290,3 +290,41 @@
     font-size: min(var(--fs-fr12), calc(150cqw / var(--len, 8)), 6vh);
   }
 }
+
+/* dec12 CLASS PC PASS: a team's name is never broken mid-word. THE FINAL BOARD put four lanes in four narrow columns
+   and printed "R/O/J/O" one letter a line and "AMAR/ILLO" at 1280-1920; it now deals as many lanes to a row as fit
+   whole (four on a projector, two by two on a laptop). The STRIP on a phone broke the leader's "▲ AMARILLO" into
+   "AMARIL/LO": its chips size to their names (a long name takes the room a short one leaves). */
+.fr-race.board.final .fr-race-lanes {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.fr-race.board.final .fr-lane-name,
+.fr-race.strip .fr-lane-name {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.fr-race.strip .fr-race-lanes {
+  display: flex;
+}
+.fr-race.strip .fr-lane {
+  flex: 1 1 auto;
+  min-width: min-content;
+}
+.fr-race.strip .fr-lane-name {
+  letter-spacing: 0.02em;
+}
+/* a SHORT desktop board (1920x743, 1366x625): four 44px lanes + the tally ran the side column 24px past the body, so
+   the lanes slim to 36px there (a mouse, not a thumb, drives the teacher's board) */
+@media (min-width: 900px) and (max-height: 820px) {
+  .fr-class-side .fr-race.board:not(.final) .fr-lane {
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .fr-class-side:has(> .fr-race) {
+    gap: 4px;
+  }
+  .fr-class-side .fr-race.board:not(.final) .fr-race-lanes {
+    gap: 4px;
+  }
+}

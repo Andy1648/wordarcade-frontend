@@ -1039,3 +1039,127 @@ button.fr-class-chip:focus-visible .fr-class-chip-x {
     font-size: min(var(--fs-h2), calc(125cqw / var(--len, 8)));
   }
 }
+
+/* dec12 CLASS PC PASS. A WIDE DESKTOP that is not tall (1920x743, a 1080p laptop with the browser's chrome): the console
+   was held to 1180px, 61% of the screen, and a long clue ("to wipe out, eradicate") wrapped to three lines in its
+   narrow panel and ran its letter boxes out of the bottom. The page takes the projector width at any height. */
+@media (min-width: 1500px) {
+  .fr-class-page.wide {
+    width: min(1640px, 94vw);
+  }
+  .fr-app .fr-class-page.wide {
+    width: min(1640px, var(--fr-page-w, 94vw));
+  }
+}
+/* CLASS DONE on a laptop / projector: the WORD LIST is the part that scrolls (it is a list), never the page body, so the
+   class score card stays whole beside it (its "missed" line was cut at the fold at 1280-1920 with 20 words + a race) */
+.fr-class-page.wide .fr-class-body:has(> .fr-class-done) {
+  overflow-y: hidden;
+}
+.fr-class-page.wide .fr-class-done {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr); /* a phone: the score, then the list */
+}
+.fr-class-page.wide .fr-class-done > .fr-class-summary {
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  align-self: stretch;
+  align-content: start;
+}
+@media (min-width: 900px) {
+  .fr-class-page.wide .fr-class-done {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+/* THE ROSTER, names shown (a class of 20+): the people column CENTRED its content, so the chip grid shrank to one
+   min-content column — 26 names in a 70px strip that ran up over the class code and scrolled the body 300px. The roster
+   takes the column's width and deals as many name columns as fit. */
+.fr-class-lobby.names .fr-class-people {
+  align-items: stretch;
+}
+.fr-class-lobby.names .fr-class-people > .fr-class-joined,
+.fr-class-lobby.names .fr-class-people > .fr-race,
+.fr-class-lobby.names .fr-class-people > .fr-class-names {
+  align-self: center;
+}
+.fr-class-lobby.names .fr-class-chips {
+  width: 100%;
+}
+/* A NAME IS NEVER SHRUNK UNDER THE 13px FLOOR: a chip's name WRAPS at its own spaces / hyphens ("Maximilian-" /
+   "Alexander") instead of FitText scaling the whole line to 11px; only a single word wider than its chip still scales */
+.fr-class-chip-name .fit-in {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.15;
+}
+/* NAMES SHOWN, 20+ students: the NAME LISTS are what scroll (they are lists), never the page body. The body used to
+   scroll 225-300px: on a laptop the console's "with hints" names ran under NEXT WORD; on a phone the roster ran up over
+   the QR and the class code, and the review's name groups squeezed the clue until the answer sat on the counts. Now the
+   code / QR / count and the clue keep their natural size, and the roster / name groups take what is left and scroll
+   inside it. */
+.fr-class-body:has(> .fr-class-lobby.names),
+.fr-class-body:has(> .fr-class-console.names) {
+  overflow-y: hidden;
+}
+.fr-class-lobby.names {
+  flex: 1 1 auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+.fr-class-lobby.names .fr-class-people {
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.fr-class-lobby.names .fr-class-chips {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  padding: 0 4px 4px 0; /* the chips' ink edge stays inside the scroller */
+}
+/* (.fr-app: the phone console's "clue minmax(0,1fr) / side auto" rows let a tall name list crush the clue to 0px) */
+.fr-class-console.names,
+.fr-app .fr-class-console.names {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .fr-class-console.names,
+  .fr-app .fr-class-console.names {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+.fr-class-console.names > .fr-class-side {
+  min-height: 0;
+  overflow: hidden;
+}
+.fr-class-console.names .fr-class-who {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+/* THE BOARD fits its body: the console's clue / side are grid items whose min-height was their content, so at 1366x625
+   / 1920x743 the clue panel ran 6-39px under NEXT WORD and the page body scrolled; the row now takes what the body has */
+@media (min-width: 900px) and (min-height: 600px) {
+  .fr-app .fr-class-page.wide .fr-class-console {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .fr-app .fr-class-console > .fr-class-clue,
+  .fr-app .fr-class-console > .fr-class-side {
+    min-height: 0;
+  }
+}
+/* CREATE ROOM on a short wide desktop (1920x743): the options' height scales with the width, so the right column ran
+   20px past the body and cut the DIFFICULTY / THEME labels off the top; their height also answers to the screen's */
+@media (min-width: 1500px) and (max-height: 820px) {
+  .fr-app .fr-class-page .fr-setup-grid .sr-setup-opt {
+    min-height: min(var(--fr-btn-h, 56px), 7.5vh);
+  }
+}
