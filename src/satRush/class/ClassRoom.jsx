@@ -25,6 +25,7 @@ import SayButton from '../SayButton';
 import { formatNum } from '../../format';
 import EnglishLine from '../EnglishLine';
 import './ClassRoom.css';
+import '../satFonts.js'; // SAT/language display faces (dec12 cold load)
 import FitText from '../../components/kit/FitText.jsx';
 import { LevelLabel } from '../CaseSetup';
 import { getPack, posLabelOf } from '../packs';
@@ -687,7 +688,8 @@ function JoinScreen({ initialCode, onJoin, error, onBack, busy }) {
         </label>
         <label>
           <span className="sr-setup-label">your name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="given-name" />
+          {/* a class link (?class=CODE) brings the code: the one thing left to do is the name, so the caret waits there (dec12) */}
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="given-name" autoFocus={code.trim().length >= 4 && !name.trim()} data-testid="fr-class-name" />
         </label>
         {error && <div className="fr-class-error">{error.message}</div>}
       </form>

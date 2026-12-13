@@ -1,5 +1,6 @@
 // App.jsx
 import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense } from 'react';
+import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
@@ -122,7 +123,7 @@ import { makeLuckyOracle, luckyReward, randomSeed } from './progress/luck';
 import { recordAcceptedWord } from './progress/collection';
 import { noteWord, noteSession, noteLucky } from './progress/records';
 import { markComboKeep, markRarityStep } from './progress/marks';
-import { loadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
+import { preloadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
 import { bumpRarity } from './progress/rarity';
 import {
   saveDailyState,
@@ -150,6 +151,9 @@ const RESOLVING_TYPES = new Set([
 ]);
 import './Transitions.css';
 import { reduceMotion } from './lib/reduceMotion';
+import LinkArrival from './components/linkArrival/LinkArrival.jsx';
+import { readArrival, packCheckoutPending } from './components/linkArrival/arrival.js';
+import { PAYMENTS_ON } from './payments/flag.js';
 
 // Kill-feed flavor lines shown when a player is eliminated (their last life is
 // lost). `{player}` is replaced with the eliminated player's name. FNF/Newgrounds
@@ -259,7 +263,13 @@ const LAUNCH_INTENT = (() => {
 // This page load came in on a room-mode deep link. Read at module load with the flags above,
 // because it describes how the SESSION started. Mutually exclusive with the CrazyGames entry
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
+const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
+
+// ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
+// LinkArrival screen says so over the menu until it shows up. Read once here, before anything tidies the address.
+const PAID_RETURN = PAYMENTS_ON && typeof window !== 'undefined' && /[?&]paid=[01](?:&|$)/.test(window.location.search);
+const ARRIVAL = CG_ENTRY ? null : readArrival({ join: LAUNCH_INTENT.join, race: LAUNCH_INTENT.race, payments: PAYMENTS_ON, packPending: packCheckoutPending() });
 
 // Any launch intent (portal embed, invite link, daily link, SAT Rush link) skips
 // the intro.
@@ -269,6 +279,7 @@ const SKIP_INTRO =
   LAUNCH_INTENT.daily ||
   LAUNCH_INTENT.satrush ||
   LAUNCH_INTENT.race ||
+  PAID_RETURN || // back from Stripe: the payment's news, not a splash
   ODDBALL_LAUNCH || // /oddball (share links) + the retired /miner and /daily paths
   !!VS_BOT_LAUNCH || // /word-bomb/play, /category-blitz/play
   SOLO_LAUNCH.chain ||
@@ -553,7 +564,7 @@ function App() {
   // Preload the rarity rank index once (its own lazy chunk) so word-value scoring is ready by the
   // time play starts. Idempotent + single-flight; a failed load degrades to all-COMMON (×1).
   useEffect(() => {
-    loadRarityIndex();
+    preloadRarityIndex(); // after load + idle (dec12 cold load); an early game word waits via whenRarityReady
     // WORD SENSE was deleted (feat/cut-secrets-rarity). Anyone who bought tiers gets the full
     // purchase price back on this boot, once, silently — see progress/wordSenseRefund.js for why
     // it is silent and why it is safe to call on every load.
@@ -680,9 +691,23 @@ function App() {
   const categoryTotalsRef = useRef({});
 
   // Invite-link arrival: true from load until the ?join= room answers (join
-  // lands -> room_update, or fails -> error). Drives the JOINING ROOM banner
-  // so a cold backend (30-60s Render spin-up) doesn't read as a dead link.
-  const [linkJoinPending, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // lands -> room_update, or fails -> error). It used to drive a JOINING ROOM pill; the
+  // arrival screen (`arrival`, below) says it now, so only the setter's bookkeeping remains.
+  const [, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // ARRIVAL (dec12): the link's promise on screen (LinkArrival) — dropped once the view leaves the menu (the room / race
+  // arrived), kept with an `error` if the server refuses it, closed by the player otherwise. Cosmetic: never gates a view.
+  const [arrival, setArrival] = useState(ARRIVAL);
+  // the room / race arrived (the live view left the menu): its promise is kept, the arrival screen goes
+  useEffect(() => {
+    if (view !== 'home') setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') ? null : a));
+  }, [view]);
+  const closeArrival = useCallback(() => {
+    setArrival(null);
+    try { // a cancelled checkout's ?paid=0 leaves the bar (a reload does not say it again); payReturn tidies ?paid=1
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('paid')) { u.searchParams.delete('paid'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash); }
+    } catch { /* cosmetic */ }
+  }, []);
 
   // Reconnect gate for useWebSocket. feat/reconnect: auto-reconnect is now ALWAYS allowed — a
   // mid-session drop (school-wifi blip) should try to come back, not instantly kill the game. The
@@ -1969,6 +1994,8 @@ function App() {
       }
       setServerError(friendlyError(lastMessage.payload.message));
       setLinkJoinPending(false); // if a link join was in flight, it just failed
+      // a link's join / race the server refused: the arrival screen says why (and offers the menu) instead of vanishing
+      { const why = friendlyError(lastMessage.payload.message); setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') && !a.error ? { ...a, error: why } : a)); }
       // SPECTATE: a refused watch (the game ended / too many watchers) leaves us where we were, not watching.
       if (lastMessage.payload.context === 'spectate_room') {
         watchingRef.current = null;
@@ -2561,6 +2588,34 @@ function App() {
   // on the game-over overlay). room comes from room_update, which carries hostId.
   const isHost = !!room && myId != null && room.hostId === myId;
 
+  // STABLE GAME-SCREEN PROPS (dec12 churn pass, notes/app-churn.md): in a game App commits ~2x a second (every WS frame
+  // renders twice), and every commit handed GameScreen 10 fresh handlers + a fresh audioSlot element, so the memo'd
+  // GameScreen could never skip a render that changed nothing it shows. useStableEvent keeps each handler's identity
+  // while always calling this render's function (never a frozen useCallback closure - no stale state).
+  const gs = {
+    onSubmitWord: useStableEvent(handleSubmitWord),
+    onSubmitAnswer: useStableEvent(handleSubmitAnswer),
+    onSkipTurn: useStableEvent(handleSkipTurn),
+    onTypingUpdate: useStableEvent(handleTypingUpdate),
+    onLeave: useStableEvent(handleLeaveRequest),
+    onRematch: useStableEvent(handleRematch),
+    onPlayAgain: useStableEvent(handlePlayAgain),
+    onRerollCategory: useStableEvent(handleRerollCategory),
+    onSpectatorReaction: useStableEvent(handleSpectatorReaction),
+    onShake: useStableEvent(triggerShake),
+  };
+  const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
+  const gameAudioSlot = useMemo(() => (
+    <AudioControls
+      variant="inline"
+      accent={SCREEN_ACCENT.game || '#2EFFE0'}
+      musicMuted={music.isMuted}
+      onToggleMusic={music.toggleMute}
+      sfxMuted={sfxMuted}
+      onToggleSfx={toggleSfxStable}
+    />
+  ), [music.isMuted, music.toggleMute, sfxMuted, toggleSfxStable]);
+
   // Warm the deferred screen chunks on idle after first paint, so navigating into
   // a lobby/room/game is instant (the Suspense fallback above never actually shows).
   // Scheduled at idle and never blocks the menu's first paint.
@@ -2711,16 +2766,7 @@ function App() {
            button that COSTS A LIFE. That is the NO ORPHAN FIXED UI rule verbatim, and the menu
            already solved it the same way (variant="inline" inside its corner-nav cluster). Passing
            the element rather than the props keeps GameScreen ignorant of music/SFX wiring. */
-        audioSlot={(
-          <AudioControls
-            variant="inline"
-            accent={SCREEN_ACCENT.game || '#2EFFE0'}
-            musicMuted={music.isMuted}
-            onToggleMusic={music.toggleMute}
-            sfxMuted={sfxMuted}
-            onToggleSfx={() => setSfxMuted((m) => !m)}
-          />
-        )}
+        audioSlot={gameAudioSlot}
         gameState={gameState}
         gameType={gameType}
         gameNonce={gameNonce}
@@ -2740,7 +2786,7 @@ function App() {
         onLocalWordResult={setLastWordResult}
         checkingAnswer={checkingAnswer}
         gameOver={gameOver}
-        roomPlayers={room ? room.players : []}
+        roomPlayers={room ? room.players : NO_PLAYERS}
         playerColors={playerColors}
         feedEvents={feedEvents}
         gameStats={gameStats}
@@ -2753,14 +2799,14 @@ function App() {
         categoryTotals={categoryTotals}
         categoryRerolls={categoryRerolls}
         lastReroll={lastReroll}
-        onSubmitWord={handleSubmitWord}
-        onSubmitAnswer={handleSubmitAnswer}
-        onSkipTurn={handleSkipTurn}
-        onTypingUpdate={handleTypingUpdate}
-        onLeave={handleLeaveRequest}
-        onRematch={handleRematch}
-        onPlayAgain={handlePlayAgain}
-        onRerollCategory={handleRerollCategory}
+        onSubmitWord={gs.onSubmitWord}
+        onSubmitAnswer={gs.onSubmitAnswer}
+        onSkipTurn={gs.onSkipTurn}
+        onTypingUpdate={gs.onTypingUpdate}
+        onLeave={gs.onLeave}
+        onRematch={gs.onRematch}
+        onPlayAgain={gs.onPlayAgain}
+        onRerollCategory={gs.onRerollCategory}
         // SPECTATE: a watcher sees the live board read-only (no input, no rematch)
         watchOnly={!!watching}
         watchers={room ? room.watchers || 0 : 0}
@@ -2768,8 +2814,8 @@ function App() {
         rerollPending={rerollPending}
         musicSetVolume={music.setVolume}
         reactions={reactions}
-        onSpectatorReaction={handleSpectatorReaction}
-        onShake={triggerShake}
+        onSpectatorReaction={gs.onSpectatorReaction}
+        onShake={gs.onShake}
         roomCode={room ? room.code : null}
         dailyResult={dailyResult}
         winsTally={winsTally}
@@ -3109,33 +3155,15 @@ function App() {
           <WinsCreditToast />
           {/* RETURN BONUS (Job 6): the welcome-back bonus is now a CLAIM (Andy oct2) — the menu's
               ClaimPopup announces it with a CLAIM button, so the old "already granted" card is gone. */}
-          {/* Invite-link arrival: a friend tapped a ?join= link and we're
-              connecting + joining in the background. One clear line so the
-              wait (cold backend spin-up) never reads as a broken link.
-              Inline-styled, presentation-only. */}
-          {linkJoinPending && view === 'home' && (
-            <div
-              role="status"
-              style={{
-                position: 'fixed',
-                left: '50%',
-                bottom: '28px',
-                transform: 'translateX(-50%)',
-                zIndex: 9000,
-                fontFamily: "'Space Mono', monospace",
-                fontWeight: 700,
-                fontSize: '14px',
-                letterSpacing: '0.06em',
-                color: '#0d0618',
-                background: '#FFE94A',
-                border: '2px solid #B8A020',
-                borderRadius: '8px',
-                boxShadow: '3px 3px 0 #000',
-                padding: '10px 18px',
-              }}
-            >
-              JOINING ROOM {LAUNCH_INTENT.join}…
-            </div>
+          {/* ARRIVING FROM A LINK (dec12; was a 14px "JOINING ROOM…" pill over the live menu): an invite / a race challenge
+              / a Stripe return says what is happening on its own screen, over the menu, with a way out. Presentation-only:
+              the menu still renders underneath off the live view, and the screen drops as soon as the view leaves it. */}
+          {arrival && (view === 'home' || (arrival.kind !== 'join' && arrival.kind !== 'race')) && (
+            <LinkArrival
+              arrival={arrival}
+              onDismiss={closeArrival}
+              onShop={() => { import('./components/gems/GemsPlus.jsx').then((m) => m.openBuyGems()).catch(() => {}); }}
+            />
           )}
           {/* feat/offline: a clear NEEDS INTERNET status on the menu when offline — names which modes
               still play (the precached solo ones) and which need the server (Word Bomb / Blitz), so

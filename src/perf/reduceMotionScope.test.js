@@ -86,19 +86,18 @@ test('scopeSelector handles root pseudo-elements without a descendant hop', () =
   assert.equal(scopeSelector('htmlish .a', 'reduce'), ':where([data-reduce-motion]) htmlish .a');
 });
 
-test('equal-specificity selectors share one scope via :is(); anything unsure is scoped alone', () => {
+test('every selector is scoped on its own, never grouped into a shared :is() (a :is() subject defeats class buckets)', () => {
   const out = run('@media (prefers-reduced-motion: reduce) { .a, .b > .c, .d .e, .f::before, .g:not(.h), html .i { animation: none } }');
-  // .b > .c and .d .e are both (0,2,0); .a is (0,1,0); the pseudo-element / functional / html ones stand alone.
   assert.equal(
     squash(out),
-    ':where([data-reduce-motion]) .a, :where([data-reduce-motion]) :is(.b > .c,.d .e), ' +
+    ':where([data-reduce-motion]) .a, :where([data-reduce-motion]) .b > .c, :where([data-reduce-motion]) .d .e, ' +
       ':where([data-reduce-motion]) .f::before, :where([data-reduce-motion]) .g:not(.h), ' +
       'html:where([data-reduce-motion]) .i { animation: none }'
   );
   assert.deepEqual(simpleSpecificity('div.a > #b[data-x="1.2"]:hover'), [1, 3, 1]);
   assert.equal(simpleSpecificity('.a:after'), null);
   assert.equal(simpleSpecificity(String.raw`.a\:b`), null); // an escaped class name
-  assert.deepEqual(scopeSelectors(['.a', '.b'], 'no-preference'), [':where(:root:not([data-reduce-motion])) :is(.a,.b)']);
+  assert.deepEqual(scopeSelectors(['.a', '.b'], 'no-preference'), [':where(:root:not([data-reduce-motion])) .a', ':where(:root:not([data-reduce-motion])) .b']);
 });
 
 test('every real stylesheet transforms cleanly and leaves no OS motion query behind', () => {

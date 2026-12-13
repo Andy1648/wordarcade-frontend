@@ -8,7 +8,8 @@
 //   VITE_BACKEND_WS_URL=ws://localhost:3914 npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4397
 //   LIVE_BASE=http://localhost:4397 npx playwright test e2e/public-autostart-live.spec.js --workers=1
 import { test, expect } from '@playwright/test';
-import { menuReady, revealMode } from './support/menu.js';
+import { menuReady } from './support/menu.js';
+import { openCreateRoom } from './support/liveMenu.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.PA_SHOTS || '';
@@ -37,14 +38,15 @@ async function player(browser, name) {
   return page;
 }
 const secs = async (p) => Number(((await p.getByTestId('room-autostart').textContent()) || '').replace(/\D+/g, '')) || 0;
+// the clock's DEADLINE (wall time it reads as): seconds-left alone also shrinks by however long the next join took
+const deadline = async (p) => Date.now() + (await secs(p)) * 1000;
 
 test('2 join → a visible countdown; a 3rd join adds ~5 s; it starts on its own for everyone', async ({ browser }) => {
   test.setTimeout(180000);
   const host = await player(browser, 'HOSTY');
   await host.goto('/?portal=1&season2=1');
   await menuReady(host);
-  await (await revealMode(host, 'word-bomb')).click();
-  await host.locator('.mode-dialog-btn-create:visible').first().click();
+  await openCreateRoom(host, 'word-bomb');
   const field = host.getByRole('textbox', { name: 'YOUR NAME' });
   await Promise.race([field.waitFor({ timeout: 45000 }), host.locator('.room-wrap').waitFor({ timeout: 45000 })]);
   if (await field.isVisible()) {
@@ -61,16 +63,16 @@ test('2 join → a visible countdown; a 3rd join adds ~5 s; it starts on its own
   await two.goto(`/?join=${code}`);
   await two.locator('.room-wrap').waitFor({ timeout: 45000 });
   for (const p of [host, two]) await expect(p.getByTestId('room-autostart')).toContainText(/STARTS IN/, { timeout: 15000 });
-  const before = await secs(host);
+  const before = await deadline(host);
   if (SHOTS) await two.screenshot({ path: `${SHOTS}/autostart-2.png` });
 
   const three = await player(browser, 'THIRDY');
   await three.goto(`/?join=${code}`);
   await three.locator('.room-wrap').waitFor({ timeout: 45000 });
   await expect(three.getByTestId('room-autostart')).toContainText(/STARTS IN/, { timeout: 15000 });
-  // the third arrival added time: the clock reads more than it would have without it (allow a couple of seconds' travel)
-  const after = await secs(host);
-  expect(after, `before ${before}s, after ${after}s`).toBeGreaterThanOrEqual(before + 2);
+  // the third arrival moved the deadline out (backend AUTO_START_STEP_MS = 5 s; the display rounds to whole seconds)
+  const after = await deadline(host);
+  expect(after - before, `the deadline moved ${(after - before) / 1000}s`).toBeGreaterThanOrEqual(3000);
   if (SHOTS) await three.screenshot({ path: `${SHOTS}/autostart-3.png` });
 
   // nobody presses START: it starts for all three

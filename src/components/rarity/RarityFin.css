@@ -19,7 +19,7 @@
    Two lighter hosts share the same tier vars: .rarity-ink (the tier as TEXT colour + glow — a numeral, a name)
    and .rarity-edge (keeps the host's own fill — e.g. a bought theme — and adds a tier stripe + inner glow). */
 
-:is(.rarity-fin, .rarity-ink, .rarity-edge) {
+.rarity-fin, .rarity-ink, .rarity-edge { /* a plain list, not an :is() subject — an :is() subject can't be class-bucketed, so it was tried on every element (dec12) */
   --rar: #B9B3C6;
   --rar-hi: #E6E1EE;
   --rar-line: #5E5770;
