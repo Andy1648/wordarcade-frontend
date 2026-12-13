@@ -64,6 +64,10 @@ for (const vp of VIEWPORTS) {
     await input.fill('sh1tl0rd');
     await expect(page.locator('.lb-verdict')).toHaveText('NOT THAT ONE. PICK ANOTHER NAME.');
     await expect(page.locator('.lb-claim-btn')).toBeDisabled();
+    // A keyboard smash: a friendly no, refused on the client, never sent.
+    await input.fill('qwertyuiop');
+    await expect(page.locator('.lb-verdict')).toHaveText('LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!');
+    await expect(page.locator('.lb-claim-btn')).toBeDisabled();
     // Taken (case-insensitive): the server says so.
     await input.fill('bombsquad');
     await expect(page.locator('.lb-verdict')).toHaveText('TAKEN. TRY ANOTHER.');

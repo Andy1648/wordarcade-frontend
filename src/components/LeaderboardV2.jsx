@@ -265,6 +265,7 @@ export function nameEms(name) {
 const RENAME_VERDICT = {
   shape: '3–16 LETTERS, NUMBERS OR _',
   blocked: 'NOT THAT ONE. PICK ANOTHER NAME.',
+  mash: 'LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!',
   taken: 'TAKEN. TRY ANOTHER.',
   ok: 'NICE. THAT ONE’S FREE.',
   checking: 'CHECKING…',
@@ -289,7 +290,7 @@ function RenameBox({ current, cjk, onDone, claim = false }) {
   useEffect(() => { if (!claim) inputRef.current?.focus(); }, [claim]);
   useEffect(() => {
     if (!draft) { setVerdict(null); return undefined; }
-    const local = nameVerdict(draft, { cjk });
+    const local = nameVerdict(draft, { cjk, fresh: true });
     if (local !== 'ok') { setVerdict(local); return undefined; }
     if (draft.toLowerCase() === String(current).toLowerCase()) { setVerdict(null); return undefined; }
     setVerdict('checking');
@@ -330,7 +331,7 @@ function RenameBox({ current, cjk, onDone, claim = false }) {
         <button type="submit" className="lb2-rename-save" disabled={busy || verdict !== 'ok'}>{busy ? '…' : claim ? 'CLAIM' : 'SAVE'}</button>
         <button type="button" className="lb2-rename-x" onClick={() => onDone(null)} aria-label="Cancel">✕</button>
       </div>
-      <p className={`lb2-rename-msg${err || verdict === 'blocked' || verdict === 'taken' || verdict === 'shape' ? ' is-bad' : verdict === 'ok' ? ' is-ok' : ''}`} aria-live="polite">{msg}</p>
+      <p className={`lb2-rename-msg${err || verdict === 'blocked' || verdict === 'mash' || verdict === 'taken' || verdict === 'shape' ? ' is-bad' : verdict === 'ok' ? ' is-ok' : ''}`} aria-live="polite">{msg}</p>
     </form>
   );
 }

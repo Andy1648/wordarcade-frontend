@@ -69,6 +69,7 @@ export default function LeaderboardScreen({ onBack }) {
 const VERDICT_COPY = {
   shape: '3–16 LETTERS, NUMBERS OR _',
   blocked: 'NOT THAT ONE. PICK ANOTHER NAME.',
+  mash: 'LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!',
   taken: 'TAKEN. TRY ANOTHER.',
   ok: 'NICE. THAT ONE’S FREE.',
   checking: 'CHECKING…',
@@ -356,7 +357,7 @@ function LeaderboardScreenLive({ onBack }) {
   // Instant client verdict; the server's "taken" after a short pause.
   useEffect(() => {
     if (!draft) { setVerdict(null); return undefined; }
-    const local = nameVerdict(draft, { cjk: caps.cjk });
+    const local = nameVerdict(draft, { cjk: caps.cjk, fresh: true });
     if (local !== 'ok') { setVerdict(local); return undefined; }
     if (profile && draft.toLowerCase() === profile.username.toLowerCase()) { setVerdict('ok'); return undefined; }
     setVerdict('checking');

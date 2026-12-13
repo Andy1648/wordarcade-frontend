@@ -88,7 +88,7 @@
 }
 .lb-cp-verdict { margin: 0; font-size: var(--fs-label); font-weight: 700; color: #3d3150; }
 .lb-cp-verdict.is-ok { color: #0f6f62; }
-.lb-cp-verdict.is-blocked, .lb-cp-verdict.is-taken, .lb-cp-verdict.is-shape { color: #a3175e; }
+.lb-cp-verdict.is-blocked, .lb-cp-verdict.is-mash, .lb-cp-verdict.is-taken, .lb-cp-verdict.is-shape { color: #a3175e; }
 .lb-cp-done { margin: 0; flex: 1; font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.04em; }
 
 /* Only the OFFER is a tilted sticker; the form straightens so the input text and caret render crisp. */

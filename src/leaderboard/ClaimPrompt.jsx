@@ -39,6 +39,7 @@ import BoardClimb from './BoardClimb.jsx';
 const VERDICT_COPY = {
   shape: '3–16 LETTERS, NUMBERS OR _',
   blocked: 'NOT THAT ONE. PICK ANOTHER NAME.',
+  mash: 'LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!',
   taken: 'TAKEN. TRY ANOTHER.',
   ok: 'FREE. CLAIM IT.',
   checking: 'CHECKING…',
@@ -107,7 +108,7 @@ function ClaimPromptLive() {
 
   useEffect(() => {
     if (!draft) { setVerdict(null); return undefined; }
-    const local = nameVerdict(draft);
+    const local = nameVerdict(draft, { fresh: true });
     if (local !== 'ok') { setVerdict(local); return undefined; }
     setVerdict('checking');
     let live = true;
