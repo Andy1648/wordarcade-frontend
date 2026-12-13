@@ -1,5 +1,6 @@
 // App.jsx
 import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense } from 'react';
+import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
@@ -262,6 +263,7 @@ const LAUNCH_INTENT = (() => {
 // This page load came in on a room-mode deep link. Read at module load with the flags above,
 // because it describes how the SESSION started. Mutually exclusive with the CrazyGames entry
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
+const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
 
 // ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
@@ -2586,6 +2588,34 @@ function App() {
   // on the game-over overlay). room comes from room_update, which carries hostId.
   const isHost = !!room && myId != null && room.hostId === myId;
 
+  // STABLE GAME-SCREEN PROPS (dec12 churn pass, notes/app-churn.md): in a game App commits ~2x a second (every WS frame
+  // renders twice), and every commit handed GameScreen 10 fresh handlers + a fresh audioSlot element, so the memo'd
+  // GameScreen could never skip a render that changed nothing it shows. useStableEvent keeps each handler's identity
+  // while always calling this render's function (never a frozen useCallback closure - no stale state).
+  const gs = {
+    onSubmitWord: useStableEvent(handleSubmitWord),
+    onSubmitAnswer: useStableEvent(handleSubmitAnswer),
+    onSkipTurn: useStableEvent(handleSkipTurn),
+    onTypingUpdate: useStableEvent(handleTypingUpdate),
+    onLeave: useStableEvent(handleLeaveRequest),
+    onRematch: useStableEvent(handleRematch),
+    onPlayAgain: useStableEvent(handlePlayAgain),
+    onRerollCategory: useStableEvent(handleRerollCategory),
+    onSpectatorReaction: useStableEvent(handleSpectatorReaction),
+    onShake: useStableEvent(triggerShake),
+  };
+  const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
+  const gameAudioSlot = useMemo(() => (
+    <AudioControls
+      variant="inline"
+      accent={SCREEN_ACCENT.game || '#2EFFE0'}
+      musicMuted={music.isMuted}
+      onToggleMusic={music.toggleMute}
+      sfxMuted={sfxMuted}
+      onToggleSfx={toggleSfxStable}
+    />
+  ), [music.isMuted, music.toggleMute, sfxMuted, toggleSfxStable]);
+
   // Warm the deferred screen chunks on idle after first paint, so navigating into
   // a lobby/room/game is instant (the Suspense fallback above never actually shows).
   // Scheduled at idle and never blocks the menu's first paint.
@@ -2736,16 +2766,7 @@ function App() {
            button that COSTS A LIFE. That is the NO ORPHAN FIXED UI rule verbatim, and the menu
            already solved it the same way (variant="inline" inside its corner-nav cluster). Passing
            the element rather than the props keeps GameScreen ignorant of music/SFX wiring. */
-        audioSlot={(
-          <AudioControls
-            variant="inline"
-            accent={SCREEN_ACCENT.game || '#2EFFE0'}
-            musicMuted={music.isMuted}
-            onToggleMusic={music.toggleMute}
-            sfxMuted={sfxMuted}
-            onToggleSfx={() => setSfxMuted((m) => !m)}
-          />
-        )}
+        audioSlot={gameAudioSlot}
         gameState={gameState}
         gameType={gameType}
         gameNonce={gameNonce}
@@ -2765,7 +2786,7 @@ function App() {
         onLocalWordResult={setLastWordResult}
         checkingAnswer={checkingAnswer}
         gameOver={gameOver}
-        roomPlayers={room ? room.players : []}
+        roomPlayers={room ? room.players : NO_PLAYERS}
         playerColors={playerColors}
         feedEvents={feedEvents}
         gameStats={gameStats}
@@ -2778,14 +2799,14 @@ function App() {
         categoryTotals={categoryTotals}
         categoryRerolls={categoryRerolls}
         lastReroll={lastReroll}
-        onSubmitWord={handleSubmitWord}
-        onSubmitAnswer={handleSubmitAnswer}
-        onSkipTurn={handleSkipTurn}
-        onTypingUpdate={handleTypingUpdate}
-        onLeave={handleLeaveRequest}
-        onRematch={handleRematch}
-        onPlayAgain={handlePlayAgain}
-        onRerollCategory={handleRerollCategory}
+        onSubmitWord={gs.onSubmitWord}
+        onSubmitAnswer={gs.onSubmitAnswer}
+        onSkipTurn={gs.onSkipTurn}
+        onTypingUpdate={gs.onTypingUpdate}
+        onLeave={gs.onLeave}
+        onRematch={gs.onRematch}
+        onPlayAgain={gs.onPlayAgain}
+        onRerollCategory={gs.onRerollCategory}
         // SPECTATE: a watcher sees the live board read-only (no input, no rematch)
         watchOnly={!!watching}
         watchers={room ? room.watchers || 0 : 0}
@@ -2793,8 +2814,8 @@ function App() {
         rerollPending={rerollPending}
         musicSetVolume={music.setVolume}
         reactions={reactions}
-        onSpectatorReaction={handleSpectatorReaction}
-        onShake={triggerShake}
+        onSpectatorReaction={gs.onSpectatorReaction}
+        onShake={gs.onShake}
         roomCode={room ? room.code : null}
         dailyResult={dailyResult}
         winsTally={winsTally}
