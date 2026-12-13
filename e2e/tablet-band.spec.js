@@ -274,6 +274,8 @@ for (const s of SCREENS) {
       // a tablet has no hover: the mouse that clicked the nav must not leave a row in its hover slide (the board's 8px)
       await page.mouse.move(1, 1);
       await page.waitForTimeout(700);
+      // measure the REST state: entrance one-shots (the board's YOUR-row pop / climb) are finite and settle
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 8000 }).catch(() => {});
       if (OUT) await page.screenshot({ path: `${OUT}/${s.name}-${w}x${h}.png` });
       const d = await layoutDefects(page, { scope: s.root });
       const m = await smallAndClipped(page, s.root);

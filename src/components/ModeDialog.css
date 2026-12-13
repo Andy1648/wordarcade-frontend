@@ -605,9 +605,7 @@
 .mode-dialog-payrow {
   display: inline-flex;
   flex: none;
-  /* dec12 tablet band: nowrap let "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were
-     wider than the column (every tablet size); the two halves now wrap as units, as this header always said */
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   max-width: 100%;
   box-sizing: border-box;
   align-items: center;
@@ -631,6 +629,10 @@
 .mode-dialog-lower--blitz .mode-dialog-liner { display: none; }
 .mode-dialog-lower--blitz .mode-dialog-payrow { padding: 0; background: none; border: 0; box-shadow: none; }
 @media (max-width: 379px) { .mode-dialog-payrow { flex-wrap: wrap; } } /* 360 wide: the gems ride above the WINS line */
+/* dec12 TABLET BAND (561–1366 wide AND ≥ 800 tall — a tablet, never a PC window or a phone): nowrap let
+   "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were wider than the column; there the two
+   halves wrap as units. PC (1366x768) and phones keep their one row (design-audit-text #4). */
+@media (min-width: 561px) and (max-width: 1366px) and (min-height: 800px) { .mode-dialog-payrow { flex-wrap: wrap; } }
 
 /* SAT RUSH's two choices (Andy dec10: "briefing and lineup are going outside of the buttons"): beside the art each button
    was ~130px wide and its name ~150px. They stack now, full width: the name, then its one line under it. */
