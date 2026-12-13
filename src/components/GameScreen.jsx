@@ -3474,6 +3474,11 @@ export default function GameScreen({
                   ) >= 0
                     ? ' wb-seat--name-out-up'
                     : ''
+                }${
+                  // A DUO's names run INWARD from their seat's outer edge, under the bomb (dec12 solo-bot pass): centred under a
+                  // seat at 9 o'clock a long bot name hung off the ring onto the USED WORDS panel. Same angle arithmetic: seat
+                  // 0 sits at 90deg (the right), seat 1 at 270deg (the left).
+                  players.length === 2 ? (seatIndex === 0 ? ' wb-seat--duo-r' : ' wb-seat--duo-l') : ''
                 }`}
                 style={{ '--i': seatIndex, '--n': players.length }}
               >
@@ -3681,9 +3686,8 @@ export default function GameScreen({
                 </div>
                 <div className="wb-status-row">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here: it scales to fit instead */}
+                  <FitText className="wb-status-v fit-end" translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a

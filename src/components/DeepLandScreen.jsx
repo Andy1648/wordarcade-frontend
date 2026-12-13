@@ -26,6 +26,7 @@
 // must have a labelled, >=44x44 way out at every step.
 import { useEffect, useState } from 'react';
 import ConnectingContent from './ConnectingContent';
+import { KitBackButton } from './kit/index.js';
 import './DeepLandScreen.css';
 
 // After this long still waiting on the socket, say WAKING THE SERVER… instead of CONNECTING… —
@@ -66,10 +67,8 @@ export default function DeepLandScreen({ mode, wsStatus, serverError, onExit }) 
 
   return (
     <div className="deepland" style={{ '--deepland-accent': meta.accent }}>
-      <button type="button" className="deepland-exit" onClick={onExit}>
-        <span className="deepland-exit-arrow" aria-hidden="true">←</span>
-        <span className="deepland-exit-label">MENU</span>
-      </button>
+      {/* dec12 solo-bot pass: THE kit BACK (the same way out as every other screen), not a hand-drawn "← MENU" chip */}
+      <KitBackButton label="MENU" ariaLabel="Back to menu" className="deepland-exit" onClick={onExit} />
 
       <div className="deepland-card">
         <p className="deepland-kicker">{failed ? "COULDN'T START" : 'STARTING'}</p>

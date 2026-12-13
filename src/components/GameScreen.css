@@ -7545,3 +7545,41 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) { gap: 4px; }
   .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) .cb-score-row { padding-block: 3px; }
 }
+
+/* A DUO (you vs a bot, or a 1v1 — dec12 solo-bot pass): the seat formula is sized for a full table (0.143 of the ring, so 8
+   seats clear each other and the bomb), and two seats at 9 and 3 o'clock drew 49px characters in a 340px ring at 1920x743 —
+   the bot's name shrank to 8.5–11px under them. Two seats can take 0.2 of the ring (0.24 put the lit seat on the bomb's art
+   and its turn pointer — wb-ring.spec n=2): radius 0.374d, the lit seat's inner edge (r − 0.65·s) 0.244d. */
+.game-stage--wb.wb-duo .wb-ring { --wb-seat-w: calc(var(--wb-size) * 0.2); }
+/* two seats need no pointer: the lit seat, YOUR TURN and the bot's THINKING… already say whose turn it is, and the wedge's tip
+   (0.288d) would reach into a seat this size */
+.game-stage--wb.wb-duo .wb-pointer { display: none; }
+/* …and the NAMES drop just under the bomb's lowest point (bomb half-height 0.185d; the seat's bottom is 0.1d), so the bomb no
+   longer caps them — only the other name does. They print at --fs-body. */
+.game-stage--wb.wb-duo .wb-ring .wb-seat .game-player-name-text,
+.game-stage--wb.wb-duo .wb-ring .wb-seat--name-out-up .game-player-name-text {
+  top: calc(100% + var(--wb-name-gap) + var(--wb-size) * 0.09); bottom: auto;
+  /* anchored at the seat's OUTER edge and running inward (two labels then meet only past r + s/2 each) */
+  max-width: calc(var(--wb-r) + var(--wb-seat-w) / 2 - 6px);
+  width: max-content;
+  font-size: var(--fs-body);
+}
+.game-stage--wb.wb-duo .wb-ring .wb-seat--duo-l .game-player-name-text { left: 0; right: auto; transform: none; text-align: left; }
+.game-stage--wb.wb-duo .wb-ring .wb-seat--duo-r .game-player-name-text { left: auto; right: 0; transform: none; text-align: right; }
+.game-stage--wb.wb-duo .wb-ring .wb-seat--duo-r .game-player-name-text .fit-in { transform-origin: right center; }
+/* the bot's THINKING… / live typing follows its name down, one line under it */
+.game-stage--wb.wb-duo .wb-ring .wb-seat .player-typing,
+.game-stage--wb.wb-duo .wb-ring .wb-seat .player-status,
+.game-stage--wb.wb-duo .wb-ring .wb-seat--name-out-up .player-typing,
+.game-stage--wb.wb-duo .wb-ring .wb-seat--name-out-up .player-status {
+  top: calc(100% + var(--wb-name-gap) + var(--wb-size) * 0.09 + 26px); bottom: auto;
+}
+
+/* the MATCH card's TURN value is a FitText (the name scales to the row, never "MAINFRAME-MA…"): it takes the row's free width */
+.wb-status-row > .wb-status-v.fit-box { flex: 1 1 0; text-overflow: clip; }
+/* the Blitz end card's PLAY AGAIN is a ~520px bar with MENU 10px beside it: its 1.06 hover pop grew 15px a side and drew over MENU
+   (and STARTING… stays under the pointer after the click; a phone's tap leaves it hovered too). A bar this wide pops less. */
+.cb-over-card .game-over-actions > .game-over-rematch:hover { transform: scale(1.015) rotate(-0.5deg); }
+/* …and THINKING… / the live typing run inward the same way, under the name */
+.game-stage--wb.wb-duo .wb-ring .wb-seat--duo-l :is(.player-typing, .player-status) { left: 0; right: auto; transform: none; text-align: left; }
+.game-stage--wb.wb-duo .wb-ring .wb-seat--duo-r :is(.player-typing, .player-status) { left: auto; right: 0; transform: none; text-align: right; }

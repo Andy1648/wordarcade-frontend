@@ -114,3 +114,13 @@
   transform: translate(4px, 4px);
   box-shadow: none;
 }
+
+/* dec12 solo-bot pass: the way out is the kit BACK (its own face and size, KitButton.css); this only places it, top-right like
+   every game's way out. And on a PC the card is the screen's one thing for these seconds: it takes a real share of the window
+   (it was a 560px box in a 1920 window). */
+.deepland-exit { position: absolute; top: 12px; right: 12px; z-index: 60; }
+@media (min-width: 900px) {
+  .deepland-card { width: min(820px, 70vw); padding: 48px 40px; }
+  .deepland-title { font-size: var(--fs-hero); }
+  .deepland-kicker { font-size: var(--fs-body); }
+}
