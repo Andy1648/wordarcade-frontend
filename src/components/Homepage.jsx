@@ -415,6 +415,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // at that width. Bailing here also keeps the resize handler's layout reads off phones.
     if (isPhoneMenu) return undefined;
     let raf = 0;
+    let lastRegionH = 0; // the cards region's height as the last fit left it (the ResizeObserver below compares against it)
     // ---- CARD FIT (fix/card-fit-height) ------------------------------------------------------
     // The cards used to be the largest 3:4 box the region's HEIGHT allowed, so a short laptop got
     // a 171px card and its payout line ran 56-126px off the edge. Now a card has a MINIMUM width —
@@ -525,6 +526,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     };
 
     const compute = () => {
+      // e2e/menu-fit-once.spec.js counts fit runs (each is several forced layouts of the whole menu: ~100-200 ms at 4x CPU)
+      try { window.__tawMenuFits = (window.__tawMenuFits || 0) + 1; } catch { /* no window */ }
       // Reset to the natural (unscaled) size for a clean, non-compounding measurement.
       stage.style.setProperty('--menu-scale', '1');
       stage.style.height = '';
@@ -533,6 +536,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       const scroll = stage.querySelector('.homepage-cards-scroll');
       if (!region || !grid || !scroll) return;
       fit(region, grid, scroll);
+      // the fit's OWN change to the region is not an input: remember it, so the observer below does not fit again for it
+      lastRegionH = region.clientHeight;
     };
     const fit = (region, grid, scroll) => {
       const minW = measureMinW(grid);
@@ -667,17 +672,24 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(compute);
     };
+    // FIT ONCE (dec12, cold load): one fit on mount, then only when an INPUT changes — a resize, the region's own
+    // size (below), or a webfont landing. This used to fit three times on every mount: here, again in an
+    // unconditional rAF "second pass", and again on fonts.ready (which resolves on every mount, fonts or not), each
+    // fit several forced layouts of the whole menu (~1.8 s at 4x CPU on a return visit). e2e/menu-fit-once.spec.js.
     compute();
-    raf = requestAnimationFrame(compute); // second pass after fonts/layout settle
-    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so
-    // re-fit once the webfonts are in.
+    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so re-fit when a
+    // webfont finishes loading — 'loadingdone' fires only then (and for a face that starts loading later, e.g. the
+    // Google stylesheet arriving after mount), never for fonts that were already in when the fit above ran.
     let live = true;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) onResize(); });
+    const fonts = document.fonts;
+    // faces land in batches (Bungee, then Space Mono 400 / 700, …): one re-fit when the LAST batch is in, not one per batch
+    const onFonts = () => { if (live && fonts.status !== 'loading') onResize(); };
+    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', onFonts);
     window.addEventListener('resize', onResize);
     // The cards' region changes size when an in-flow item above it comes or goes (the REWARDS popup, REBIRTH
     // READY): re-fit then too. Observed, never read per frame — the fit runs once per change, in a rAF.
     const regionEl = stage.querySelector('.homepage-cards-region');
-    let lastRegionH = regionEl ? regionEl.clientHeight : 0;
+    if (regionEl) lastRegionH = regionEl.clientHeight;
     const ro = typeof ResizeObserver === 'function' && regionEl
       ? new ResizeObserver((entries) => {
         const h = Math.round(entries[0].contentRect.height);
@@ -688,6 +700,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     return () => {
       live = false;
       cancelAnimationFrame(raf);
+      if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', onFonts);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
     };
