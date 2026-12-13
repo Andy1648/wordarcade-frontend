@@ -651,3 +651,27 @@
   .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
   .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 11vh, 96px); }
 }
+
+/* GIVE UP (dec12): SERVER ASLEEP / NO INTERNET in place of CREATE / JOIN once the wait ends. Static — a one-shot
+   state, nothing loops. The title is display type (Bungee at --fs-panel), the line Space Mono. */
+.mode-dialog-gaveup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mdg-title {
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-panel);
+  line-height: 1;
+  color: #FFE94A;
+  text-shadow: 3px 3px 0 #000;
+}
+.mdg-line {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: #f4ecff;
+}
+.mode-dialog-gaveup .mode-dialog-actions { margin-top: 2px; }
