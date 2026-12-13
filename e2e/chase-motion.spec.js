@@ -39,7 +39,8 @@ for (const [w, h] of SIZES) {
       const seen = new Set();
       const strip = [];
       for (let i = 0; i < 26; i++) {
-        const on = await frames.evaluateAll((els) => els.findIndex((e, k) => k > 0 && Number(getComputedStyle(e).opacity) > 0.5));
+        // the strip (dec12 flipbook: one transform) steps a PITCH per frame: the frame in view = its offset / the pitch
+        const on = await frames.first().evaluate((e) => { const s = e.parentElement; const p = parseFloat(s.style.getPropertyValue('--pitch')); const tx = new DOMMatrix(getComputedStyle(s).transform).m41; return p ? Math.round(-tx / p) || -1 : -1; });
         seen.add(on);
         if (OUT && on > 0 && !strip.includes(on)) { strip.push(on); fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/drake-${pose}-${w}x${h}-f${on}.png` }); }
         await page.waitForTimeout(100);
