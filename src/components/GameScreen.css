@@ -4422,10 +4422,8 @@ html[data-beat='true'] .cb-category-display {
   transform: scale(1.01);
   animation-play-state: paused !important;
 }
-.game-stage.hitlag * {
-  animation-play-state: paused !important;
-  transition: none !important;
-}
+/* The descendants freeze through their animation objects (GameScreen.jsx `hitlagPausedRef`), NOT a `.game-stage.hitlag *`
+   rule: that restyled the whole stage (~180 elements) on the class going on and off, every accepted word (dec12 perf). */
 
 /* Bomb-fail white flash: a SOFT full-screen wash fired with the blast (LIGHT
    setting - peak 0.55, not a harsh strobe), easing out over ~250ms. */

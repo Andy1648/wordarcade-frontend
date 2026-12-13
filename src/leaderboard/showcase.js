@@ -123,27 +123,37 @@ const CARD_COLS = 'profile_id,hero,gear1,gear2,base_wins,wins_per_word,power,gea
 export const knownShowcase = (id) => known.get(id);
 
 /** The card's row: the board's read when it has it, else this player's own. `fresh` = ask anyway (your own card). */
-export async function fetchShowcase(id, { fresh = false } = {}) {
-  if (!fresh) {
-    if (!known.has(id) && reading) await reading;
-    if (known.has(id)) return known.get(id);
-  }
-  const row = await readShowcase(id);
-  if (row) known.set(id, row);
-  return row;
+export async function fetchShowcase(id, opts) {
+  return (await fetchShowcaseResult(id, opts)).row;
 }
 
-/** Anyone's showcase row (gear, BASE, POWER …) or null — none yet, 031 not run, offline. */
-async function readShowcase(id) {
-  if (!BASE || !KEY || !id) return null;
+/** Same, telling NONE from FAILED (dec12): → { row, failed }. `row` null + `failed` false = this player has no showcase
+ *  yet (or 031 isn't run — the card's "?"); `failed` true = the read itself broke (offline, a 5xx) — the card says it
+ *  COULDN'T LOAD instead of passing a network error off as "nothing to show". */
+export async function fetchShowcaseResult(id, { fresh = false } = {}) {
+  if (!fresh) {
+    if (!known.has(id) && reading) await reading;
+    if (known.has(id)) return { row: known.get(id), failed: false };
+  }
+  const res = await readShowcaseWith(typeof fetch === 'function' ? fetch : null, BASE, KEY, id);
+  if (res.row) known.set(id, res.row);
+  return res;
+}
+
+/** Anyone's showcase row (gear, BASE, POWER …) → { row, failed }. Pure over its fetch (the unit test stubs it).
+ *  NONE: no row, no backend configured, or a 404 (the view isn't there — 031 not run). FAILED: a thrown fetch
+ *  (offline, DNS, CORS), any other non-2xx, or a body that isn't a JSON list. */
+export async function readShowcaseWith(fetchImpl, base, key, id) {
+  if (!base || !key || !id || !fetchImpl) return { row: null, failed: false };
   try {
-    const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
-    const r = await fetch(`${BASE}/rest/v1/profile_showcase?select=*&profile_id=eq.${encodeURIComponent(id)}`, { headers });
-    if (!r.ok) return null;
+    const headers = { apikey: key, Authorization: `Bearer ${key}` };
+    const r = await fetchImpl(`${base}/rest/v1/profile_showcase?select=*&profile_id=eq.${encodeURIComponent(id)}`, { headers });
+    if (!r.ok) return { row: null, failed: r.status !== 404 };
     const rows = await r.json();
-    return rows[0] || null;
+    if (!Array.isArray(rows)) return { row: null, failed: true };
+    return { row: rows[0] || null, failed: false };
   } catch {
-    return null;
+    return { row: null, failed: true };
   }
 }
 
