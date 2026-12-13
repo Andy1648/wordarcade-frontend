@@ -22,6 +22,7 @@ import { readRecords, noteLevel } from '../progress/records';
 import * as satLexicon from '../satRush/lexicon';
 import { formatNum, formatRate } from '../format';
 import { CollectionBody } from './CollectionScreen';
+import { KitCloseButton } from './kit/KitButton.jsx';
 import { AchievementsBody } from './AchievementsScreen';
 import { SEASON2 } from '../progress/season';
 import { exportSaveCode, importAnySave } from '../save/saveCode';
@@ -252,9 +253,7 @@ function StatsScreenLive({ onBack, initialTab }) {
       <div className="stats-panel">
         <div className="stats-header">
           <h2 className="stats-title">{activeLabel}</h2>
-          <button type="button" className="stats-close" onClick={onBack} aria-label="Back to menu">
-            ✕
-          </button>
+          <KitCloseButton className="stats-close" onClick={onBack} ariaLabel="Back to menu" />
         </div>
 
         {/* Tab bar — STATS / COLLECTION / ACHIEVEMENTS. Sized to fit three labels at 360px wide
@@ -274,7 +273,7 @@ function StatsScreenLive({ onBack, initialTab }) {
           ))}
         </div>
 
-        <div className="stats-body">
+        <div className={`stats-body${tab === 'stats' ? ' is-stats' : ''}`}>
           {tab === 'stats' && (
           <>
           <PlayerCard card={card} />

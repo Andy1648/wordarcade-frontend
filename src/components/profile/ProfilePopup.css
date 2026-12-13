@@ -134,7 +134,7 @@
 .pf-medal-k { font: 400 var(--fs-k16) 'Bungee', sans-serif; text-transform: uppercase; color: var(--pf-t); -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-align: center; white-space: nowrap; }
 @media (max-width: 760px) {
   .pf-medals { gap: 6px; }
-  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; }
+  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; left: 16%; right: 16%; }
   .pf-medal-k { font-size: var(--fs-k14); white-space: normal; }
 }
 @media (min-width: 761px) and (max-height: 700px) {
@@ -152,8 +152,8 @@
   .pf { padding: 12px 14px; max-height: calc(100dvh - 24px); }
   .pf-scrim { padding: 12px; }
   .pf-head { margin-bottom: 6px; }
-  .pf-body { gap: 12px; }
-  .pf-left .hs { max-width: 210px; }
+  .pf-body { gap: 10px; }
+  .pf-left .hs { max-width: 164px; } /* dec12: 210 left a full account (long bio) 48px past the card at 390x844 */
 }
 /* a short phone (360x640): the hero stands beside its name + CUSTOMIZE — on a taller phone it stays on top, the biggest thing */
 @media (max-width: 760px) and (max-height: 720px) {
