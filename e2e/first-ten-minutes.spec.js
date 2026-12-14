@@ -8,55 +8,22 @@
 //   - a step with no way on (PLAY missing, the game never dealing a turn, no MENU on results, Esc not closing);
 //   - the first turn's input not focused once the 3-2-1 ends (the first word typed would be lost);
 //   - the results card's XP receipt printing a rate that rounds to 0 ("18 × 0" beside +3 — fixed dec13);
-//   - any text under 13px, overlapping, cut or off screen on the title menu, the results card and the opened menu.
+//   - any text under 13px, overlapping, cut or off screen on the title menu, the results card, the opened menu and the
+//     GEARS preview;
+//   - tour step 2 not closing on a typed letter once it has been up to read (or swallowing that letter's XP);
+//   - the padlocked GEARS tile naming a gate that is not the blocker ("LV6" when a roll's worth of gems opens it first),
+//     or a tap on it doing nothing (it opens the GEARS preview: what gears are, the gem gate with progress, the level).
 // Shots: FIRST10_SHOTS=<dir>.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, modeEntry, navControl } from './support/menu.js';
 import { fitProblems } from './support/fitProblems.js';
+import { fakeServer, WORDS } from './support/firstRunServer.js';
 
 const OUT = process.env.FIRST10_SHOTS;
-const ME = 'e2e-player';
-const COMBOS = ['st', 'in', 'an', 'er'];
-const WORDS = ['STRONG', 'WINTER', 'BANANA'];
 
 test.use({ reducedMotion: 'no-preference' });
-
-/** A one-room Word Bomb server: the bot never answers; my third accepted word knocks it out. */
-async function fakeServer(page) {
-  const g = { players: [], words: 0, sent: [] };
-  await page.routeWebSocket(/onrender\.com/, (ws) => {
-    const send = (type, payload) => ws.send(JSON.stringify({ type, payload }));
-    const room = () => send('room_update', { code: 'FRST', gameType: 'word-bomb', hostId: ME, difficultyKey: 'chill', players: g.players });
-    const turn = (id) => send('turn_update', { currentPlayerId: id, players: g.players, combo: COMBOS[g.words], timerSeconds: 20, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: [] });
-    send('connected', { id: ME });
-    ws.onMessage((raw) => {
-      let m;
-      try { m = JSON.parse(raw); } catch { return; }
-      g.sent.push(m.type);
-      const p = m.payload || {};
-      if (m.type === 'create_room') { g.players = [{ id: ME, name: p.name || 'YOU', lives: 3, isHost: true }]; room(); }
-      else if (m.type === 'add_bot') { g.players.push({ id: 'b1', name: 'BOT', isBot: true, botDifficulty: p.difficulty || 'medium', lives: 3 }); room(); }
-      else if (['set_game_type', 'set_difficulty', 'set_name', 'set_hero'].includes(m.type)) room();
-      else if (m.type === 'start_game' || m.type === 'rematch') {
-        g.words = 0;
-        for (const x of g.players) x.lives = 3;
-        send('game_started', { gameType: 'word-bomb' });
-        turn(ME); // like roomManager: the first turn at once, its timer after the countdown
-      } else if (m.type === 'submit_word') {
-        g.words += 1;
-        send('word_result', { accepted: true, word: p.word, playerId: ME });
-        const bot = g.players.find((x) => x.isBot);
-        if (bot) bot.lives = Math.max(0, bot.lives - 1);
-        if (g.words >= WORDS.length) { setTimeout(() => send('game_over', { winnerId: ME }), 300); return; }
-        turn('b1');
-        setTimeout(() => turn(ME), 700);
-      }
-    });
-  });
-  return g;
-}
 
 // The level bar's "LV 1" digit: its LINE box (font ascent + descent) overhangs the bar's overflow clip by 3px top and
 // bottom, while the digit's ink sits well inside — measured dec13 (line box 154–193 vs clip 157–190 at 1366x768).
@@ -92,6 +59,12 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await expect(page.locator('.spotlight-caption')).toContainText('PLAY GAMES', { timeout: 15_000 });
     await settle();
     await shot('title-tour');
+    // step 2 closes on a typed LETTER too once it has been up to read (dec13) — and that letter still counts as XP
+    await page.waitForTimeout(1600);
+    const xpBefore = await page.evaluate(() => window.__tawXp().intoLevel);
+    await page.keyboard.press('KeyK');
+    await expect(page.locator('.spotlight-overlay'), 'a typed letter closes tour step 2').toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__tawXp().intoLevel), { message: 'the closing letter is never swallowed' }).toBeGreaterThan(xpBefore);
     const play = page.locator('.tp-play');
     await expect(play, 'the title menu offers ONE obvious next step: PLAY').toBeVisible();
     expect(await defects(page, '.tp'), 'title menu').toEqual([]);
@@ -140,6 +113,32 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await shot('menu');
     expect(await defects(page, '.homepage-stage'), 'opened menu').toEqual([]);
 
+    // GEARS: the padlocked teaser names the gate the player is closer to — a roll's worth of gems after a bot win, not
+    // "LV6" — and a tap opens its preview (dec13: the tap was a dead click)
+    const gearsTile = navControl(page, 'gears').locator('visible=true').first();
+    await expect(gearsTile).toHaveAttribute('data-locked', '');
+    await expect(gearsTile).toHaveAttribute('aria-label', /unlocks at \d+ gems/i);
+    const tileGate = (await gearsTile.locator('.kb-rval').textContent()).trim();
+    expect(tileGate, 'the tile says the gem gate').toMatch(/^\d+ GEMS$/);
+    const gb = await gearsTile.boundingBox();
+    await page.mouse.click(gb.x + gb.width / 2, gb.y + gb.height / 2);
+    const gp = page.getByTestId('gears-preview');
+    await expect(gp, 'a tap on the locked GEARS tile opens its preview').toBeVisible();
+    await settle(700);
+    await shot('gears-preview');
+    const gemRow = gp.locator('[data-gate="gems"]');
+    await expect(gemRow).toContainText(`OPENS AT ${tileGate}`);
+    const [have, price, toGo] = (await gemRow.locator('.glp-row-v').textContent()).match(/\d+/g).map(Number);
+    expect(price).toBe(Number(tileGate.split(' ')[0]));
+    expect(have, 'the preview counts the gems the results card paid').toBeGreaterThan(0);
+    expect(have + toGo).toBe(price);
+    await expect(gp.locator('[data-gate="level"]')).toContainText(/OPENS AT LV \d+/);
+    expect(await defects(page, '[data-testid="gears-preview"]'), 'gears preview').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(gp).toHaveCount(0);
+    await settle(1200);
+    while (await page.locator('.ut-line:visible').count()) { await page.keyboard.press('Escape'); await settle(1200); }
+
     // CHAIN is level-gated for a newcomer: its preview says so, and Esc closes it
     // a locked card is aria-disabled (Playwright's click waits for "enabled" forever) — a player's mouse still opens it
     const chainBox = await modeEntry(page, 'chain').first().boundingBox();
@@ -179,10 +178,8 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await settle(1500);
     while (await page.locator('[role="dialog"]:visible, .ut-line:visible').count()) { await page.keyboard.press('Escape'); await settle(1200); }
 
-    // GEARS: still the ONE padlocked teaser after two games, and it says what opens it
-    const gears = navControl(page, 'gears').locator('visible=true').first();
-    await expect(gears).toBeVisible();
-    await expect(gears).toHaveAttribute('aria-label', /unlocks at level \d+/i);
+    // GEARS after two games: still padlocked (two bot wins are short of a roll) and still naming the gem gate
+    await expect(gearsTile).toHaveAttribute('aria-label', /unlocks at \d+ gems/i);
     await shot('gears-teaser');
   });
 }
