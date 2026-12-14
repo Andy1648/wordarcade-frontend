@@ -15,9 +15,9 @@ test('the ticker renders only well-formed, clean {kind, name, number} messages',
 });
 
 test('templated text only', () => {
-  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 50 }), 'ZED just hit LV 50');
+  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 50 }), 'ZED hit LV 50');
   assert.equal(tickText({ k: 'rank', n: 'ZED', v: 3 }), 'ZED took #3');
-  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 5 }), 'ZED reached REBIRTH 5');
+  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 5 }), 'ZED hit REBIRTH 5');
 });
 
 test('milestone levels: 10, 25, then every 50', () => {
@@ -59,8 +59,8 @@ test('RARITY IDENTITY: a roll tick hands its TIER to the render as a rarity key;
 });
 
 test('TIER IDENTITY: level and rebirth ticks carry their rung, the text is unchanged', () => {
-  assert.deepEqual(tickParts({ k: 'lv', n: 'ZED', v: 50 }), { lead: 'ZED just hit ', tag: 'LV 50', rarity: 'legendary' });
-  assert.deepEqual(tickParts({ k: 'rb', n: 'ZED', v: 5 }), { lead: 'ZED reached ', tag: 'REBIRTH 5', rarity: 'legendary' });
+  assert.deepEqual(tickParts({ k: 'lv', n: 'ZED', v: 50 }), { lead: 'ZED hit ', tag: 'LV 50', rarity: 'legendary' });
+  assert.deepEqual(tickParts({ k: 'rb', n: 'ZED', v: 5 }), { lead: 'ZED hit ', tag: 'REBIRTH 5', rarity: 'legendary' });
   assert.deepEqual(tickParts({ k: 'rank', n: 'ZED', v: 3 }), { lead: 'ZED took #3', tag: '', rarity: null });
 });
 

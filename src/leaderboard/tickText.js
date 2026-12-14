@@ -11,9 +11,9 @@ export const ROLL_TICK_TIERS = { 4: 'MYTHIC', 5: 'SECRET' }; // = markRollsCore 
  */
 export function tickParts(t) {
   if (!t) return null;
-  if (t.k === 'lv') return { lead: `${t.n} just hit `, tag: `LV ${formatNum(t.v)}`, rarity: levelRarity(t.v) };
+  if (t.k === 'lv') return { lead: `${t.n} hit `, tag: `LV ${formatNum(t.v)}`, rarity: levelRarity(t.v) };
   if (t.k === 'rank') return { lead: `${t.n} took #${formatNum(t.v)}`, tag: '', rarity: null };
-  if (t.k === 'rb') return { lead: `${t.n} reached `, tag: `REBIRTH ${formatNum(t.v)}`, rarity: rebirthRarity(t.v) };
+  if (t.k === 'rb') return { lead: `${t.n} hit `, tag: `REBIRTH ${formatNum(t.v)}`, rarity: rebirthRarity(t.v) };
   if (t.k === 'roll' && ROLL_TICK_TIERS[t.v]) return { lead: `${t.n} ROLLED `, tag: ROLL_TICK_TIERS[t.v], rarity: ROLL_TICK_TIERS[t.v].toLowerCase() };
   return null;
 }
