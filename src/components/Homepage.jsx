@@ -75,6 +75,7 @@ let tourWaited = false; // the intro plays on the first menu of a page load only
 import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
+import OfflineNote from './OfflineNote.jsx';
 import MobileMenu from './MobileMenu';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
@@ -1836,6 +1837,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             order only decides the Tab order — the game cards come before CREDITS. They JOIN this cluster (no orphan
             fixed UI) — the mockup has no slot for them. */}
         <div className="homepage-footer-links hp-extras">
+          {/* NEEDS INTERNET joins this cluster (renders nothing online) — never a fixed pill over the cards */}
+          <OfflineNote className="hp-offline" />
           {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
           {railLayout ? null : (
             <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
@@ -1931,8 +1934,10 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </ScreenBoundary>
       )}
       {patchDue && reveal.gears && !showPatch && <Suspense fallback={null}><PatchNotesHost blocked={!!(dialog || showMarks || showClaims || claimReveal || lockedPreview || showProfile || showMenuSpot)} /></Suspense>}
-      {showPatch && <Suspense fallback={null}><PatchNotesReplay onClose={() => setShowPatch(false)} /></Suspense>}
-      {showProfile && <Suspense fallback={<OverlaySkeleton title="PROFILE" />}><ProfilePopup onClose={() => setShowProfile(false)} onMainChange={setMainId} /></Suspense>}
+      {/* dec12: PROFILE + NEWS get their OWN boundary like every other overlay — offline, a chunk that can't download
+          tripped the MENU's boundary, whose GO BACK reloads the page (offline: the browser's own error page). */}
+      {showPatch && <ScreenBoundary name="news" onBack={() => setShowPatch(false)}><Suspense fallback={null}><PatchNotesReplay onClose={() => setShowPatch(false)} /></Suspense></ScreenBoundary>}
+      {showProfile && <ScreenBoundary name="profile" onBack={() => setShowProfile(false)}><Suspense fallback={<OverlaySkeleton title="PROFILE" />}><ProfilePopup onClose={() => setShowProfile(false)} onMainChange={setMainId} /></Suspense></ScreenBoundary>}
       {tutReady && !dialog && !showMarks && !showClaims && !claimReveal && !showMenuSpot && (xpProgress.level > 1 || rebirths > 0) && (
         <Suspense fallback={null}>
           <TutorialHost

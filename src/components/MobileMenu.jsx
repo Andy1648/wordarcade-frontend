@@ -19,6 +19,7 @@
 // ART VS MOTION (CLAUDE.md): the one piece of vector art here is the chevron, an inline stroke
 // SVG. There is no CSS-drawn art and no character illustration — the <Mascot> PNG component is
 // untouched and simply has no place on this screen.
+import OfflineNote from './OfflineNote.jsx';
 import AudioControls from './AudioControls';
 import { MenuIcons, MenuRail, MenuUtility } from './MenuNav';
 import BoostPill from '../frenzy/BoostPill';
@@ -204,6 +205,8 @@ export default function MobileMenu({
       {/* 1a'. REWARDS WAITING, IN FLOW (oct3 live check): the fixed top popup covered the title row — the gold
              podium button included. On the phone it sits here under the LV strip; the mode rows flex shorter. */}
       {claimSlot}
+      {/* NEEDS INTERNET, in flow (renders nothing online): the mode rows flex shorter, nothing is covered */}
+      <OfflineNote className="hp-m-offline" short />
 
       {/* 1b. (oct21, Andy: "no one's really gonna be typing. I should just be tapping … I don't want a text box") the
              first-visit TYPE A WORD input is gone: a phone menu is taps only. */}
