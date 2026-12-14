@@ -234,7 +234,23 @@ const snap = async (page, tag, rootSel, skip = []) => {
     .filter((x) => !/^\.sr-mult ".*" is cut by \.sr-cardframe$/.test(x))
     // SAT's CASE FILE is a list in a scrolling page (.sr-respage): a row half past the window's bottom edge is the list
     // continuing, which fitProblems' "off screen" (the row's unclipped box) cannot tell from a spill
-    .filter((x) => !/^\.sr-(casefile|missing|panel)[\w-]* ".*" is off screen$/.test(x));
+    // (dec12: and the word marked in an escaped row's example — .sr-brief-fill, the case file's only one on this page — was
+    // missed by that filter: 2 runs in 6 flagged a random word ("whimsical", "lull") whenever an escaped row landed under the
+    // fold. Reachable, not spilled: checked below.)
+    .filter((x) => !/^\.sr-(casefile|missing|panel)[\w-]* ".*" is off screen$/.test(x))
+    .filter((x) => !(rootSel === '.sr-respage' && /^\.sr-brief-fill ".*" is off screen$/.test(x)));
+  if (rootSel === '.sr-respage') {
+    // every case-file word under the fold is one scroll away: the page's scroller reaches past its bottom
+    const unreachable = await page.evaluate(() => {
+      const sc = document.scrollingElement;
+      let el = document.querySelector('.sr-respage');
+      while (el && el !== document.body && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+      const box = el && el !== document.body ? el : sc;
+      const reach = (box === sc ? 0 : box.getBoundingClientRect().top) + box.scrollHeight - box.scrollTop;
+      return [...document.querySelectorAll('.sr-respage .sr-brief-fill')].filter((m) => m.getBoundingClientRect().bottom > reach + 1).map((m) => m.textContent);
+    });
+    expect.soft(unreachable, `${tag}: case-file words the page cannot scroll to`).toEqual([]);
+  }
   expect.soft(fit, `${tag}: fit`).toEqual([]);
   expect.soft(await clippedControls(page, rootSel), `${tag}: clipped controls`).toEqual([]);
   await expectFill(page, tag, rootSel);

@@ -170,6 +170,21 @@ const menuPeekPx = (regionH) => (regionH < 400 ? 12 : Math.min(44, Math.max(24, 
 // dev/test override (?coldstart=<ms>, 0-60000) lets E2E trip the phase-2 copy
 // without a real 4s wait. The connect/auto-fire flow itself is untouched.
 const COLD_START_HINT_MS = 4000;
+// GIVE UP on a connect after 75 s: past the 30–60 s Render cold start, so a real wake-up still lands.
+// ?giveup=<ms> (0-120000) is the same kind of test seam as ?coldstart=.
+const CONNECT_GIVE_UP_MS = 75000;
+function connectGiveUpMs() {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('giveup');
+    if (raw != null) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 0 && n <= 120000) return n;
+    }
+  } catch {
+    /* location unavailable */
+  }
+  return CONNECT_GIVE_UP_MS;
+}
 function coldStartHintMs() {
   try {
     const raw = new URLSearchParams(window.location.search).get('coldstart');
@@ -232,6 +247,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // the socket is already open this path is byte-identical to firing immediately.
   const [connecting, setConnecting] = useState(null); // 'create' | 'join' | null
   const pendingActionRef = useRef(null);
+  // GIVE UP (dec12): a server that never answers used to leave CREATE / JOIN on WAKING THE SERVER… forever — and the
+  // whole menu disabled (`navigating` never came back). The wait now ends: at CONNECT_GIVE_UP_MS (a Render cold start
+  // is 30–60 s, so this stays honest about the wake-up) or at once with no internet. Then the dialog shows SERVER
+  // ASLEEP with TRY AGAIN (the same intent, re-armed) and PLAY SOLO (a precached mode). Presentation + this timer only:
+  // the socket, its reconnect loop and every message handler are untouched — the socket keeps retrying underneath.
+  const intentRef = useRef(null); // { controlId, action } — the last connect intent, for TRY AGAIN
+  const connectStartRef = useRef(0); // when the current wait began (the socket's backoff flips wsStatus; the clock must not restart)
+  const [gaveUp, setGaveUp] = useState(null); // null | { controlId, offline }
 
   // Run a connect-dependent action now if the socket is open; otherwise record
   // the intent (and which control to show "CONNECTING…" on) for auto-fire.
@@ -244,6 +267,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // synchronously, this commits in the same batch as the view swap and never
     // paints, so the warm path stays instant.) The pending state is cleared on the
     // serverEventId bump (see the effect below), not here.
+    intentRef.current = { controlId, action };
+    connectStartRef.current = Date.now();
+    setGaveUp(null);
     setConnecting(controlId);
     if (wsStatus === 'open') {
       action();
@@ -293,6 +319,40 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     setConnecting(null);
     pendingActionRef.current = null;
   }, [serverEventId]);
+
+  // Stop waiting: drop the queued intent and hand the menu back (nothing fires if the socket opens later).
+  const cancelConnect = useCallback(() => {
+    pendingActionRef.current = null;
+    setConnecting(null);
+    setNavigating(false);
+  }, []);
+  useEffect(() => {
+    if (!connecting || wsStatus === 'open') return undefined;
+    const giveUp = () => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      cancelConnect();
+      setGaveUp({ controlId: connecting, offline });
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      giveUp();
+      return undefined;
+    }
+    const left = Math.max(0, connectStartRef.current + connectGiveUpMs() - Date.now());
+    const t = setTimeout(giveUp, left);
+    window.addEventListener('offline', giveUp);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('offline', giveUp);
+    };
+  }, [connecting, wsStatus, cancelConnect]);
+  // TRY AGAIN: the same intent, re-armed (fires the instant the still-retrying socket opens).
+  function retryConnect() {
+    const it = intentRef.current;
+    if (!it) return;
+    sound.click();
+    setNavigating(true);
+    runWhenConnected(it.controlId, it.action);
+  }
 
   // COLD-START HINT (presentation only): while a connect attempt is pending and
   // the socket still isn't open, arm a per-attempt timer; when it fires we flip
@@ -416,6 +476,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // at that width. Bailing here also keeps the resize handler's layout reads off phones.
     if (isPhoneMenu) return undefined;
     let raf = 0;
+    let lastRegionH = 0; // the cards region's height as the last fit left it (the ResizeObserver below compares against it)
     // ---- CARD FIT (fix/card-fit-height) ------------------------------------------------------
     // The cards used to be the largest 3:4 box the region's HEIGHT allowed, so a short laptop got
     // a 171px card and its payout line ran 56-126px off the edge. Now a card has a MINIMUM width —
@@ -526,6 +587,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     };
 
     const compute = () => {
+      // e2e/menu-fit-once.spec.js counts fit runs (each is several forced layouts of the whole menu: ~100-200 ms at 4x CPU)
+      try { window.__tawMenuFits = (window.__tawMenuFits || 0) + 1; } catch { /* no window */ }
       // Reset to the natural (unscaled) size for a clean, non-compounding measurement.
       stage.style.setProperty('--menu-scale', '1');
       stage.style.height = '';
@@ -534,6 +597,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       const scroll = stage.querySelector('.homepage-cards-scroll');
       if (!region || !grid || !scroll) return;
       fit(region, grid, scroll);
+      // the fit's OWN change to the region is not an input: remember it, so the observer below does not fit again for it
+      lastRegionH = region.clientHeight;
     };
     const fit = (region, grid, scroll) => {
       const minW = measureMinW(grid);
@@ -668,17 +733,24 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(compute);
     };
+    // FIT ONCE (dec12, cold load): one fit on mount, then only when an INPUT changes — a resize, the region's own
+    // size (below), or a webfont landing. This used to fit three times on every mount: here, again in an
+    // unconditional rAF "second pass", and again on fonts.ready (which resolves on every mount, fonts or not), each
+    // fit several forced layouts of the whole menu (~1.8 s at 4x CPU on a return visit). e2e/menu-fit-once.spec.js.
     compute();
-    raf = requestAnimationFrame(compute); // second pass after fonts/layout settle
-    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so
-    // re-fit once the webfonts are in.
+    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so re-fit when a
+    // webfont finishes loading — 'loadingdone' fires only then (and for a face that starts loading later, e.g. the
+    // Google stylesheet arriving after mount), never for fonts that were already in when the fit above ran.
     let live = true;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) onResize(); });
+    const fonts = document.fonts;
+    // faces land in batches (Bungee, then Space Mono 400 / 700, …): one re-fit when the LAST batch is in, not one per batch
+    const onFonts = () => { if (live && fonts.status !== 'loading') onResize(); };
+    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', onFonts);
     window.addEventListener('resize', onResize);
     // The cards' region changes size when an in-flow item above it comes or goes (the REWARDS popup, REBIRTH
     // READY): re-fit then too. Observed, never read per frame — the fit runs once per change, in a rAF.
     const regionEl = stage.querySelector('.homepage-cards-region');
-    let lastRegionH = regionEl ? regionEl.clientHeight : 0;
+    if (regionEl) lastRegionH = regionEl.clientHeight;
     const ro = typeof ResizeObserver === 'function' && regionEl
       ? new ResizeObserver((entries) => {
         const h = Math.round(entries[0].contentRect.height);
@@ -689,6 +761,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     return () => {
       live = false;
       cancelAnimationFrame(raf);
+      if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', onFonts);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
     };
@@ -1141,6 +1214,17 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     if (id === 'chain' && onChain) onChain();
     else if (id === 'fuse' && onFuse) onFuse();
     else if (id === 'sat-rush' && onSatRush) onSatRush(choice);
+  }
+
+  // PLAY SOLO from SERVER ASLEEP: a mode that needs no server (precached) — CHAIN once it is unlocked, else SAT RUSH.
+  function playOfflineSolo() {
+    if (navigating) return;
+    sound.click();
+    setGaveUp(null);
+    setNavigating(true);
+    const chain = GAMES.find((g) => g.id === 'chain');
+    if (chain && onChain && !isModeLocked(chain, xpProgress.level)) onChain();
+    else if (onSatRush) onSatRush();
   }
 
   function handleStats() {
@@ -1781,7 +1865,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           <ModeDialog
             game={dialog.game}
             sourceEl={dialog.el}
-            onClose={() => setDialog(null)}
+            // ✕ during a wait cancels it (it used to leave the whole menu disabled behind the closed dialog)
+            onClose={() => { if (connecting) cancelConnect(); setGaveUp(null); setDialog(null); }}
             onCreate={handleDialogCreate}
             onJoin={handleDialogJoin}
             onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' ? handleDialogPlay : undefined}
@@ -1789,6 +1874,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             // QUICK MATCH lead (a room adds bots on the room screen).
             connecting={connecting}
             coldStart={coldStart}
+            gaveUp={gaveUp}
+            onRetry={retryConnect}
+            onPlayOffline={playOfflineSolo}
             blitzPacks={blitzPacks}
             onToggleBlitzPack={onToggleBlitzPack}
             onSetAllBlitzPacks={onSetAllBlitzPacks}

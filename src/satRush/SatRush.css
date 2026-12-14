@@ -3660,7 +3660,8 @@ body:has(.sr-app) .wpm-hud {
    smaller gaps, and the exits share rows (the primary on its own line, MENU / TRY side by side under it). Static. */
 .sr-respage:has(.rp--flow:not(.is-loading)) { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
-.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > * { flex: 1 1 auto; }
+.sr-respage.sr-respage[data-parade-ready] .sr-results-actions > * { flex: 1 1 auto; } /* NOT :has(…) > * — a universal subject behind :has()
+   restyled the whole document on every DOM change during play (dec12); the doubled class keeps the old (0,4,0) specificity */
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > [data-parade-again],
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-dead { margin-bottom: 0; }
