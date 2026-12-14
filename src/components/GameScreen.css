@@ -7526,14 +7526,24 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 1700px) and (min-height: 950px) {
   .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
 }
+/* dec14 round 2 (Andy: fill the HEIGHT too): at 1920x1080 the 1.25x card was a short band (54% of the height); from
+   1800x1000 it reads 1.5x (an 8-player card still fits inside the window, e2e/big-screens) */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .game-over-card.cb-over-card { zoom: 1.5; max-width: min(1240px, calc((100vw - 160px) / 1.5)); }
+}
 /* HUGE SCREENS (dec14, Andy: space filled, bigger content): at 2560x1440 the 1.25x card used 60% of the width and its
-   verdict column broke GAME OVER mid-word (GAME OV / ER). The 2200x1250 tier (type.css) reads it 1.45x and wider, and the
+   verdict column broke GAME OVER mid-word (GAME OV / ER). The 2200x1250 tier (type.css) reads it 2x and wider, and the
    verdict never breaks inside its word. */
 @media (min-width: 2200px) and (min-height: 1250px) {
-  .game-over-card.cb-over-card { zoom: 1.45; max-width: min(1500px, calc((100vw - 200px) / 1.45)); }
+  .game-over-card.cb-over-card { zoom: 2; max-width: min(1240px, calc((100vw - 200px) / 2)); }
 }
 @media (min-width: 1160px) {
   .cb-over-card .cb-go-main .game-over-title { white-space: nowrap; }
+  /* ...and it sizes to its column: beside an 8-player board the column narrows, and the one-line title ran off the card's
+     left edge (the column is the size container; GAME OVER is ~7 Bungee widths) */
+  .cb-over-card .cb-go-main { container-type: inline-size; }
+  .cb-over-card .cb-go-main .game-over-title,
+  .cb-over-card .cb-go-main .game-over-title.win { font-size: min(var(--fs-h1), 13cqi); }
 }
 /* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
    its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The

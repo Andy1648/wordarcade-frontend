@@ -4,13 +4,17 @@
 // profile, the leaderboard and the three results cards (WORD BOMB, BLITZ, CHAIN). Before this pass the BLITZ dialog used 44%
 // of a 1920 screen, the WORD BOMB dialog 44% of a 2560 one, the CHAIN run-over card 31%. Overlay cards also stay inside the
 // window, and the BLITZ results title never breaks inside GAME OVER (at 2560 it read GAME OV / ER).
+// ROUND 2 (dec14, "width % alone hides how empty some screens are"): the ink must also span at least 55% of the HEIGHT —
+// the room was a small cluster with ~40% of the height empty, the BLITZ results a short band (54%). An 8-player BLITZ card
+// (the tallest) must still sit inside the window with its title inside the card.
 import { expect, test } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, navControl } from './support/menu.js';
-import { SCREENS } from './support/screens.js';
+import { bootRoom, ME, SCREENS } from './support/screens.js';
 
 const SIZES = [[1920, 1080], [2560, 1440]];
 const MIN_W = 0.6;
+const MIN_H = 0.55;
 const S = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
 const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `p${i}` : 'e2e-player', name: i ? `FRIEND${i}` : 'WordWizard99', lives: 3 }));
 
@@ -46,6 +50,18 @@ const room = (n) => async (page) => {
   mock.pushToClient({ type: 'room_update', payload: { code: 'ABCDE', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: roster(n) } });
   await page.locator('.room-box').waitFor();
 };
+const blitz8 = async (page) => {
+  await seed(page);
+  const P = Array.from({ length: 8 }, (_, i) => ({ id: i ? `p${i}` : ME, name: i ? `PLAYERNUMBER${i}X` : 'YOU', isHost: !i }));
+  const m = await bootRoom(page, 'category-blitz', P);
+  await page.waitForTimeout(80);
+  m.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+  await page.waitForTimeout(80);
+  m.pushToClient({ type: 'round_start', payload: { round: 1, timerSeconds: 60, category: 'FRUITS', categoryId: 'fruits', rerollsRemaining: 1 } });
+  await page.waitForTimeout(60);
+  m.pushToClient({ type: 'game_over', payload: { winnerId: ME, finalScores: P.map((p, i) => ({ id: p.id, name: p.name, score: 90 - i * 10 })) } });
+  await page.locator('.cb-over-card').waitFor();
+};
 const fromScreens = (name) => async (page) => { await seed(page); await S[name].nav(page); };
 
 const PANELS = [
@@ -60,6 +76,7 @@ const PANELS = [
   { name: 'leaderboard', root: '.lb2', nav: async (page) => { await menu(page); await navControl(page, 'leaderboard').click(); await page.locator('.lb2').waitFor(); } },
   { name: 'word-bomb results', root: S['gameover-word-bomb'].root, nav: fromScreens('gameover-word-bomb') },
   { name: 'blitz results', root: '.cb-over-card', overlay: true, nav: fromScreens('gameover-category-blitz') },
+  { name: 'blitz results, 8 players', root: '.cb-over-card', overlay: true, nav: blitz8 },
   { name: 'chain results', root: S['gameover-chain'].root, overlay: true, nav: fromScreens('gameover-chain') },
 ];
 
@@ -67,7 +84,7 @@ const PANELS = [
 const ink = (root) => {
   const R = document.querySelector(root);
   if (!R) return null;
-  let l = Infinity; let r = -Infinity;
+  let l = Infinity; let r = -Infinity; let t = Infinity; let b2 = -Infinity;
   for (const el of R.querySelectorAll('*')) {
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) continue;
@@ -77,16 +94,18 @@ const ink = (root) => {
     if (q.width < 2 || q.height < 2 || q.right < 0 || q.left > innerWidth) continue;
     l = Math.min(l, Math.max(0, q.left));
     r = Math.max(r, Math.min(innerWidth, q.right));
+    t = Math.min(t, Math.max(0, q.top));
+    b2 = Math.max(b2, Math.min(innerHeight, q.bottom));
   }
   const b = R.getBoundingClientRect();
-  return { frac: (r - l) / innerWidth, box: { l: b.left, t: b.top, r: b.right, b: b.bottom }, vw: innerWidth, vh: innerHeight };
+  return { frac: (r - l) / innerWidth, fracH: (b2 - t) / innerHeight, box: { l: b.left, t: b.top, r: b.right, b: b.bottom }, vw: innerWidth, vh: innerHeight };
 };
 
 for (const [w, h] of SIZES) {
   test.describe(`${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
     for (const p of PANELS) {
-      test(`${p.name} fills at least 60% of the width`, async ({ page }) => {
+      test(`${p.name} fills at least 60% of the width and 55% of the height`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.route('**/umami.is/**', (r) => r.abort());
         await p.nav(page);
@@ -94,13 +113,20 @@ for (const [w, h] of SIZES) {
         const m = await page.evaluate(ink, p.root);
         expect(m, `${p.root} on screen`).not.toBeNull();
         expect(m.frac, `${p.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
+        expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(MIN_H);
         if (p.overlay) {
           expect(m.box.l, `${p.name} inside the left edge`).toBeGreaterThanOrEqual(-2);
           expect(m.box.t, `${p.name} inside the top edge`).toBeGreaterThanOrEqual(-2);
           expect(m.box.r, `${p.name} inside the right edge`).toBeLessThanOrEqual(m.vw + 2);
           expect(m.box.b, `${p.name} inside the bottom edge`).toBeLessThanOrEqual(m.vh + 2);
         }
-        if (p.name === 'blitz results') {
+        if (p.name.startsWith('blitz results')) {
+          const inside = await page.locator('.cb-over-card').evaluate((card) => {
+            const c = card.getBoundingClientRect();
+            const t = card.querySelector('.cb-go-main .game-over-title').getBoundingClientRect();
+            return t.left >= c.left - 1 && t.right <= c.right + 1;
+          });
+          expect(inside, 'GAME OVER inside the card').toBe(true);
           const lines = await page.locator('.cb-go-main .game-over-title').evaluate((t) => t.offsetHeight / parseFloat(getComputedStyle(t).fontSize)); // both in the card's own (unzoomed) px
           expect(lines, 'GAME OVER reads on one line').toBeLessThan(1.6);
         }
