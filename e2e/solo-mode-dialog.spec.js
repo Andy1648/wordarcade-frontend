@@ -3,9 +3,9 @@
 // instead of jumping straight into the game.
 import { test, expect } from '@playwright/test';
 import { gotoMenu } from './support/backendMock.js';
-import { modeEntry } from './support/menu.js';
+import { revealMode } from './support/menu.js';
 
-// Seed a high level before first paint so CHAIN (LV50) and FUSE (LV100) are unlocked.
+// Seed a high level before first paint so CHAIN (LV25) and FUSE (LV50) are unlocked.
 async function gotoUnlockedMenu(page) {
   await page.addInitScript(() => {
     try { localStorage.setItem('taw.xp', JSON.stringify({ lv: 100, into: 0 })); } catch { /* ignore */ }
@@ -20,7 +20,7 @@ for (const mode of [
   test(`${mode.name}: unlocked card opens a PLAY mode dialog (name, rule, per-word wins)`, async ({ page }) => {
     await gotoUnlockedMenu(page);
 
-    const card = modeEntry(page, mode.id);
+    const card = await revealMode(page, mode.id); // feat/menu-centre: flip to its page first
     await expect(card).toBeVisible();
     // It must NOT be locked (level is high enough).
     await expect(card).not.toHaveClass(/locked/);
@@ -29,11 +29,11 @@ for (const mode of [
     // The shared mode dialog opens (portaled to body).
     const dialog = page.locator('.mode-dialog-shell');
     await expect(dialog).toBeVisible();
-    // Name, one-line rule, the worked-example block (with the per-word wins line), and PLAY.
+    // Name, one-line rule, the mode's painted card art, and PLAY (design audit nov2 #4: no EXAMPLE / stats box).
     await expect(dialog.locator('.mode-dialog-title')).toContainText(mode.name);
     await expect(dialog.locator('.mode-dialog-liner')).toContainText(mode.rule, { ignoreCase: true });
-    await expect(dialog.locator('.mode-ex')).toBeVisible();
-    await expect(dialog.locator('.mode-ex-pay')).toContainText('WINS / WORD');
+    await expect(dialog.locator('.mode-dialog-art')).toBeVisible();
+    await expect(dialog.locator('.mode-ex')).toHaveCount(0);
     const play = dialog.locator('.mode-dialog-btn', { hasText: 'PLAY' });
     await expect(play).toBeVisible();
     // Solo dialog shows no CREATE/JOIN.

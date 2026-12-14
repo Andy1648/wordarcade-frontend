@@ -16,6 +16,8 @@ export const STAMP_KINDS = {
   soldout: { label: 'SOLD OUT', spat: 'hot', angle: -20 },
   new: { label: 'NEW!', spat: 'yellow', angle: 14 },
   max: { label: 'MAX', spat: 'lilac', angle: 9 },
+  done: { label: 'DONE', spat: 'cyan', angle: -11 }, // a finished DAILY CONTRACT (the CLAIMED stamp's art, its own word)
+  bought: { label: 'BOUGHT!', spat: 'hot', angle: -10 }, // a shop buy (nov2 audit #7): hero-art's painted SOLD! stamp
 };
 const TICKS = [0, 60, 120, 180, 240, 300];
 
@@ -59,11 +61,20 @@ function StampArt({ kind }) {
       </div>
     );
   }
+  if (kind === 'bought') {
+    // the shop's purchase stamp is PAINTED (hero-art, public/shop/stamp-sold-v1 — "SOLD!", only the ink opaque)
+    return (
+      <div className="kst-art kst-paint">
+        <img src="/shop/stamp-sold-v1.webp" width="512" height="256" alt="" draggable="false" />
+      </div>
+    );
+  }
+  const word = kind === 'done' ? 'DONE' : 'CLAIMED';
   return (
     <div className="kst-art kst-claimed">
-      <div className="kst-cl kst-cl--under"><div className="kst-cl-in">CLAIMED</div></div>
-      <div className="kst-cl kst-cl--ghost"><div className="kst-cl-in">CLAIMED</div></div>
-      <div className="kst-cl kst-cl--main"><div className="kst-cl-in">CLAIMED</div></div>
+      <div className="kst-cl kst-cl--under"><div className="kst-cl-in">{word}</div></div>
+      <div className="kst-cl kst-cl--ghost"><div className="kst-cl-in">{word}</div></div>
+      <div className="kst-cl kst-cl--main"><div className="kst-cl-in">{word}</div></div>
       <div className="kst-grain kst-grain--claimed" />
     </div>
   );
@@ -99,9 +110,10 @@ export function KitStamp({ kind = 'claimed', angle, playKey = 0, onSlam }) {
 
 /**
  * A card that can be stamped. `at` places the stamp ({left, top} — % or px strings).
- * The card jolts when the stamp lands; `dim` (default: not for NEW!) fades the card to 50%.
+ * The card jolts when the stamp lands; `dim` (default: not for NEW!) fades the card to 50%. `badge` (a corner dot) is
+ * drawn outside the clipped card face.
  */
-export function KitStampCard({ stamped = false, kind = 'claimed', angle, at, dim, playKey = 0, className, style, children, onClick, ariaLabel }) {
+export function KitStampCard({ stamped = false, kind = 'claimed', angle, at, dim, playKey = 0, className, style, children, badge = null, onClick, ariaLabel }) {
   const cardRef = useRef(null);
   const dimmed = stamped && (typeof dim === 'boolean' ? dim : kind !== 'new');
   const pos = at || (kind === 'new' ? { right: '30px', top: '30px' } : { left: '50%', top: '56%' });
@@ -111,6 +123,8 @@ export function KitStampCard({ stamped = false, kind = 'claimed', angle, at, dim
       <div ref={cardRef} className="kstc-card">
         <div className={`kstc-body${dimmed ? ' is-dim' : ''}`}>{children}</div>
       </div>
+      {/* `badge` (a notification dot): OUTSIDE .kstc-card, whose overflow:hidden clipped a corner dot to a sliver (Andy oct19) */}
+      {badge}
       {stamped && (
         <div className="kstc-anchor" style={pos}>
           <KitStamp kind={kind} angle={angle} playKey={playKey} onSlam={() => fx(cardRef.current, FX.jolt)} />

@@ -13,7 +13,7 @@
      Achievements tabs) is rendered with .view-screen zoom forced to 1 (App.jsx), so this fixed
      inset:0 overlay is sized to the REAL viewport. The old reciprocal cancelled only in headless;
      recent real Chrome left it at --app-scale. See ShopScreen.css. */
-  background: rgba(13, 6, 24, 0.86);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -52,22 +52,7 @@
   color: #ffe94a;
   letter-spacing: 0.04em;
 }
-.stats-close {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  border-radius: 8px;
-  background: #0d0618;
-  color: #fff;
-  border: 3px solid #000;
-  box-shadow: 3px 3px 0 #000;
-  font-size: var(--fs-body);
-  cursor: pointer;
-}
-.stats-close:active {
-  transform: translate(3px, 3px);
-  box-shadow: none;
-}
+.stats-close { flex: 0 0 auto; } /* dec12 profile pass: the kit close (KitCloseButton, 804) — this rule only places it */
 
 /* Tab bar — STATS / COLLECTION / ACHIEVEMENTS behind one shell. Fixed row between the header and
    the scroll body. Three labels must fit at 360px wide with NO horizontal clip, so labels use the
@@ -116,21 +101,10 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  /* Themed scrollbar (dialog-quality item 3): thin, #2a1f3d track, #FF4FA3 thumb. */
-  scrollbar-width: thin;
-  scrollbar-color: #ff4fa3 #2a1f3d;
+  /* Themed scrollbar (dialog-quality item 3): the house scrollbar (index.css) on a #2a1f3d track, #FF4FA3 thumb. */
+  --sb-thumb: #ff4fa3;
+  --sb-track: #2a1f3d;
   padding: 14px 18px 4px;
-}
-.stats-body::-webkit-scrollbar {
-  width: 8px;
-}
-.stats-body::-webkit-scrollbar-track {
-  background: #2a1f3d;
-  border-radius: 8px;
-}
-.stats-body::-webkit-scrollbar-thumb {
-  background: #ff4fa3;
-  border-radius: 8px;
 }
 
 .stats-subtitle {
@@ -608,7 +582,7 @@
 .pc-tier-3 { --pc-c: #FF6B3D; --pc-d: #a3381a; }
 .pc-tier-4, .pc-tier-5 { --pc-c: #9A1AFF; --pc-d: #5c0fa3; }
 .pc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
-.pc-name {
+.pc-card .pc-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -617,7 +591,7 @@
   font-size: var(--fs-body);
   color: var(--pc-c);
 }
-.pc-rank {
+.pc-card .pc-rank {
   flex: none;
   padding: 1px 8px;
   font-weight: 700;
@@ -669,7 +643,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pc-sub { margin: 0; font-size: var(--fs-body); letter-spacing: 0.06em; color: var(--pc-c); }
+.pc-card .pc-sub { margin: 0; font-size: var(--fs-body); letter-spacing: 0.06em; color: var(--pc-c); }
 .pc-foot {
   display: flex;
   flex-wrap: wrap;
@@ -789,4 +763,32 @@
 /* the rebirth ladder (?ladder=1) now sits under the two boards, not in a REBIRTH row */
 .stats-ladder.stats-ladder-chips {
   margin: 4px 0 10px;
+}
+
+/* ===== ALL TIME = THE CURRENT STYLE (design audit nov2 #6): this window was an older register — 1–2px cell borders,
+   a blurred rarity glow on the level numeral, a hairline header rule. Now the STATS screen's kit: thick coloured
+   outlines, hard black offsets, Bungee numbers, no glow. ===== */
+.stats-panel { border-width: 5px; border-color: #5c0fa3; box-shadow: 10px 10px 0 #000; }
+.stats-header { border-bottom: 4px solid #5c0fa3; }
+.stats-title { -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.stats-close { background: #FF4FA3; border: 4px solid #a3175e; color: #000; font-family: 'Bungee', sans-serif; text-transform: uppercase; }
+.stats-tab { border-width: 4px; }
+.stats-tab.is-active { border-color: #128f7d; }
+.pc-card .pc-lv.rarity-ink.rarity-ink { text-shadow: 4px 4px 0 #000; -webkit-text-stroke: 5px #000; }
+.pc-cell { background: #1a0b2e; border: 4px solid #5c0fa3; box-shadow: 4px 4px 0 #000; }
+.pc-val { font-family: 'Bungee', sans-serif; font-weight: 400; text-transform: uppercase; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.pc-card .pc-rank { border-width: 3px; box-shadow: 2px 2px 0 #000; }
+.rec-cell { border: 4px solid #5c0fa3; }
+.rec-cell--locked { border-color: #2a1f3d; }
+.rec-value { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-weight: 400; letter-spacing: 0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rec-silhouette { border-width: 3px; }
+
+/* dec12 profile pass — ALL TIME on a PC: a 460px column in a 1366–1920 window scrolled ~4000px with the sides empty.
+   On a wide window the panel takes the width and the STATS / COLLECTION sections flow into newspaper columns (each block whole, a
+   heading never left at a column's foot): it scrolls a third as far. Phones / narrow windows keep the single column. */
+@media (min-width: 1100px) {
+  .stats-panel { max-width: min(1280px, 100%); } /* both tabs: the panel never changes width under the tab bar */
+  .stats-body { columns: 3 360px; column-gap: 28px; }
+  .stats-body > *, .stats-body > * > * { break-inside: avoid; }
+  .stats-body .stats-subtitle, .stats-body h3 { break-after: avoid; }
 }

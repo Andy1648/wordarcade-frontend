@@ -38,7 +38,9 @@
 /* ---- the stage: the mockup's page, scaled ---- */
 .st2-stage {
   position: relative;
-  width: calc(1366px * var(--st2-k));
+  /* PC FILL (dec12): a short-wide window (1920x743) widens the page instead of framing it in empty margins. Every row is
+     left/right anchored, so it stretches; --st2-w is set with --st2-k (StatsV2.jsx useStageScale) */
+  width: calc(var(--st2-w, 1366px) * var(--st2-k));
   height: calc(657px * var(--st2-k));
   flex: none;
 }
@@ -72,7 +74,9 @@
   z-index: 1;
   text-transform: uppercase;
 }
-.st2-back:hover { color: #FFE94A; }
+@media (hover: hover) {
+  .st2-back:hover { color: #FFE94A; transform: translate(-2px, -2px); } /* R5 oct8 #3: lifts like every kit button */
+}
 .st2-back:active { transform: translate(3px, 3px); }
 .st2-title {
   position: absolute;
@@ -121,7 +125,7 @@
 }
 .st2-tab:hover { transform: translate(-2px, -2px); }
 .st2-tab:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 #000; }
-.st2-tab-name { font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--st2-k))); }
+.st2-tab-name { font-size: max(var(--fs-k20), calc(var(--fs-k20) * var(--st2-k))); }
 .st2-tab-total { font-size: calc(var(--fs-k24) * var(--st2-k)); }
 
 /* ---- the hero: TOTAL ×N = the pay ---- */
@@ -143,12 +147,17 @@
 .st2-total-k {
   position: absolute;
   left: calc(-6px * var(--st2-k));
-  top: calc(-30px * var(--st2-k));
+  /* the sticker sits ON TOP of the box, clear of its border (overlap audit oct29: it overlapped the box's top edge) */
+  bottom: calc(100% + 22px * var(--st2-k)); /* clear of the box's -2deg tilt: its right corner rises over the sticker's line (dec12: 16 still touched it at 1366x625) */
+  line-height: 1;
   font-family: var(--k-display, 'Bungee', sans-serif);
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--st2-k)));
-  color: #c9b8e8;
+  font-size: max(var(--fs-k20), calc(var(--fs-k24) * var(--st2-k)));
+  color: var(--st2-c);
   text-transform: uppercase;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #000;
 }
 .st2-big {
   display: block;
@@ -211,7 +220,7 @@
   pointer-events: none;
   text-transform: uppercase;
 }
-.st2-tick-name { font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--st2-k))); color: #fff; }
+.st2-tick-name { font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--st2-k))); color: #fff; }
 .st2-tick-v { font-size: calc(var(--fs-k24) * var(--st2-k)); color: var(--tick-c); -webkit-text-stroke: 4px #000; }
 .st2-eq {
   font-family: var(--k-display, 'Bungee', sans-serif);
@@ -249,7 +258,17 @@
   -webkit-text-stroke: 4px #000;
   text-transform: uppercase;
 }
-.st2-basex { font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--st2-k))); color: #c9b8e8; }
+.st2-basex {
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: max(var(--fs-k20), calc(var(--fs-k20) * var(--st2-k)));
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
+}
 
 /* ---- the chain: BASE × chip × chip … ---- */
 .st2-chain {
@@ -314,7 +333,8 @@
   text-transform: uppercase;
 }
 .st2-chip {
-  --cw: min(222px, calc((1306px - (var(--n) - 1) * var(--gap)) / var(--n)));
+  /* dec12 PC FILL: the row spans the (possibly widened) page — var(--st2-w) − its 30 + 30 sides */
+  --cw: min(300px, calc((var(--st2-w, 1366px) - 60px - (var(--n) - 1) * var(--gap)) / var(--n)));
   position: relative;
   width: calc(var(--cw) * var(--st2-k));
   height: calc(160px * var(--st2-k));
@@ -337,6 +357,7 @@
   gap: calc(12px * var(--st2-k));
   height: calc(52px * var(--st2-k));
   min-width: 0;
+  margin-top: auto;
 }
 .st2-chip-tile {
   position: relative;
@@ -371,22 +392,30 @@
 }
 .st2-chip-name {
   font-family: var(--k-display, 'Bungee', sans-serif);
-  font-size: calc(var(--fs-k100) * 0.19 * var(--st2-k));
+  font-size: max(var(--fs-k20), calc(var(--fs-k100) * 0.2 * var(--st2-k)));
   line-height: 1.1;
   color: #fff;
   text-transform: uppercase;
 }
 .st2-chip-tag {
-  font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--st2-k)));
-  color: #c9b8e8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* NIGHT oct8 #5: a tag can be a number (R2). Andy oct9 ("no small grey text"): Bungee in the chip's colour */
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: max(var(--fs-k20), calc(var(--fs-k20) * var(--st2-k)));
+  line-height: 1.05;
+  color: var(--chip-c);
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+  white-space: normal; /* dec12: a two-word tag (GUMBALL MACHINE) wraps; a long single word (SINGULARITY) SHRINKS (FitText, never under 13px), never "…" */
 }
 .st2-chip.is-off .st2-chip-name,
-.st2-chip.is-off .st2-chip-tag { color: #5d4a78; }
+.st2-chip.is-off .st2-chip-tag { color: #5d4a78; text-shadow: none; }
 .st2-chip-v {
-  margin-top: calc(14px * var(--st2-k));
+  /* NUMBERS FIRST (R2 oct8 #4): the figure is the chip's first line; icon + name sit under it */
+  order: -1;
+  margin: 0 0 calc(10px * var(--st2-k));
   font-family: var(--k-display, 'Bungee', sans-serif);
   font-size: calc(var(--fs-k100) * 0.54 * var(--st2-k));
   line-height: 1;
@@ -402,9 +431,9 @@
 .st2-life {
   position: absolute;
   left: calc(30px * var(--st2-k));
-  right: calc(76px * var(--st2-k)); /* the mockup's 36 + room for the app's corner sound control */
-  top: calc(520px * var(--st2-k));
-  height: calc(98px * var(--st2-k));
+  right: calc(30px * var(--st2-k)); /* dec12: flush with the chain above (the corner sound control is not on this overlay) */
+  top: calc(552px * var(--st2-k)); /* CRIT row (oct8) sits above it: was 520 / 98 */
+  height: calc(86px * var(--st2-k));
   box-sizing: border-box;
   background: #12071f;
   border: 4px solid #000;
@@ -424,19 +453,31 @@
   border-right: 4px solid #000;
   font-family: var(--k-display, 'Bungee', sans-serif);
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--st2-k)));
-  line-height: 1.1;
-  color: #c9b8e8;
+  font-size: max(var(--fs-k20), calc(var(--fs-k20) * var(--st2-k)));
+  line-height: 1;
+  color: #FFE94A;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
   cursor: pointer;
   text-transform: uppercase;
 }
-.st2-life-k:hover { color: #FFE94A; }
+.st2-life-k:hover { color: #fff; }
+/* MORE › — a cyan sticker, not a grey caption */
 .st2-life-more {
-  margin-top: 4px;
+  margin-top: 6px;
+  padding: 1px 8px;
   font-family: var(--k-mono, 'Space Mono', monospace);
   font-weight: 700;
-  font-size: var(--fs-k13);
-  color: #fff;
+  font-size: var(--fs-k16);
+  line-height: 1.3;
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  transform: rotate(-3deg);
 }
 .st2-life-cell {
   flex: 1;
@@ -455,8 +496,15 @@
   text-transform: uppercase;
 }
 .st2-life-l {
-  font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--st2-k)));
-  color: #c9b8e8;
+  /* the record's NAME on a sticker in its own colour (Andy oct9: no small grey text) */
+  padding: 1px 8px;
+  font-size: max(var(--fs-k16), calc(var(--fs-k16) * var(--st2-k)));
+  line-height: 1.3;
+  color: #0d0618;
+  background: var(--life-c, #fff);
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  transform: rotate(-2deg);
   white-space: nowrap;
 }
 
@@ -496,20 +544,20 @@
 .st2--narrow .st2-tab-name { font-size: var(--fs-k14); }
 .st2--narrow .st2-tab-total { font-size: var(--fs-k18); }
 .st2--narrow .st2-title { grid-area: title; font-size: calc(var(--fs-k100) * 0.4); }
-.st2--narrow .st2-hero { flex-direction: column; gap: 8px; padding-top: 22px; }
-.st2--narrow .st2-total-k { font-size: var(--fs-k15); top: -24px; }
+.st2--narrow .st2-hero { flex-direction: column; gap: 8px; padding-top: 30px; }
+.st2--narrow .st2-total-k { bottom: calc(100% + 8px); font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; text-shadow: 2px 2px 0 #000; }
 .st2--narrow .st2-box { height: 108px; min-width: 220px; padding: 0 24px; box-shadow: 8px 8px 0 #000; }
 .st2--narrow .st2-total { font-size: calc(var(--fs-k100) * 0.84 * min(1, 5 / var(--len))); }
 .st2--narrow .st2-tick { right: -12px; top: -22px; height: 36px; padding: 0 10px; border-left-width: 8px; }
-.st2--narrow .st2-tick-name { font-size: var(--fs-k13); }
+.st2--narrow .st2-tick-name { font-size: var(--fs-k14); }
 .st2--narrow .st2-tick-v { font-size: var(--fs-k18); }
 .st2--narrow .st2-eq { display: none; }
 .st2--narrow .st2-result { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.st2--narrow .st2-result-v { font-size: calc(var(--fs-k100) * 0.54 * min(1, 6 / var(--len))); -webkit-text-stroke: 6px #000; text-shadow: 4px 4px 0 #000; }
+.st2--narrow .st2-result-v { font-size: calc(var(--fs-k100) * 0.54 * min(1, 6 / (var(--len) + 2))); -webkit-text-stroke: 6px #000; text-shadow: 4px 4px 0 #000; } /* +2: the "= " it prints (nov30: 43.5NOD ran off a 360 phone) */
 .st2--narrow .st2-result-v::before { content: '= '; }
 .st2--narrow .st2-result-sub { flex-direction: column; align-items: flex-start; gap: 2px; }
-.st2--narrow .st2-unit { font-size: var(--fs-k16); -webkit-text-stroke: 3px #000; }
-.st2--narrow .st2-basex { font-size: var(--fs-k13); }
+.st2--narrow .st2-unit { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
+.st2--narrow .st2-basex { font-size: var(--fs-k20); }
 .st2--narrow .st2-chain {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -517,8 +565,13 @@
 }
 .st2--narrow .st2-rail,
 .st2--narrow .st2-x { display: none; }
+.st2--narrow .st2-cell { min-width: 0; }
 .st2--narrow .st2-chip {
-  width: auto;
+  /* NIGHT oct8 #5: the chip fills its grid cell and never outgrows it (an 18 px tag wraps instead of sliding under
+     the next chip) */
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
   height: auto;
   min-height: 92px;
   padding: 8px;
@@ -526,27 +579,51 @@
   border-top-width: 8px;
   box-shadow: 4px 4px 0 #000;
 }
-.st2--narrow .st2-chip-top { height: auto; gap: 6px; }
-.st2--narrow .st2-chip-tile { width: 30px; height: 30px; }
+.st2--narrow .st2-chip-top { height: auto; gap: 6px; width: 100%; max-width: 100%; box-sizing: border-box; }
+/* a third of a phone is too narrow for tile + REBIRTH / a gear's name (they clipped): the phone chip drops its icon tile
+   and gives the name + tag the full width — the chip's top edge still carries its colour */
+.st2--narrow .st2-chip-tile { display: none; }
 .st2--narrow .st2-chip-tile::before { border-width: 3px; box-shadow: 2px 2px 0 #000; }
 .st2--narrow .st2-icon { left: 2px; top: 2px; width: 26px; height: 26px; }
-.st2--narrow .st2-chip-name { font-size: var(--fs-k13); }
-.st2--narrow .st2-chip-tag { font-size: var(--fs-k13); }
+.st2--narrow .st2-chip-name { font-family: var(--k-mono, 'Space Mono', monospace); font-weight: 700; font-size: var(--fs-k16); text-shadow: 2px 2px 0 #000; }
+.st2--narrow .st2-chip.is-off .st2-chip-name { text-shadow: none; }
+.st2--narrow .st2-chip-tag { font-size: var(--fs-k20); white-space: normal; }
+.st2--narrow .st2-chip-names { flex: 1 1 0; min-width: 0; }
 .st2--narrow .st2-chip-v,
-.st2--narrow .st2-chain.is-compact .st2-chip-v { margin-top: 8px; font-size: var(--fs-k28); -webkit-text-stroke: 4px #000; }
+.st2--narrow .st2-chain.is-compact .st2-chip-v {
+  /* a long figure (×1.017) shrinks to its third-of-a-phone cell instead of clipping */
+  margin: 0 0 6px;
+  font-size: calc(var(--fs-k32) * min(1, 4 / var(--vlen, 4)));
+  -webkit-text-stroke: 4px #000;
+}
 .st2--narrow .st2-life {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   box-shadow: 4px 4px 0 #000;
 }
-.st2--narrow .st2-life-k { width: auto; min-height: 64px; border-right: 0; font-size: var(--fs-k14); }
+.st2--narrow .st2-life-k { width: auto; min-height: 64px; border-right: 0; font-size: var(--fs-k20); }
 .st2--narrow .st2-life-cell { min-height: 64px; }
 .st2--narrow .st2-life-cell + .st2-life-cell { border-left: 0; }
 .st2--narrow .st2-life > :nth-child(3n + 1),
 .st2--narrow .st2-life > :nth-child(3n + 2) { border-right: 4px solid #000; }
 .st2--narrow .st2-life > :nth-child(-n + 3) { border-bottom: 4px solid #000; }
 .st2--narrow .st2-life-v { font-size: var(--fs-k26); -webkit-text-stroke: 4px #000; }
-.st2--narrow .st2-life-l { font-size: var(--fs-k13); }
+.st2--narrow .st2-life-l { font-size: var(--fs-k14); padding: 0 5px; max-width: calc(100% - 8px); box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.15; }
+
+/* SHORT PHONES (oct20 UI audit): the stacked layout ran past the screen — 24px at 390x844 (the ALL TIME row cut). A
+   390x844 phone fits with the band below; shorter phones (≤ 760px) get the COMPACT layout at the end of this file. The
+   panels never shrink below their content (they used to squash and overlap): a phone shorter still scrolls. */
+.st2--narrow { overflow-y: auto; }
+.st2--narrow .st2-stage > * { flex-shrink: 0; }
+@media (max-height: 900px) {
+  .st2--narrow .st2-stage { gap: 10px; }
+  .st2--narrow .st2-chip { min-height: 78px; }
+  .st2--narrow .st2-hero { padding-top: 18px; gap: 6px; }
+  .st2--narrow .st2-box { height: 96px; }
+  /* audit oct25: a 390x844 phone still scrolled 12px (the ALL TIME row's bottom cut) — the two life rows give 12px each */
+  .st2--narrow .st2-life-k,
+  .st2--narrow .st2-life-cell { min-height: 52px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .st2-rail-fill,
@@ -555,3 +632,297 @@
   .st2-big,
   .st2-back { transition: none; }
 }
+
+/* ---- BOOSTS tab (Andy oct8 "a location for that in stat menu … like bee swarm sim") ---- */
+.st2-hero[hidden], .st2-chain[hidden] { display: none; }
+.st2-boosts {
+  position: absolute;
+  left: calc(30px * var(--st2-k));
+  right: calc(30px * var(--st2-k));
+  top: calc(100px * var(--st2-k));
+  height: calc(400px * var(--st2-k));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(24px * var(--st2-k));
+}
+.st2-bl { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: min-content; gap: 12px; overflow-y: auto; min-height: 0; }
+.st2-bt {
+  --bd-tone: #FFE94A;
+  --bd-line: #B8A215;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'mult name clock' 'mult what clock';
+  align-items: center;
+  column-gap: 14px;
+  padding: 10px 14px 10px 10px;
+  background: #1a0b2e;
+  border: 4px solid var(--bd-line);
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 #000;
+}
+.st2-bt.has-art { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'art mult name clock' 'art mult what clock'; }
+.st2-bt-art { grid-area: art; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); pointer-events: none; user-select: none; } /* the boost's painting (boostArt.js) */
+.st2-bt.bd-boost1, .st2-bt.bd-rush { --bd-tone: #FF4FA3; --bd-line: #B8226E; }
+.st2-bt.bd-frenzy { --bd-tone: #FF6B3D; --bd-line: #B8401C; }
+.st2-bt.bd-xp { --bd-tone: #2EFFE0; --bd-line: #12A99A; }
+.st2-bt.bd-luck, .st2-bt.bd-boost2 { --bd-tone: #9A1AFF; --bd-line: #5E0FA0; }
+.st2-bt-mult {
+  grid-area: mult;
+  min-width: 84px;
+  height: 56px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bd-tone);
+  border: 3px solid #000;
+  border-radius: 6px;
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  text-transform: uppercase;
+  font-size: var(--fs-k26);
+  color: #0d0618;
+}
+.st2-bt-name { grid-area: name; font-family: var(--k-display, 'Bungee', sans-serif); text-transform: uppercase; font-size: var(--fs-k22); color: var(--bd-tone); }
+.st2-bt-what { grid-area: what; font-family: var(--k-mono, 'Space Mono', monospace); font-weight: 700; font-size: var(--fs-k16); color: #c9b8e8; }
+.st2-bt-clock { grid-area: clock; font-family: var(--k-mono, 'Space Mono', monospace); font-weight: 700; font-size: var(--fs-k28); color: #fff; font-variant-numeric: tabular-nums; }
+.st2-bt-clock small { font-size: var(--fs-k14); color: #c9b8e8; }
+.st2-bl-none { margin: 0; align-self: center; justify-self: center; font-family: var(--k-display, 'Bungee', sans-serif); text-transform: uppercase; font-size: var(--fs-k26); color: #c9b8e8; }
+.st2--narrow .st2-boosts { position: relative; left: auto; right: auto; top: auto; height: auto; grid-template-columns: 1fr; }
+.st2--narrow .st2-bt-mult { min-width: 64px; height: 44px; font-size: var(--fs-k20); }
+.st2--narrow .st2-bt-name { font-size: var(--fs-k18); }
+.st2--narrow .st2-bt-clock { font-size: var(--fs-k20); }
+/* phone: three tabs (WINS · XP · BOOSTS) need the full width — the title rides beside ← MENU instead */
+.st2--narrow .st2-head { grid-template-areas: 'back title' 'tabs tabs'; }
+.st2--narrow .st2-tabs { justify-self: stretch; display: flex; }
+.st2--narrow .st2-tab { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+/* a PHONE: the board name sits OVER its total (one line ran "BOOSTS" 15px off a 360 screen — overlap audit oct29); the
+   tabs share the row by their content, so the long WINS total gets the room it needs, and the names step up to 16px */
+@media (max-width: 480px) {
+  .st2--narrow .st2-tabs { gap: 6px; }
+  .st2--narrow .st2-tab { flex: 1 1 auto; min-width: 0; flex-direction: column; justify-content: center; gap: 0; padding: 0 6px; line-height: 1.05; }
+  .st2--narrow .st2-tab-name { font-size: var(--fs-k16); }
+  .st2--narrow .st2-tab-total { font-size: var(--fs-k16); white-space: nowrap; }
+}
+
+/* ---- CRIT (Andy oct8): the worn gears' crit — its OWN row, a chance per key, never a chip in the multiplier chain ---- */
+.st2-crit[hidden] { display: none; }
+.st2-crit {
+  position: absolute;
+  left: calc(30px * var(--st2-k));
+  right: calc(30px * var(--st2-k));
+  top: calc(496px * var(--st2-k));
+  height: calc(46px * var(--st2-k));
+  min-height: 40px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: calc(16px * var(--st2-k));
+  padding: 0 calc(16px * var(--st2-k)) 0 0;
+  background: #12071f;
+  border: 4px solid #000;
+  border-left: calc(10px * var(--st2-k)) solid #FFE94A;
+  box-shadow: 6px 6px 0 #000;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.st2-crit.is-off { border-left-color: #5d4a78; }
+.st2-crit-tile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding-left: calc(10px * var(--st2-k));
+}
+/* the CRIT art: the same ink starburst the crit key bursts on (public/fx/crit-burst.svg), static here */
+.st2-crit-burst {
+  display: block;
+  width: max(34px, calc(40px * var(--st2-k)));
+  height: max(34px, calc(40px * var(--st2-k)));
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.st2-crit.is-off .st2-crit-burst { opacity: 0.35; }
+.st2-crit-head {
+  flex: none;
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: max(var(--fs-k20), calc(var(--fs-k28) * var(--st2-k)));
+  line-height: 1;
+  color: #FFE94A;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #000;
+}
+.st2-crit.is-off .st2-crit-head { color: #c9b8e8; }
+.st2-crit-sub {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(18px * var(--st2-k));
+  overflow: hidden;
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: max(var(--fs-k20), calc(var(--fs-k20) * var(--st2-k)));
+  line-height: 1;
+  color: #c79bff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+}
+/* the two figures: the number in Bungee + colour, its word as a mono tag beside it */
+.st2-crit-fig { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.st2-crit-fig b { font-weight: 400; font-size: max(var(--fs-k22), calc(var(--fs-k26) * var(--st2-k))); -webkit-text-stroke: 4px #000; text-shadow: 2px 2px 0 #000; }
+.st2-crit-fig.is-odds b { color: #FFE94A; }
+.st2-crit-fig.is-avg b { color: #2EFFE0; }
+.st2-crit-fig i {
+  font-style: normal;
+  font-family: var(--k-mono, 'Space Mono', monospace);
+  font-weight: 700;
+  font-size: var(--fs-k16);
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow: 2px 2px 0 #000;
+}
+.st2--narrow .st2-crit {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  height: auto;
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'tile head' 'tile sub';
+  row-gap: 2px;
+  column-gap: 10px;
+  padding: 8px 12px 8px 0;
+  border-left-width: 8px;
+  box-shadow: 4px 4px 0 #000;
+  white-space: normal;
+}
+.st2--narrow .st2-crit-tile { grid-area: tile; padding-left: 8px; }
+.st2--narrow .st2-crit-burst { width: 52px; height: 52px; }
+.st2--narrow .st2-crit-head { grid-area: head; font-size: var(--fs-k24); }
+.st2--narrow .st2-crit-sub { grid-area: sub; font-size: var(--fs-k20); flex-wrap: wrap; gap: 4px 14px; }
+.st2--narrow .st2-crit-fig b { font-size: var(--fs-k22); }
+
+/* ---- ENTRANCE (Andy oct14 "simplistic animation (and transitions?) … ensure too many dont get bombarded"): the screen
+   arrives the way the patch notes do — the title SLAMS, then each panel RISES once, staggered. One finite one-shot per
+   element on open, the `scale` / `translate` properties only (they compose with any resting transform), nothing at
+   rest, none under reduced motion. */
+.st2-title { animation: st2-enter-slam 300ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 both; }
+.st2-hero { animation: st2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 60ms 1 both; }
+.st2-chain { animation: st2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 120ms 1 both; }
+.st2-crit { animation: st2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 180ms 1 both; }
+.st2-life { animation: st2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 240ms 1 both; }
+@keyframes st2-enter-slam { 0% { scale: 1.3; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+@keyframes st2-enter-rise { 0% { translate: 0 18px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .st2-title, .st2-hero, .st2-chain, .st2-crit, .st2-life { animation: none; }
+}
+
+/* ---- COMPACT PHONE (oct20 UI audit: 360x640 hid the whole ALL TIME grid — ~800px of stats on a 640px screen). At
+   ≤ 760px tall the stacked layout packs down: 44px header rows; the hero becomes ONE row (TOTAL box left, the result
+   stacked beside it); the chain runs 3-up then a 2-up row of side-by-side chips; CRIT is one slim row; ALL TIME keeps
+   its 3x2 grid in 44px cells. Text stays ≥ 13px, every tap target ≥ 44px. */
+@media (max-height: 760px) {
+  /* the panels grow with the screen (vh) and spread the rest: a 740px phone is not 100px of empty floor */
+  .st2--narrow .st2-stage { gap: 8px; padding-top: 8px; padding-bottom: 12px; justify-content: space-between; }
+  .st2--narrow .st2-head { row-gap: 6px; }
+  .st2--narrow .st2-back,
+  .st2--narrow .st2-tab { height: 44px; }
+  .st2--narrow .st2-title { font-size: calc(var(--fs-k100) * 0.34); }
+
+  .st2--narrow .st2-hero { flex-direction: row; align-items: center; justify-content: center; gap: 14px; padding: 30px 0 18px; }
+  .st2--narrow .st2-totalwrap { flex: none; }
+  .st2--narrow .st2-total-k { font-size: var(--fs-k16); }
+  .st2--narrow .st2-box { height: clamp(68px, 12.5vh, 96px); min-width: 132px; padding: 0 12px; box-shadow: 6px 6px 0 #000; }
+  .st2--narrow .st2-total { font-size: calc(var(--fs-k38) * 1.15 * min(1, 5 / var(--len))); }
+  /* the tick hangs off the box's lower corner: on top it covered TOTAL on a box this narrow */
+  .st2--narrow .st2-tick { top: auto; bottom: -20px; right: -14px; height: 30px; padding: 0 8px; border-left-width: 6px; }
+  .st2--narrow .st2-tick-name { font-size: var(--fs-k13); }
+  .st2--narrow .st2-tick-v { font-size: var(--fs-k16); -webkit-text-stroke: 3px #000; }
+  .st2--narrow .st2-result { flex: 0 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; flex-wrap: nowrap; }
+  .st2--narrow .st2-result-v { font-size: calc(var(--fs-k38) * min(1, 6 / (var(--len) + 2))); -webkit-text-stroke: 5px #000; text-shadow: 3px 3px 0 #000; }
+  .st2--narrow .st2-result-sub { gap: 2px; }
+  .st2--narrow .st2-unit { font-size: var(--fs-k16); }
+  .st2--narrow .st2-basex { font-size: var(--fs-k14); white-space: normal; }
+
+  .st2--narrow .st2-chain { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .st2--narrow .st2-cell { grid-column: span 2; }
+  .st2--narrow .st2-cell:nth-child(n + 5) { grid-column: span 3; }
+  .st2--narrow .st2-chip { min-height: clamp(0px, 12vh, 92px); padding: 4px 8px 6px; border-top-width: 6px; }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { min-height: 48px; }
+  .st2--narrow .st2-chip-v,
+  .st2--narrow .st2-chain.is-compact .st2-chip-v { margin: 0 0 2px; font-size: calc(var(--fs-k26) * min(1, 4 / var(--vlen, 4))); }
+  .st2--narrow .st2-chip-name { font-size: var(--fs-k13); }
+  .st2--narrow .st2-chip-tag { font-size: var(--fs-k16); }
+  /* the 2-up row: figure left, name + tag beside it */
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { flex-direction: row; align-items: center; gap: 8px; }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-v { flex: none; margin: 0; }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-top { flex: 1 1 0; min-width: 0; margin-top: 0; }
+
+  .st2--narrow .st2-crit { row-gap: 0; padding: 4px 10px 4px 0; border-left-width: 6px; }
+  .st2--narrow .st2-crit-burst { width: 36px; height: 36px; }
+  .st2--narrow .st2-crit-head { font-size: var(--fs-k18); }
+  .st2--narrow .st2-crit-sub { font-size: var(--fs-k16); gap: 2px 12px; }
+  .st2--narrow .st2-crit-fig b { font-size: var(--fs-k18); -webkit-text-stroke: 3px #000; }
+  .st2--narrow .st2-crit-fig i { font-size: var(--fs-k13); }
+
+  .st2--narrow .st2-life-k,
+  .st2--narrow .st2-life-cell { min-height: clamp(44px, 8vh, 60px); padding: 3px 0; gap: 2px; }
+  .st2--narrow .st2-life-k { flex-flow: row wrap; align-content: center; column-gap: 6px; font-size: var(--fs-k16); }
+  .st2--narrow .st2-life-more { margin-top: 2px; font-size: var(--fs-k13); line-height: 1.2; }
+  .st2--narrow .st2-life-v { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
+  .st2--narrow .st2-life-l { font-size: var(--fs-k13); }
+}
+
+/* a TIGHT stage (overlap audit oct29: 1280x551, the stage at ~0.84 — StatsV2.jsx sets data-tight under 0.95): the labels'
+   20px floors outgrow the scaled stage, so the WINS / XP / BOOSTS tabs ran over the centred STATS title and REBIRTH
+   spilled out of its chip. The title moves beside ← MENU, and the chip names step down to 15px (the desktop floor is 13). */
+.st2[data-tight]:not(.st2--narrow) .st2-title { left: calc(200px * var(--st2-k)); right: auto; text-align: left; }
+.st2[data-tight]:not(.st2--narrow) .st2-chip-name { font-size: var(--fs-k15); }
+
+/* ===== LESS SPREADSHEET (design audit nov2 #6) ===== */
+/* the formula lives behind a small kit "?" tap beside the unit (44px target), shown on demand */
+.st2-info {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  font-family: var(--k-display, 'Bungee', sans-serif);
+  text-transform: uppercase;
+  font-size: var(--fs-k22);
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  background: #9A1AFF;
+  border: 4px solid #5c0fa3;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  transition: transform 120ms;
+}
+.st2-info:active { transform: translate(3px, 3px); box-shadow: none; }
+.st2-info.is-on { background: var(--st2-c); border-color: #000; color: #000; -webkit-text-stroke: 0; }
+.st2-result-sub { flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .st2-info { transition: none; } }
+.st2-bl-none { padding: 10px 20px; background: #1a0b2e; border: 4px solid #5c0fa3; border-radius: 8px; box-shadow: 5px 5px 0 #000; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+/* phone: the unit and its "?" share one row (the column the formula used to take is the row's height budget) */
+.st2--narrow .st2-result-sub { flex-direction: row; align-items: center; }
+.st2--narrow .st2-info { width: 44px; height: 44px; }
+.st2--narrow .st2-result-sub .st2-basex { flex-basis: 100%; }
+/* nothing running (nov6): the where-from guide becomes the page instead of a void beside a thin column */
+.st2-boosts.is-empty { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; }
+.st2-boosts.is-empty .st2-bl-none { align-self: end; text-align: center; }
+.st2-boosts.is-empty .st2-where { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.st2-boosts.is-empty .st2-where-h { grid-column: 1 / -1; }
+.st2--narrow .st2-boosts.is-empty .st2-where { grid-template-columns: minmax(0, 1fr); }
+
+/* dec12 profile pass: a wrapped tag makes the top row taller than the tile — the row grows instead of spilling */
+.st2-chip-top { height: auto; min-height: calc(52px * var(--st2-k)); }
+.st2-chip-tag .fit-in { white-space: normal; } /* FitText's inner box is nowrap by default: here the words may break */

@@ -6,14 +6,14 @@
 // tab bar. COLLECTION and ACHIEVEMENTS used to be their own menu footer links + views; they were
 // consolidated in here (same kind of thing as records/progression/danger-zone) so the menu footer is
 // CREDITS-only again. The tab bodies live in CollectionScreen.jsx / AchievementsScreen.jsx.
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import './StatsScreen.css';
 import './rarity/RarityFin.css';
 import { loadProgress, getRebirths, need } from '../progress/xp';
 import { statBoard, boardMult } from '../progress/statBoard';
 import { getChainRuns, getFuseRuns } from '../solo/shared.js';
 import { getWins, getWinsLifetime, getRounds } from '../progress/wins';
-import { rankTitle } from '../progress/rank';
+import { leagueOf } from '../leaderboard/leagues.js';
 import { secretsProgress } from '../progress/achievements';
 import { secretsCollection } from '../secrets/secrets';
 import { bestWpmOverall, recentAvgWpm } from '../progress/wpm';
@@ -22,22 +22,25 @@ import { readRecords, noteLevel } from '../progress/records';
 import * as satLexicon from '../satRush/lexicon';
 import { formatNum, formatRate } from '../format';
 import { CollectionBody } from './CollectionScreen';
+import { KitCloseButton } from './kit/KitButton.jsx';
 import { AchievementsBody } from './AchievementsScreen';
 import { SEASON2 } from '../progress/season';
-import { exportSave, importSave } from '../save/saveBackup';
+import { exportSaveCode, importAnySave } from '../save/saveCode';
 import { MASTERY_MODES, masteryWords } from '../progress/mastery';
-import { getMyProfile, selfReset } from '../leaderboard/client';
+import { getMyProfile, getLastRank } from '../leaderboard/client';
+import { resetAllProgress } from '../progress/resetAll';
 import { useMomentHold } from '../lib/useMomentSlot';
 import { flagOn } from '../lib/featureFlags';
 import { rebirthLadder } from '../progress/rebirthLadder';
 import { rarityClass, rebirthRarity, levelRarity } from '../lib/rarityStyle.js';
 import { peekStatsTab, clearStatsTab } from '../lib/statsTab';
 import OverlaySkeleton from './OverlaySkeleton';
+import { lazyWithReload } from '../lib/chunkReload';
 
 // P8 (SEASON2 only): the v2 STATS screen (Stats.dc.html — the TOTAL multiplier first, the chain, REPLAY), its own lazy
 // chunk. Its ALL TIME cell opens this live panel (records, collection, backup, reset) — and a deep link to a tab
 // (setStatsTab) opens the panel straight away. With the flag OFF the live panel below is untouched.
-const StatsV2 = lazy(() => import('./StatsV2.jsx'));
+const StatsV2 = lazyWithReload(() => import('./StatsV2.jsx'), 'StatsV2');
 
 export default function StatsScreen({ onBack }) {
   // peek, not take: a discarded (interrupted) render must not eat the deep-linked tab — see lib/statsTab.js
@@ -113,31 +116,7 @@ function buildRecordCells(rec, streakNow, rebirths, highestLevel) {
   ];
 }
 
-// RESET ALL PROGRESS: wipe every taw.* key (xp, level, wins, purchases, rebirths, lifetime stats — all
-// live under the taw. namespace) and hard-reload so every screen re-reads zeros. N2 (Andy oct2): with a
-// claimed name it also resets the BOARD ROW and the CLOUD SAVE (client.selfReset → 014 lb_self_reset,
-// the admin reset path) and keeps the name. Never throws; the reload always fires.
-async function resetAllProgress() {
-  try {
-    await selfReset();
-  } catch {
-    try {
-      const doomed = [];
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('taw.')) doomed.push(k);
-      }
-      doomed.forEach((k) => localStorage.removeItem(k));
-    } catch {
-      /* storage blocked — nothing to clear */
-    }
-  }
-  try {
-    window.location.reload();
-  } catch {
-    /* non-browser env — no-op */
-  }
-}
+// RESET ALL PROGRESS lives in progress/resetAll.js (shared with SETTINGS — Andy oct11).
 
 function StatsScreenLive({ onBack, initialTab }) {
   useMomentHold(true); // H5: no queued moment (rank-up, claim popup, tutorial…) starts under this panel
@@ -155,7 +134,7 @@ function StatsScreenLive({ onBack, initialTab }) {
   const [restoreMsg, setRestoreMsg] = useState('');
   const [confirmingRestore, setConfirmingRestore] = useState(false);
   const handleCopySave = async () => {
-    const code = exportSave();
+    const code = exportSaveCode(); // the compact TAW2 code (save/saveCode.js, oct22)
     try {
       await navigator.clipboard.writeText(code);
       setCopyMsg('COPIED — PASTE IT SOMEWHERE SAFE');
@@ -168,7 +147,7 @@ function StatsScreenLive({ onBack, initialTab }) {
     window.setTimeout(() => setCopyMsg(''), 4000);
   };
   const handleRestore = () => {
-    const res = importSave(restoreText);
+    const res = importAnySave(restoreText, undefined, { source: 'code' }); // any code generation, tolerant of mangled pastes
     if (res.ok) {
       // Reload so every module re-reads the restored progress from storage.
       window.location.reload();
@@ -250,7 +229,7 @@ function StatsScreenLive({ onBack, initialTab }) {
   const me = getMyProfile();
   const card = {
     name: me && me.username ? me.username : null,
-    rank: rankTitle(level),
+    rank: (leagueOf(getLastRank()) || { name: 'UNRANKED' }).name, // nov2: your board LEAGUE (titles retired)
     level,
     rebirths,
     cells: [
@@ -274,9 +253,7 @@ function StatsScreenLive({ onBack, initialTab }) {
       <div className="stats-panel">
         <div className="stats-header">
           <h2 className="stats-title">{activeLabel}</h2>
-          <button type="button" className="stats-close" onClick={onBack} aria-label="Back to menu">
-            ✕
-          </button>
+          <KitCloseButton className="stats-close" onClick={onBack} ariaLabel="Back to menu" />
         </div>
 
         {/* Tab bar — STATS / COLLECTION / ACHIEVEMENTS. Sized to fit three labels at 360px wide
@@ -296,7 +273,7 @@ function StatsScreenLive({ onBack, initialTab }) {
           ))}
         </div>
 
-        <div className="stats-body">
+        <div className={`stats-body${tab === 'stats' ? ' is-stats' : ''}`}>
           {tab === 'stats' && (
           <>
           <PlayerCard card={card} />
@@ -494,7 +471,7 @@ function StatsScreenLive({ onBack, initialTab }) {
                   {getMyProfile() && <> YOUR BOARD ROW GOES BACK TO LV 1 TOO — YOUR NAME STAYS.</>}
                 </p>
                 <div className="stats-danger-actions">
-                  <button type="button" className="stats-reset-confirm" onClick={resetAllProgress}>
+                  <button type="button" className="stats-reset-confirm" onClick={() => resetAllProgress().then((r) => { if (r && r.aborted) setConfirmingReset(false); })}>
                     YES, WIPE EVERYTHING
                   </button>
                   <button type="button" className="stats-reset-cancel" onClick={() => setConfirmingReset(false)}>

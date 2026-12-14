@@ -31,7 +31,7 @@
 export const PHONE_MENU_MAX = 480; // Homepage.jsx PHONE_MENU_QUERY = '(max-width: 480px)'
 
 /** The three modes the phone menu gives a full row to (MobileMenu.jsx MODE_IDS). */
-export const PHONE_MODE_IDS = ['word-bomb', 'category-blitz', 'sat-rush'];
+export const PHONE_MODE_IDS = ['word-bomb', 'category-blitz', 'oddball', 'sat-rush', 'word-race'];
 
 /** The two modes that share the phone menu's split solo band (MobileMenu.jsx SOLO_IDS). */
 export const PHONE_SOLO_IDS = ['chain', 'fuse'];
@@ -90,34 +90,63 @@ export function modeEntry(page, id) {
 }
 
 /**
- * CARD PAGES (feat/chromebook-card-pages): on a short-wide desktop — Homepage.jsx PAGED_MENU_QUERY,
- * '(min-width: 761px) and (max-height: 700px)', e.g. 1366x657, 1280x551, 1163x501 — the menu shows
- * three cards a page and the other three are display:none until the row flips. A spec that wants a
- * card on the other page flips to it first. No-op on a phone, on an unpaged menu, or when the card
- * is already showing. Returns modeEntry(page, id), so `await (await revealMode(page, id)).click()`.
+ * THE SCROLLING CARD GRID (feat/menu-six-grid, Andy nov25): the desktop menu has no pages and no arrows. On the
+ * short-wide stage (isPagedMenu — the name is historical) the cards are one 3-across grid inside a vertically
+ * scrolling area (.homepage-cards-scroll): two rows (the six modes this browser opens most — src/progress/menuModes.js)
+ * fill the first screen, the third row peeks in under them, and only the cards area scrolls (the wordmark and menu
+ * chrome never move). revealMode scrolls a card into view; a click would too, but a spec that MEASURES wants it in view.
  */
 export const PAGED_MENU_MIN_W = 761;
-export const PAGED_MENU_MAX_H = 700;
+export const PAGED_MENU_MIN_ASPECT = 5 / 4;
 export function isPagedMenu(page) {
   const vp = page.viewportSize();
-  return !!vp && vp.width >= PAGED_MENU_MIN_W && vp.height <= PAGED_MENU_MAX_H;
+  return !!vp && vp.width >= PAGED_MENU_MIN_W && vp.width / vp.height >= PAGED_MENU_MIN_ASPECT;
+}
+/** Every card on the menu grid. */
+export function gridCards(page) {
+  return page.locator('.homepage-cards-grid > .game-card-magnet');
+}
+/** Scroll the cards area to its top ('top') or its end ('end'); a no-op where it does not scroll. */
+export async function scrollCards(page, where) {
+  await page.evaluate((w) => {
+    const s = document.querySelector('.homepage-cards-scroll');
+    if (s) s.scrollTop = w === 'end' ? s.scrollHeight : 0;
+  }, where);
+  await page.waitForTimeout(150);
+}
+/** The cards whose whole box is inside the cards area's scrollport right now (every rendered card if it does not scroll). */
+export function cardsInView(page) {
+  return page.evaluate(() => {
+    const s = document.querySelector('.homepage-cards-scroll');
+    const port = s && /^(auto|scroll)$/.test(getComputedStyle(s).overflowY) ? s.getBoundingClientRect() : null;
+    return [...document.querySelectorAll('.homepage-cards-grid > .game-card-magnet')]
+      .filter((m) => m.getClientRects().length)
+      .filter((m) => {
+        if (!port) return true;
+        const r = m.querySelector('.game-card').getBoundingClientRect();
+        return r.top >= port.top - 0.5 && r.bottom <= port.bottom + 0.5;
+      })
+      .map((m) => m.getAttribute('data-game'));
+  });
+}
+/**
+ * Run `measure(page)` (an array of per-card rows keyed by `key`) at the top of the cards area and, where it scrolls,
+ * at its end — keeping each card's row from a screen where the card is fully in view. Returns the union.
+ */
+export async function measureEveryCard(page, measure, key = 'game') {
+  const seen = new Map();
+  for (const where of ['top', 'end']) {
+    await scrollCards(page, where);
+    const ids = new Set(await cardsInView(page));
+    for (const row of await measure(page)) if (ids.has(row[key]) && !seen.has(row[key])) seen.set(row[key], row);
+  }
+  await scrollCards(page, 'top');
+  return [...seen.values()];
 }
 export async function revealMode(page, id) {
   const entry = modeEntry(page, id);
-  if (isPhoneMenu(page) || !isPagedMenu(page)) return entry;
-  const want = await page.evaluate((gid) => {
-    const all = [...document.querySelectorAll('.homepage-cards-grid > .game-card-magnet')];
-    const i = all.findIndex((m) => m.getAttribute('data-game') === gid);
-    return i < 0 ? null : Math.floor(i / 3);
-  }, id);
-  if (want == null) return entry;
-  for (let n = 0; n < 4; n += 1) {
-    const cur = Number(await page.locator('.homepage-cards-grid').getAttribute('data-page'));
-    if (cur === want) break;
-    await page.locator(`.homepage-cards-arrow.${cur < want ? 'is-next' : 'is-prev'}`).click();
-    await page.waitForTimeout(320); // the 260ms slide (instant under reduced motion)
-  }
-  await entry.waitFor({ state: 'visible' });
+  if (!isPhoneMenu(page)) await entry.first().scrollIntoViewIfNeeded();
+  await entry.first().waitFor({ state: 'visible' });
   return entry;
 }
 
@@ -126,8 +155,8 @@ export const phoneCanOpen = (id) => PHONE_MODE_IDS.includes(id) || PHONE_SOLO_ID
 
 /**
  * The menu's non-mode controls, at either width. v2 MENU (claude/mockups/v2/Menu.dc.html): both trees
- * render the SAME kit chrome (MenuNav.jsx) — the rail's SHOP / ROLL / INDEX / REBIRTH and the top-right
- * LEADERBOARD / STATS / ACHIEVEMENTS tiles — each a real <button> carrying data-nav="<id>". CREDITS is
+ * render the SAME kit chrome (MenuNav.jsx) — the rail's UPGRADES / GEARS / REBIRTH / STATS and the top-right
+ * LEADERBOARD / ACHIEVEMENTS tiles — each a real <button> carrying data-nav="<id>". CREDITS is
  * the desktop's link under the tiles and the phone's link in the rail row.
  */
 export function navControl(page, which) {
@@ -135,8 +164,7 @@ export function navControl(page, which) {
     case 'shop':
     case 'stats':
     case 'rebirth':
-    case 'roll':
-    case 'index':
+    case 'gears':
     case 'achievements':
     case 'leaderboard':
       return page.locator(`[data-nav="${which}"]`);
@@ -185,4 +213,15 @@ export async function openStats(page) {
   ]);
   if (which === 'claims') await page.locator('.claims-to-stats').click();
   await page.locator('.stats-panel').waitFor({ state: 'visible' });
+}
+
+/**
+ * SAT RUSH CASE SETUP (oct17, finite runs): picking BRIEFING / LINEUP in the SAT dialog now opens
+ * CASE SETUP (difficulty + how many words) before the briefing / the run. Press its go button with
+ * the preselected choices (STANDARD; 5 words to study / a 10-word case on a fresh profile).
+ */
+export async function satSetupGo(page) {
+  const go = page.locator('.sr-setup .sr-btn');
+  await go.waitFor({ state: 'visible', timeout: 10000 });
+  await go.click();
 }

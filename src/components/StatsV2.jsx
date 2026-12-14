@@ -3,7 +3,8 @@
 // LAZY, its own chunk: StatsScreen renders it in place of the live STATS panel only while the SEASON2 flag is on (live
 // players see the old panel, untouched, until the flip). Balatro-style: the TOTAL multiplier FIRST (huge), "=" the pay
 // it makes, then the CHAIN of chips that builds it — BASE, then one chip per multiplier — and the ALL TIME strip.
-//   * TABS: WINS (WINS / WORD) and XP (XP / LETTER), each tab carrying its own total.
+//   * TABS: XP (XP / KEY) | WINS (WINS / WORD) | BOOSTS — XP first and the default (Andy oct9), each board tab
+//     carrying its own total.
 //   * REPLAY: tapping the TOTAL replays the chain — the total counts up chip by chip (a tick names each multiplier as
 //     it lands), then slams; a big total shakes the stage. FINITE: a fixed list of timeouts, cleared on unmount / tab.
 //   * REAL NUMBERS: progress/statBoard.js statChain() over statBoard() — BASE × every chip = the TOTAL the game pays
@@ -12,7 +13,11 @@
 //     collection, backup, reset) — the v2 board does not drop any of the live panel's tools.
 // Motion: transform / opacity one-shots through the kit (kitPlay — will-change on for the effect only); nothing loops
 // at rest; REDUCE MOTION shows the finished chain at once and plays nothing.
+import StatsBoosts from './StatsBoosts';
+import FitText from './kit/FitText.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './StatsV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -21,11 +26,12 @@ import { V3 } from '../progress/season';
 import { statBoard, statChain, boardMult, BOARD_MODE, BOARD_MODE_NAMES } from '../progress/statBoard';
 import { getKeyTier, getRebirths } from '../progress/xp';
 import { getLetters } from '../progress/letters';
-import { loadRollState, wornMarkId, markEntry, markBaseXp } from '../progress/markRollsCore';
+import { loadRollState, wornMarkId, markEntry, markBaseXp, critTotals } from '../progress/markRollsCore';
+import { critSummary } from '../progress/critText';
 import { readRecords } from '../progress/records';
 import { MASTERY_MODES, masteryWords } from '../progress/mastery';
 import { useMomentHold } from '../lib/useMomentSlot';
-import { formatNum, formatRate } from '../format';
+import { formatNum, formatStatRate as rateText } from '../format';
 
 const fmt = (n) => formatNum(Number.isFinite(n) ? n : 0);
 const xText = (v) => `×${boardMult(v)}`;
@@ -33,8 +39,11 @@ const xText = (v) => `×${boardMult(v)}`;
 // The mockup's per-board look: the tab / total colour, the unit and the BASE icon.
 const BOARDS = {
   wins: { name: 'WINS', unit: 'WINS / WORD', color: '#FFE94A', baseIcon: 'coin' },
-  xp: { name: 'XP', unit: 'XP / LETTER', color: '#2EFFE0', baseIcon: 'keycap' },
+  // SEASON 2 (v4 SIMPLE): XP comes from MENU KEYS only — the unit is XP / KEY (R2 oct8 #4)
+  xp: { name: 'XP', unit: 'XP / KEY', color: '#2EFFE0', baseIcon: 'keycap' },
 };
+// What the chain calls a chip (statBoard.js ids) vs what the player calls it: marks are GEARS since NIGHT oct8 #2.
+const CHIP_LABEL = { mark: 'GEAR', index: 'INDEX' };
 // Each multiplier's colour (the mockup's `c`).
 const CHIP_COLOR = { mode: '#FF6B3D', rebirth: '#D88BFF', mark: '#B04BFF', index: '#B04BFF', boost: '#FF3D7F', ascend: '#FFE94A', power: '#FFC23D', shop: '#2EFFE0' };
 // Chips without art of their own borrow the closest kit icon (MODE → the keycap, INDEX → the mark plate).
@@ -58,7 +67,7 @@ function readBoards() {
   const boostOn = (board.wins.lines.find((l) => l.id === 'boost') || { mult: 1 }).mult > 1;
   const tags = {
     mode: BOARD_MODE_NAMES[BOARD_MODE],
-    index: 'MARKS',
+    index: 'GEARS',
     rebirth: `R${fmt(rc)}`,
     mark: markName,
     boost: boostOn ? 'ON' : 'OFF',
@@ -124,14 +133,12 @@ function ChipIcon({ kind, c }) {
       );
       break;
     case 'power':
+      // R5 oct8 #1: the POWER BOLT (was a key) — the kit `power` path at 0.4, same construction (fill, shade ↘, glint ↖)
       body = (
-        <g transform="rotate(-30 20 20)">
-          <rect x="18" y="17" width="20" height="7" fill={c} />
-          <rect x="29" y="23" width="4" height="7" fill={c} />
-          <rect x="34" y="23" width="4" height="5" fill={c} />
-          <circle cx="11" cy="20" r="9" fill={c} />
-          <circle cx="11" cy="20" r="3.5" fill="#0d0618" strokeWidth="2.5" />
-          <path d="M5 16 A7 7 0 0 1 9 12.5" stroke="#fff" strokeWidth="2.5" fill="none" />
+        <g transform="rotate(4 20 20)">
+          <path d="M26.4 0.8 L8 22.4 L18.4 22.4 L11.2 39.2 L33.6 18.4 L23.2 18.4 Z" fill={c} />
+          <path d="M33.6 18.4 L11.2 39.2 L13.6 33.6 L29.6 18.4 Z" fill="#b8860b" stroke="none" opacity="0.55" />
+          <path d="M23.2 5.6 L13.6 17.6" stroke="#fff" strokeWidth="2.5" fill="none" />
         </g>
       );
       break;
@@ -196,16 +203,28 @@ const SHAKE_L = [
   { transform: 'translate(0,0)' },
 ];
 
+// OVERLAP AUDIT (oct29): 1024 wide joins the stacked layout. The mockup stage there scales to 0.75, but its labels keep
+// their 20px floors — so the tabs ran over STATS ("STA"), "BASE + GEAR XP" wrapped over its icon and REBIRTH spilled
+// 17px out of its chip. Under 1100 the stage is too small for its own floors; the stacked layout fits 1024x768.
+const NARROW_W = 1100;
+
 /** The stage scale: the 1366×657 mockup, fit to the window (measured on mount / resize only — never per frame). */
 function useStageScale(ref) {
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_W); // Andy oct14: tablets + narrow laptops take the stacked layout (was < 700 — a 1280/1366 stage squeezed or shrunk to 0.6)
   useLayoutEffect(() => {
     const set = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const k = w >= 700 ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
-      if (ref.current) ref.current.style.setProperty('--st2-k', k.toFixed(4));
-      setNarrow(w < 700);
+      const k = w >= NARROW_W ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
+      if (ref.current) {
+        ref.current.style.setProperty('--st2-k', k.toFixed(4));
+        // PC FILL (dec12): wider than the mockup's shape, the page widens (up to 1.45x) rather than leaving side margins
+        const dw = w >= NARROW_W ? Math.max(1366, Math.min(1366 * 1.45, (w - 8) / k)) : 1366;
+        ref.current.style.setProperty('--st2-w', `${Math.round(dw)}px`);
+        // a SHORT laptop (1280x551: the stage at ~0.84) is too small for the labels' 20px floors — see StatsV2.css [data-tight]
+        ref.current.toggleAttribute('data-tight', w >= NARROW_W && k < 0.95);
+      }
+      setNarrow(w < NARROW_W);
     };
     set();
     window.addEventListener('resize', set);
@@ -229,7 +248,10 @@ export default function StatsV2({ onBack, onMore }) {
 
   const [boards] = useState(readBoards);
   const [life] = useState(readLife);
-  const [tab, setTab] = useState('wins');
+  // CRIT (Andy oct8): its OWN row — a chance per key, not a multiplier, so it is never folded into the chain's product
+  const [crit] = useState(() => critSummary(critTotals()));
+  const [showMath, setShowMath] = useState(false);
+  const [tab, setTab] = useState('xp'); // XP first + the default (Andy oct9)
   // the replay: idx = chips landed (after BASE), cur = the running multiplier, done = slammed
   const [play, setPlay] = useState({ idx: 0, cur: 1, done: false });
 
@@ -280,7 +302,7 @@ export default function StatsV2({ onBack, onMore }) {
   }, [boards]);
 
   useEffect(() => {
-    run('wins');
+    run('xp');
     rootRef.current?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') onBackRef.current();
@@ -292,18 +314,25 @@ export default function StatsV2({ onBack, onMore }) {
     };
   }, [run]);
 
-  const look = BOARDS[tab];
-  const b = boards[tab];
+  const bk = tab === 'boosts' ? 'xp' : tab; // the BOOSTS tab has no board; the hidden hero keeps the XP one
+  const look = BOARDS[bk];
+  const b = boards[bk];
   const n = b.chips.length;
   const last = play.idx > 0 && !play.done ? b.chips[play.idx - 1] : null;
   const showTick = !!last && last.mult > 1;
   const totalText = xText(play.cur);
-  const resultText = formatRate(play.done ? b.total : b.base * play.cur);
+  const resultText = rateText(play.done ? b.total : b.base * play.cur);
+  const gearOn = !!(b.parts && b.parts.gear > 0);
+  // the CRIT row's two figures, split from critSummary's sentence ("1 KEY IN 8 CRITS · +18% XP ON AVERAGE")
+  const critFigs = crit.on ? /^1 KEY IN (.+) CRITS · (\S+) XP ON AVERAGE$/.exec(crit.sub) : null;
   const compact = n > 4; // six chips or more: tighter gaps so the chain still fits one row
 
   const chips = [
-    { id: 'base', label: 'BASE', tag: look.name, v: formatRate(b.base), on: true, icon: look.baseIcon, c: '#fff', ic: look.color },
-    ...b.chips.map((m) => ({ id: m.id, label: m.label, tag: m.tag, v: xText(m.mult), on: m.mult > 1, icon: CHIP_ICON[m.id] || m.id, c: CHIP_COLOR[m.id] || '#fff', ic: CHIP_COLOR[m.id] || '#fff' })),
+    // Andy oct8: (BASE + GEAR BASE) — a worn +N BASE gear is ADDED to the base before every multiplier, so say both parts
+    gearOn
+      ? { id: 'base', label: 'BASE + GEAR', tag: look.name, v: `${rateText(b.parts.base)} + ${rateText(b.parts.gear)}`, on: true, icon: look.baseIcon, c: '#fff', ic: look.color }
+      : { id: 'base', label: 'BASE', tag: look.name, v: rateText(b.base), on: true, icon: look.baseIcon, c: '#fff', ic: look.color },
+    ...b.chips.map((m) => ({ id: m.id, label: CHIP_LABEL[m.id] || m.label, tag: m.tag, v: xText(m.mult), on: m.mult > 1, icon: CHIP_ICON[m.id] || m.id, c: CHIP_COLOR[m.id] || '#fff', ic: CHIP_COLOR[m.id] || '#fff' })),
   ];
 
   return (
@@ -319,10 +348,21 @@ export default function StatsV2({ onBack, onMore }) {
       <div className="st2-stripes" aria-hidden="true" />
       <div className="st2-stage" ref={stageRef}>
         <header className="st2-head">
-          <button type="button" className="st2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+          <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="st2-back" />
           <h2 className="st2-title">STATS</h2>
           <div className="st2-tabs" role="tablist" aria-label="Stat boards">
-            {['wins', 'xp'].map((key) => {
+            {['xp', 'wins', 'boosts'].map((key) => {
+              if (key === 'boosts') {
+                // BOOSTS (Andy oct8): every running boost + where each comes from — not a multiplier board, no replay
+                const on = tab === 'boosts';
+                return (
+                  <button key={key} type="button" role="tab" aria-selected={on} data-tab={key}
+                    className={`st2-tab${on ? ' is-on' : ''}`} style={{ '--tab-c': '#FF4FA3' }}
+                    onClick={() => { clear(); setTab('boosts'); }}>
+                    <span className="st2-tab-name">BOOSTS</span>
+                  </button>
+                );
+              }
               const B = BOARDS[key];
               const on = key === tab;
               return (
@@ -344,7 +384,8 @@ export default function StatsV2({ onBack, onMore }) {
           </div>
         </header>
 
-        <div className="st2-hero" ref={heroRef}>
+        {tab === 'boosts' && <StatsBoosts />}
+        <div className="st2-hero" ref={heroRef} hidden={tab === 'boosts'}>
           <div className="st2-totalwrap">
             <span className="st2-total-k">TOTAL</span>
             <button type="button" className="st2-big" data-juice-self onClick={() => run(tab)} aria-label="Replay multiplier" title="REPLAY">
@@ -363,12 +404,14 @@ export default function StatsV2({ onBack, onMore }) {
             <span className="st2-result-v" data-testid="st2-result" style={{ '--len': Math.max(4, resultText.length) }}>{resultText}</span>
             <div className="st2-result-sub">
               <span className="st2-unit">{look.unit}</span>
-              <span className="st2-basex">BASE {formatRate(b.base)} × {boardMult(b.mult)}</span>
+              {/* the MATH behind a small info tap (design audit nov2 #6) — the screen leads with the number, not the formula */}
+              <button type="button" className={`st2-info${showMath ? ' is-on' : ''}`} aria-expanded={showMath} aria-label="Show the math" data-testid="st2-info" onClick={() => setShowMath((v) => !v)}>?</button>
+              {showMath ? <span className="st2-basex" data-testid="st2-basex">{gearOn ? `(BASE ${rateText(b.parts.base)} + GEAR ${rateText(b.parts.gear)})` : `BASE ${rateText(b.base)}`} × {boardMult(b.mult)}</span> : null}
             </div>
           </div>
         </div>
 
-        <div className={`st2-chain${compact ? ' is-compact' : ''}`} style={{ '--n': chips.length }}>
+        <div className={`st2-chain${compact ? ' is-compact' : ''}`} style={{ '--n': chips.length }} hidden={tab === 'boosts'}>
           <div className="st2-rail" aria-hidden="true">
             <span className="st2-rail-fill" style={{ transform: `scaleX(${n ? play.idx / n : 1})` }} />
           </div>
@@ -398,14 +441,33 @@ export default function StatsV2({ onBack, onMore }) {
                     </span>
                     <span className="st2-chip-names">
                       <span className="st2-chip-name">{r.label}</span>
-                      <span className="st2-chip-tag">{r.tag}</span>
+                      <FitText className="st2-chip-tag" min={0.65}>{r.tag}</FitText>
                     </span>
                   </div>
-                  <span className="st2-chip-v">{r.v}</span>
+                  {/* Andy oct9 "make sure things fit": a long figure (×4.78M, 10 + 28) shrinks to the chip, never past it */}
+                  <FitText className="st2-chip-v">{r.v}</FitText>
                 </div>
               </div>
             );
           })}
+        </div>
+
+        <div className={`st2-crit${crit.on ? '' : ' is-off'}`} data-testid="st2-crit" hidden={tab === 'boosts'} role="group" aria-label={`${crit.head}. ${crit.sub}`}>
+          <span className="st2-crit-tile" aria-hidden="true">
+            <img className="st2-crit-burst" src="/fx/crit-burst.svg" alt="" draggable="false" />
+          </span>
+          <span className="st2-crit-head" data-testid="st2-crit-head">
+            {crit.head}
+          </span>
+          {/* no explaining sentence (Andy oct9): the odds and the average gain as two figures, in Bungee */}
+          <span className="st2-crit-sub" data-testid="st2-crit-sub">
+            {critFigs ? (
+              <>
+                <span className="st2-crit-fig is-odds"><i>1 IN</i> <b>{critFigs[1]}</b></span>
+                <span className="st2-crit-fig is-avg"><b>{critFigs[2]}</b> <i>AVG</i></span>
+              </>
+            ) : crit.sub}
+          </span>
         </div>
 
         <div className="st2-life" role="group" aria-label="All time">
@@ -415,7 +477,7 @@ export default function StatsV2({ onBack, onMore }) {
             <span className="st2-life-more">MORE ›</span>
           </button>
           {life.map((l) => (
-            <div className="st2-life-cell" key={l.k}>
+            <div className="st2-life-cell" key={l.k} style={{ '--life-c': l.c }}>
               <span className="st2-life-v" style={{ color: l.c }}>{fmt(l.v)}</span>
               <span className="st2-life-l">{l.k}</span>
             </div>

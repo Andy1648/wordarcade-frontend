@@ -36,6 +36,10 @@ const VIEWPORTS = [
 ];
 
 async function enterTurn(page, n) {
+  await enterTurnMock(page, n);
+}
+
+async function enterTurnMock(page, n = 2) {
   const mock = await installBackendMock(page);
   // Menu seen, but NOT the game spotlight: the first-game coach mark is part of what is gated.
   await page.addInitScript(() => {
@@ -59,6 +63,7 @@ async function enterTurn(page, n) {
   await page.waitForTimeout(4700); // the 3-2-1-GO! countdown clears, then the coach mark lands
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
+  return mock;
 }
 
 function textOverlaps() {
@@ -71,7 +76,9 @@ function textOverlaps() {
     return true;
   };
   // One group per word: the belly's stacked chromatic layers share their parent.
-  const groupOf = (el) => (el.classList.contains('wb-belly-l') ? el.parentElement : el);
+  // …and the live prompt's per-letter spans (ComboLive, oct15) are ONE word: under the fragment's skew each letter's
+  // box leans ~3px into its neighbour, which is the same word, not a collision.
+  const groupOf = (el) => (el.classList.contains('wb-belly-l') ? el.parentElement : el.closest('.wbl') || el);
   const lineBoxOf = (el) => {
     let e = el;
     while (e && e !== root && getComputedStyle(e).display.startsWith('inline') && getComputedStyle(e).display !== 'inline-block') e = e.parentElement;
@@ -154,4 +161,72 @@ for (const n of [2, 4, 8]) {
       expect(m.overlaps, `text-on-text overlaps: ${JSON.stringify(m.overlaps, null, 1)}`).toEqual([]);
     });
   }
+}
+
+// LONG WORD vs THE CLOCK (Andy oct17: "part of the word overlaps with the timer in word bomb"). The live prompt shrinks
+// the typed word into a fixed row beside the TIME plaque. It used to size that word at a flat 0.82em per letter, and
+// W/M run wider (1.04em in the gate's fallback face, 0.85em in Bungee), so a W-heavy word ran ~44px into the plaque on
+// every desktop window and off the right edge on phones. Words are typed, not pushed: the prompt's letters, the draft
+// store and the CSS fit are all exercised. Every letter of the prompt must clear the plaque's FRAME (not just its
+// text — the bug drew letters over the border) and stay inside the viewport.
+const LONG_WORDS = ['WOMENSWRESTLINGSHOWDOWN', 'WINDOWSTRAWMANSHOWDOWN']; // fragment absent (appended) / present
+for (const vp of [...VIEWPORTS, { width: 360, height: 640 }]) {
+  test(`WB long typed word @ ${vp.width}x${vp.height}: clears the TIME plaque and the screen edge`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await enterTurn(page, 2);
+    for (const word of LONG_WORDS) {
+      const input = page.locator('.game-input');
+      await input.fill('');
+      await input.click({ force: true });
+      await page.keyboard.type(word, { delay: 10 });
+      await page.waitForTimeout(500); // the last keystrike pop / fragment hit settle
+      const m = await page.evaluate(() => {
+        const t = document.querySelector('.wb-timer').getBoundingClientRect();
+        const hits = [];
+        let outside = 0;
+        for (const g of document.querySelectorAll('.wbl .g')) {
+          const r = g.getBoundingClientRect();
+          if (!r.width) continue;
+          const ox = Math.min(r.right, t.right) - Math.max(r.left, t.left);
+          const oy = Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top);
+          if (ox > 1 && oy > 1) hits.push(`${g.textContent} ${Math.round(ox)}x${Math.round(oy)}`);
+          if (r.left < -1 || r.right > innerWidth + 1) outside += 1;
+        }
+        const w = document.querySelector('.wbl').getBoundingClientRect();
+        return { letters: document.querySelectorAll('.wbl .g').length, wbl: [Math.round(w.left), Math.round(w.right)], timer: [Math.round(t.left), Math.round(t.right)], hits, outside };
+      });
+      // eslint-disable-next-line no-console
+      console.log(`[wb-long-word ${vp.width}x${vp.height} ${word}] ${JSON.stringify(m)}`);
+      expect(m.letters, 'the typed word is drawn in the prompt').toBeGreaterThanOrEqual(word.length);
+      expect(m.hits, `prompt letters drawn over the TIME plaque: ${JSON.stringify(m)}`).toEqual([]);
+      expect(m.outside, `prompt letters past the screen edge: ${JSON.stringify(m)}`).toBe(0);
+    }
+  });
+}
+
+// THE BOMB'S BELLY IN THE LAST 5 SECONDS (Andy oct19: "the timer for word bomb is overlapping with the rules ... on the
+// type word icon in the center"). BombVisual printed the seconds on the mascot's belly at timerSeconds <= 5, exactly
+// where the fragment plate (.wb-belly) sits, so the digit peeked out around the fragment. The TIME plaque is the
+// readout; the belly carries the fragment and nothing else, on every tick down to 1.
+for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  test(`WB bomb belly @ ${vp.width}x${vp.height}: last 5 seconds print nothing over the fragment`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    const mock = await enterTurnMock(page);
+    for (const s of [5, 3, 1]) {
+      mock.pushToClient({ type: 'timer_tick', payload: { secondsRemaining: s } });
+      await page.waitForTimeout(250);
+      const m = await page.evaluate(() => {
+        const belly = document.querySelector('.wb-belly').getBoundingClientRect();
+        const svgText = [...document.querySelectorAll('.wb-ring svg text')].filter((t) => {
+          const r = t.getBoundingClientRect();
+          const ox = Math.min(r.right, belly.right) - Math.max(r.left, belly.left);
+          const oy = Math.min(r.bottom, belly.bottom) - Math.max(r.top, belly.top);
+          return r.width > 0 && ox > 1 && oy > 1;
+        }).map((t) => t.textContent);
+        return { plaque: document.querySelector('.wb-timer-value').textContent.trim(), svgText };
+      });
+      expect(m.plaque, 'the TIME plaque carries the seconds').toBe(String(s));
+      expect(m.svgText, `text drawn over the bomb-belly fragment at ${s}s`).toEqual([]);
+    }
+  });
 }

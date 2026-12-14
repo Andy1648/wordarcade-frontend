@@ -33,7 +33,7 @@
 
 .rb2-scale {
   position: relative;
-  width: 1280px;
+  width: var(--rb2-w, 1280px); /* PC FILL (dec12): widened on a short-wide window (RebirthV2.jsx useStageScale) */
   height: 720px;
   max-width: 100vw;
   max-height: 100vh;
@@ -85,8 +85,7 @@
 }
 .rb2-now-after { display: flex; align-items: center; gap: 22px; }
 .rb2-hex { position: relative; width: 104px; height: 96px; flex: 0 0 auto; transform: rotate(-4deg); }
-.rb2-hex-plate { position: absolute; inset: 0; }
-.rb2-hex-icon { position: absolute; left: 31px; top: 26px; width: 42px; height: 42px; }
+.rb2-hex-art { position: absolute; inset: -14%; width: 128%; height: 128%; object-fit: contain; pointer-events: none; user-select: none; }
 .rb2-r { display: flex; flex-direction: column; align-items: center; }
 .rb2-cap { font-size: var(--fs-k15); color: var(--k-dim); }
 .rb2-r-now,
@@ -103,24 +102,9 @@
 .rb2-arrow { flex: 0 0 auto; }
 .rb2-actions { display: flex; gap: 22px; margin-top: 8px; }
 .rb2-gate { display: flex; align-items: center; gap: 12px; width: 420px; max-width: 100%; }
-.rb2-gate-bar {
-  position: relative;
-  flex: 1 1 auto;
-  height: 14px;
-  background: var(--k-well);
-  border: var(--k-ink-m) solid var(--k-ink);
-  overflow: hidden;
-}
-.rb2-gate-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--k-purple);
-  transform-origin: 0 50%;
-  transition: transform .35s var(--k-e-fill);
-}
-.rb2-gate-txt { flex: 0 0 auto; font-size: var(--fs-k14); color: var(--k-dim); white-space: nowrap; }
+.rb2-gate-txt { flex: 0 0 auto; font-size: var(--fs-k18); color: var(--k-dim); white-space: nowrap; }
 .rb2-msg { min-height: 22px; font-size: var(--fs-k16); color: var(--k-yellow); text-align: center; }
-.rb2-cost { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k16); color: var(--k-white); text-align: center; }
+.rb2-cost { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k18); color: var(--k-white); text-align: center; }
 /* AUTO REBIRTH (FINAL, R2): a plain toggle — 44px touch target, static shadow, press = transform only */
 .rb2-auto {
   min-height: 44px;
@@ -138,7 +122,7 @@
 }
 .rb2-auto:active { transform: translate(2px, 2px); }
 .rb2-auto.is-on { background: var(--k-purple); }
-.rb2-get-sub { font-size: var(--fs-k14); color: var(--k-dim); text-align: right; margin-top: -6px; }
+.rb2-get-sub { font-size: var(--fs-k18); color: var(--k-dim); text-align: right; margin-top: -6px; }
 
 /* ---- right: YOU GET ---- */
 .rb2-get {
@@ -226,7 +210,7 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--rb2-n, 6), minmax(0, 1fr));
 }
 .rb2-ms { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .rb2-ms-dia {
@@ -245,19 +229,24 @@
   transform: rotate(-45deg);
   font-family: var(--k-display);
   text-transform: uppercase;
-  font-size: var(--fs-k17);
+  font-size: var(--fs-k20);
   color: var(--k-dim);
 }
 .rb2-ms-what {
   font-family: var(--k-display);
   text-transform: uppercase;
-  font-size: var(--fs-k16);
+  font-size: var(--fs-k18);
   color: var(--k-faint);
   text-align: center;
   white-space: nowrap;
+  max-width: 100%;
 }
+/* REBIRTH ROAD: 8 milestones share the track — the labels step down a size so the row never wraps */
+.rb2-track-list.is-long .rb2-ms-what { font-size: var(--fs-k16); }
 .rb2-ms.is-got .rb2-ms-dia { background: var(--k-purple); }
 .rb2-ms.is-got .rb2-ms-r { color: var(--k-ink); }
+/* NIGHT oct8 #5: the hold's sub line is a NUMBER (LV 12 / 51) — 18 px, not the kit's 16 */
+.rb2 .kb-sub { font-size: var(--fs-k18); }
 .rb2-ms.is-got .rb2-ms-what { color: var(--k-white); }
 
 .rb2-flash {
@@ -277,14 +266,12 @@
 }
 
 /* ---- short laptops (1280×551, 1366×657): the same screen, packed tighter ---- */
-@media (min-width: 700px) and (max-height: 680px) {
+@media (min-width: 1000px) and (max-height: 680px) {
   .rb2-stage { padding: 10px 36px 12px; row-gap: 8px; }
   .rb2-head { min-height: 76px; }
   .rb2-title { font-size: var(--fs-k44); }
   .rb2-left { gap: 6px; }
   .rb2-hex { width: 84px; height: 78px; }
-  .rb2-hex-plate { width: 84px; height: 78px; }
-  .rb2-hex-icon { left: 25px; top: 21px; width: 34px; height: 34px; }
   .rb2-r-now { font-size: var(--fs-k60); }
   .rb2-r-after { font-size: var(--fs-k76); }
   .rb2-actions { margin-top: 2px; }
@@ -297,13 +284,13 @@
   .rb2-ms { gap: 8px; }
   .rb2-ms-dia { width: 50px; height: 50px; }
 }
-@media (min-width: 700px) and (max-height: 580px) {
+@media (min-width: 1000px) and (max-height: 580px) {
   .rb2-cap { display: none; }
   .rb2-msg { min-height: 0; }
 }
 
 /* ---- phones: one column; the track is a 3 × 2 grid of diamonds; the LEVELS pill moves into the gate line ---- */
-@media (max-width: 699px) {
+@media (max-width: 999px) {
   .rb2 { align-items: flex-start; overflow-y: auto; }
   .rb2-scale { width: 100%; height: auto; max-height: none; transform: none; }
   .rb2-stage {
@@ -316,14 +303,11 @@
     row-gap: 10px;
   }
   .rb2-head { min-height: 0; gap: 8px; }
-  .rb2-back { transform: scale(.8); transform-origin: 0 50%; margin: -8px -37px -8px 0; }
-  .rb2-title { font-size: var(--fs-k32); }
+  .rb2-title { font-size: var(--fs-k32); transform-origin: 100% 50%; } /* the slam (scale 1.3) grows inward — from centre it poked 11px past the right edge */
   .rb2-levels { display: none; }
   .rb2-left { gap: 6px; }
   .rb2-now-after { gap: 12px; }
   .rb2-hex { width: 60px; height: 56px; }
-  .rb2-hex-plate { width: 60px; height: 56px; }
-  .rb2-hex-icon { left: 15px; top: 12px; width: 30px; height: 30px; }
   .rb2-r-now { font-size: var(--fs-k44); }
   .rb2-r-after { font-size: var(--fs-k60); -webkit-text-stroke-width: 6px; text-shadow: 5px 5px 0 var(--k-ink); }
   .rb2-arrow { width: 44px; height: 28px; }
@@ -341,6 +325,116 @@
   .rb2-track-list { position: static; margin-top: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
   .rb2-ms { gap: 8px; }
   .rb2-ms-dia { width: 40px; height: 40px; border-width: var(--k-ink-m); }
-  .rb2-ms-r { font-size: var(--fs-k14); }
-  .rb2-ms-what { font-size: var(--fs-k13); white-space: normal; }
+  .rb2-ms-r { font-size: var(--fs-k18); }
+  .rb2-ms-what { font-size: var(--fs-k18); white-space: normal; }
+}
+
+/* ---- REBIRTH ROAD (Andy oct13): JACKPOT rebirths (R5, R10, R15 …) ---------------------------------------------- */
+.rb2-r--after.is-jackpot .rb2-r-after { color: #FFE94A; }
+.rb2-jack-tag {
+  display: inline-block;
+  margin-bottom: 2px;
+  transform: rotate(-6deg);
+  padding: 2px 8px;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-k16);
+  letter-spacing: .04em;
+  color: #000;
+  background: #FFE94A;
+  border: 3px solid #A87400;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+}
+.rb2-r--after { position: relative; }
+.rb2-ms.is-jackpot .rb2-ms-r { color: #FFE94A; }
+/* the stamp: invisible at rest, ONE finite slam on a jackpot rebirth (RebirthV2 JACKPOT_SLAM) */
+/* the shard burst (gains/ShardBurst) flies UNDER the JACKPOT stamp — the stamp is the read, the shards frame it */
+.rb2 > .gsb { z-index: 29; }
+.rb2-jack {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 30px 12px;
+  background: #FFE94A;
+  border: 5px solid #A87400;
+  border-radius: 8px;
+  box-shadow: 8px 8px 0 #000;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  pointer-events: none;
+}
+.rb2-jack-t {
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-hero);
+  line-height: 1;
+  color: #FF4FA3;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 5px 5px 0 #000;
+}
+.rb2-jack-s {
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-k28);
+  color: #000;
+}
+
+/* PROPORTIONS (Andy oct14): at 1000–1279px the eight unlock labels ran into each other ("AUTO REBIRTH2ND GEAR SLOT").
+   They may take two lines there — the track has the height. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .rb2-track-list.is-long .rb2-ms-what { white-space: normal; font-size: var(--fs-k14); line-height: 1.05; padding: 0 2px; }
+}
+
+/* ---- ENTRANCE (Andy oct14 "simplistic animation (and transitions?) … ensure too many dont get bombarded"): the screen
+   arrives the way the patch notes do — the title SLAMS, then each panel RISES once, staggered. One finite one-shot per
+   element on open, the `scale` / `translate` properties only (they compose with any resting transform), nothing at
+   rest, none under reduced motion. */
+.rb2-title { animation: rb2-enter-slam 300ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 both; }
+.rb2-left { animation: rb2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 60ms 1 both; }
+.rb2-get { animation: rb2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 120ms 1 both; }
+.rb2-track { animation: rb2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 180ms 1 both; }
+@keyframes rb2-enter-slam { 0% { scale: 1.3; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+@keyframes rb2-enter-rise { 0% { translate: 0 18px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rb2-title, .rb2-left, .rb2-get, .rb2-track { animation: none; }
+}
+
+/* oct15 afternoon (Andy "no one should ever scroll unless actually a list"): on a phone the UNLOCKS diamonds are ONE
+   row that swipes sideways (a list) instead of a 3 × 2 grid that pushed the whole screen into a scroll */
+@media (max-width: 999px) {
+  .rb2-track-list {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x proximity;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .rb2-track-list::-webkit-scrollbar { display: none; }
+  .rb2-track, .rb2-track-list { min-width: 0; max-width: 100%; }
+  .rb2-track-list { position: relative; } /* its absolute "(unlocked)" labels scroll inside it, not out past the screen */
+  .rb2-track-list > * { flex: 0 0 84px; scroll-snap-align: start; }
+  .rb2-ms-what { font-size: var(--fs-k14); }
+  .rb2-stage { row-gap: 8px; }
+}
+
+/* THE HEADER HOLDS STILL (Andy nov9: "only scroll inside"): on a phone too short for the whole page, the rest scrolls under it. */
+@media (max-width: 999px) {
+  .rb2-head { position: sticky; top: 0; z-index: 6; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--k-bg); }
+}
+
+/* dec12 PC FILL: the stage is the window ÷ k (useStageScale sets --rb2-w / --rb2-h), not a 1280×720 box with bands round
+   it; the grid's two columns + the unlocks track take the room. The narrow (<1000px) layout is untouched. */
+@media (min-width: 1000px) {
+  .rb2-scale { width: var(--rb2-w, 1280px); height: var(--rb2-h, 720px); max-width: none; max-height: none; flex: none; }
+  .rb2-stage { padding-left: clamp(40px, 4%, 90px); padding-right: clamp(40px, 4%, 90px); column-gap: clamp(40px, 6%, 120px); }
 }

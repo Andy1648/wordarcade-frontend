@@ -2,6 +2,13 @@
    page, every length × --lb2-k (set on mount / resize); the podium reads --pk (= --lb2-k; 0.5 on a phone). Small text
    floors at 13px. Flat fills, black ink, hard offset shadows, a plain WHITE podium. Motion is kit one-shots (transform /
    opacity); nothing loops at rest. */
+/* while the board covers the page (LeaderboardV2 sets html[data-lb-cover]), what it covers is not rendered at all - no
+   style, layout or paint for the hidden menu, wall art and particles (they keep their state; closing the board shows them) */
+html[data-lb-cover] .homepage-stage,
+html[data-lb-cover] .menu-xp-fx,
+html[data-lb-cover] .wall-scene,
+html[data-lb-cover] .particle-field,
+html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2 {
   --lb2-k: 1;
   --pk: var(--lb2-k);
@@ -35,6 +42,47 @@
 .lb2-stage *::after { box-sizing: border-box; }
 
 /* ---- header ---- */
+/* YOU · <name> · CHANGE — the door back to the claim form (CHANGE NAME + RECOVERY CODE live there). Sits with MENU
+   on the left so the centred title stays clear. */
+/* the cluster never reaches the centred title (Andy oct18 "the leaderboard info is overlapping": a long name + CHANGE ran
+   into the L of LEADERBOARD at 1366): it stops ~half the title's width (231px × k) + a 27px gutter short of the centre,
+   and the NAME gives way (ellipsis) — YOU and CHANGE never do */
+.lb2-left { position: relative; z-index: 1; display: flex; align-items: center; gap: calc(12px * var(--lb2-k)); min-width: 0; max-width: calc(50% - 258px * var(--lb2-k)); }
+.lb2-left > .lb2-back { flex: none; }
+.lb2-left > .lb2-me-btn { min-width: 0; flex: 0 1 auto; }
+.lb2-me-k, .lb2-me-a { flex: none; }
+.lb2-me-v { min-width: 0; flex: 0 1 auto; }
+.lb2-me-btn {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  height: max(44px, calc(54px * var(--lb2-k)));
+  padding: 0 calc(14px * var(--lb2-k));
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--lb2-k));
+  background: #1a0b2e;
+  color: #fff;
+  border: 4px solid #000;
+  box-shadow: 5px 5px 0 #000;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: var(--k-mono, 'Space Mono', monospace);
+  font-weight: 700;
+  font-size: var(--fs-k15);
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 30vw;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.lb2-me-btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #000; }
+.lb2-me-btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 #000; }
+.lb2-me-k { color: #FFE94A; font-family: var(--k-display); text-transform: uppercase; font-weight: 400; text-transform: uppercase; }
+/* YOUR NAME IS NEVER CUT (Andy oct21 "you have to let them shrink the name"): the whole name, scaled down (FitText) to
+   whatever room the pill has left beside YOU / CHANGE — never an ellipsis */
+.lb2-me-v { line-height: 1; }
+.lb2-me-a { color: #2EFFE0; text-decoration: underline; text-underline-offset: 3px; }
+
 .lb2-head {
   position: absolute;
   left: calc(30px * var(--lb2-k));
@@ -56,14 +104,16 @@
   color: #fff;
   border: 4px solid #000;
   box-shadow: 5px 5px 0 #000;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   font-size: calc(var(--fs-k22) * var(--lb2-k));
   text-transform: uppercase;
   cursor: pointer;
   transition: transform .08s;
 }
-.lb2-back:hover { color: #FFE94A; }
+@media (hover: hover) {
+  .lb2-back:hover { color: #FFE94A; transform: translate(-2px, -2px); } /* R5 oct8 #3: lifts like every kit button */
+}
 .lb2-back:active { transform: translate(3px, 3px); }
 .lb2-title {
   position: absolute;
@@ -94,9 +144,9 @@
   border: 0;
   background: #1a0b2e;
   color: #fff;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k18) * var(--lb2-k)));
   text-transform: uppercase;
   line-height: 1.05;
   cursor: pointer;
@@ -112,7 +162,7 @@
 .lb2-tab-s {
   font-family: var(--k-mono, 'Space Mono', monospace);
   font-weight: 700;
-  font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k)));
+  font-size: max(var(--fs-k18), calc(var(--fs-k13) * var(--lb2-k)));
   color: #c9b8e8;
 }
 .lb2-tab.is-on .lb2-tab-s { color: #000; }
@@ -144,13 +194,6 @@
 .lb2-col--2 { left: calc(20px * var(--pk)); width: calc(210px * var(--pk)); }
 .lb2-col--1 { left: calc(236px * var(--pk)); width: calc(214px * var(--pk)); }
 .lb2-col--3 { left: calc(456px * var(--pk)); width: calc(210px * var(--pk)); }
-.lb2-crown {
-  width: calc(74px * var(--pk));
-  height: calc(50px * var(--pk));
-  overflow: visible;
-  transform-origin: 50% 90%;
-  transform: rotate(-7deg);
-}
 .lb2-who {
   display: flex;
   flex-direction: column;
@@ -165,9 +208,9 @@
   background: var(--pl-bg);
   border: 3px solid var(--pl-line);
   box-shadow: 3px 3px 0 #000;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--pk)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--pk)));
   color: var(--pl-ink);
   text-transform: uppercase;
   white-space: nowrap;
@@ -181,7 +224,7 @@
   transform: skewX(12deg);
 }
 .lb2-plate.is-empty { --pl-bg: #1a0b2e; --pl-line: #3a2160; --pl-ink: #5d4a78; }
-.lb2-col--1 .lb2-pod-plate { margin-top: calc(6px * var(--pk)); font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--pk))); }
+.lb2-col--1 .lb2-pod-plate { margin-top: calc(6px * var(--pk)); font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--pk))); }
 .lb2-pod-name {
   margin-top: calc(8px * var(--pk));
   max-width: 100%;
@@ -195,17 +238,17 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--pk)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k18) * var(--pk)));
   text-transform: uppercase;
   color: #fff;
   -webkit-text-stroke: 4px #000;
   paint-order: stroke fill;
 }
-.lb2-col--1 .lb2-pod-name-t { font-size: max(var(--fs-k13), calc(var(--fs-k20) * var(--pk))); }
+.lb2-col--1 .lb2-pod-name-t { font-size: max(var(--fs-k14), calc(var(--fs-k20) * var(--pk))); }
 .lb2-pod-r {
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   font-size: calc(var(--fs-k100) * 0.42 * var(--pk));
   line-height: 1.05;
@@ -219,40 +262,36 @@
 .lb2-col--3 .lb2-pod-r { font-size: calc(var(--fs-k38) * var(--pk)); }
 .lb2-pod-lv {
   margin-bottom: calc(8px * var(--pk));
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--pk)));
+  font-size: max(var(--fs-k18), calc(var(--fs-k16) * var(--pk)));
   color: #FFE94A;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.lb2-col--1 .lb2-pod-lv { font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--pk))); }
-.lb2-pod-lvk { color: #c9b8e8; font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k))); }
+.lb2-col--1 .lb2-pod-lv { font-size: max(var(--fs-k18), calc(var(--fs-k18) * var(--pk))); }
+.lb2-pod-lvk { color: #c9b8e8; font-size: max(var(--fs-k14), calc(var(--fs-k13) * var(--lb2-k))); }
 .lb2-blockwrap { position: relative; }
 .lb2-block { display: block; overflow: visible; }
-.lb2-col--1 .lb2-block { width: calc(214px * var(--pk)); height: calc(262px * var(--pk)); }
-.lb2-col--2 .lb2-block { width: calc(210px * var(--pk)); height: calc(190px * var(--pk)); }
-.lb2-col--3 .lb2-block { width: calc(210px * var(--pk)); height: calc(138px * var(--pk)); }
 .lb2-place {
   position: absolute;
   text-align: center;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   line-height: 1;
   paint-order: stroke fill;
   text-transform: uppercase;
 }
-.lb2-col--1 .lb2-place { left: calc(13px * var(--pk)); top: calc(46px * var(--pk)); width: calc(157px * var(--pk)); font-size: calc(var(--fs-k100) * 1.32 * var(--pk)); color: #FFC23D; -webkit-text-stroke: 9px #000; text-shadow: 6px 6px 0 #000; }
-.lb2-col--2 .lb2-place { left: 0; top: calc(18px * var(--pk)); width: calc(168px * var(--pk)); font-size: calc(var(--fs-k96) * var(--pk)); color: #2EFFE0; -webkit-text-stroke: 8px #000; text-shadow: 5px 5px 0 #000; }
-.lb2-col--3 .lb2-place { left: 0; top: calc(14px * var(--pk)); width: calc(170px * var(--pk)); font-size: calc(var(--fs-k76) * var(--pk)); color: #FF3D7F; -webkit-text-stroke: 7px #000; text-shadow: 4px 4px 0 #000; }
+/* the rank numerals ride the coloured FRONT face (PodiumBlocks.jsx: gold / silver / bronze) — WHITE with the black stroke
+   + hard shadow so they are the first thing read on every block (R5 oct8 #2); ≥ 18px at the phone's 0.5 scale */
 .lb2-you {
   flex: none;
   padding: 1px 6px;
   background: #000;
   color: #FFE94A;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k13) * var(--lb2-k)));
   text-transform: uppercase;
   -webkit-text-stroke: 0;
 }
@@ -269,7 +308,7 @@
 .lb2-cols,
 .lb2-row {
   display: grid;
-  grid-template-columns: calc(50px * var(--lb2-k)) minmax(0, 1fr) calc(48px * var(--lb2-k)) calc(90px * var(--lb2-k)) calc(84px * var(--lb2-k));
+  grid-template-columns: var(--rk-col, calc(50px * var(--lb2-k))) minmax(0, 1fr) calc(48px * var(--lb2-k)) calc(90px * var(--lb2-k)) calc(84px * var(--lb2-k));
   gap: calc(10px * var(--lb2-k));
   align-items: center;
   padding: 0 calc(14px * var(--lb2-k));
@@ -281,9 +320,9 @@
   top: calc(94px * var(--lb2-k));
   height: calc(20px * var(--lb2-k));
   align-items: end;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k13) * var(--lb2-k)));
   color: #c9b8e8;
   text-transform: uppercase;
   white-space: nowrap;
@@ -298,16 +337,13 @@
   border: 5px solid #000;
   box-shadow: 8px 8px 0 #000;
 }
-.lb2-note { margin: 0; padding: 14px; font-size: var(--fs-k14); color: #c9b8e8; }
-.lb2-retry {
-  min-height: 44px;
-  padding: 0 12px;
-  background: #FFE94A;
-  color: #000;
-  border: 3px solid #000;
-  font: inherit;
-  cursor: pointer;
-}
+/* the rows' own height + stripes while the board loads, so the list does not jump when they land (nov6). Static. */
+.lb2-skel-row { display: flex; align-items: center; gap: calc(14px * var(--lb2-k)); height: calc(51px * var(--lb2-k)); padding: 0 calc(14px * var(--lb2-k)); box-sizing: border-box; background: #160926; border-top: 3px solid #000; }
+.lb2-skel-row:first-child { border-top: 0; }
+.lb2-skel-row.is-odd { background: #1a0b2e; }
+.lb2-skel-row span { height: 12px; border-radius: 6px; background: rgba(92, 15, 163, 0.35); }
+.lb2-skel-row span:first-child { width: calc(34px * var(--lb2-k)); }
+.lb2-skel-row span:last-child { width: 38%; }
 .lb2-row {
   position: relative;
   z-index: 1;
@@ -320,7 +356,9 @@
 .lb2-row.is-me {
   z-index: 2;
   height: calc(68px * var(--lb2-k));
-  margin: -3px calc(-16px * var(--lb2-k));
+  /* the -1deg tilt lifts a ~540px row's corners ~5px: the vertical margin clears them, so YOUR row never covers the rows
+     beside it (UI checklist oct28: zero overlaps; e2e/lb-top100.spec.js) */
+  margin: calc(8px * var(--lb2-k)) calc(-16px * var(--lb2-k));
   background: #FFE94A;
   border: 5px solid #000;
   box-shadow: 7px 7px 0 #000;
@@ -333,7 +371,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   font-size: calc(var(--fs-k22) * var(--lb2-k));
   color: #fff;
@@ -343,8 +381,9 @@
 .lb2-who-cell {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-direction: row; /* name THEN its rank plate on one line (Andy oct8: the stacked plate crowded every name) */
+  align-items: center;
+  gap: 8px;
 }
 .lb2-name-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lb2-name {
@@ -352,39 +391,40 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k17) * var(--lb2-k)));
+  font-size: max(var(--fs-k18), calc(var(--fs-k20) * var(--lb2-k)));
   color: #fff;
   text-transform: uppercase;
 }
-.lb2-row.is-me .lb2-name { color: #000; font-size: max(var(--fs-k13), calc(var(--fs-k100) * 0.19 * var(--lb2-k))); }
+.lb2-row.is-me .lb2-name { color: #000; font-size: max(var(--fs-k14), calc(var(--fs-k100) * 0.19 * var(--lb2-k))); }
 .lb2-row-plate {
-  align-self: flex-start;
-  margin-left: 4px;
+  flex: 0 0 auto;
+  align-self: center;
+  margin-left: 0;
   padding: 0 7px;
   border-width: 2px;
   box-shadow: none;
-  font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k13) * var(--lb2-k)));
   line-height: 1.25;
 }
 .lb2-mv {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k)));
   text-transform: uppercase;
 }
-.lb2-mv svg { flex: none; width: calc(18px * var(--lb2-k)); height: calc(16px * var(--lb2-k)); }
+.lb2-mv svg, .lb2-mv img { flex: none; width: calc(20px * var(--lb2-k)); height: calc(20px * var(--lb2-k)); object-fit: contain; }
 .lb2-mv.is-up { color: #2EFFE0; }
 .lb2-mv.is-down { color: #FF3D7F; }
 .lb2-row.is-me .lb2-mv { color: #000; }
 .lb2-r {
   text-align: right;
   white-space: nowrap;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   font-size: calc(var(--fs-k22) * var(--lb2-k));
   color: #D88BFF;
@@ -396,9 +436,9 @@
 .lb2-lv {
   text-align: right;
   white-space: nowrap;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k17) * var(--lb2-k)));
+  font-size: max(var(--fs-k18), calc(var(--fs-k17) * var(--lb2-k)));
   color: #FFE94A;
   text-transform: uppercase;
 }
@@ -425,28 +465,27 @@
   flex-direction: column;
   gap: calc(6px * var(--lb2-k));
 }
-.lb2-chase { border-right: 4px solid #000; }
 .lb2-panel-top {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
   text-transform: uppercase;
   white-space: nowrap;
 }
 .lb2-need { font-size: calc(var(--fs-k34) * var(--lb2-k)); line-height: 1; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
-.lb2-unit { font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
-.lb2-arrow { font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--lb2-k))); color: #c9b8e8; }
+.lb2-unit { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
+.lb2-arrow { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #c9b8e8; }
 .lb2-target {
   padding: 0 6px;
   background: #2EFFE0;
   color: #000;
   border: 3px solid #000;
-  font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k)));
 }
-.lb2-next { padding: 0 6px; box-shadow: none; font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--lb2-k))); min-width: 0; }
+.lb2-next { padding: 0 6px; box-shadow: none; font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); min-width: 0; }
 .lb2-bar {
   position: relative;
   height: calc(18px * var(--lb2-k));
@@ -458,17 +497,17 @@
 .lb2-ends {
   display: flex;
   justify-content: space-between;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k13) * var(--lb2-k)));
+  font-size: max(var(--fs-k18), calc(var(--fs-k13) * var(--lb2-k)));
   color: #c9b8e8;
   text-transform: uppercase;
 }
 .lb2-panel-msg {
   margin: auto 0;
-  font-family: var(--k-display, 'Bungee', sans-serif);
+  font-family: var(--k-display); text-transform: uppercase;
   font-weight: 400;
-  font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--lb2-k)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k18) * var(--lb2-k)));
   color: #FFE94A;
   text-transform: uppercase;
 }
@@ -494,10 +533,14 @@
   top: auto;
   width: auto;
 }
-.lb2--narrow .lb2-head { height: auto; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'back tabs' 'title title'; row-gap: 4px; }
-.lb2--narrow .lb2-back { grid-area: back; height: 48px; padding: 0 12px; font-size: var(--fs-k17); }
+.lb2--narrow .lb2-head { height: auto; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'back tabs' 'title title' 'name name'; row-gap: 4px; }
+.lb2--narrow .lb2-left { display: contents; }
+.lb2--narrow .lb2-back { grid-area: back; }
+.lb2--narrow .lb2-me-btn { grid-area: name; justify-self: start; max-width: 100%; height: 44px; padding: 0 12px; font-size: var(--fs-k14); gap: 8px; margin-top: 4px; }
+.lb2--narrow .lb2-me-v { max-width: none; }
+.lb2--narrow .lb2-back { height: 48px; padding: 0 12px; font-size: var(--fs-k17); }
 .lb2--narrow .lb2-tabs { grid-area: tabs; justify-self: end; }
-.lb2--narrow .lb2-tab { height: 48px; padding: 0 8px; font-size: var(--fs-k14); }
+.lb2--narrow .lb2-tab { height: 48px; padding: 0 8px; font-size: var(--fs-k15); }
 .lb2--narrow .lb2-title { position: static; grid-area: title; font-size: var(--fs-k28); }
 .lb2--narrow .lb2-podium {
   height: auto;
@@ -516,22 +559,22 @@
 .lb2--narrow .lb2-col--3 .lb2-pod-r { -webkit-text-stroke-width: 4px; text-shadow: none; }
 .lb2--narrow .lb2-place { -webkit-text-stroke-width: 5px; text-shadow: 3px 3px 0 #000; }
 .lb2--narrow .lb2-cols,
-.lb2--narrow .lb2-row { grid-template-columns: 30px minmax(0, 1fr) 34px 70px 52px; gap: 6px; padding: 0 8px; }
-.lb2--narrow .lb2-cols { height: 16px; }
+.lb2--narrow .lb2-row { grid-template-columns: var(--rk-col, 30px) minmax(0, 1fr) 34px 70px 52px; gap: 6px; padding: 0 8px; }
+.lb2--narrow .lb2-cols { height: 18px; font-family: var(--k-mono, 'Space Mono', monospace); font-weight: 700; letter-spacing: 0; } /* NIGHT oct8 #5: at 14 px the Bungee headers collided (REBIRTHSLEVELS) — the mono face fits the columns */
 .lb2--narrow .lb2-list { border-width: 4px; box-shadow: 5px 5px 0 #000; }
 .lb2--narrow .lb2-row { height: 40px; }
-.lb2--narrow .lb2-row.is-me { height: 50px; margin: -2px -6px; border-width: 4px; box-shadow: 4px 4px 0 #000; }
-.lb2--narrow .lb2-rk { min-width: 26px; height: 28px; font-size: var(--fs-k16); }
-.lb2--narrow .lb2-row.is-me .lb2-rk { font-size: var(--fs-k17); }
+.lb2--narrow .lb2-row.is-me { height: 50px; margin: 5px -6px; border-width: 4px; box-shadow: 4px 4px 0 #000; }
+.lb2--narrow .lb2-rk { min-width: 26px; height: 28px; font-size: var(--fs-k18); }
+.lb2--narrow .lb2-row.is-me .lb2-rk { font-size: var(--fs-k18); }
 .lb2--narrow .lb2-name { font-size: var(--fs-k14); }
 .lb2--narrow .lb2-row.is-me .lb2-name { font-size: var(--fs-k15); }
-.lb2--narrow .lb2-who-cell { gap: 1px; }
+.lb2--narrow .lb2-who-text { gap: 1px; }
 .lb2--narrow .lb2-row-plate { padding: 0 4px; line-height: 1.1; }
-.lb2--narrow .lb2-mv svg { width: 14px; height: 13px; }
-.lb2--narrow .lb2-r { font-size: var(--fs-k16); -webkit-text-stroke-width: 3px; }
-.lb2--narrow .lb2-row.is-me .lb2-r { font-size: var(--fs-k17); -webkit-text-stroke-width: 3px; }
+.lb2--narrow .lb2-mv svg, .lb2--narrow .lb2-mv img { width: 16px; height: 16px; }
+.lb2--narrow .lb2-r { font-size: var(--fs-k18); -webkit-text-stroke-width: 3px; }
+.lb2--narrow .lb2-row.is-me .lb2-r { font-size: var(--fs-k18); -webkit-text-stroke-width: 3px; }
 .lb2--narrow .lb2-lv,
-.lb2--narrow .lb2-row.is-me .lb2-lv { font-size: var(--fs-k14); }
+.lb2--narrow .lb2-row.is-me .lb2-lv { font-size: var(--fs-k18); }
 .lb2--narrow .lb2-panels { height: auto; border-width: 4px; box-shadow: 5px 5px 0 #000; }
 .lb2--narrow .lb2-panel { padding: 8px 8px 6px; gap: 4px; }
 .lb2--narrow .lb2-panel-top { gap: 4px; }
@@ -539,7 +582,7 @@
 .lb2--narrow .lb2-unit,
 .lb2--narrow .lb2-arrow,
 .lb2--narrow .lb2-target,
-.lb2--narrow .lb2-next { font-size: var(--fs-k13); }
+.lb2--narrow .lb2-next { font-size: var(--fs-k14); }
 .lb2--narrow .lb2-bar { height: 14px; }
 .lb2--narrow .lb2-panel-msg { font-size: var(--fs-k14); }
 
@@ -548,32 +591,966 @@
   .lb2-tab { transition: none; }
 }
 
-/* P9a: the SHAPED v3 plates (kit/KitRankPlate FIT) replace the flat skewed tags — the art is the SVG, so the flat
-   tag's fill / border / skew / shadow are dropped here; the plate sizes itself from its 13 px name. */
+/* P9a → oct28 TITLE FORMATS: the podium wears the painted title (kit/KitRankPlate FIT — art + name, its own sizing);
+   the flat skewed tag's fill / border / skew / shadow are dropped here. Height only: the art's aspect sets the width. */
 .lb2 .lb2-plate.krp-fit {
-  --krp-h: max(24px, calc(28px * var(--lb2-k)));
-  display: inline-flex;
-  align-items: center;
-  height: var(--krp-h);
-  max-width: 100%;
-  padding: 0 calc(var(--krp-h) * 0.62) calc(var(--krp-h) * 0.16);
+  --krp-h: max(30px, calc(34px * var(--lb2-k)));
   margin-left: 0;
+  padding: 0;
   transform: none;
   background: none;
   border: 0;
   box-shadow: none;
-  font-family: 'Bungee', sans-serif;
-  font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--lb2-k)));
-  line-height: 1;
-  text-transform: uppercase;
 }
-.lb2 .lb2-plate.krp-fit > .krp-name { display: block; transform: none; font-size: inherit; }
-.lb2 .lb2-pod-plate.krp-fit { font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--pk))); }
-.lb2 .lb2-row-plate.krp-fit { --krp-h: max(22px, calc(26px * var(--lb2-k))); }
-.lb2 .lb2-row .lb2-who-cell { gap: 1px; }
+.lb2 .lb2-row-plate.krp-fit { --krp-h: max(26px, calc(30px * var(--lb2-k))); }
+.lb2 .lb2-row .lb2-who-text { gap: 1px; }
 .lb2 .lb2-row .lb2-name-line { line-height: 1; }
-.lb2 .lb2-pod-plate.krp-fit { --krp-h: max(26px, calc(34px * var(--pk))); }
-.lb2 .lb2-col--1 .lb2-pod-plate.krp-fit { --krp-h: max(28px, calc(38px * var(--pk))); }
-.lb2--narrow .lb2-row-plate.krp-fit { --krp-h: 22px; }
-.lb2--narrow .lb2-pod-plate.krp-fit,
-.lb2--narrow .lb2-col--1 .lb2-pod-plate.krp-fit { --krp-h: 24px; }
+.lb2 .lb2-pod-plate.krp-fit { --krp-h: min(calc(44px * var(--pk)), calc(210px * var(--pk) / var(--krp-aspect, 4))); } /* the slim NEON board caps by width */
+.lb2--narrow .lb2-row-plate.krp-fit { --krp-h: 26px; }
+.lb2--narrow .lb2-pod-plate.krp-fit { --krp-h: min(30px, calc(116px / var(--krp-aspect, 4))); }
+/* YOUR row (taller, YOU tag + a bigger name): its plate drops under the name so the name never ellipsises */
+.lb2-row.is-me .lb2-who-text { flex-direction: column; align-items: flex-start; gap: 2px; }
+/* phone: the column is too narrow for name + plate on one line — keep the plate under the name, and let the CHASE /
+   CLIMB headline wrap rather than run past the panel */
+.lb2--narrow .lb2-who-text { flex-direction: column; align-items: flex-start; gap: 2px; }
+.lb2--narrow .lb2-panel-top { flex-wrap: wrap; row-gap: 2px; white-space: normal; }
+.lb2--narrow .lb2-panel { min-width: 0; overflow: hidden; }
+.lb2--narrow .lb2-panel { padding-top: 6px; gap: 2px; }
+.lb2--narrow .lb2-panel-top { row-gap: 0; line-height: 1.05; }
+
+/* CHANGE NAME, inline (Andy oct8: one leaderboard — no hop to the season-1 screen). A box that drops from the YOU
+   button, inside the header's left cluster (absolute to .lb2-left, not a new fixed element). */
+.lb2-rename {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 5;
+  width: max(300px, calc(420px * var(--lb2-k)));
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: #1a0b2e;
+  border: 4px solid #000;
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 #000;
+}
+.lb2-rename-l { color: #FFE94A; font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(14px, var(--fs-label)); text-transform: uppercase; letter-spacing: 0.06em; }
+.lb2-rename-row { display: flex; gap: 8px; min-width: 0; }
+.lb2-rename-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: #000;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 6px;
+}
+.lb2-rename-save,
+.lb2-rename-x {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  text-transform: uppercase;
+  border: 3px solid #000;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+}
+.lb2-rename-save { background: #2EFFE0; color: #000; }
+/* the buttons never shrink under their word (the CLAIM-mode label is wider than SAVE — the input gives instead) */
+.lb2-rename-save,
+.lb2-rename-x { flex: none; }
+.lb2-rename-save:disabled { background: #3a2a52; color: #9a8ab8; cursor: not-allowed; }
+.lb2-rename-x { background: #2a1450; color: #fff; padding: 0; }
+.lb2-rename-msg { margin: 0; font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(14px, var(--fs-label)); color: #b9a8d6; text-transform: uppercase; }
+.lb2-rename-msg.is-ok { color: #3DFF77; }
+.lb2-rename-msg.is-bad { color: #FF4FA3; }
+
+/* FULL USERNAMES (Andy oct8): rows 4+ dropped their plate, and a long name SHRINKS to the cell (its em width comes
+   from nameEms → --nl) instead of being cut; the ellipsis is only a last resort under the 13px floor. */
+.lb2-who-text { container-type: inline-size; } /* the name fits the text column, beside the row's face */
+.lb2-row .lb2-name { font-size: min(max(var(--fs-k18), calc(var(--fs-k20) * var(--lb2-k))), max(13px, calc(100cqw / var(--nl, 8)))); }
+.lb2-row.is-me .lb2-name { font-size: min(max(var(--fs-k14), calc(var(--fs-k100) * 0.19 * var(--lb2-k))), max(13px, calc((100cqw - 64px) / var(--nl, 8)))); }
+/* the podium names fit their column the same way (a phone cut TUNGTUNGSA…) */
+.lb2-col { container-type: inline-size; }
+.lb2 .lb2-col .lb2-pod-name-t { font-size: min(max(var(--fs-k14), calc(var(--fs-k18) * var(--pk))), max(13px, calc(92cqw / var(--nl, 8)))); }
+.lb2 .lb2-col--1 .lb2-pod-name-t { font-size: min(max(var(--fs-k14), calc(var(--fs-k20) * var(--pk))), max(13px, calc(92cqw / var(--nl, 8)))); }
+/* a phone's podium column is ~85px: a long name WRAPS to a second line rather than being cut */
+.lb2--narrow .lb2-col .lb2-pod-name-t { line-height: 1.05; text-align: center; } /* oct18: no mid-word wrap — see the end of the file */
+
+/* 031 LEADERBOARD PROFILES: every name opens its card (ProfileCard.jsx) — a pointer + a press, no hover motion at rest */
+.lb2 .is-peek { cursor: pointer; }
+.lb2 .is-peek:focus-visible { outline: 3px solid #2EFFE0; outline-offset: 2px; }
+/* Andy oct11: a simple hover so a name reads as clickable — the row slides right a touch and its name lights cyan; a podium
+   spot lifts. The `translate` property (not `transform`) so it never fights the arrival / YOU pulse animations. */
+.lb2-row.is-peek, .lb2-col.is-peek .lb2-buddy-wrap { transition: translate 160ms cubic-bezier(.2, 1.3, .4, 1); }
+@media (hover: hover) {
+  .lb2-row.is-peek:hover { translate: 8px 0; }
+  .lb2-row.is-peek:not(.is-me):hover .lb2-name { color: #2EFFE0; }
+  .lb2-col.is-peek:hover .lb2-buddy-wrap { translate: 0 -6px; } /* oct16: only the CHARACTER lifts on hover, never the name / plate / numbers */
+  .lb2-col.is-peek:hover .lb2-pod-name-t { color: #2EFFE0; }
+}
+@media (prefers-reduced-motion: reduce) { .lb2-row.is-peek, .lb2-col.is-peek .lb2-buddy-wrap { transition: none; } }
+.lb2-row.is-peek:active { translate: 2px 2px; }
+
+/* ---- TOP 3 CELEBRATION (Andy oct12) — arrival one-shots only (LeaderboardV2.jsx RING / RAYS / SLAM / POPN; the confetti was removed oct18).
+   Every fx node rests INVISIBLE (opacity 0); its WAAPI one-shot plays it and lets it go. Art = existing assets: the
+   burst ring (/fx/burst-ring.svg, a mask tinted the medal colour — a flat fill) and the painted win burst. ---- */
+.lb2-col { isolation: isolate; }
+.lb2-who { position: relative; z-index: 1; }
+/* medal-coloured numbers: #1 is already gold; #2 silver, #3 bronze */
+.lb2-col--2 .lb2-pod-r { color: #E6E1F5; }
+.lb2-col--3 .lb2-pod-r { color: #FF8A4D; }
+.lb2--narrow .lb2-podium { overflow-x: clip; } /* the burst never opens a sideways scroll on a phone */
+
+/* ---- WEEKLY TOP 10 PRIZES (Andy oct12, migration 034) — THIS WEEK only: a gem chip on every top-10 place ---- */
+.lb2-prize {
+  flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: auto;
+  padding: 1px 7px 1px 4px; border-radius: 8px; background: #0d0618; border: 2px solid #12A99A; box-shadow: 2px 2px 0 #000;
+  font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); line-height: 1.2;
+  color: #2EFFE0; -webkit-text-stroke: 0; white-space: nowrap;
+}
+.lb2-prize.is-pod { margin: calc(4px * var(--pk)) 0 0; font-size: max(var(--fs-k14), calc(var(--fs-k17) * var(--pk))); }
+.lb2-col--1 .lb2-prize.is-pod { border-color: #b8a520; color: #FFE94A; }
+.lb2-tab-l { white-space: nowrap; }
+.lb2-tab .lb2-tab-gem { display: inline-block; vertical-align: -3px; margin-right: 3px; width: 0.95em; height: 0.95em; }
+.lb2-cols-prize { color: #2EFFE0; }
+.lb2--narrow .lb2-prize { padding: 0 5px 0 2px; gap: 2px; }
+.lb2--narrow .lb2-prize svg { width: 14px; height: 14px; }
+.lb2--narrow .lb2-cols-prize { display: none; }
+
+/* TOP 3 IDLE glint (Andy oct12): the house sparkle asset, resting invisible at the place's top-right; one beat at a time */
+.lb2-glint { position: absolute; left: calc(54px * var(--pk)); top: calc(-46px * var(--pk)); width: calc(30px * var(--pk)); height: calc(30px * var(--pk)); opacity: 0; transform: scale(0); pointer-events: none; }
+.lb2-col--1 .lb2-glint { left: calc(40px * var(--pk)); top: calc(-118px * var(--pk)); width: calc(40px * var(--pk)); height: calc(40px * var(--pk)); }
+
+/* TOP 20 (Andy oct13): ranks 4–20 scroll inside the list panel. Andy oct14 "no need for an around you": the
+   list takes the panel's old room below it (to the stage foot), so more rows show. */
+.lb2-scroll {
+  position: relative;
+  max-height: calc(470px * var(--lb2-k));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --sb-thumb: #FFE94A; /* the house scrollbar (index.css), board yellow */
+  --sb-track: #0d0618;
+}
+.lb2-scroll .lb2-row.is-me { margin-left: 0; margin-right: 0; } /* the lifted row stays inside the scroll box */
+/* PHONE: the list takes exactly the room left under the podium (the stage is a 100%-tall flex column whose 68px foot
+   already clears the corner settings cog) and scrolls inside it — never a fixed height that runs off the screen or
+   under the cog (TOP 50 + band dividers made the old 380px box spill one row past the bottom). */
+.lb2--narrow .lb2-list { flex: 1 1 auto; min-height: 140px; display: flex; flex-direction: column; }
+.lb2--narrow .lb2-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+
+/* AROUND YOU (Andy oct14): the two old panels → one strip of 5 chips — 2 above you, you, 2 below; the ones above say
+   what it takes to pass them */
+
+/* ---- BANDS (Andy oct14 TOP 50: "separators … so people feel special") ----
+   A slim divider where a band starts (TOP 10 / TOP 25 / TOP 50, and YOUR RANK for the pinned row past #50), and the
+   rank number wears its band's colour. Flat fills, black rules, nothing animates. */
+.lb2-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(4px * var(--lb2-k)) calc(12px * var(--lb2-k));
+  background: #0d0618;
+  border-top: 3px solid #000;
+}
+.lb2-sep:first-child { border-top: 0; }
+.lb2-sep::after { content: ''; flex: 1; height: 3px; background: currentColor; opacity: 0.55; }
+.lb2-sep span {
+  font-family: var(--k-display); text-transform: uppercase;
+  font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--lb2-k)));
+  letter-spacing: 0.06em;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill;
+}
+.lb2-sep[data-band='gold'] { color: #FFE94A; }
+.lb2-sep[data-band='cyan'] { color: #2EFFE0; }
+.lb2-sep[data-band='violet'] { color: #c08bff; }
+.lb2-sep[data-band='stone'] { color: #c9b48f; }
+.lb2-sep[data-band='you'] { color: #FF4FA3; }
+.lb2-row[data-band='gold'] .lb2-rk { color: #FFE94A; }
+.lb2-row[data-band='cyan'] .lb2-rk { color: #2EFFE0; }
+.lb2-row[data-band='violet'] .lb2-rk { color: #c08bff; }
+.lb2-row[data-band='stone'] .lb2-rk { color: #c9b48f; }
+.lb2-row.is-me .lb2-rk { color: #FFE94A; }
+
+/* RIVAL + CHASE (oct15 night): the player right above you wears a red RIVAL chip and a red edge; your row says what
+   it takes to pass them, and how far the TOP 10 is. Flat, static — no loops. */
+.lb2-row.is-rival { box-shadow: inset 4px 0 0 #FF3D7F; }
+.lb2-rival {
+  flex: none;
+  padding: 1px 6px;
+  background: #FF3D7F;
+  color: #0d0618;
+  border: 2px solid #a8164e;
+  border-radius: 4px;
+  font-family: var(--k-display); text-transform: uppercase;
+  font-size: max(var(--fs-k14), calc(var(--fs-k13) * var(--lb2-k)));
+  line-height: 1.1;
+  transform: rotate(-3deg);
+}
+.lb2-chase {
+  display: block;
+  margin-top: 2px;
+  font-family: 'Space Mono', monospace; font-weight: 700; text-transform: uppercase;
+  font-size: var(--fs-k14);
+  letter-spacing: 0.5px;
+  color: #2EFFE0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lb2-chase b { color: #FFE94A; font-weight: 700; }
+/* your row is the YELLOW one — the chase line reads in ink there */
+.lb2-row.is-me .lb2-chase { color: #3a2160; }
+.lb2-row.is-me .lb2-chase b { color: #a8164e; }
+/* 050 TITLES: the player's picked title under their name (fixed list, earned) — a quiet mono tag, yellow on the podium */
+.lb2-title-tag {
+  display: block;
+  margin-top: 1px;
+  font-family: 'Space Mono', monospace; font-weight: 700; text-transform: uppercase;
+  font-size: var(--fs-k14);
+  letter-spacing: 1px;
+  color: #c9b8ff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lb2-title-tag.is-pod { text-align: center; color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+
+/* ===== THE PODIUM AS LAYERS (art run oct16 — Andy: the old podium "DEFINITELY does not work"; names go WITH the
+   characters on a ribbon, NOT on the blocks). Every visual is a painted asset in public/stage/ (+ the cast HERO in
+   public/cast/); CSS only places and moves them. Back → front inside a column: #1's sunburst → the medal emblem →
+   the cast member → the name ribbon → the stats line → the painted block (rank numeral on its laurel).
+   All sizes are stage px × --pk (1 on the 1366 stage, 0.46 on a phone). ===== */
+.lb2-col { justify-content: flex-end; }
+.lb2-who { width: 100%; }
+.lb2-stand {
+  position: relative; display: block;
+  width: calc(178px * var(--pk)); height: calc(178px * var(--pk));
+  margin-bottom: calc(-36px * var(--pk)); /* the ribbon overlaps the feet */
+}
+.lb2-col--1 .lb2-stand { width: calc(214px * var(--pk)); height: calc(214px * var(--pk)); margin-top: calc(30px * var(--pk)); }
+.lb2-rays {
+  position: absolute; z-index: 0; left: 50%; top: 46%;
+  width: calc(300px * var(--pk)); height: calc(300px * var(--pk));
+  margin: calc(-150px * var(--pk)) 0 0 calc(-150px * var(--pk));
+  opacity: .5; pointer-events: none;
+}
+.lb2-emblem {
+  position: absolute; z-index: 1; left: 50%; top: 44%;
+  width: 112%; height: 112%;
+  translate: -50% -50%; /* centring via `translate`, so the EMBLEM_IN transform one-shot never knocks it off-centre */
+  object-fit: contain; pointer-events: none;
+}
+.lb2-buddy-wrap { position: absolute; z-index: 2; inset: 0; margin: 0; display: block; }
+.lb2-buddy {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  transform-origin: 50% 92%;
+  filter: drop-shadow(calc(4px * var(--pk)) calc(4px * var(--pk)) 0 #000);
+}
+/* #2 / #3 face inward toward #1 (a mirror on the wrapper, so the drop / hop keyframes on the image keep it) */
+.lb2-col--3 .lb2-buddy-wrap { transform: scaleX(-1); }
+/* 064: a podium hero brings its SIDEKICK (cast/kit.js), standing at its feet */
+.lb2-col.is-open .lb2-buddy { opacity: .16; filter: none; }
+.lb2-col.is-open .lb2-emblem { opacity: .35; }
+/* the NAME RIBBON — the painted banner of the player's cast colour, the name riding its flat centre band */
+.lb2-banner {
+  position: relative; z-index: 3; display: block;
+  width: calc(206px * var(--pk)); height: calc(57px * var(--pk));
+  transform-origin: 50% 50%;
+}
+.lb2-col--1 .lb2-banner { width: calc(222px * var(--pk)); height: calc(62px * var(--pk)); }
+.lb2-banner-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: drop-shadow(calc(3px * var(--pk)) calc(3px * var(--pk)) 0 #000); }
+.lb2-banner .lb2-pod-name {
+  position: absolute; left: 6%; right: 6%; top: 12%; bottom: 30%;
+  margin: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.lb2-banner .lb2-pod-name-t {
+  font-size: max(14px, min(calc(var(--fs-k20) * var(--pk)), calc(176px * var(--pk) / var(--nl, 8))));
+  overflow: visible; text-overflow: clip; /* full names, never "…" (Andy oct8) — a very long one may ride onto the tails */
+  color: #fff; -webkit-text-stroke: calc(4px * var(--pk) + 1px) #000; paint-order: stroke fill; line-height: 1;
+}
+.lb2-col.is-me .lb2-banner .lb2-pod-name { padding: 0; background: none; border: 0; box-shadow: none; }
+.lb2-col.is-me .lb2-banner .lb2-pod-name-t { color: #fff; -webkit-text-stroke: calc(4px * var(--pk) + 1px) #000; }
+.lb2-banner .lb2-you { font-size: max(11px, calc(var(--fs-k13) * var(--pk))); padding: 0 4px; }
+/* under the ribbon: the rank plate, then one short numbers line (★R · LV) — two lines, so #1's never spills into #3 */
+.lb2-who > .lb2-pod-plate { margin: calc(2px * var(--pk)) 0 0; font-size: max(14px, calc(var(--fs-k14) * var(--pk))); max-width: 100%; }
+.lb2--narrow .lb2-who > .lb2-pod-plate { display: none; }
+.lb2-pod-stats {
+  display: flex; align-items: center; justify-content: center; gap: calc(8px * var(--pk));
+  margin: calc(2px * var(--pk)) 0 calc(6px * var(--pk)); white-space: nowrap; max-width: 100%;
+}
+.lb2-pod-stats .lb2-pod-r,
+.lb2-col--1 .lb2-pod-stats .lb2-pod-r,
+.lb2-col--3 .lb2-pod-stats .lb2-pod-r {
+  font-size: max(var(--fs-k14), calc(var(--fs-k24) * var(--pk))); line-height: 1;
+  -webkit-text-stroke-width: calc(4px * var(--pk) + 1px); text-shadow: calc(2px * var(--pk) + 1px) calc(2px * var(--pk) + 1px) 0 #000;
+}
+.lb2-pod-stats .lb2-pod-lv { margin: 0; font-size: max(var(--fs-k13), calc(var(--fs-k17) * var(--pk))); }
+/* the painted BLOCK — one width for all three (the art's own heights keep the 1-2-3 steps) */
+.lb2-blockwrap { position: relative; transform-origin: 50% 100%; }
+.lb2-block { display: block; width: calc(158px * var(--pk)); height: auto; filter: drop-shadow(calc(6px * var(--pk)) calc(6px * var(--pk)) 0 #000); }
+/* the rank numeral sits on the laurel's star (measured on each painted block's front face) */
+.lb2-col .lb2-place {
+  width: auto; translate: -50% -50%; transform: none; /* `translate` centres it; the POPN one-shot owns `transform` */
+  font-size: calc(var(--fs-k60) * var(--pk)); color: #fff;
+  -webkit-text-stroke: calc(7px * var(--pk) + 1px) #000; text-shadow: calc(4px * var(--pk)) calc(4px * var(--pk)) 0 #000;
+  z-index: 2; text-align: center; pointer-events: none;
+}
+.lb2-col--1 .lb2-place { left: 49%; top: 46%; width: auto; font-size: calc(var(--fs-k76) * var(--pk)); color: #FFE94A; }
+.lb2-col--2 .lb2-place { left: 47%; top: 50%; width: auto; }
+.lb2-col--3 .lb2-place { left: 52%; top: 55%; width: auto; font-size: calc(var(--fs-k44) * var(--pk)); }
+/* PHONE podium (--pk 0.46, each column a third of the screen): the characters keep a readable size of their own, the
+   ribbon spans the column, the stats line drops the rank plate (it is on the profile card) so nothing clips */
+.lb2--narrow .lb2-stand { width: 92px; height: 92px; margin-bottom: -14px; }
+.lb2--narrow .lb2-col--1 .lb2-stand { width: 112px; height: 112px; margin-top: 10px; }
+.lb2--narrow .lb2-rays { width: 170px; height: 170px; margin: -85px 0 0 -85px; }
+.lb2--narrow .lb2-banner,
+.lb2--narrow .lb2-col--1 .lb2-banner { width: 100%; max-width: 132px; height: auto; aspect-ratio: 640 / 178; }
+.lb2--narrow .lb2-banner .lb2-pod-name-t { font-size: max(var(--fs-k13), min(var(--fs-k15), calc(110px / var(--nl, 8)))); -webkit-text-stroke-width: 3px; }
+.lb2--narrow .lb2-banner .lb2-you { display: none; } /* YOU is the yellow row + the gold ribbon text below */
+.lb2--narrow .lb2-pod-stats { gap: 4px; margin: 2px 0 4px; }
+.lb2--narrow .lb2-pod-stats .lb2-pod-r { font-size: var(--fs-k14); -webkit-text-stroke-width: 3px; text-shadow: 2px 2px 0 #000; }
+.lb2--narrow .lb2-pod-stats .lb2-pod-lv { font-size: var(--fs-k13); }
+.lb2--narrow .lb2-pod-stats .lb2-pod-lvk { display: none; }
+.lb2--narrow .lb2-block { width: 82px; }
+.lb2--narrow .lb2-col .lb2-place { font-size: var(--fs-k30); -webkit-text-stroke-width: 4px; text-shadow: 2px 2px 0 #000; }
+.lb2--narrow .lb2-col--1 .lb2-place { font-size: var(--fs-k38); }
+.lb2--narrow .lb2-col--3 .lb2-place { font-size: var(--fs-k24); }
+.lb2--narrow .lb2-col.is-me .lb2-banner .lb2-pod-name-t { color: #FFE94A; }
+/* a long YOU name ran under the centred LEADERBOARD title once the stage scales down (1280×495: "EADERBOARD") — at
+   those sizes the button drops its CHANGE word (it is still the button; its aria-label says "Change name") */
+@media (min-width: 1000px) and (max-height: 560px), (min-width: 1000px) and (max-width: 1170px) {
+  .lb2:not(.lb2--narrow) .lb2-me-a { display: none; }
+}
+/* YOUR row's chase line may borrow the ▲▼ column, never the REBIRTHS one (at 1280×495 "…3 TO TOP 10" ran under R0) */
+.lb2:not(.lb2--narrow) .lb2-row.is-me .lb2-chase { max-width: calc(100% + 58px * var(--lb2-k)); position: relative; z-index: 0; }
+.lb2:not(.lb2--narrow) .lb2-row.is-me .lb2-r { position: relative; z-index: 1; }
+/* small phone (360 wide): the ALL TIME tab wrapped to three lines and its top was clipped; your row's chase ran under R0 */
+.lb2--narrow .lb2-tab-l,
+.lb2--narrow .lb2-tab-s { white-space: nowrap; }
+.lb2--narrow .lb2-tab-s { font-size: var(--fs-k13); }
+.lb2--narrow .lb2-row.is-me .lb2-chase { max-width: calc(100% + 40px); position: relative; z-index: 0; } /* may borrow the ▲▼ column, never REBIRTHS */
+.lb2--narrow .lb2-row.is-me .lb2-r { position: relative; z-index: 1; }
+/* the band tag beside YOUR name (the chase line below holds the rival): a quiet mono pill in ink on your yellow row */
+.lb2-band-tag {
+  flex: none; padding: 0 6px; border: 2px solid #3a2160; border-radius: 6px;
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(13px, calc(var(--fs-k14) * var(--lb2-k))); line-height: 1.3;
+  color: #3a2160; white-space: nowrap;
+}
+.lb2-band-tag b { color: #a8164e; }
+.lb2--narrow .lb2-band-tag { display: none; }
+/* TOP n% (Andy oct17): YOUR standing among every player — in the PLAYER column head (Andy oct19: inside your row it ran
+   over REBIRTHS). Its own grid cell, so it can never reach the numbers. */
+.lb2-pct {
+  display: inline-block; margin-left: 8px; padding: 0 7px; border: 2px solid #000; border-radius: 6px; background: #FFE94A;
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(14px, calc(var(--fs-k14) * var(--lb2-k))); line-height: 1.3;
+  color: #000; white-space: nowrap; text-transform: uppercase; letter-spacing: 0; vertical-align: bottom;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box;
+}
+.lb2-cols-who { min-width: 0; overflow: hidden; }
+.lb2--narrow .lb2-cols-pl.has-pct { display: none; } /* a phone's PLAYER cell holds the pill OR the word, not both */
+.lb2--narrow .lb2-pct { margin-left: 0; }
+
+/* ===== SIMPLE PODIUM (Andy oct16: "quality but with simplicity" — the medal emblems + name ribbons read as poorly-cut
+   AI slop; the characters stay). Character → NAME in plain Bungee type → plate → numbers → painted block. ===== */
+.lb2-stand { margin-bottom: calc(4px * var(--pk)); }
+.lb2-col--1 .lb2-stand { margin-top: calc(34px * var(--pk)); }
+.lb2-who > .lb2-pod-name {
+  position: static; display: flex; align-items: center; justify-content: center; gap: 6px;
+  max-width: 100%; margin: 0; padding: 0; background: none; border: 0; box-shadow: none;
+}
+.lb2-who > .lb2-pod-name .lb2-pod-name-t {
+  font-size: max(var(--fs-k15), min(calc(var(--fs-k22) * var(--pk)), calc(190px * var(--pk) / var(--nl, 8))));
+  color: #fff; -webkit-text-stroke: calc(4px * var(--pk) + 1px) #000; paint-order: stroke fill;
+  text-shadow: calc(3px * var(--pk)) calc(3px * var(--pk)) 0 #000; line-height: 1.1;
+  overflow: visible; text-overflow: clip;
+}
+.lb2-col--1 .lb2-who > .lb2-pod-name .lb2-pod-name-t { color: #FFE94A; }
+.lb2-col.is-me .lb2-who > .lb2-pod-name { padding: 0; background: none; border: 0; box-shadow: none; }
+.lb2-col.is-me .lb2-who > .lb2-pod-name .lb2-pod-name-t { color: #2EFFE0; -webkit-text-stroke: calc(4px * var(--pk) + 1px) #000; }
+.lb2--narrow .lb2-who > .lb2-pod-name .lb2-pod-name-t { font-size: max(var(--fs-k13), min(var(--fs-k15), calc(110px / var(--nl, 8)))); -webkit-text-stroke-width: 3px; text-shadow: 2px 2px 0 #000; }
+.lb2--narrow .lb2-who > .lb2-pod-name .lb2-you { display: none; }
+.lb2--narrow .lb2-stand { margin-bottom: 2px; } /* the old ribbon tucked under the feet; the plain name must not */
+.lb2--narrow .lb2-col--1 .lb2-stand { margin-top: 14px; }
+
+/* oct18 (Andy "the leaderboard info is overlapping"): a phone's podium name never breaks mid-word (BETTERT / HANANDY read
+   as two names). Too long for the ~115px column at its 13px floor → it ends in an ellipsis; a tap opens the profile card
+   with the full name. The side padding keeps the ink stroke inside the clip. */
+.lb2--narrow .lb2-who > .lb2-pod-name { min-width: 0; }
+.lb2--narrow .lb2-who > .lb2-pod-name .lb2-pod-name-t { white-space: nowrap; word-break: normal; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 3px; }
+
+/* NAMES ARE NEVER CUT (Andy oct21 "you have to let them shrink the name"): every name on the board — YOUR pill, the podium,
+   the rows — is a FitText that scales the whole name down to its slot; the old ellipsis guards stand down (and stop
+   clipping the 4px text stroke at the edges). */
+.lb2 .fit-box.lb2-me-v,
+.lb2 .fit-box.lb2-pod-name-t,
+.lb2 .fit-box.lb2-name,
+.lb2--narrow .lb2-who > .lb2-pod-name .fit-box.lb2-pod-name-t { overflow: visible; text-overflow: clip; }
+/* ROOM FOR YOUR NAME (Andy oct21 "find room"): on the wide board the pill stacks — a small YOU · CHANGE line on top, the
+   name on its own line under it with the pill's FULL width — so a 13–16 letter name stays readable instead of being
+   scaled to a whisper beside YOU and CHANGE. */
+.lb2:not(.lb2--narrow) .lb2-me-btn {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: 'k a' 'v v';
+  justify-content: start;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.lb2:not(.lb2--narrow) .lb2-me-k { grid-area: k; font-size: var(--fs-k13); line-height: 1; }
+.lb2:not(.lb2--narrow) .lb2-me-a { grid-area: a; font-size: var(--fs-k13); line-height: 1; }
+.lb2:not(.lb2--narrow) .lb2-me-v { grid-area: v; min-width: 0; font-size: var(--fs-k18); }
+
+/* ---- NAME PRESTIGE (Andy oct21 "make people feel even better for being top"; nameTier.js + RankSeal) ----
+   Top 50 rows: the rank number becomes its painted numbered badge — v2 oct22, five escalating silhouettes (splat
+   #26–50, star #11–25, flame #4–10, winged crest #2–3, the crowned one-of-one #1). Top 10 names print gold. #1's
+   podium name is set in Bungee Shade and #2 / #3 take the winged crest's pink.
+   Static at rest — the stamps and the NEW-TIER slam are kitPlay one-shots in LeaderboardV2.jsx. */
+.lb2-rk.has-seal { background: none; padding: 0; min-width: 0; height: auto; overflow: visible; }
+.lb2-row.is-me .lb2-rk.has-seal { background: none; padding: 0; }
+.lb2 .lb2-seal { --seal-k: calc(1.28 * var(--lb2-k)); }
+.lb2-row.is-me .lb2-seal { --seal-k: calc(1.4 * var(--lb2-k)); }
+.lb2--narrow .lb2 .lb2-seal, .lb2--narrow .lb2-seal { --seal-k: 0.95; --num-k: 0.85; }
+.lb2--narrow .lb2-row.is-me .lb2-seal { --seal-k: 1.08; --num-k: 0.98; }
+.lb2-row[data-tier='champion']:not(.is-me) .lb2-name { color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+
+.lb2 .lb2-pod-seal { --seal-k: calc(1.15 * var(--pk, 1)); --num-k: calc(1.0 * var(--pk, 1)); --shine-at: 1750ms; }
+.lb2 .lb2-col--1 .lb2-pod-seal { --seal-k: calc(1.5 * var(--pk, 1)); --num-k: calc(1.1 * var(--pk, 1)); }
+.lb2--narrow .lb2-pod-seal { --seal-k: 0.7; }
+.lb2--narrow .lb2-col--1 .lb2-pod-seal { --seal-k: 0.8; }
+.lb2-col[data-tier='legend'] .lb2-pod-name-t { font-family: var(--k-shade); color: #FFE94A; }
+.lb2-col[data-tier='champion'] .lb2-pod-name-t { color: #FF4FA3; }
+.lb2-col.is-me .lb2-pod-name-t { color: #000; }
+
+.lb2-new-tier {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  font-family: var(--k-display); text-transform: uppercase;
+  font-size: var(--fs-k13);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #000;
+  background: #2EFFE0;
+  border: 3px solid #0a8f7e;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  transform: rotate(-3deg);
+}
+.lb2-new-tier.is-pod { align-self: center; margin-top: 4px; }
+.lb2-row .lb2-new-tier { padding: 0 6px; border-width: 2px; box-shadow: 2px 2px 0 #000; transform: rotate(-2deg); }
+/* phone podium: the block already prints the place and every pixel of the column is the name's — no seal there, and
+   #1 keeps Bungee (Bungee Shade's inline shading muddies below ~20px) */
+.lb2--narrow .lb2-pod-seal { display: none; }
+.lb2--narrow .lb2-col[data-tier='legend'] .lb2-pod-name-t { font-family: var(--k-display); }
+/* NO SIDEWAYS SCROLL (oct21 no-scroll sweep): the lifted YOU row is 6px wider than the list, so with a player card open
+   the board's list scrolled sideways 3–4px. The list keeps a lip on the right for the lift and never scrolls sideways. */
+.lb2-scroll { overflow-x: hidden; padding-right: 6px; }
+
+/* YOUR ROW FITS (overnight audit oct25): the yellow row's who-cell is a column flex with align-items:flex-start, so the
+   name line took its CONTENT width — YOU + name + the "N TO TOP 10" tag ran 300px+ into a ~190px cell and the tag sat
+   on top of R12 at every laptop size. The line is now capped to its cell (the phone row may borrow the ▲▼ column like
+   the chase line below it), the tag steps aside when the cell can't hold it, and on a phone the row's YOU pill goes
+   (the yellow row IS you, and the YOU pill heads the board) so a 14-letter name keeps its size instead of shrinking. */
+.lb2-row.is-me .lb2-name-line { max-width: 100%; }
+.lb2--narrow .lb2-row.is-me .lb2-name-line { max-width: calc(100% + 40px); }
+.lb2--narrow .lb2-row.is-me .lb2-you { display: none; }
+/* oct26: the band tag moved OFF the name line (a FitText-shrunk name ran under it at wide stages) INTO the chase line's
+   FitText, after "PASS <rival> FOR #n" — one box that scales as a whole, so the tag can never cover a name. On a narrow
+   cell it steps aside (the rival is the nearer goal) so the rival line keeps a readable size. */
+.lb2-chase-fit .lb2-band-tag { display: inline-block; margin-left: 8px; padding: 0 5px; font-size: var(--fs-k14); line-height: 1.1; vertical-align: baseline; }
+@container (max-width: 300px) { .lb2-row.is-me .lb2-band-tag { display: none; } }
+/* a phone row: "FOR #n" steps aside (the rival's row sits right above it) so a 16-letter rival keeps a readable size
+   and the line never reaches REBIRTHS (CI's wider Linux mono ran a 360px chase 9px into R) */
+.lb2--narrow .lb2-chase-for { display: none; }
+/* the chase names the rival in FULL: a long rival scales the line down (FitText) instead of ending in "…" */
+.lb2-chase .fit-box.lb2-chase-fit { overflow: visible; }
+/* PHONE PODIUM NAMES (audit oct25): the name plate was a content-sized flex item, so FitText's own shrink (a negative
+   margin) narrowed its box, the box re-measured smaller, and the name spiralled down to the 0.5 floor — "ZED1" printed
+   at 7px in a 109px column. The plate now spans its column, so a name only shrinks when it is really wider than it. */
+.lb2--narrow .lb2-who > .lb2-pod-name { align-self: stretch; justify-content: center; }
+.lb2--narrow .lb2-who > .lb2-pod-name .fit-box.lb2-pod-name-t { flex: 1 1 0; text-align: center; }
+/* the RIVAL pill ran into R12 on a phone row (~120px name cell): there the row's pink edge + YOUR "PASS <rival>" line
+   already mark it, so the pill steps aside; every row's name line is capped to its cell */
+.lb2-who-text > .lb2-name-line { max-width: 100%; }
+.lb2--narrow .lb2-row.is-me .lb2-who-text > .lb2-name-line { max-width: calc(100% + 40px); }
+.lb2--narrow .lb2-row .lb2-rival { display: none; }
+
+/* (oct28's on-board DESCRIPTIONS are gone - nov2 SIMPLIFY: a bio lives in the profile card only) */
+/* the row's name cell: the face, then the text column (name line + chase) */
+.lb2 .lb2-row .lb2-who-cell { flex-direction: row; align-items: center; gap: calc(10px * var(--lb2-k)); }
+.lb2--narrow .lb2-row .lb2-who-cell { gap: 6px; }
+.lb2-who-text { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: row; align-items: center; gap: 8px; }
+
+/* ===== oct29 OVERLAP AUDIT (item 9, after #565) =====
+   - a row GROWS to hold its bio / a two-line name (THIS WEEK's bios were cut at the bottom of a fixed 38-43px row);
+     a phone row is never under the 44px touch floor
+   - a row name never SHRINKS (FitText took it to 6.5px): it keeps the readable size - 13px floor desktop, 16px phone -
+     and wraps to a second line
+   - the header (YOU / CLAIM, tabs) sits above the podium: the #1 column's box no longer swallows its clicks at 1024-1366 */
+.lb2 .lb2-list .lb2-row { height: auto; min-height: calc(51px * var(--lb2-k)); padding-top: 3px; padding-bottom: 3px; }
+.lb2 .lb2-list .lb2-row.is-me { min-height: calc(68px * var(--lb2-k)); }
+.lb2--narrow .lb2-list .lb2-row { min-height: 44px; }
+.lb2--narrow .lb2-list .lb2-row.is-me { min-height: 50px; }
+.lb2 .lb2-row .lb2-name.lb2-name--wrap {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.05;
+  font-size: max(13px, min(max(var(--fs-k18), calc(var(--fs-k20) * var(--lb2-k))), calc(92cqw / var(--nl, 8))));
+}
+.lb2 .lb2-row.is-me .lb2-name.lb2-name--wrap { font-size: max(13px, min(max(var(--fs-k14), calc(var(--fs-k100) * 0.19 * var(--lb2-k))), calc((100cqw - 64px) / var(--nl, 8)))); }
+.lb2--narrow .lb2-row .lb2-name.lb2-name--wrap,
+.lb2--narrow .lb2-row.is-me .lb2-name.lb2-name--wrap { font-size: var(--fs-body); }
+/* nov2 overlap audit 2: a TAG never takes the name's width (THIS WEEK's gem prize squeezed DANIEL into DANIE / L and a phone
+   name into one letter a line). The name line WRAPS: the name sits at its natural width (sized to the column, floored), and a
+   tag that does not fit beside it drops to the next line. A name breaks between letters only when it alone is wider than the
+   whole column at the floor size. */
+.lb2 .lb2-row .lb2-name-line { flex-wrap: wrap; row-gap: 2px; }
+.lb2 .lb2-row .lb2-name-line > .lb2-name.lb2-name--wrap { flex: 0 1 auto; max-width: 100%; }
+/* a run of letters - Latin or CJK - stays whole; a name breaks at its _ / - (softBreak) and only past that between letters */
+.lb2 .lb2-name.lb2-name--wrap,
+.lb2 .lb2-pod-name-t.lb2-pod-name-t--cut { word-break: keep-all; }
+/* the podium name: sized to its column down to a readable floor; past that it WRAPS (Andy oct21: a name is NEVER cut
+   with an ellipsis) - at a word gap if it has one, else between letters */
+.lb2 .lb2-pod-name-t.lb2-pod-name-t--cut {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.05;
+  text-align: center;
+  padding: 0 3px;
+}
+.lb2--narrow .lb2-who > .lb2-pod-name .lb2-pod-name-t.lb2-pod-name-t--cut { white-space: normal; overflow: visible; text-overflow: clip; word-break: normal; overflow-wrap: anywhere; }
+/* a little more margin than the old 92cqw: the name-width estimate runs short for wide Bungee caps (GLYPHQUEE… at 1280) */
+.lb2 .lb2-col .lb2-pod-name-t.lb2-pod-name-t--cut { font-size: min(max(var(--fs-k14), calc(var(--fs-k18) * var(--pk))), max(13px, calc(82cqw / var(--nl, 8)))); }
+.lb2 .lb2-col--1 .lb2-pod-name-t.lb2-pod-name-t--cut { font-size: min(max(var(--fs-k14), calc(var(--fs-k20) * var(--pk))), max(13px, calc(82cqw / var(--nl, 8)))); }
+.lb2--narrow .lb2-who > .lb2-pod-name .lb2-pod-name-t { font-size: var(--fs-body); }
+.lb2 .lb2-head { z-index: 6; }
+
+/* THE CUT LINES (nov2): the painted ribbons are retired (Andy: "the ribbons look horrendous on leaderboard") - each band
+   divider is the slim flat line above: the band name in its colour, then a 3px rule. */
+.lb2 .lb2-sep { padding-top: calc(6px * var(--lb2-k)); padding-bottom: calc(6px * var(--lb2-k)); }
+.lb2 .lb2-sep .lb2-sep-name { flex: none; font-size: max(var(--fs-k16), calc(var(--fs-k16) * var(--lb2-k))); line-height: 1; }
+/* A FACE ON EVERY ROW (oct28): the player's hero, cropped to the head, in the house frame (black border, hard shadow) */
+.lb2-face {
+  flex: none;
+  width: calc(40px * var(--lb2-k));
+  height: calc(40px * var(--lb2-k));
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #000;
+  border-radius: 8px;
+  background: #2a1647;
+  box-shadow: 2px 2px 0 #000;
+}
+.lb2-face > img {
+  /* the HEAD: each hero's own head box (cast/faceBox.js, inline width / height / left / top), zoomed OUT so the whole
+     face + a little head and shoulders show (Andy nov2: one fixed 190% zoom cut faces that sit low or off-centre) */
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+}
+.lb2-row.is-me .lb2-face { width: calc(48px * var(--lb2-k)); height: calc(48px * var(--lb2-k)); background: #fff3b0; }
+.lb2--narrow .lb2-face { width: 28px; height: 28px; border-width: 2px; box-shadow: none; border-radius: 6px; }
+/* YOUR phone row has no face: there the name column is ~88px and the PASS <rival> / TO TOP line needs all of it (with the
+   face it ran into REBIRTHS - power-popup-lb.spec "nothing crosses on YOUR row"). The yellow row + YOU tag mark it. */
+.lb2--narrow .lb2-row.is-me .lb2-face { display: none; }
+
+/* 4+ DIGIT RANKS (Andy nov2 "rankings in 1000's overlap"): "1,000" is 5 glyphs in a column sized for "99". The number
+   steps down a size per glyph (floor 13px desktop / 16px phone) and that ROW's rank column grows to the number. */
+.lb2-row:has(.lb2-rk[data-len='4']), .lb2-row:has(.lb2-rk[data-len='5']), .lb2-row:has(.lb2-rk[data-len='6']) { --rk-col: minmax(calc(50px * var(--lb2-k)), max-content); }
+.lb2--narrow .lb2-row:has(.lb2-rk[data-len='4']), .lb2--narrow .lb2-row:has(.lb2-rk[data-len='5']), .lb2--narrow .lb2-row:has(.lb2-rk[data-len='6']) { --rk-col: minmax(30px, max-content); }
+.lb2-rk[data-len] { white-space: nowrap; }
+.lb2-row .lb2-rk[data-len='4'] { font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--lb2-k))); }
+.lb2-row .lb2-rk[data-len='5'] { font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--lb2-k))); }
+.lb2-row .lb2-rk[data-len='6'] { font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--lb2-k))); }
+.lb2-row.is-me .lb2-rk[data-len='4'] { font-size: max(var(--fs-k13), calc(var(--fs-k20) * var(--lb2-k))); }
+.lb2-row.is-me .lb2-rk[data-len='5'] { font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--lb2-k))); }
+.lb2-row.is-me .lb2-rk[data-len='6'] { font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--lb2-k))); }
+.lb2--narrow .lb2-row .lb2-rk[data-len='4'], .lb2--narrow .lb2-row .lb2-rk[data-len='5'], .lb2--narrow .lb2-row .lb2-rk[data-len='6'] { font-size: var(--fs-k16); }
+/* the phone's YOUR row wears a 1.08 seal (43px) — a 30px column let it run onto the name at #10 … #100 */
+.lb2--narrow .lb2-row.is-me:has(.lb2-rk.has-seal) { --rk-col: 44px; }
+/* ===== nov2 SIMPLIFY (Andy: "the top 3 have too much room ... it gives discouraging vibes"): the board is a ladder you can
+   climb, not a trophy wall. The podium shrinks to ~60% in a narrow left column, vertically centred; the LIST - and YOUR row
+   in it - takes the width. On a phone the podium drops its title plates and shrinks again. */
+.lb2:not(.lb2--narrow) { --pk: calc(var(--lb2-k) * 0.68); } /* 0.68: a 16-letter #1 name still fits in two lines */
+.lb2:not(.lb2--narrow) .lb2-podium {
+  left: calc(22px * var(--lb2-k));
+  width: calc(460px * var(--lb2-k));
+  top: calc(130px * var(--lb2-k));
+  height: calc(460px * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-cols,
+.lb2:not(.lb2--narrow) .lb2-list {
+  left: calc(500px * var(--lb2-k));
+  width: calc(794px * var(--lb2-k));
+}
+/* the #1 name may borrow ~30% past its (now narrow) column - the gap between the #2 and #3 heroes is clear at that height -
+   so a 16-letter name stays on two lines at the 13px floor even on a 1280x551 stage */
+.lb2:not(.lb2--narrow) .lb2-col--1 .lb2-who > .lb2-pod-name { width: 112%; max-width: none; margin-left: -6%; margin-right: -6%; }
+/* the phone row hands the NAME more width (audit 2: at the 16px floor a 9-letter name needed ~100px and the column was 92):
+   tighter gaps and slimmer number columns - the numbers still fit (R40 / 9999) */
+.lb2--narrow .lb2-cols,
+.lb2--narrow .lb2-row { grid-template-columns: var(--rk-col, 30px) minmax(0, 1fr) 34px 62px 48px; gap: 4px; padding: 0 6px; }
+.lb2--narrow .lb2-row.is-me .lb2-chase { max-width: calc(100% + 38px); } /* the ▲▼ column + its 4px gap, never REBIRTHS */
+/* the podium's seals keep their size when the podium shrinks (they are the tier's flavor - nov2 repaint) */
+/* on the narrow podium the seal sits ABOVE the name, so the name keeps the column's whole width */
+.lb2:not(.lb2--narrow) .lb2-who > .lb2-pod-name { flex-direction: column; gap: 2px; }
+.lb2:not(.lb2--narrow) .lb2-pod-seal { --seal-k: 1; --num-k: 0.9; }
+.lb2:not(.lb2--narrow) .lb2-col--1 .lb2-pod-seal { --seal-k: 1.25; --num-k: 1; }
+.lb2--narrow { --pk: 0.36; }
+.lb2--narrow .lb2-pod-plate { display: none; }
+/* the phone podium's art is sized in px (not --pk): ~30% smaller heroes + blocks, so the list starts higher */
+.lb2--narrow .lb2-stand { width: 64px; height: 64px; margin-bottom: -6px; }
+.lb2--narrow .lb2-col--1 .lb2-stand { width: 80px; height: 80px; margin-top: 4px; }
+.lb2--narrow .lb2-block { width: 58px; }
+.lb2--narrow .lb2-col .lb2-place { font-size: var(--fs-k20); }
+.lb2--narrow .lb2-col--1 .lb2-place { font-size: var(--fs-k28); }
+.lb2--narrow .lb2-col--3 .lb2-place { font-size: var(--fs-k18); }
+
+/* ---- CLIMB (Andy nov2 picks) ------------------------------------------------------------------------------------- */
+/* 1 THE GAP BAR: the chase line's underline, filled to how much of the deciding stat you already have. Static width; the
+   arrival FILL one-shot (scaleX, .lb2-fill) grows it once. */
+.lb2-row.is-me .lb2-chase { position: relative; padding-bottom: 4px; }
+.lb2-gap { position: absolute; left: 0; top: auto; bottom: 0; height: 3px; background: #a8164e; transform-origin: 0 50%; pointer-events: none; }
+.lb2-gap::after { content: ''; position: absolute; inset: 0 auto 0 100%; width: 100vw; background: rgba(58, 33, 96, 0.22); }
+.lb2-chase { overflow: hidden; }
+.lb2-gap-n { color: #a8164e; }
+/* 2 STICKY: YOUR row stays on the list's edge when you scroll away from it (the same row, no second element) */
+/* inset by the -1deg tilt's corner lift + the hard shadow, so the stuck row sits wholly inside the list */
+.lb2-scroll .lb2-row.is-me { position: sticky; top: calc(8px * var(--lb2-k)); bottom: calc(8px * var(--lb2-k)); }
+/* = the row's own vertical margin, so at the end of the list (past #100) the row is not lifted onto the row above it */
+.lb2--narrow .lb2-scroll .lb2-row.is-me { top: 5px; bottom: 5px; }
+/* 3 YOUR NEIGHBOURHOOD past the board (nov2: 2 above, you, 2 below): plain board rows - nothing marks them but the league line */
+
+/* ---- THE TOP 3 AS RAISED ROWS + YOUR CLIMB (Andy nov2: big games give the top 3 a medal row, not a trophy wall) ---- */
+.lb2 .lb2-top3 {
+  position: absolute; left: calc(30px * var(--lb2-k)); top: calc(94px * var(--lb2-k)); width: calc(450px * var(--lb2-k));
+  display: flex; flex-direction: column; gap: calc(6px * var(--lb2-k));
+}
+.lb2 .lb2-top3 > .lb2-col {
+  position: relative; left: auto; top: auto; bottom: auto; width: auto; height: calc(62px * var(--lb2-k));
+  display: grid; grid-template-columns: calc(48px * var(--lb2-k)) calc(54px * var(--lb2-k)) minmax(0, 1fr) auto;
+  align-items: center; gap: calc(10px * var(--lb2-k)); padding: 0 calc(12px * var(--lb2-k)) 0 calc(6px * var(--lb2-k));
+  background: #1a0b2e; border: 4px solid #F2A900; border-radius: 8px; box-shadow: 5px 5px 0 #000;
+  container-type: normal; cursor: pointer;
+}
+.lb2 .lb2-top3 > .lb2-col--1 { height: calc(70px * var(--lb2-k)); }
+.lb2 .lb2-top3 > .lb2-col--2 { border-color: #8f8aa6; }
+.lb2 .lb2-top3 > .lb2-col--3 { border-color: #b4502a; }
+.lb2 .lb2-top3 > .lb2-col.is-me { background: #FFE94A; }
+.lb2 .lb2-top3 > .lb2-col.is-open { cursor: default; border-style: dashed; }
+@media (hover: hover) { .lb2 .lb2-top3 > .lb2-col.is-peek:hover { transform: translate(-2px, -2px); } }
+.lb2 .lb2-top3 .lb2-pod-seal { display: inline-grid; justify-self: center; --seal-k: calc(1.05 * var(--lb2-k)); --num-k: calc(0.95 * var(--lb2-k)); }
+.lb2 .lb2-top3 .lb2-col--1 .lb2-pod-seal { --seal-k: calc(1.2 * var(--lb2-k)); --num-k: calc(1.05 * var(--lb2-k)); }
+.lb2-t3-open { justify-self: center; font-family: var(--k-display); text-transform: uppercase; font-size: calc(var(--fs-k22) * var(--lb2-k)); color: #c9b8e8; }
+.lb2-t3-face { width: calc(54px * var(--lb2-k)); height: calc(54px * var(--lb2-k)); display: block; }
+.lb2-t3-face img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.lb2-col--1 .lb2-t3-face { width: calc(60px * var(--lb2-k)); height: calc(60px * var(--lb2-k)); }
+.lb2-t3-who { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(3px * var(--lb2-k)); container-type: inline-size; }
+.lb2-t3-line { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
+.lb2 .lb2-top3 .lb2-col .lb2-pod-name-t {
+  font-family: var(--k-display); text-transform: uppercase; font-weight: 400; line-height: 1.05; min-width: 0;
+  font-size: min(calc(var(--fs-k20) * var(--lb2-k)), max(var(--fs-k13), calc(96cqw / var(--nl, 8))));
+  color: #fff; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 #000; white-space: normal; word-break: keep-all; overflow-wrap: normal;
+  overflow: visible; text-overflow: clip; padding: 0; background: none; border: 0; text-align: left;
+}
+.lb2 .lb2-top3 .lb2-col--1 .lb2-pod-name-t { color: #FFE94A; font-size: min(calc(var(--fs-k22) * var(--lb2-k)), max(var(--fs-k13), calc(96cqw / var(--nl, 8)))); }
+.lb2 .lb2-top3 .lb2-col--3 .lb2-pod-name-t { color: #FF8A4D; }
+.lb2 .lb2-top3 .lb2-col.is-me .lb2-pod-name-t { color: #000; text-shadow: none; }
+.lb2 .lb2-top3 .lb2-pod-plate.krp-fit { display: inline-flex; margin: 0; --krp-h: min(calc(26px * var(--lb2-k)), calc(150px * var(--lb2-k) / var(--krp-aspect, 4))); }
+.lb2 .lb2-top3 .lb2-pod-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 0; margin: 0; }
+.lb2 .lb2-top3 .lb2-col .lb2-pod-r {
+  font-family: var(--k-display); text-transform: uppercase; font-size: calc(var(--fs-k22) * var(--lb2-k)); line-height: 1.05;
+  color: #E6E1F5; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: none;
+}
+.lb2 .lb2-top3 .lb2-col--1 .lb2-pod-r { color: #FFE94A; font-size: calc(var(--fs-k26) * var(--lb2-k)); }
+.lb2 .lb2-top3 .lb2-col--3 .lb2-pod-r { color: #FF8A4D; }
+.lb2 .lb2-top3 .lb2-col .lb2-pod-lv { margin: 0; font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); color: #FFE94A; }
+.lb2 .lb2-top3 .lb2-col.is-me .lb2-pod-lv, .lb2 .lb2-top3 .lb2-col.is-me .lb2-pod-lvk { color: #000; }
+.lb2 .lb2-top3 .lb2-new-tier.is-pod { position: static; transform: none; }
+
+/* YOUR CLIMB: the left column's lower panel */
+.lb2-climb {
+  position: absolute; left: calc(30px * var(--lb2-k)); top: calc(316px * var(--lb2-k)); width: calc(450px * var(--lb2-k)); bottom: calc(17px * var(--lb2-k));
+  display: flex; flex-direction: column; gap: calc(8px * var(--lb2-k)); padding: calc(12px * var(--lb2-k)) calc(16px * var(--lb2-k));
+  background: #1a0b2e; border: 4px solid #3a2160; border-radius: 8px; box-shadow: 5px 5px 0 #000;
+}
+.lb2-climb-k { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); color: #2EFFE0; letter-spacing: 1px; }
+.lb2-climb-me { display: flex; align-items: center; gap: calc(16px * var(--lb2-k)); }
+.lb2-climb-hero { flex: none; width: calc(104px * var(--lb2-k)); height: calc(104px * var(--lb2-k)); display: block; }
+.lb2-climb-hero .lb2-climb-cast { width: 100%; height: 100%; }
+.lb2-climb-rank { display: flex; flex-direction: column; align-items: flex-start; gap: calc(4px * var(--lb2-k)); }
+.lb2-climb-n { font-family: var(--k-display); text-transform: uppercase; font-weight: 400; font-size: calc(var(--fs-k44) * var(--lb2-k)); line-height: 1; color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.lb2-climb-seal { --seal-k: calc(1.7 * var(--lb2-k)); }
+.lb2-climb-pct, .lb2-climb-band, .lb2-climb-next, .lb2-climb-none, .lb2-climb-prizes {
+  font-family: 'Space Mono', monospace; font-weight: 700; text-transform: uppercase; color: #c9b8e8; margin: 0;
+}
+.lb2-climb-pct { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #2EFFE0; }
+.lb2-climb-none { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
+.lb2-climb-next { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(8px * var(--lb2-k)); row-gap: calc(6px * var(--lb2-k)); font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
+.lb2-climb-pass { min-width: 0; word-break: keep-all; }
+.lb2-climb-pass b { color: #FFE94A; font-weight: 700; }
+.lb2-climb-gap { font-family: var(--k-display); text-transform: uppercase; font-size: calc(var(--fs-k20) * var(--lb2-k)); color: #FF4FA3; -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
+.lb2-climb-bar { flex: 1 0 100%; position: relative; height: calc(10px * var(--lb2-k)); background: #3a2160; border: 2px solid #000; border-radius: 8px; overflow: hidden; }
+.lb2-climb-bar .lb2-fill { background: #FF4FA3; }
+.lb2-climb-band { font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); }
+.lb2-climb-band b { color: #2EFFE0; }
+.lb2-climb-prizes { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(14px * var(--lb2-k)); row-gap: calc(2px * var(--lb2-k)); font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--lb2-k))); color: #fff; }
+.lb2-climb-prizes li { display: flex; align-items: center; gap: 6px; }
+.lb2-climb-prizes li > span { min-width: 2.6em; color: #c9b8e8; }
+.lb2-climb-prizes li.is-me { color: #FFE94A; }
+
+/* the PHONE: the three medal rows sit above the list in the stacked flow, 44px tap rows; no plate, no panel */
+.lb2--narrow .lb2-top3 { position: relative; left: auto; top: auto; width: auto; margin: 4px 8px 6px; gap: 3px; flex: none; }
+.lb2--narrow .lb2-top3 > .lb2-col, .lb2--narrow .lb2-top3 > .lb2-col--1 {
+  height: 44px; grid-template-columns: 34px 36px minmax(0, 1fr) auto; gap: 6px; padding: 0 8px 0 6px; border-width: 3px; box-shadow: 3px 3px 0 #000;
+}
+.lb2--narrow .lb2-top3 .lb2-pod-seal, .lb2--narrow .lb2-top3 .lb2-col--1 .lb2-pod-seal { --seal-k: 0.82; --num-k: 0.78; }
+.lb2--narrow .lb2-t3-face, .lb2--narrow .lb2-col--1 .lb2-t3-face { width: 36px; height: 36px; }
+.lb2--narrow .lb2-top3 .lb2-pod-plate.krp-fit { display: none; }
+.lb2--narrow .lb2-top3 .lb2-col .lb2-pod-name-t, .lb2--narrow .lb2-top3 .lb2-col--1 .lb2-pod-name-t { font-size: var(--fs-k16); -webkit-text-stroke: 0; }
+.lb2--narrow .lb2-top3 .lb2-pod-stats { flex-direction: row; align-items: baseline; gap: 6px; }
+.lb2--narrow .lb2-top3 .lb2-col .lb2-pod-r, .lb2--narrow .lb2-top3 .lb2-col--1 .lb2-pod-r { font-size: var(--fs-k16); -webkit-text-stroke-width: 3px; }
+.lb2--narrow .lb2-top3 .lb2-col .lb2-pod-lv { font-size: var(--fs-k15); }
+.lb2--narrow .lb2-top3 .lb2-pod-lvk { display: none; }
+
+/* the list opens on a whole row: no sliver of a cut row at its top edge (the open-on-your-row scroll snaps to a row start,
+   and a hand scroll settles on one) */
+.lb2-scroll { scroll-snap-type: y proximity; }
+.lb2-scroll > .lb2-row, .lb2-scroll > .lb2-sep { scroll-snap-align: start; }
+.lb2-scroll > .lb2-row.is-me { scroll-snap-align: none; }
+/* ...unless you ARE the top of the list: with no snap point at 0 the list snapped down a row, tucking that row behind your pinned one */
+.lb2-scroll > .lb2-row.is-me:first-child { scroll-snap-align: start; }
+
+.lb2-t3-sub { display: flex; align-items: center; gap: calc(8px * var(--lb2-k)); min-width: 0; }
+.lb2 .lb2-top3 .lb2-prize.is-pod { position: static; transform: none; margin: 0; font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--lb2-k))); }
+.lb2--narrow .lb2-t3-sub { display: none; }
+.lb2-climb.is-week { gap: calc(6px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-hero { width: calc(80px * var(--lb2-k)); height: calc(80px * var(--lb2-k)); }
+
+/* YOUR CLIMB FILLS ITS PANEL (Andy nov2 via mission control: "bottom half is empty, text small"): a bigger hero + rank, a
+   thick gap bar, every line 16px+; the content spreads down the panel instead of hugging its top */
+.lb2-climb { justify-content: space-between; gap: calc(10px * var(--lb2-k)); padding: calc(14px * var(--lb2-k)) calc(18px * var(--lb2-k)) calc(18px * var(--lb2-k)); }
+.lb2-climb-k { font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--lb2-k))); }
+.lb2-climb-hero { width: calc(150px * var(--lb2-k)); height: calc(150px * var(--lb2-k)); }
+.lb2-climb-n { font-size: calc(var(--fs-k60) * var(--lb2-k)); }
+.lb2-climb-seal { --seal-k: calc(2.3 * var(--lb2-k)); }
+.lb2-climb-pct { font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); }
+.lb2-climb-none { font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); }
+.lb2-climb-next { font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); }
+.lb2-climb-gap { font-size: max(var(--fs-k18), calc(var(--fs-k28) * var(--lb2-k))); -webkit-text-stroke-width: 3px; }
+.lb2-climb-bar { height: calc(18px * var(--lb2-k)); border-width: 3px; }
+.lb2-climb-band { font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); }
+.lb2-climb-prizes { font-size: max(var(--fs-k16), calc(var(--fs-k16) * var(--lb2-k))); row-gap: 0; }
+.lb2-climb.is-week { justify-content: flex-start; gap: calc(6px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-hero { width: calc(110px * var(--lb2-k)); height: calc(110px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-seal { --seal-k: calc(1.6 * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-n { font-size: calc(var(--fs-k38) * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-bar { height: calc(12px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-hero { width: calc(64px * var(--lb2-k)); height: calc(64px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-seal { --seal-k: calc(1.3 * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-gap { font-size: max(var(--fs-k18), calc(var(--fs-k22) * var(--lb2-k))); }
+/* THIS WEEK: the gem prize is the medal row's news - the title plate steps aside so the pill never meets the numbers
+   (it collided at 1280x551) */
+.lb2 .lb2-top3 .lb2-t3-sub:has(.lb2-prize) .lb2-pod-plate { display: none; }
+
+/* LEAGUE CUT LINES (nov2): on ALL TIME each divider is a league boundary - the LeagueBadge, then a rule in the league's
+   colour (the badge's own plate colour, LeagueBadge.css). Slim: the badge is the only thing on the line. */
+.lb2 .lb2-sep.is-league .lb2-sep-league { flex: none; }
+.lb2-sep[data-league='legend'] { color: #FFE94A; }
+.lb2-sep[data-league='champion'] { color: #FF4FA3; }
+.lb2-sep[data-league='titan'] { color: #FF6B3D; }
+.lb2-sep[data-league='master'] { color: #B04BFF; }
+.lb2-sep[data-league='crystal'] { color: #2EFFE0; }
+.lb2-sep[data-league='gold'] { color: #FFC23D; }
+.lb2-sep[data-league='silver'] { color: #D4DAE3; }
+.lb2-sep[data-league='bronze'] { color: #D98A4E; }
+/* the board's line reads at 16px+ (the badge's own --fs-label is 14px at 1366 / 390) - sized here, not in LeagueBadge.css */
+.lb2 .lb2-sep.is-league .lg-badge { font-size: max(var(--fs-k16), calc(var(--fs-k16) * var(--lb2-k))); } /* the badge's one size knob: the painted art and the name both follow it */
+.lb2 .lb2-sep.is-league { padding-top: calc(3px * var(--lb2-k)); padding-bottom: calc(3px * var(--lb2-k)); }
+.lb2 .lb2-sep.is-league .lg-badge-name { padding: 2px 8px 1px; }
+/* the band divider's own `.lb2-sep span` (14px) also matches the badge's spans: they follow the badge again */
+.lb2 .lb2-sep.is-league .lg-badge span { font-size: inherit; -webkit-text-stroke: 0; }
+.lb2 .lb2-sep.is-league .lg-badge b { font-size: inherit; }
+
+/* MY LEAGUE (leagueView.js): one flat panel down the left column (the medal rows + YOUR CLIMB on the other tabs): your league, your
+   place, the places to the next league and its badge. Static: the bar's fill is set once from your rank. A phone: one compact row. */
+.lb2 .lb2-lg {
+  position: absolute;
+  z-index: 2;
+  left: calc(30px * var(--lb2-k));
+  top: calc(94px * var(--lb2-k));
+  width: calc(450px * var(--lb2-k));
+  height: calc(506px * var(--lb2-k));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(14px * var(--lb2-k));
+  padding: calc(16px * var(--lb2-k));
+  text-align: center;
+  background: #1a0b2e;
+  border: 4px solid #5a1499;
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 #000;
+}
+.lb2-lg-art { flex: none; width: calc(170px * var(--lb2-k)); height: calc(170px * var(--lb2-k)); object-fit: contain; }
+.lb2-lg-next { flex: none; width: calc(72px * var(--lb2-k)); height: calc(72px * var(--lb2-k)); object-fit: contain; }
+.lb2-lg-mid { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: calc(10px * var(--lb2-k)); }
+.lb2-lg-name { font-family: var(--k-display, 'Bungee', sans-serif); text-transform: uppercase; font-size: max(var(--fs-k28), calc(var(--fs-k44) * var(--lb2-k))); line-height: 1; color: #FFE94A; }
+.lb2-lg-goal { font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); line-height: 1.15; color: #fff; }
+.lb2-lg-goal b { color: #2EFFE0; }
+.lb2-lg-bar { position: relative; display: block; width: 100%; height: calc(20px * var(--lb2-k)); min-height: 14px; overflow: hidden; box-sizing: border-box; background: #0d0618; border: 3px solid #000; border-radius: 6px; }
+.lb2-lg-bar i { position: absolute; inset: 0; background: #2EFFE0; transform-origin: left center; }
+.lb2-lg-rank { flex: none; order: -1; font-family: var(--k-display, 'Bungee', sans-serif); text-transform: uppercase; font-weight: 400; font-size: max(var(--fs-k24), calc(var(--fs-k32) * var(--lb2-k))); line-height: 1; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.lb2--narrow .lb2-lg { position: relative; left: auto; top: auto; width: auto; height: auto; flex: none; flex-direction: row; text-align: left; margin: 4px 8px 6px; padding: 8px 10px; gap: 10px; }
+.lb2--narrow .lb2-lg-art { width: 56px; height: 56px; }
+.lb2--narrow .lb2-lg-next { width: 40px; height: 40px; }
+.lb2--narrow .lb2-lg-mid { flex: 1 1 auto; width: auto; align-items: stretch; gap: 5px; }
+.lb2--narrow .lb2-lg-name { font-size: var(--fs-k24); }
+.lb2--narrow .lb2-lg-goal { font-size: var(--fs-k16); }
+.lb2--narrow .lb2-lg-rank { order: 0; font-size: var(--fs-k20); }
+/* this tab's list is short: no snapping, and your pinned row keeps the room its sticky offset takes, so the row under it is never clipped */
+.lb2-lg ~ .lb2-list .lb2-scroll { scroll-snap-type: none; }
+.lb2-lg ~ .lb2-list .lb2-row.is-me:first-child { margin-bottom: calc(26px * var(--lb2-k)); }
+.lb2--narrow .lb2-lg ~ .lb2-list .lb2-row.is-me:first-child { margin-bottom: 12px; }
+/* a phone's three tabs take their own full-width row: back + name on top, then the title, then the tabs (the same three rows) */
+.lb2--narrow .lb2-head { grid-template-areas: 'back name' 'title title' 'tabs tabs'; }
+.lb2--narrow .lb2-tabs { grid-area: tabs; width: 100%; justify-self: stretch; }
+.lb2--narrow .lb2-tabs .lb2-tab { flex: 1 1 0; min-width: 0; }
+/* three tabs on a desktop stage: tighter, so they stay clear of the title */
+.lb2:not(.lb2--narrow) .lb2-tabs:has(> :nth-child(3)) .lb2-tab { padding-left: calc(9px * var(--lb2-k)); padding-right: calc(9px * var(--lb2-k)); }
+
+/* LEAGUES v2 (nov9): a divider is a button (it opens the ALL LEAGUES sheet) and shows the league's RANKS line; MY LEAGUE shows
+   its range and an ALL LEAGUES button; YOUR CLIMB's league chip opens the sheet too */
+.lb2 button.lb2-sep { width: 100%; margin: 0; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
+.lb2 button.lb2-sep:focus-visible { outline: 3px solid #FFE94A; outline-offset: -3px; }
+.lb2 .lb2-sep.is-league .lg-badge-range { font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--lb2-k))); }
+.lb2-lg-range { font-family: 'Space Mono', monospace; font-weight: 700; font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--lb2-k))); line-height: 1; color: #c9b8e8; }
+.lb2-lg-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.lb2-lg-open:focus-visible { outline: 3px solid #FFE94A; outline-offset: 3px; border-radius: 8px; }
+.lb2-lg-all {
+  min-height: 44px; padding: 0 18px; border: 3px solid #000; border-radius: 8px; background: #FFE94A; color: #000;
+  font-family: var(--k-display, 'Bungee', sans-serif); text-transform: uppercase; font-size: var(--fs-k18); box-shadow: 4px 4px 0 #000;
+}
+.lb2-lg-all:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+.lb2--narrow .lb2-lg { flex-wrap: wrap; }
+.lb2--narrow .lb2-lg-range { font-size: var(--fs-k14); }
+.lb2--narrow .lb2-lg-all { flex: 1 0 100%; min-height: 44px; font-size: var(--fs-k16); }
+.lb2-climb-open { display: inline-flex; min-height: 44px; align-items: center; }
+.lb2 .lb2-lg { gap: calc(10px * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-lg-art { width: calc(136px * var(--lb2-k)); height: calc(136px * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-lg-next { width: calc(60px * var(--lb2-k)); height: calc(60px * var(--lb2-k)); }
+/* nov12 v3: the place pill rides the badge's bottom tab - YOUR CLIMB's big badge keeps a modest pill (it scaled with the art) */
+.lb2-climb-seal { --num-k: calc(1.25 * var(--lb2-k)); }
+
+/* SAVE YOUR RANK (nov21, account/SignInPrompt): desktop = the last block of YOUR CLIMB; phone = a row over the list */
+.lb2-signin { flex: none; }
+.lb2-signin.is-narrow { padding: 8px 10px; }
+.lb2-signin.is-narrow .sip-h { font-size: var(--fs-k14); }
+/* while the ask is up, YOUR CLIMB makes room for it: a smaller hero, and the "N TO <band>" line steps aside (your own
+   row in the list says the same, and PASS <rival> too) — the ask stays inside the panel */
+.lb2-climb:has(.lb2-signin) { gap: calc(6px * var(--lb2-k)); }
+.lb2-climb:has(.lb2-signin) .lb2-climb-hero { width: calc(110px * var(--lb2-k)); height: calc(110px * var(--lb2-k)); }
+.lb2-climb:has(.lb2-signin) .lb2-climb-band,
+.lb2-climb:has(.lb2-signin) .lb2-climb-next { display: none; }
+.lb2-climb .lb2-signin { gap: 6px 10px; padding: 8px 10px; }
+
+/* ===== dec12 PC FILL (Andy: every PC screen as full as the menu): at 1920x743 the 1366x657 stage sat in a centred box with
+   ~280px empty on each side; at 1920x1080 / 1366x768 ~100px empty above and below. --lb2-x / --lb2-y (useStageScale) are
+   the room left in the window, in stage px: the stage takes it, the left column gets a third of the width, the list the
+   rest, and the list (and MY LEAGUE / YOUR CLIMB, which run to the stage foot) the height. ===== */
+.lb2:not(.lb2--narrow) {
+  --lb2-x: 0px;
+  --lb2-y: 0px;
+  --lb2-xl: calc(var(--lb2-x) * 0.32);
+  --lb2-xr: calc(var(--lb2-x) * 0.68);
+}
+.lb2:not(.lb2--narrow) .lb2-stage {
+  width: calc((1366px + var(--lb2-x)) * var(--lb2-k));
+  height: calc((657px + var(--lb2-y)) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-top3,
+.lb2:not(.lb2--narrow) .lb2-climb,
+.lb2:not(.lb2--narrow) .lb2-lg { width: calc((450px + var(--lb2-xl)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-lg { height: calc((506px + var(--lb2-y)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-podium { width: calc((460px + var(--lb2-xl)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-cols,
+.lb2:not(.lb2--narrow) .lb2-list {
+  left: calc((500px + var(--lb2-xl)) * var(--lb2-k));
+  width: calc((794px + var(--lb2-xr)) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-scroll { max-height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
+/* YOUR CLIMB grows into its taller panel: the hero and your league seal take the extra height (not on THIS WEEK / the
+   sign-in ask, which size themselves) */
+.lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-hero {
+  width: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
+  height: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-seal { --seal-k: calc((2.3 + var(--lb2-yf, 0) * 1.6) * var(--lb2-k)); }
+
+/* NOT ON THE BOARD YET (dec12 fit sweep, round 7): YOUR CLIMB was one line at the foot of an empty panel. Your hero, the
+   line and (no name yet) the CLAIM button stand together in the middle of it. */
+.lb2-climb-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12px * var(--lb2-k)); text-align: center; }
+.lb2-climb-empty .lb2-climb-hero { width: calc(150px * var(--lb2-k)); height: calc(150px * var(--lb2-k)); }
+.lb2-climb-claim {
+  min-height: 48px;
+  padding: 0 calc(22px * var(--lb2-k));
+  font-family: var(--k-display); text-transform: uppercase; font-weight: 400;
+  font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--lb2-k)));
+  color: #000; background: #FFE94A;
+  border: 3px solid #b8a300; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.lb2-climb-claim:hover { transform: translate(-2px, -2px); }
+.lb2-climb-claim:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+/* YOUR row's NEW · <LEAGUE> tag is never cut: the chase line (an ellipsis line) lets the tag run whole */
+.lb2-chase:has(.lb2-new-tier) { overflow: visible; text-overflow: clip; }
+.lb2--narrow .lb2-row .lb2-new-tier { padding: 0 4px; }
+
+/* EMPTY / LOADING / ERROR (dec12): the house KitState card, centred in the list panel at its full height — never a line
+   of small print at the top of an empty box. Loading keeps the stripes behind the card (the list does not jump). */
+.lb2-skel { position: relative; }
+.lb2-state.is-over { position: absolute; inset: 0; }
+.lb2-scroll > .lb2-state { height: calc(470px * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-scroll > .lb2-state { height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
+.lb2--narrow .lb2-scroll:has(> .lb2-state) { display: flex; flex-direction: column; }
+.lb2--narrow .lb2-scroll > .lb2-state { flex: 1 1 auto; height: auto; min-height: 220px; } /* fills the phone list, centred */
+
+/* OFFSCREEN ROWS ARE SKIPPED (dec12 Chromebook pass): the TOP 50 list mounts ~40 rows but shows ~9; each carries a
+   masked league seal whose one-shot shine is its own composited layer. content-visibility lets the browser skip the
+   style / layout / paint (and the shine) of every row outside the scroll box until it scrolls near. The row height is
+   fixed (the auto intrinsic size remembers it once seen). YOUR row is left out: its tilt + hard shadow overflow the
+   row box, and content-visibility's paint containment would clip them. */
+.lb2-scroll .lb2-row:not(.is-me) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(51px * var(--lb2-k));
+}
+/* SMALL LAPTOP (dec12): YOUR row's -1deg tilt pushed its corners 1–2px past the scroll box's sides at 1280x720 / 1093x614,
+   where the box clips sideways (overflow-x hidden) — the border was shaved. A 3px inset keeps the tilted row whole. */
+.lb2-scroll .lb2-row.is-me { margin-left: 3px; margin-right: 3px; }
+/* TABLET (dec12 tablet band): a row's tilt (YOUR row's, and a row's own peek tilt) grows with its width — up to 4px a side
+   on a 768–1024 wide narrow board — so the scroll box keeps a 6px side pad there; and the narrow board's 12px side pad put
+   ← MENU 3px under the page's 15px scrollbar gutter (the app root clips at it on a desktop browser at tablet width). */
+@media (min-width: 601px) {
+  .lb2--narrow .lb2-scroll { padding-left: 6px; padding-right: 6px; }
+  .lb2--narrow .lb2-scroll .lb2-row.is-me { margin-left: 0; margin-right: 0; }
+  .lb2--narrow .lb2-stage { padding-left: 18px; padding-right: 18px; }
+}

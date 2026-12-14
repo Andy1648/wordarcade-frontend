@@ -1,0 +1,256 @@
+/* MenuRooms.css — OPEN ROOMS (menu right column) + the N OPEN chip. Flat fills, colored outlines, hard black offset
+   shadows, 8px radius. Static at rest: the only motion is a row's one-shot enter + hover/press (transform/opacity). */
+
+/* the panel's own type tokens (the menu's pattern: Homepage.css --fs-hp*): a scale step, grown with the menu's --u */
+.mr-panel,
+.mr-chip {
+  --fs-mrtitle: max(var(--fs-k15), calc(17 * var(--u, 1px)));
+  --fs-mrhost: max(var(--fs-k14), calc(16 * var(--u, 1px)));
+  --fs-mrbtn: max(var(--fs-k14), calc(15 * var(--u, 1px)));
+  --fs-mrmeta: max(var(--fs-k13), calc(14 * var(--u, 1px)));
+  --fs-mrcount: max(var(--fs-k18), calc(20 * var(--u, 1px)));
+  --fs-mrchipico: max(20px, calc(22 * var(--u, 1px)));
+  --mr-btn: max(104px, calc(110 * var(--u, 1px)));
+}
+.mr-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: max(6px, calc(7 * var(--u, 1px)));
+  min-width: 0;
+  width: 100%;
+  padding: max(8px, calc(9 * var(--u, 1px)));
+  background: #1a0b2e;
+  border: 3px solid #5a1499;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  font-family: 'Space Mono', monospace;
+}
+.mr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 22px;
+}
+.mr-title {
+  font-family: 'Bungee', sans-serif;
+  font-size: var(--fs-mrtitle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #2EFFE0;
+  line-height: 1;
+}
+.mr-total {
+  font-family: 'Bungee', sans-serif;
+  font-size: var(--fs-mrbtn);
+  text-transform: uppercase;
+  line-height: 1;
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 2px solid #12a894;
+  border-radius: 8px;
+  padding: 3px 7px;
+}
+
+.mr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mr-row {
+  --mr-accent: #2EFFE0;
+  --mr-face: max(32px, calc(34 * var(--u, 1px)));
+  display: grid;
+  /* two stacked lines (nov9): the host name across the whole row, over [face · mode chip + x/max · the button]. Every
+     track is fixed (the button too), so the name, the face and the button start at one x on every row - no row
+     indents its own way, and a long name wraps across the full width instead of squeezing beside the button. */
+  grid-template-columns: var(--mr-face) minmax(0, 1fr) var(--mr-btn);
+  grid-template-areas:
+    'face host host'
+    'meta meta join';
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 4px;
+  padding: 4px 4px 5px 4px;
+  background: #241040;
+  border: 2px solid #3d1d6b;
+  border-left: 5px solid var(--mr-accent);
+  border-radius: 8px;
+  animation: mr-row-in 260ms cubic-bezier(0.22, 1.4, 0.36, 1) var(--mr-delay, 0ms) both;
+}
+@keyframes mr-row-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+.mr-face {
+  grid-area: face;
+  width: var(--mr-face);
+  height: var(--mr-face);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d0618;
+  border: 2px solid #000;
+  display: grid;
+  place-items: center;
+}
+.mr-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mr-face.is-hero img { object-position: 50% 18%; transform: scale(1.35); transform-origin: 50% 20%; }
+.mr-face.is-mode img { object-fit: contain; }
+.mr-face-tag { font-family: 'Bungee', sans-serif; font-size: var(--fs-mrbtn); text-transform: uppercase; color: var(--mr-accent); }
+.mr-host {
+  grid-area: host;
+  min-width: 0;
+  font-family: 'Bungee', sans-serif;
+  font-size: var(--fs-mrhost);
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: #FFE94A;
+  /* never shrunk or ellipsized (names are max 20 chars): a long one wraps at its spaces beside JOIN */
+  overflow-wrap: break-word;
+}
+.mr-meta { grid-area: meta; display: block; min-width: 0; line-height: 1.15; }
+/* the MODE CHIP: the mode's card art + its name in the mode colour, a full scale step (never shrunk; a long name wraps) */
+.mr-modechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.mr-modeico { width: var(--fs-mrchipico); height: var(--fs-mrchipico); object-fit: contain; flex: 0 0 auto; }
+.mr-mode {
+  min-width: 0;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-mrmeta);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--mr-accent);
+  overflow-wrap: normal;
+}
+/* the x/max: white Bungee - the number a joiner reads first; flows after the mode's last word (inline: the pair wraps word
+   by word in the space the button leaves, so it is never more than two short lines) */
+.mr-count {
+  display: inline-block;
+  margin-left: 2px;
+  font-family: 'Bungee', sans-serif;
+  font-size: var(--fs-mrhost);
+  text-transform: uppercase;
+  line-height: 1;
+  color: #fff;
+}
+.mr-join { grid-area: join; }
+
+.mr-join,
+.mr-create,
+.mr-more,
+.mr-chip {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  transition: transform 120ms ease-out;
+}
+.mr-join {
+  width: var(--mr-btn);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: var(--fs-mrbtn);
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 3px solid #12a894;
+}
+.mr-join.is-watch { color: #0d0618; background: #FF4FA3; border-color: #b8206e; }
+/* SPECTATE (nov4): the button reads IN LOBBY over JOIN / PLAYING over SPECTATE */
+.mr-join { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.mr-status {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-mrmeta);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mr-action { line-height: 1; white-space: nowrap; }
+/* a live game that can't take a watcher says why, in the small mono line (it never reads as a pressable SPECTATE) */
+.mr-action.is-why { font-family: 'Space Mono', monospace; font-size: var(--fs-mrmeta); font-weight: 700; }
+.mr-join.is-none { color: #d9c8ff; background: #241040; border-color: #3d1d6b; }
+.mr-join.is-none:disabled { opacity: 1; }
+.mr-join:hover:not(:disabled),
+.mr-create:hover:not(:disabled),
+.mr-more:hover:not(:disabled),
+.mr-chip:hover:not(:disabled) { transform: translate(-1px, -1px); }
+.mr-join:active:not(:disabled),
+.mr-create:active:not(:disabled),
+.mr-more:active:not(:disabled),
+.mr-chip:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.mr-join:disabled { opacity: 0.55; cursor: default; }
+
+.mr-more {
+  align-self: stretch;
+  min-height: 44px;
+  font-size: var(--fs-mrbtn);
+  color: #FFE94A;
+  background: #2a1450;
+  border: 2px solid #5a1499;
+}
+
+/* EMPTY (dec12): a centred card-in-the-panel, not a line of lowercase small print — the status in readable caps
+   over a full-width CREATE ONE. Still waiting on the first list = the same block dimmed (the button disabled). */
+.mr-empty {
+  margin: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: max(6px, calc(7 * var(--u, 1px)));
+  text-align: center;
+  font-size: var(--fs-mrbtn);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d9c8ff;
+}
+.mr-empty.is-loading { opacity: 0.5; }
+.mr-create {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: var(--fs-mrbtn);
+  color: #0d0618;
+  background: #FF4FA3;
+  border: 3px solid #b8206e;
+}
+.mr-create:disabled { cursor: default; }
+
+/* CHIP: "N OPEN" — joins the phone's LV row / the narrow desktop's footer cluster; opens the JOIN ROOM screen */
+.mr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 3px solid #12a894;
+  white-space: nowrap;
+}
+.mr-chip-n { font-size: var(--fs-mrtitle); line-height: 1; }
+.mr-chip-k { font-size: var(--fs-mrbtn); line-height: 1; }
+
+/* LIVE COUNT (dec10): one pop when someone joins or leaves (the count is re-keyed on the number) */
+.mr-count.is-up { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+.mr-count.is-down { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+@keyframes mr-count-pop {
+  from { transform: scale(1.7); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mr-count.is-up, .mr-count.is-down { animation: none; }
+  .mr-row { animation: none; }
+  .mr-join, .mr-create, .mr-more, .mr-chip { transition: none; }
+}

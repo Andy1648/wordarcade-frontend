@@ -9,7 +9,37 @@
 
 /* the code: one yellow LETTER TILE per character */
 .room-wrap[data-skin="v2"] .room-code { display: flex; justify-content: flex-start; }
-.room-code-tiles { display: flex; gap: 10px; }
+/* the tiles are ONE button (R3 oct8: tap → the code is on the clipboard); the caption under them says so */
+.room-code-tiles {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 max(18px, calc(18px / var(--fit-zoom, 1)));
+  margin: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: transform 120ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.room-code-tiles:hover { transform: translate(-2px, -2px); }
+.room-code-tiles:active { transform: translate(2px, 2px); }
+.room-code-tiles:focus-visible { outline: 3px solid #2EFFE0; outline-offset: 4px; }
+.room-code-copied {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k14);
+  /* under the lobby's fit-zoom (useFitZoom: 0.8 at 1280x551) k14 rendered 11px — the caption holds the 13px floor */
+  font-size: max(var(--fs-k14), calc(13.5px / var(--fit-zoom, 1)));
+  letter-spacing: 0.08em;
+  color: #9a8bbf;
+}
+.room-code-tiles.is-copied .room-code-copied { color: #2EFFE0; }
+.room-code-tiles.is-copied .room-code-tile { background: #2EFFE0; border-bottom-color: #1A9985; }
 .room-code-tile {
   width: 64px;
   height: 76px;
@@ -27,6 +57,9 @@
   color: #000;
 }
 
+/* the invite button + YOU ARE HOST line up under the LEFT-aligned code tiles (they were centred in the
+   column, a loose block floating off the code's left edge) */
+.room-wrap[data-skin="v2"] .room-you-host { text-align: left; }
 .room-you-host {
   margin: 6px 0 2px;
   font-family: 'Bungee', sans-serif;
@@ -63,11 +96,17 @@
 .room-wrap[data-skin="v2"] .room-player-name {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
-  font-family: 'Bungee', sans-serif;
+  /* nov9 ("nothing tiny", 11px floor): a seat name is ONE line through FitText, and Bungee's wide caps scaled a
+     16-letter bot name to 7-11px in a two-up seat. The house body face is ~20% narrower: the longest persona holds
+     >= 11px in every seat at every size - same colour, caps, weight. */
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  letter-spacing: 0;
   text-transform: uppercase;
-  font-size: var(--fs-k14);
+  font-size: var(--fs-k16); /* R3 oct8: was k14 — at the 0.96 fit-zoom of a 1280x551 laptop that rendered 13.4px,
+                               0.07 from the suite's 13px floor (the v2-rooms "settings/size" flake): 16 × 0.96 = 15.4 */
   color: #fff;
 }
 .room-you-badge {
@@ -80,7 +119,7 @@
   transform: rotate(4deg);
   font-family: 'Bungee', sans-serif;
   text-transform: uppercase;
-  font-size: var(--fs-k15); /* the lobby box fit-zooms on a short laptop: 15 × ~0.9 stays ≥ 13 */
+  font-size: var(--fs-k16); /* the lobby box fit-zooms on a short laptop: 16 × 0.9 stays ≥ 14 (R3 oct8: was k15) */
   color: #000;
 }
 .room-seat-open {
@@ -95,7 +134,9 @@
   color: #3a2160;
 }
 
-/* START: big, with the mode under it */
+/* START: big, with the mode under it. R3 oct8 — REAL STATES: rest / hover lifts −2,−2 (shadow grows) /
+   pressed sits +3,+3 (shadow collapses) / disabled is the dark dashed panel. Transform is the only thing
+   that animates; the hard shadow toggles. */
 .room-wrap[data-skin="v2"] .room-start-btn {
   min-height: 92px;
   display: flex;
@@ -114,11 +155,14 @@
   line-height: 1;
   color: #000;
 }
-.room-wrap[data-skin="v2"] .room-start-btn:disabled { background: #2a1745; border-bottom-color: #1a0b2e; color: #8a7aa8; font-size: var(--fs-k20); }
+.room-wrap[data-skin="v2"] .room-start-btn { transition: transform 120ms cubic-bezier(0.2, 0.9, 0.2, 1); }
+.room-wrap[data-skin="v2"] .room-start-btn:hover { transform: translate(-2px, -2px); box-shadow: 11px 11px 0 #000; }
+.room-wrap[data-skin="v2"] .room-start-btn:active { transform: translate(3px, 3px); box-shadow: 6px 6px 0 #000; }
+.room-wrap[data-skin="v2"] .room-start-btn:disabled { background: #2a1745; border-bottom-color: #1a0b2e; color: #8a7aa8; font-size: var(--fs-k20); transform: none; box-shadow: none; }
 .room-start-mode {
   padding: 1px 8px;
   background: #000;
-  font-size: var(--fs-k14);
+  font-size: var(--fs-k16); /* R3 oct8: was k14 (13.4px under the short-laptop fit-zoom) */
   color: #FFE94A;
 }
 
@@ -128,6 +172,8 @@
   .room-wrap[data-skin="v2"] .room-player-chip,
   .room-seat-open { min-height: 50px; }
   .room-wrap[data-skin="v2"] .room-start-btn { min-height: 76px; font-size: var(--fs-k34); }
+  /* (names stay k16 on a phone: the seat's name WRAPS now — overlap audit oct29 — so it no longer steps down to k14 to
+     squeeze a 9-letter name into a two-up chip) */
 }
 /* the live chip's slam-in animates its BACKGROUND to white (fill: both); the v2 card keeps its own fill and slams in on
    transform / opacity only */
@@ -138,6 +184,91 @@
   100% { opacity: 1; transform: none; }
 }
 .room-wrap[data-skin="v2"] .room-host-badge { align-self: flex-start; }
+/* YOUR name is a button: a block that ends where the seat's text column ends (beside the hero), never past it */
+/* dec12: the 44px target overhangs the name 11px up / 9px down, and YOUR seat's tag row (EDIT, YOU) steps 5px further
+   down — with the old even 10 / 10 and no step, the target's lower edge sat on the YOU tag (8-seat lobby, 1024–1280 wide) */
+.room-wrap[data-skin="v2"] .room-rename-btn { display: block; max-width: 100%; min-height: 44px; box-sizing: border-box; padding-block: 11px 9px; margin-block: -11px -9px; line-height: 24px; }
+.room-wrap[data-skin="v2"] .room-player-chip:has(> .room-rename-btn) > .room-seat-tags,
+.room-wrap[data-skin="v2"] .room-player-chip:has(> .room-rename-btn) > .room-you-badge { margin-top: 5px; }
+.room-wrap[data-skin="v2"] .room-seat-tags { align-self: flex-start; max-width: 100%; }
+/* the lobby says YOU ARE HOST over the seats, so YOUR seat drops its HOST badge: the tag row (beside the hero, ~90px
+   on a laptop) holds EDIT alone and never runs under the hero */
+.room-wrap[data-skin="v2"] .room-seat-tags .room-host-badge { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .room-wrap[data-skin="v2"] .room-player-chip { animation: none; }
+}
+
+/* the bot's GEM reward (Andy oct10 "include how many gems winning one gets"): gem + "+30" + WIN, one row */
+.room-addbot-gems { display: inline-flex; align-items: center; gap: 4px; }
+.room-addbot-gems b { font-family: 'Bungee', cursive; text-transform: uppercase; font-weight: 400; font-size: var(--fs-k20); color: #0e8f80; line-height: 1; }
+.room-addbot-gems-u { font-family: 'Bungee', cursive; text-transform: uppercase; font-size: var(--fs-k14); color: #1a0b2e; }
+/* the three bot buttons share the row and never leave it: a narrow row stacks the gem line under the name and the
+   "WIN" word drops first (the gem + "+30" is the point) */
+.room-addbot-diff { min-width: 0; }
+@media (max-width: 520px) {
+  .room-addbot-gems-u { display: none; }
+  .room-addbot-gems b { font-size: var(--fs-k18); }
+  .room-addbot-gems .kit-icon { width: 20px; height: 20px; }
+}
+
+/* oct15 afternoon (Andy "no one should ever scroll unless actually a list"): on a phone the 8-seat grid spent most of
+   the screen on empty "+" seats and pushed DIFFICULTY under the START bar — keep ONE open seat, hide the rest */
+@media (max-width: 899px) {
+  .room-wrap[data-skin="v2"] .room-seat-open ~ .room-seat-open { display: none; }
+}
+@media (max-width: 899px) {
+  /* the 4 difficulties sit in ONE row on a phone (name only — the timer/lives line returns on wider screens) */
+  .room-wrap[data-skin="v2"] .room-difficulty-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .room-wrap[data-skin="v2"] .room-difficulty-row > .room-difficulty-btn { width: auto; min-width: 0; min-height: 44px; padding: 6px 2px; }
+  .room-wrap[data-skin="v2"] .room-difficulty-desc { display: none; }
+}
+
+/* nov9 ("nothing tiny", 11px floor): on a phone a FULL lobby goes one seat per row. Two-up, a 360-390px seat left a
+   name 92-107px - a 16-letter bot name drew at 10-11px (10.8 on CI's fonts). One-up, the seat is wide enough to keep
+   its hero lane AND give the name ~160px. The roster is a list and already scrolled at this size; nothing else moves. */
+@media (max-width: 480px) {
+  .room-wrap[data-skin="v2"] .room-players-list:has(> :nth-child(5)) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* nov9 ("nothing tiny" holds for EVERY name, 20 characters included): on a desktop lobby the PLAYERS column gets more of
+   the box than the setup column (which never needed half), and a seat's left edge is trimmed - so a 20-character name
+   holds >= 11px in a two-up seat at 1280 without shrinking the heroes. */
+@media (min-width: 900px) and (orientation: landscape), (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
+  .room-wrap[data-skin="v2"] .room-box { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .room-wrap[data-skin="v2"] .room-player-chip { padding-left: 12px; border-left-width: 8px; }
+}
+
+/* dec12 PC lobby pass: every seat row is as tall as the tallest (the host's hero chip made row 1 taller than the open
+   seats under it), and a difficulty reads as two clean lines, "15S" / "3 LIVES", never the 3-line break
+   "15S · 3" / "LIVES" it wrapped to in a two-column lobby. */
+.room-wrap[data-skin="v2"] .room-players-list { grid-auto-rows: 1fr; }
+.room-difficulty-part { display: block; }
+/* dec12: the button's 0.98 line-height let the time's glyphs touch the LIVES line under it once the lobby fit-zooms (1093x614) */
+.room-difficulty-part + .room-difficulty-part { margin-top: 3px; } /* a block per part, so "15S" and "3 LIVES" never share a broken line; a narrow 1024 button may still wrap "3 LIVES" rather than spill */
+
+/* dec12 PC HOST PASS. (1) AUTO-START rides BESIDE START on a desktop, not above it: the extra ~50px row made a public
+   lobby taller than a 625-650px laptop, and useFitZoom shrank the whole box to 0.88 (seat names to 11-12px) to fit it. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) { display: flex; align-items: stretch; gap: 14px; }
+  .room-wrap[data-skin="v2"] .room-foot > .room-autostart {
+    flex: none; margin: 0 0 14px; display: flex; flex-direction: column; justify-content: center; line-height: 1.1;
+  }
+  .room-wrap[data-skin="v2"] .room-foot > .room-autostart b { display: block; font-size: var(--fs-k34); }
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) > .room-start-btn { flex: 1 1 auto; min-width: 0; }
+}
+/* (2) A SHORT-WIDE WINDOW (1920x743, 1366x625, 1280x650: wider than 17:9) is height-bound, so useFitZoom can't grow the
+   1040px box and it sat in ~45% empty margins. The box takes the width instead: the two-up seats get ~320-500px, so a
+   16-letter or CJK name keeps its full size and a solo bot's "BOT · MEDIUM" + ✕ share ONE line - they used to wrap
+   to a third line, and with every seat row the same height (grid-auto-rows: 1fr) that one seat made the roster 160px
+   taller and zoomed the whole lobby down to 0.75. The setup column's buttons widen with it. */
+@media (min-width: 1200px) and (orientation: landscape) and (min-aspect-ratio: 17/9) {
+  .room-wrap[data-skin="v2"] .room-box { max-width: min(calc(100vw - 140px), 1760px); width: 100%; box-sizing: border-box;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } /* the seats take the gain: a 1280 seat ~310px, not 281 */
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-badge,
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-remove { flex: none; }
+  /* tighter tracking keeps "BOT · MEDIUM" + its 44px ✕ on one line in a ~300px laptop seat (0.08em tipped it over) */
+  .room-wrap[data-skin="v2"] .room-player-chip:has(> .rh-btn) > .room-bot-badge { letter-spacing: 0.02em; }
+  /* the 1280x551 lobby still fit-zooms to ~0.86, which put the 15px EDIT hint at 12.95 once the difficulty lines got
+     their 3px gap: 16px keeps it >= 13.7 */
+  .room-wrap[data-skin="v2"] .room-rename-hint { font-size: var(--fs-k16); }
 }

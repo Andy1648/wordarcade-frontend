@@ -20,6 +20,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 export { KitIconButton, KitRailButton } from './KitNavButton.jsx';
 import { createHoldConfirm, HOLD_MS, HOLD_SHAKE_AT_MS } from './holdConfirm.js';
 import { FX, fx, kitStop } from './motion.js';
+import { labelClass } from './labelSize.js';
 import './motionMore.js';
 import './tokens.css';
 import './KitButton.css';
@@ -61,7 +62,6 @@ function Face({ children, extraGlint = true, hatch = false }) {
   );
 }
 
-const LABEL_FS = { 24: 'kb-fs24', 30: 'kb-fs30', 34: 'kb-fs34', 38: 'kb-fs38' };
 
 /**
  * @param {object} p
@@ -119,7 +119,7 @@ export const KitButton = /* @__PURE__ */ forwardRef(function KitButton(
         <Face hatch={disabled}>
           {drainMs ? <span ref={drainRef} key={drainKey} className="kb-drain" /> : null}
           <span className="kb-label">
-            <span className={cx('kb-main', LABEL_FS[labelSize] || 'kb-fs38')}>{label}</span>
+            <span className={cx('kb-main', labelClass(labelSize, 38))}>{label}</span>
             {disabled && lockText ? <LockChip text={lockText} hot={denyHot} /> : sub != null ? <span className="kb-sub">{sub}</span> : null}
           </span>
         </Face>
@@ -235,7 +235,7 @@ export const KitHoldButton = /* @__PURE__ */ forwardRef(function KitHoldButton(
           {!disabled && <span className="kb-tick kb-tick--50" />}
           {!disabled && <span className="kb-tick kb-tick--75" />}
           <span className="kb-label">
-            <span className={cx('kb-main', LABEL_FS[labelSize] || 'kb-fs30')}>{held ? holdingLabel : label}</span>
+            <span className={cx('kb-main', labelClass(labelSize, 30))}>{held ? holdingLabel : label}</span>
             {sub != null && <span className="kb-sub">{sub}</span>}
           </span>
           <span ref={flashRef} className="kb-flash" />
@@ -266,17 +266,23 @@ export function KitGhostButton({ label, count, tone = 'cyan', onClick, className
   );
 }
 
-/** 02 BACK — the arrow hull. */
-export function KitBackButton({ label = 'MENU', onClick, className, ariaLabel = 'Back', ...rest }) {
+/** 02 BACK — the arrow hull. THE way back on every screen (dec12 back/close sweep): label MENU / BACK / ROLL, one size
+    (.kb--back, KitButton.css), the host's class only places it. `tone="leave"` is the room's LEAVE: the same hull, red. */
+const BACK_TONES = {
+  menu: { face: '#1a0b2e', tab: '#FFE94A', rule: '#3a2160' },
+  leave: { face: '#FF5C5C', tab: '#7a1f1f', rule: '#B83A3A' },
+};
+export const KitBackButton = /* @__PURE__ */ forwardRef(function KitBackButton({ label = 'MENU', tone = 'menu', onClick, className, ariaLabel = 'Back', ...rest }, ref) {
+  const t = BACK_TONES[tone] || BACK_TONES.menu;
   return (
-    <button type="button" className={cx('kb', 'kb--back', className)} onClick={onClick} aria-label={ariaLabel} {...rest}>
+    <button ref={ref} type="button" className={cx('kb', 'kb--back', tone !== 'menu' && `kb--back-${tone}`, className)} onClick={onClick} aria-label={ariaLabel} {...rest}>
       <svg viewBox="0 0 184 76" width="184" height="76" aria-hidden="true" focusable="false">
         <polygon points="10,37 32,8 176,8 168,68 32,68" fill="#000" transform="translate(6 6)" />
         <g className="kb-bface">
-          <polygon points="4,35 28,4 174,4 166,64 28,64" fill="#1a0b2e" stroke="#000" strokeWidth="5" strokeLinejoin="miter" />
-          <polygon points="152,4 174,4 166,64 144,64" fill="#FFE94A" stroke="#000" strokeWidth="4" />
+          <polygon points="4,35 28,4 174,4 166,64 28,64" fill={t.face} stroke="#000" strokeWidth="5" strokeLinejoin="miter" />
+          <polygon points="152,4 174,4 166,64 144,64" fill={t.tab} stroke="#000" strokeWidth="4" />
           <path className="kb-chev" d="M16 34 L34 12 L46 12 L28 34 L46 56 L34 56 Z" fill="#fff" stroke="#000" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M30 8 L150 8" stroke="#3a2160" strokeWidth="4" />
+          <path d="M30 8 L150 8" stroke={t.rule} strokeWidth="4" />
           <text x="96" y="46" textAnchor="middle" fontFamily="Bungee" fontSize="26" fill="#fff" stroke="#000" strokeWidth="5" paintOrder="stroke">
             {label}
           </text>
@@ -284,7 +290,17 @@ export function KitBackButton({ label = 'MENU', onClick, className, ariaLabel = 
       </svg>
     </button>
   );
-}
+});
+
+/** CLOSE — THE ✕ on every popup (dec12 back/close sweep): a pink sticker square, one size (.kb--close, KitButton.css).
+    The host's class only places it. */
+export const KitCloseButton = /* @__PURE__ */ forwardRef(function KitCloseButton({ className, ariaLabel = 'Close', ...rest }, ref) {
+  return (
+    <button ref={ref} type="button" className={cx('kb', 'kb--close', className)} aria-label={ariaLabel} {...rest}>
+      <span className="kb-xface" aria-hidden="true">✕</span>
+    </button>
+  );
+});
 
 /**
  * 05 AUTO ROLL — cycles `options` ({label, tone}) on each tap. Pips show the position.

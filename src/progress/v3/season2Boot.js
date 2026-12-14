@@ -13,27 +13,21 @@
 //   2. WELCOME (once): with a board name, the server holds the gift — lb_season2_grant (peek) gives the gems and the old
 //      R; already claimed (another device, a reload) → no welcome. COLLECT calls lb_season2_claim and credits the gems
 //      (gemsCore grantGems) ONLY on ok. With NO board name (or a name made after the reset: no grant row) the gift is
-//      the base 300, once, keyed by the local flag (+ a cookie mirror, so RESET ALL PROGRESS does not re-arm it).
+//      the same rule on this browser's own old run — round5(300 + 40 × old R) — once, keyed by the local flag (+ a
+//      cookie mirror, so RESET ALL PROGRESS does not re-arm it). (The EDITOR'S NOTE: "old run → gems", Andy oct6.)
 import { SEASON2, V3 } from '../season.js';
 import { LEADERBOARD_ENABLED, boardCaps, rpc as boardRpc, peekSecret, getMyProfile } from '../../leaderboard/client.js';
 import { wipeProgressKeys } from '../../save/cloudSave.js';
-import { grantGems, getGems } from '../gemsCore.js';
+import { grantGems } from '../gemsCore.js';
 import { season2Gems, SEASON2_ECON } from '../../leaderboard/season2Rules.js';
 import { rawStorage } from './hooks.js';
 
 export const ECON_KEY = 'taw.econ';
 export const WELCOME_KEY = 'taw.s2.welcome'; // { st: 'pending' | 'done', r, req }
 export const WELCOME_COOKIE = 'taw_s2w';
-/** Exact keys a season-2 wipe keeps: the board identity + the settings. */
-export const KEEP_KEYS = [
-  'taw.lb.secret', 'taw.lb.profile', // the claimed name + device secret
-  'taw.reduceMotion', 'taw.theme', 'taw.themesRetired', // REDUCE MOTION, the equipped theme (and its one-time retire)
-  'taw.audioVolume', 'taw.musicMuted', 'taw.sfxEvents', 'taw.clack', // sound
-  'taw.chunkReload', // the stale-chunk reload guard (operational)
-];
-/** Key prefixes a wipe keeps: feature flags + the tutorial / "seen" marks (UI state, not progress). */
-export const KEEP_PREFIXES = ['taw.flag.', 'taw.tut.', 'taw.seen'];
-export const keepKey = (k) => KEEP_KEYS.includes(k) || KEEP_PREFIXES.some((p) => k.startsWith(p));
+// the keep list lives in keepKeys.js (side-effect free — resetAll.js imports it eagerly); re-exported for callers here
+export { KEEP_KEYS, KEEP_PREFIXES, keepKey } from '../keepKeys.js';
+import { keepKey } from '../keepKeys.js';
 
 const int0 = (v) => {
   const n = Number(v);
@@ -47,25 +41,63 @@ export function needsSeason2Wipe(rawEcon) {
 }
 
 /**
+ * daan (oct27): a save that holds SEASON-2 progress (taw.s2.xp / taw.s2.rebirths — the season-2 game's own keys) and NO
+ * season-1 progress (raw taw.xp / taw.rebirths — the reset removed those, and season 2 never writes them) is a LIVE
+ * season-2 save whose stamp went missing or low (econMigrate stamps a MISSING taw.econ as 12) — never a season-1 save.
+ * The boot re-stamps it 13 instead of wiping it whole. (A season-1 save with pre-launch taw.s2.* testing still has its raw
+ * season-1 keys, so it is still wiped.) `raw` = rawStorage (unmapped).
+ */
+export const SEASON2_PROGRESS_KEYS = ['taw.s2.xp', 'taw.s2.rebirths', 'taw.s2.xpv10'];
+const SEASON1_PROGRESS_KEYS = ['taw.xp', 'taw.rebirths', 'taw.xpv10'];
+const anyKey = (raw, keys) => keys.some((k) => {
+  try {
+    return raw.getItem(k) != null;
+  } catch {
+    return false;
+  }
+});
+export function isUnstampedSeason2Save(raw) {
+  return anyKey(raw, SEASON2_PROGRESS_KEYS) && !anyKey(raw, SEASON1_PROGRESS_KEYS);
+}
+
+/**
+ * Does this browser hold REAL progress (either season)? dec10 (live): every first visit was taken for an old save, because
+ * boot housekeeping had already written a mark (taw.s2.cosmeticsRetired) - the page reloaded itself ~1 s in and dropped the
+ * visitor from the room they were invited to. So only these keys, holding something, count. A mark never does.
+ */
+const REAL_PROGRESS_KEYS = ['xp', 'xpv10', 'rebirths', 'stars', 'wins', 'letters', 'count', 'owned', 'achievements', 'keytier', 'markRolls']
+  .flatMap((k) => [`taw.${k}`, `taw.s2.${k}`]);
+const EMPTY = new Set(['', '0', '{}', '[]', 'null']);
+export function holdsProgress(raw) {
+  try {
+    if (REAL_PROGRESS_KEYS.some((k) => !EMPTY.has(raw.getItem(k) ?? ''))) return true;
+    return int0(JSON.parse(raw.getItem('taw.gems') || '{}')?.bal) > 0; // season-1 gems
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Wipe a pre-season-2 save. `raw` = rawStorage(localStorage) (unmapped methods). Returns
  * { removed, oldRebirths, hadSave } — hadSave = it held real progress (a reload is needed so modules re-read zeros).
+ * A browser with NO progress has nothing to wipe: it is only stamped, so this session's own keys (its room seat) survive.
  */
 export function wipeForSeason2(raw, { newId = defaultId } = {}) {
   const oldRebirths = int0(raw.getItem('taw.rebirths')); // the season-1 count (unmapped), for the no-name welcome
-  const econ = raw.getItem(ECON_KEY);
-  let hadSave = econ != null;
-  const keep = [];
-  try {
-    for (let i = 0; i < raw.length; i += 1) {
-      const k = raw.key(i);
-      if (!k || !k.startsWith('taw.')) continue;
-      if (keepKey(k)) keep.push(k);
-      else if (k.startsWith('taw.s2.') && k !== 'taw.s2.gems') hadSave = true; // pre-launch season-2 progress
+  const hadSave = holdsProgress(raw);
+  let removed = 0;
+  if (hadSave) {
+    const keep = [];
+    try {
+      for (let i = 0; i < raw.length; i += 1) {
+        const k = raw.key(i);
+        if (k && k.startsWith('taw.') && keepKey(k)) keep.push(k);
+      }
+    } catch {
+      /* blocked */
     }
-  } catch {
-    /* blocked */
+    removed = wipeProgressKeys(raw, keep);
   }
-  const removed = wipeProgressKeys(raw, keep);
   try {
     raw.setItem(ECON_KEY, String(SEASON2_ECON));
     raw.setItem(WELCOME_KEY, JSON.stringify({ st: 'pending', r: oldRebirths, req: newId() }));
@@ -73,6 +105,13 @@ export function wipeForSeason2(raw, { newId = defaultId } = {}) {
     /* blocked */
   }
   return { removed, oldRebirths, hadSave };
+}
+
+/** Reload into the wiped save. A room invite was already taken off the address by then, so go back to the opened one. */
+function reloadPage() {
+  const opened = performance.getEntriesByType?.('navigation')?.[0]?.name;
+  if (opened && new URL(opened).searchParams.has('join')) window.location.replace(opened);
+  else window.location.reload();
 }
 
 function defaultId() {
@@ -119,7 +158,7 @@ export function markWelcomeDone(storage = globalThis.localStorage) {
 
 /**
  * What the welcome shows, or null for none. Server-held gift (a name with a grant row): its gems + old R; claimed →
- * null (and the local flag is set). Local gift (no name / no grant row): the base 300, once (the cookie mirror too).
+ * null (and the local flag is set). Local gift (no name / no grant row): round5(300 + 40 × the old local R), once (the cookie mirror too).
  * Throws when the server can't be asked (the welcome stays pending for the next boot).
  */
 export async function planWelcome({ rpc = boardRpc, secret, hasProfile, storage = globalThis.localStorage, cookie = cookieDone } = {}) {
@@ -139,12 +178,12 @@ export async function planWelcome({ rpc = boardRpc, secret, hasProfile, storage 
     markWelcomeDone(storage);
     return null;
   }
-  return { server: false, gems: season2Gems(0), oldR: int0(w.r), req: w.req || defaultId() };
+  return { server: false, gems: season2Gems(int0(w.r)), oldR: int0(w.r), req: w.req || defaultId() };
 }
 
 /**
  * COLLECT. Server gift → lb_season2_claim (same request id on a retry); credits ONLY on ok (a replay of THIS request is
- * ok — its first answer was lost). Local gift → the base 300. The credit and the done flag land in the same tick.
+ * ok — its first answer was lost). Local gift → its planned gems. The credit and the done flag land in the same tick.
  * Returns { ok, gems, reason? } — ok:false with reason 'claimed' credits nothing; a thrown call = { ok:false, retry:true }.
  */
 export async function collectWelcome(plan, { rpc = boardRpc, secret, storage = globalThis.localStorage, grant = grantGems } = {}) {
@@ -177,18 +216,20 @@ export async function collectWelcome(plan, { rpc = boardRpc, secret, storage = g
 
 /**
  * THE BOOT CHECK. Resolves true when the menu may carry on (board pushes allowed), false when it is reloading into the
- * wiped save. Never throws. `show(plan)` mounts the welcome (lazy — default: ../../components/Season2Welcome.jsx).
+ * wiped save. Never throws. `show(plan)` settles a pending gift (default: collectSilently — no screen).
  */
 export async function bootSeason2({
   season2 = SEASON2, enabled = LEADERBOARD_ENABLED, caps = boardCaps, storage = globalThis.localStorage,
-  raw = null, reload = () => window.location.reload(), show = showWelcome, rpc = boardRpc,
+  raw = null, reload = reloadPage, show = collectSilently, rpc = boardRpc,
 } = {}) {
   if (!season2 || !enabled) return true;
   try {
     const c = await caps();
     if (!c || !c.season2Reset) return true; // the server reset has not run: phase-3 behaviour, nothing to do
     const r = raw || rawStorage(storage);
-    if (needsSeason2Wipe(r.getItem(ECON_KEY))) {
+    if (needsSeason2Wipe(r.getItem(ECON_KEY)) && isUnstampedSeason2Save(r)) {
+      r.setItem(ECON_KEY, String(SEASON2_ECON)); // a season-2 save that lost its stamp: keep it (daan oct27)
+    } else if (needsSeason2Wipe(r.getItem(ECON_KEY))) {
       const out = wipeForSeason2(r);
       // blocked storage can't keep the stamp → never reload (that would loop)
       if (out.hadSave && r.getItem(ECON_KEY) === String(SEASON2_ECON)) {
@@ -205,32 +246,10 @@ export async function bootSeason2({
   return true;
 }
 
-let mounted = false;
-/** Mount the welcome in its own root (a full-screen moment over the app; unmounts itself on PLAY). */
-export function showWelcome(plan, ctx) {
-  if (mounted || typeof document === 'undefined') return;
-  mounted = true;
-  Promise.all([import('react-dom/client'), import('react'), import('../../components/Season2Welcome.jsx')])
-    .then(([RD, React, M]) => {
-      const host = document.createElement('div');
-      host.id = 's2-welcome-root';
-      document.body.appendChild(host);
-      const root = RD.createRoot(host);
-      const close = () => {
-        root.unmount();
-        host.remove();
-        mounted = false;
-      };
-      root.render(React.createElement(M.default, {
-        plan,
-        startWallet: getGems(),
-        collect: () => collectWelcome(plan, ctx),
-        onClose: close,
-      }));
-    })
-    .catch(() => {
-      mounted = false;
-    });
+/** THE COMPENSATION PAGE IS GONE (Andy oct11 "remove the compensation page now"). A still-pending gift is credited
+ *  SILENTLY on boot (same claim path, same once-only flags) so nobody who never saw the page loses their gems. */
+export function collectSilently(plan, ctx) {
+  return collectWelcome(plan, ctx).catch(() => ({ ok: false, retry: true, gems: 0 }));
 }
 
 // the boot handle client.js waits on (set by installUi.jsx)

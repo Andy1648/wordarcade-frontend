@@ -154,7 +154,7 @@ test('spamPaidFraction: typed letters pay, spam-revealed ones do not, half-or-mo
   assert.equal(spamPaidFraction(0, 0), 0);
 });
 
-test('the second spam reveal in a word is a miss, and every spam reveal zeroes heat', () => {
+test('the second spam reveal in a word is a miss', () => {
   const eng = createSatRushEngine({ words: makeWords(mulberry32(5)), rng: mulberry32(6) });
   eng.nextWord();
   const outs = [];
@@ -163,7 +163,6 @@ test('the second spam reveal in a word is a miss, and every spam reveal zeroes h
   assert.equal(outs[2].spamMiss, false);
   assert.equal(outs[5].spamMiss, true);
   assert.equal(outs[5].revealedLetter, false);
-  assert.equal(eng.getState().heat, 0);
 });
 
 test('SPAM <= 10% of HONEST wins/min after the fix; HONEST unchanged +-5%', () => {

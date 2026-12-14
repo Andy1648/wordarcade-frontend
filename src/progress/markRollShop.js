@@ -5,12 +5,15 @@
 // MARKS v2 (Andy oct5): no ×10 — AUTO ROLL "until [tier] or better" (autoRoll) rolls one at a time instead.
 import { grantWins } from './wins.js';
 import { getGems, spendGems, ROLL_PRICE_GEMS } from './gems.js';
-import { getEquippedMark, equipMark } from './marks.js';
+import { grantGems } from './gemsCore.js';
+import { getEquippedMark, equipMark, markById } from './marks.js';
 import {
   ensureRollState, loadRollState, saveRollState, rollAndSave, refWordWins,
-  indexRewardWins, rollMarkById, equipRolled, equipDecision, wornMarkId, mainMultOf, wornMainOf, tierRank,
+  indexRewardWins, rollMarkById, permanentMarkById, equipRolled, equipDecision, wornMarkId, mainMultOf, wornMainOf, tierRank,
 } from './markRolls.js';
 import { rollsPerRoll } from './markPerks.js';
+import { unlistedEntry as unlistedById, UNLISTED_KEY } from '../unlisted/unlistedIds.js';
+import { ownsLadderGear } from './ladderGears.js';
 import { isBoostActive } from './boost.js';
 // PROGRESSION v3 (SEASON2, default OFF): ROLL EPIC+ / FILL INDEX achievement counters, and the R2 AUTO ROLL unlock.
 import { SEASON2, V3 } from './season.js'; // V3.store / V3.unlocks: installed lazily (season.js)
@@ -34,7 +37,24 @@ export function wearMark(id, earned = []) {
   if (id == null) return equipMark(null, earned);
   const r = rollMarkById(id);
   if (r && !r.legacy) return equipRolled(id) ? id : wornMarkId();
-  return equipMark(id, earned);
+  // A SEASON-2 EARNED gear the save owns through a maxed ladder: worn straight onto taw.mark. Checked BEFORE the legacy
+  // path (Andy oct22 "when u equip archivist it unequips the other gear"): ARCHIVIST / LEGEND / ETERNAL / HIGH ROLLER are
+  // ALSO season-1 marks (markById), so they fell to marks.equipMark, which judges the season-1 claimed list, refused, and
+  // answered with the legacy-only reader — the slot read empty (or the old gear) though the ladder was maxed.
+  if (permanentMarkById(id) && ownsLadderGear(id)) {
+    try { localStorage.setItem('taw.mark', id); } catch { /* blocked */ }
+    return wornMarkId();
+  }
+  if (permanentMarkById(id) && !markById(id)) { // a SEASON-2 EARNED gear (a maxed ladder): worn straight onto taw.mark
+    try { localStorage.setItem('taw.mark', id); } catch { /* blocked */ }
+    return wornMarkId(); // wornMarkId only reads it back when the save owns it
+  }
+  if (unlistedById(id)) { // THE UNLISTED: an owned one is worn straight onto taw.mark (wornMarkId accepts it)
+    try { if (JSON.parse(localStorage.getItem(UNLISTED_KEY) || '{}').owned?.[id]) localStorage.setItem('taw.mark', id); } catch { /* blocked */ }
+    return wornMarkId();
+  }
+  // a refused legacy mark keeps whatever is worn — never the legacy-only reader, which reads a worn ROLLED gear as none
+  return equipMark(id, earned) === id ? id : wornMarkId();
 }
 
 /**
@@ -46,13 +66,17 @@ export function wearMark(id, earned = []) {
  * It does NOT equip: the UI applies an 'auto' decision (applyRollEquip) when the reveal LANDS, so the
  * hero and the menu chip never change before the player has seen the result.
  */
-export function buyMarkRoll({ level = 1, rng = Math.random } = {}) {
+export function buyMarkRoll({ level = 1, rng = Math.random, picks = null } = {}) {
   const st = ensureRollState();
   const cost = nextRollCost(level, st);
   if (!cost.free && !spendGems(cost.gems)) return null; // short: nothing spent, nothing rolls
-  const n = rollsPerRoll();
+  // 036 SERVER ROLL: `picks` = the server's results ([{ mark, shiny }], lb_roll) — the roll lands on them exactly
+  const n = picks && picks.length ? picks.length : rollsPerRoll();
   const all = [];
-  for (let i = 0; i < n; i += 1) all.push(rollAndSave(rng, { boost: isBoostActive() }));
+  for (let i = 0; i < n; i += 1) {
+    const p = picks && picks[i];
+    all.push(rollAndSave(rng, { boost: isBoostActive(), ...(p ? { pickId: p.mark, shiny: !!p.shiny } : {}) }));
+  }
   if (cost.free) saveRollState({ ...loadRollState(), starter: true });
   let res = all[0];
   for (const r of all) if (tierRank(r.tier) >= tierRank(res.tier)) res = r;
@@ -73,15 +97,42 @@ export function buyMarkRoll({ level = 1, rng = Math.random } = {}) {
       lump += w;
     }
   }
+  // gear card v4: every duplicate in this roll pays its tier's gems (DUPE_GEMS), one grant per roll
+  let dupeGems = 0;
+  for (const r of all) dupeGems += r.dupeGems || 0;
+  if (dupeGems > 0) grantGems(dupeGems, 'dupe', { detail: res.markId });
   const worn = currentMain();
   const decision = equipDecision(res.markId, worn.id, worn.main);
   const fromMain = worn.id ? worn.main : wornMainOf(null);
   const toMain = mainMultOf(res.markId);
-  return { ...res, state: all[all.length - 1].state, spent: cost.gems, free: cost.free, decision, fromMain, toMain, lump, extra };
+  return { ...res, state: all[all.length - 1].state, spent: cost.gems, free: cost.free, decision, fromMain, toMain, lump, extra, dupeGemsPaid: dupeGems };
 }
 
-/** The tiers AUTO ROLL can stop on ("until [tier] or better"). */
-export const AUTO_ROLL_TIERS = ['rare', 'epic', 'legendary', 'mythic', 'secret'];
+/**
+ * 060 GUARANTEED ROLL: land a server TICKET's pick ({ mark, shiny }, lb_ticket_roll) — FREE (no gems), no pity / roll
+ * count change, every INDEX reward and dupe refund as a normal roll. `floor` = the ticket's tier ('legendary').
+ * Returns the same shape as buyMarkRoll (+ `ticket`), or null without a valid pick.
+ */
+export function buyTicketRoll({ pick, floor } = {}) {
+  if (!pick || !rollMarkById(pick.mark)) return null;
+  ensureRollState();
+  const res = rollAndSave(Math.random, { boost: isBoostActive(), pickId: pick.mark, shiny: !!pick.shiny, ticket: floor || true });
+  if (SEASON2) {
+    V3.store.noteMarkSeen(res.markId);
+    if (tierRank(res.tier) >= tierRank('epic')) V3.store.bumpCounter('epic');
+  }
+  const lump = indexRewardWins(res, refWordWins());
+  if (lump > 0) grantWins(lump, 'MARKS INDEX', { detail: 'index' });
+  if (res.dupeGems > 0) grantGems(res.dupeGems, 'dupe', { detail: res.markId });
+  const worn = currentMain();
+  return {
+    ...res, spent: 0, free: true, decision: equipDecision(res.markId, worn.id, worn.main),
+    fromMain: worn.id ? worn.main : wornMainOf(null), toMain: mainMultOf(res.markId), lump, extra: [], dupeGemsPaid: res.dupeGems || 0,
+  };
+}
+
+/** The tiers AUTO ROLL can stop on ("until [tier] or better"). GEAR POOL v2: no RARE — RARE is the floor, every roll. */
+export const AUTO_ROLL_TIERS = ['epic', 'legendary', 'mythic', 'secret'];
 const AUTO_ROLL_CAP = 100000; // a hard stop so no loop can run away (the gems run out long before)
 
 /**

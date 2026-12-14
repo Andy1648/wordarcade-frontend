@@ -22,7 +22,7 @@
 }
 .sp2-scale {
   position: relative;
-  width: 1280px;
+  width: var(--sp2-w, 1280px);
   height: 720px;
   max-width: 100vw;
   max-height: 100vh;
@@ -81,7 +81,7 @@
 .sp2-plate-a {
   position: absolute;
   inset: 0;
-  background: var(--k-gold);
+  background: var(--pf-plate, var(--k-gold)); /* the POWER FORM's own plate colour (powerArt.js) */
   border: var(--k-ink-xl) solid var(--k-ink);
   box-shadow: var(--k-sh-l) var(--k-sh-l) 0 var(--k-ink);
   transform: rotate(-6deg);
@@ -89,19 +89,69 @@
 .sp2-plate-b {
   position: absolute;
   inset: 20px;
-  background: #3d2a05;
+  background: var(--pf-inner, #3d2a05);
   border: var(--k-ink-l) solid var(--k-ink);
   transform: rotate(-6deg);
 }
+/* EVOLVE (oct24): the white flash a new POWER FORM lands on (one finite opacity run, ShopV2 EVOLVE_FLASH) */
+.sp2-evolve { position: absolute; inset: 0; background: #fff; border: var(--k-ink-xl) solid var(--k-ink); transform: rotate(-6deg); opacity: 0; pointer-events: none; }
+/* THE NEXT FORM, blacked out in the plate's corner: you can see there's more, not what it is */
+.sp2-next {
+  position: absolute; right: -22px; bottom: -16px; z-index: 2; width: 58px; height: 58px; display: grid; place-items: center;
+  background: #1a0b2e; border: 3px solid var(--k-ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--k-ink); transform: rotate(5deg);
+}
+.sp2-next img { width: 44px; height: 44px; object-fit: contain; filter: brightness(0) drop-shadow(1px 1px 0 #6b5a8e); }
+.sp2-next-at {
+  position: absolute; left: 50%; bottom: -12px; translate: -50% 0; padding: 0 5px;
+  font: 400 var(--fs-k13) 'Bungee', sans-serif; color: #000; background: var(--k-yellow); border: 2px solid var(--k-ink); border-radius: 5px; white-space: nowrap;
+}
 .sp2-plate-ico { position: absolute; left: 23px; top: 23px; }
+.sp2-plate-art { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); } /* the painted battery (sized like the 104 kit icon it replaced; the phone rules below shrink it) */
+/* POWER SURGE (R5 oct8 #1): while HOLD TO BUY is held the plate squashes and charges and the bolt flickers + swells —
+   ONE finite 1 s run (= the hold), transform/opacity only, will-change only for its life (`.is-held` drops it). Release
+   early → the hold cancels and both snap to rest; complete → onPower bumps the plate and lands the NOW number. */
+.sp2-power:has(.kb--hold.is-held) .sp2-plate-a {
+  animation: sp2-surge-plate 1s cubic-bezier(.3, .7, .4, 1) forwards;
+  will-change: transform;
+}
+.sp2-power:has(.kb--hold.is-held) .sp2-plate-ico {
+  animation: sp2-surge-bolt 1s linear forwards;
+  will-change: transform, opacity;
+}
+@keyframes sp2-surge-plate {
+  0% { transform: rotate(-6deg) scale(1, 1); }
+  25% { transform: rotate(-6deg) scale(1.03, .96); }
+  55% { transform: rotate(-7deg) scale(1.06, .91); }
+  80% { transform: rotate(-8deg) scale(1.09, .87); }
+  100% { transform: rotate(-9deg) scale(1.12, .84); }
+}
+@keyframes sp2-surge-bolt {
+  0% { transform: scale(1); opacity: 1; }
+  20% { transform: scale(1.04); opacity: .55; }
+  30% { transform: scale(1.06); opacity: 1; }
+  45% { transform: scale(1.08) rotate(-3deg); opacity: .6; }
+  55% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  70% { transform: scale(1.14) rotate(-2deg); opacity: .7; }
+  78% { transform: scale(1.18) rotate(3deg); opacity: 1; }
+  90% { transform: scale(1.22) rotate(-2deg); opacity: .8; }
+  100% { transform: scale(1.26); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp2-power:has(.kb--hold.is-held) .sp2-plate-a,
+  .sp2-power:has(.kb--hold.is-held) .sp2-plate-ico { animation: none; will-change: auto; }
+}
 .sp2-pw { margin-top: 12px; display: flex; align-items: baseline; gap: 10px; }
 .sp2-pw-lab,
 .sp2-pw-arrow,
 .sp2-pw-now,
 .sp2-pw-next,
+.sp2-mult-now,
+.sp2-mult-arrow,
+.sp2-mult-next,
 .sp2-per-now,
 .sp2-per-arrow,
-.sp2-per-next {
+.sp2-per-next,
+.sp2-per-lab {
   font-family: var(--k-display);
   text-transform: uppercase;
   line-height: 1;
@@ -110,23 +160,33 @@
 .sp2-pw-arrow { font-size: var(--fs-k30); color: var(--k-yellow); }
 .sp2-pw-now,
 .sp2-pw-next,
+.sp2-mult-now,
+.sp2-mult-next,
 .sp2-per-now,
 .sp2-per-next {
   -webkit-text-stroke: var(--k-stroke-l) var(--k-ink);
   paint-order: stroke fill;
 }
-.sp2-pw-now { font-size: var(--fs-k44); color: var(--k-white); }
-.sp2-pw-next { font-size: var(--fs-k44); color: var(--k-yellow); }
-.sp2-per { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
-.sp2-per-now { font-size: var(--fs-k26); color: var(--k-white); -webkit-text-stroke-width: var(--k-stroke-m); }
-.sp2-per-arrow { font-size: var(--fs-k20); color: var(--k-yellow); }
-.sp2-per-next { font-size: var(--fs-k34); color: var(--k-cyan); }
-.sp2-per-lab { font-size: var(--fs-k14); color: var(--k-dim); }
+/* THE EFFECT — the one headline number on the panel (R2 oct8 #3): ×4 → ×8 */
+.sp2-mult { margin-top: 10px; display: flex; align-items: baseline; gap: 10px; }
+.sp2-mult-now { font-size: var(--fs-k38); color: var(--k-white); }
+.sp2-mult-arrow { font-size: var(--fs-k30); color: var(--k-yellow); }
+.sp2-mult-next { font-size: var(--fs-k60); color: var(--k-cyan); -webkit-text-stroke-width: var(--k-stroke-xl); text-shadow: 5px 5px 0 var(--k-ink); }
+.sp2-pw-now { font-size: var(--fs-k38); color: var(--k-white); }
+.sp2-pw-next { font-size: var(--fs-k38); color: var(--k-yellow); }
+/* the honest rate under it — the same number as the menu's "+N XP / KEY" line */
+.sp2-per { margin-top: 8px; display: flex; align-items: baseline; gap: 8px; }
+.sp2-per-now { font-size: var(--fs-k22); color: var(--k-white); -webkit-text-stroke-width: var(--k-stroke-m); }
+.sp2-per-arrow { font-size: var(--fs-k18); color: var(--k-yellow); }
+.sp2-per-next { font-size: var(--fs-k26); color: var(--k-cyan); -webkit-text-stroke-width: var(--k-stroke-m); }
+.sp2-per-lab { margin-left: 2px; font-size: var(--fs-k16); color: var(--k-dim); }
 .sp2-buy { margin-top: auto; padding-top: 10px; }
-.sp2-buy .kb-sub { display: inline-flex; align-items: center; gap: 6px; }
+/* THE PRICE is the other big number — on the button, where the hold happens (28px; "N MORE" when short) */
+.sp2-buy .kb-sub { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-k28); margin-top: 2px; }
+.sp2-buy .kb-sub .kit-icon { width: 24px; height: 24px; }
 
 /* ---- STOCK (right) ---- */
-.sp2-stock { grid-area: stock; min-height: 0; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.sp2-stock { grid-area: stock; min-height: 0; display: flex; flex-direction: column; gap: 8px; position: relative; }
 .sp2-stock-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .sp2-stock-title { display: flex; align-items: baseline; gap: 12px; }
 .sp2-stock-name {
@@ -143,9 +203,15 @@
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  /* two rows fill the panel; more items scroll (Andy oct8: "a boost section and scroll down for more"). The DAILY FREE
+     DROP tile sits above the tabs, so a row is never allowed under its content (--sp2-row-min): on a very short window
+     the grid scrolls instead of clipping the gem price off a card. */
+  --sp2-row-min: 198px;
+  grid-auto-rows: max(var(--sp2-row-min), calc((100% - 18px) / 2));
+  gap: 18px;
   padding: 0 9px 9px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .sp2-cell { min-width: 0; min-height: 0; position: relative; }
 .sp2-card.kstc { width: 100%; height: 100%; cursor: pointer; font-family: var(--k-mono); }
@@ -170,7 +236,7 @@
   font-size: var(--fs-k14);
   color: var(--k-ink);
 }
-.sp2-ico { margin-top: 6px; flex: 0 0 auto; }
+.sp2-ico { margin-top: 4px; flex: 0 0 auto; width: 46px; height: 46px; }
 .sp2-big {
   margin-top: 2px;
   font-family: var(--k-display);
@@ -180,6 +246,18 @@
   color: var(--k-yellow);
   -webkit-text-stroke: var(--k-stroke-l) var(--k-ink);
   paint-order: stroke fill;
+}
+.sp2-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp2-left { flex: 0 0 auto; margin-left: 6px; }
+.sp2-time {
+  margin-top: 2px;
+  font-family: var(--k-mono);
+  font-weight: 700;
+  font-size: var(--fs-k14);
+  color: var(--k-dim);
+  text-align: center;
+  padding: 0 6px;
+  line-height: 1.1;
 }
 .sp2-what {
   margin-top: 4px;
@@ -193,7 +271,7 @@
 .sp2-price {
   margin: auto 10px 10px;
   align-self: stretch;
-  height: 38px;
+  height: 34px;
   flex: 0 0 auto;
   box-sizing: border-box;
   display: flex;
@@ -226,7 +304,7 @@
 .sp2-note { position: absolute; left: 0; right: 0; bottom: -22px; min-height: 20px; text-align: center; font-size: var(--fs-k15); color: var(--k-yellow); }
 
 /* ---- short laptops (1280×551, 1366×657) ---- */
-@media (min-width: 700px) and (max-height: 680px) {
+@media (min-width: 1000px) and (max-height: 680px) {
   .sp2-stage { padding: 8px 32px 24px; row-gap: 6px; grid-template-columns: 350px minmax(0, 1fr); column-gap: 30px; }
   .sp2-head { min-height: 80px; }
   .sp2-title { font-size: var(--fs-k44); }
@@ -234,28 +312,34 @@
   .sp2-plate { width: 110px; height: 110px; }
   .sp2-plate-b { inset: 15px; }
   .sp2-plate-ico { left: 15px; top: 15px; width: 80px; height: 80px; }
-  .sp2-pw { margin-top: 8px; }
+  .sp2-pw { margin-top: 6px; }
   .sp2-pw-now,
-  .sp2-pw-next { font-size: var(--fs-k38); }
-  .sp2-per { margin-top: 6px; }
-  .sp2-per-next { font-size: var(--fs-k30); }
-  .sp2-stock { gap: 8px; }
-  .sp2-grid { gap: 14px; }
-  .sp2-ico { width: 52px; height: 52px; margin-top: 4px; }
+  .sp2-pw-next { font-size: var(--fs-k32); }
+  .sp2-mult { margin-top: 6px; }
+  .sp2-mult-now { font-size: var(--fs-k32); }
+  .sp2-mult-next { font-size: var(--fs-k44); }
+  .sp2-per { margin-top: 4px; }
+  .sp2-buy .kb-sub { font-size: var(--fs-k24); }
+  .sp2-stock { gap: 6px; }
+  .sp2-grid { gap: 12px; --sp2-row-min: 178px; }
+  .sp2-band { height: 28px; }
+  .sp2-ico { width: 42px; height: 42px; margin-top: 3px; }
   .sp2-big { font-size: var(--fs-k26); }
   .sp2-what { font-size: var(--fs-k14); margin-top: 2px; }
-  .sp2-price { height: 34px; margin: auto 8px 8px; font-size: var(--fs-k18); }
+  .sp2-price { height: 30px; margin: auto 8px 8px; font-size: var(--fs-k18); }
 }
-@media (min-width: 700px) and (max-height: 580px) {
+@media (min-width: 1000px) and (max-height: 580px) {
   .sp2-forever { display: none; }
   .sp2-ico { width: 40px; height: 40px; }
-  .sp2-what { font-size: var(--fs-k13); }
+  .sp2-grid { --sp2-row-min: 172px; }
+  .sp2-what { font-size: var(--fs-k14); }
   .sp2-price { height: 30px; }
   .sp2-band { height: 26px; }
 }
 
 /* ---- phones: one column; POWER is a compact row; the stock is a 3 × 2 grid of small cards ---- */
-@media (max-width: 699px) {
+@media (max-width: 999px) { /* Andy oct14: tablets + narrow laptops take the stacked layout (the 1280 stage squeezed under 1000) */
+  .sp2-back { margin-bottom: 6px; } /* the kit hull at its phone size, a breath above the UPGRADES title (back/close sweep) */
   .sp2 { align-items: flex-start; overflow-y: auto; }
   .sp2-scale { width: 100%; height: auto; max-height: none; transform: none; }
   .sp2-stage {
@@ -268,7 +352,6 @@
     row-gap: 12px;
   }
   .sp2-head { flex-wrap: wrap; min-height: 0; row-gap: 0; }
-  .sp2-back { transform: scale(.8); transform-origin: 0 50%; margin: -8px -37px -8px 0; }
   .sp2-title { font-size: var(--fs-k38); }
   .sp2-pills { width: 100%; justify-content: flex-start; gap: 34px; height: 50px; }
   /* the pills at 0.65 (their names would drop under 13px — the icons say WINS / GEMS) */
@@ -279,39 +362,754 @@
     border-top-width: 8px;
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
-    grid-template-areas: 'plate pw' 'plate per' 'plate perlab' 'buy buy';
+    grid-template-areas: 'plate pw' 'plate mult' 'plate per' 'buy buy';
     column-gap: 14px;
     align-items: center;
     justify-items: start;
   }
   .sp2-forever { display: none; }
   .sp2-plate { grid-area: plate; width: 76px; height: 76px; margin: 0; }
+  /* the next-form badge tucks onto the plate's bottom-right corner, smaller (the numbers sit right beside the plate) */
+  .sp2-next { right: -8px; bottom: -10px; width: 34px; height: 34px; border-width: 2px; }
+  .sp2-next img { width: 26px; height: 26px; }
+  .sp2-next-at { bottom: -10px; font-size: var(--fs-k13); padding: 0 3px; }
   .sp2-plate-b { inset: 10px; }
   .sp2-plate-ico { left: 8px; top: 8px; width: 60px; height: 60px; }
   .sp2-pw { grid-area: pw; margin-top: 0; }
   .sp2-pw-lab { font-size: var(--fs-k18); }
   .sp2-pw-now,
-  .sp2-pw-next { font-size: var(--fs-k32); }
-  .sp2-per { grid-area: per; margin-top: 2px; }
+  .sp2-pw-next { font-size: var(--fs-k28); }
+  .sp2-mult { grid-area: mult; margin-top: 2px; gap: 8px; }
+  .sp2-mult-now { font-size: var(--fs-k28); }
+  .sp2-mult-arrow { font-size: var(--fs-k22); }
+  .sp2-mult-next { font-size: var(--fs-k44); text-shadow: 4px 4px 0 var(--k-ink); }
+  .sp2-per { grid-area: per; margin-top: 2px; gap: 6px; flex-wrap: wrap; }
   .sp2-per-now { font-size: var(--fs-k20); }
-  .sp2-per-next { font-size: var(--fs-k24); }
-  .sp2-per-lab { grid-area: perlab; font-size: var(--fs-k13); }
+  .sp2-per-next { font-size: var(--fs-k22); }
+  .sp2-per-lab { font-size: var(--fs-k14); }
+  .sp2-buy .kb-sub { font-size: var(--fs-k24); }
   .sp2-buy { grid-area: buy; justify-self: center; margin-top: 6px; padding-top: 0; }
   .sp2-stock { gap: 8px; }
   .sp2-stock-head { min-height: 0; }
   .sp2-stock-title { flex-direction: column; gap: 0; }
   .sp2-stock-name { font-size: var(--fs-k28); }
-  .sp2-stock-sub { font-size: var(--fs-k13); }
+  .sp2-stock-sub { font-size: var(--fs-k14); }
   .sp2-timer .ktc { width: 150px; }
-  .sp2-grid { grid-template-rows: none; grid-auto-rows: 182px; gap: 12px; padding: 0 7px 7px 0; }
+  /* 196 -> 224: the WHAT + TIME lines added by the "boost what?" pass wrap on a 110px-wide card, and the
+     tallest card (EVERYTHING BOOST's three-line WHAT) needs the most — at 196
+     its gem price was pushed clean out of the card (measured: 225 by 21px, 150 and SOON by 10px). Numbers never
+     leave their boxes. The phone shop already scrolls, so the taller row costs nothing. */
+  .sp2-grid { grid-template-rows: none; grid-auto-rows: 224px; gap: 12px; padding: 0 7px 7px 0; }
   .sp2-card .kstc-card { box-shadow: 5px 5px 0 var(--k-ink); border-width: var(--k-ink-m); }
   .sp2-card .kstc-anchor { transform: scale(.5); }
-  .sp2-band { height: 36px; padding: 0 4px; flex-direction: column; justify-content: center; align-items: center; font-size: var(--fs-k13); line-height: 1.05; }
+  .sp2-band { height: 36px; padding: 0 4px; flex-direction: column; justify-content: center; align-items: center; font-size: var(--fs-k14); line-height: 1.05; }
   .sp2-ico { width: 40px; height: 40px; margin-top: 4px; }
   .sp2-big { font-size: var(--fs-k22); -webkit-text-stroke-width: var(--k-stroke-m); }
-  .sp2-what { font-size: var(--fs-k13); line-height: 1.1; padding: 0 2px; }
+  .sp2-what { font-size: var(--fs-k14); line-height: 1.1; padding: 0 2px; }
   .sp2-price { height: 30px; margin: auto 5px 5px; font-size: var(--fs-k16); gap: 3px; }
   .sp2-price .kit-icon { width: 16px; height: 16px; }
   .sp2-float { font-size: var(--fs-k18); }
-  .sp2-note { bottom: -24px; font-size: var(--fs-k13); }
+  .sp2-note { bottom: -24px; font-size: var(--fs-k14); }
+  /* the SEALED ROLL shares the phone's first stock row with the FREE chest (Andy: the new thing is SEEN, never below a
+     scroll; move 8: FREE first): tabs in ONE row (the chip drops under them) */
+  .sp2-stock-head { flex-wrap: wrap; row-gap: 8px; }
+  .sp2-shelf-sub { display: none; } /* the shelf line is desktop flavour; on a phone the page scrolls and the tabs say it */
+  .sp2-cell.is-chest { order: 1; }
+  .sp2-cell.is-boost { order: 2; }
+}
+
+/* ---- shelves: BOOSTS | LOOKS | CODES (Andy oct8 — the season-1 POP STYLES, SOUND PACKS and CODES are back) ---- */
+.sp2-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+.sp2-tab {
+  min-height: 44px;
+  padding: 0 14px;
+  background: #1a0b2e;
+  color: var(--k-dim);
+  border: 4px solid #3a2560;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--k-ink);
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-k22);
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.sp2-tab:hover { transform: translate(-2px, -2px); }
+.sp2-tab:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--k-ink); }
+.sp2-tab.is-on { background: var(--k-cyan); color: var(--k-ink); border-color: #12A99A; }
+.sp2-shelf-sub { margin-top: -6px; }
+.sp2-grid[hidden] { display: none; }
+/* Andy oct19 "the notification dot is behind the card … the daily chest": the grid is a scroll box, so a card's corner
+   dot (8px past the card) was clipped at its top edge — the grid keeps a dot's room on the top and right */
+.sp2-grid { padding-top: 10px; padding-right: 10px; }
+.sp2-shelf { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 9px 9px 0; }
+.sp2-looks-h {
+  margin: 4px 0 8px;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-weight: 400;
+  font-size: var(--fs-k20);
+  color: var(--k-yellow);
+}
+.sp2-looks-h span { font-family: var(--k-mono); font-weight: 700; font-size: var(--fs-k14); color: var(--k-dim); }
+.sp2-looks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.sp2-look {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  min-width: 0;
+  background: #1a0b2e;
+  border: 4px solid #3a2560;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--k-ink);
+}
+.sp2-look.is-on { border-color: #12A99A; }
+.sp2-look-xp { font-family: var(--k-display); font-size: var(--fs-k16); color: var(--k-yellow); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.sp2-look-name { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k18); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp2-look-what { font-family: var(--k-mono); font-weight: 700; font-size: var(--fs-k14); color: var(--k-dim); }
+.sp2-look-act {
+  margin-top: auto;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-k18);
+  border-radius: 6px;
+}
+.sp2-look-on { background: #12A99A; color: var(--k-ink); border: 3px solid var(--k-ink); }
+.sp2-look-btn { background: var(--k-yellow); color: var(--k-ink); border: 3px solid var(--k-ink); cursor: pointer; transition: transform 120ms ease-out; }
+.sp2-look-btn:hover:not(:disabled) { transform: translate(-2px, -2px); }
+.sp2-look-btn:active:not(:disabled) { transform: translate(3px, 3px); }
+.sp2-look-buy { background: var(--k-cyan); }
+.sp2-look-btn:disabled { background: var(--k-panel); color: var(--k-mute); cursor: not-allowed; }
+
+/* ---- THE DAILY CHEST shelf item + its popup (Andy oct10) ---- */
+.sp2-chest-art { position: relative; flex: 0 0 auto; width: 60px; height: 60px; margin-top: 2px; display: block; }
+.sp2-chest-art img { position: absolute; inset: -12%; width: 124%; height: 124%; display: block; object-fit: contain; pointer-events: none; user-select: none; }
+/* the painted chest (oct29, boostArt CHEST_ART): it hops + tilts on hover, sits back dimmer once claimed */
+.sp2-chest-paint { transform-origin: 50% 85%; transition: transform 200ms cubic-bezier(.3, 1.6, .5, 1); }
+@media (hover: hover) { .sp2-chest.is-ready:hover .sp2-chest-paint { transform: translateY(-6%) rotate(-6deg) scale(1.06); } }
+.sp2-chest.is-claimed .sp2-chest-paint { transform: scale(.9); opacity: .55; }
+.sp2-chest .sp2-price { background: var(--k-yellow, #FFE94A); color: #000; }
+.sp2-dot { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: #FF3D7F; border: 3px solid #000; pointer-events: none; z-index: 4; }
+@media (max-width: 999px) { .sp2-chest-art { width: 44px; height: 44px; } }
+
+.sp2-pop { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.sp2-pop-in { position: relative; width: min(520px, 100%); animation: sp2-pop-in 240ms cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes sp2-pop-in { from { transform: scale(.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.sp2-pop-x { position: absolute; z-index: 3; top: -18px; left: -12px; width: 48px; height: 48px; border-radius: 8px; border: 4px solid #000; background: var(--k-pink, #FF4FA3); color: #fff; font-family: var(--k-display); font-size: var(--fs-k22); line-height: 1; box-shadow: 4px 4px 0 #000; cursor: pointer; -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
+.sp2-pop-x:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.sp2-pop-x:focus-visible { outline: 3px solid var(--k-cyan); outline-offset: 3px; }
+/* the drop, as a POPUP: one column — the chest big, then the tier name, the stamp, the tier row */
+.sp2-pop .dd { height: auto; }
+.sp2-pop .dd-tap {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'chest' 'head' 'stamp' 'row';
+  justify-items: center;
+  row-gap: 12px;
+  padding: 26px 18px 20px;
+  text-align: center;
+}
+.sp2-pop .dd-head { align-items: center; padding-right: 0; }
+.sp2-pop .dd-chest { width: 150px; height: 150px; }
+.sp2-pop .dd-burst { left: -59px; top: -64px; width: 268px; height: 268px; }
+.sp2-pop .dd-big { font-size: var(--fs-k34); }
+.sp2-pop .dd-stamp { justify-self: center; }
+.sp2-pop .dd-reward { justify-self: center; }
+.sp2-pop .dd-row { justify-content: center; width: 100%; }
+.sp2-pop .dd.is-odds .dd-tap { grid-template-areas: 'odds'; }
+.sp2-pop .dd.is-odds .dd-chest { display: none; }
+@media (prefers-reduced-motion: reduce) { .sp2-pop-in { animation: none; } .sp2-chest-lid { transition: none; } }
+
+/* ---- PROPORTIONS (Andy oct14 "numbers going off line"): 700–1279px. The 1280×720 stage only ever scales UP, so
+   below 1280 it was squeezed — the GEMS pill ran off the right edge, CODES dropped to a second row and every boost name
+   read "LUCK BO…". The columns + header tighten here instead of scaling the type under the 13px floor, and a card's
+   stock reads "×3" (the word LEFT goes) so its name keeps the room. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .sp2-stage { padding: 16px 20px 24px; grid-template-columns: 300px minmax(0, 1fr); column-gap: 20px; }
+  .sp2-head { gap: 10px; }
+  .sp2-title { font-size: var(--fs-k44); }
+  .sp2-pills { gap: 14px; }
+  .sp2-pills .kp-name { display: none; }
+  .sp2-tabs { flex-wrap: nowrap; gap: 8px; }
+  .sp2-left-w { display: none; }
+}
+
+/* ---- ENTRANCE (Andy oct14 "simplistic animation (and transitions?) … ensure too many dont get bombarded"): the screen
+   arrives the way the patch notes do — the title SLAMS, then each panel RISES once, staggered. One finite one-shot per
+   element on open, the `scale` / `translate` properties only (they compose with any resting transform), nothing at
+   rest, none under reduced motion. */
+.sp2-title { animation: sp2-enter-slam 300ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 both; }
+.sp2-power { animation: sp2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 60ms 1 both; }
+.sp2-stock { animation: sp2-enter-rise 300ms cubic-bezier(0.2, 1.2, 0.4, 1) 120ms 1 both; }
+@keyframes sp2-enter-slam { 0% { scale: 1.3; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+@keyframes sp2-enter-rise { 0% { translate: 0 18px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp2-title, .sp2-power, .sp2-stock { animation: none; }
+}
+
+/* ===== PRODUCT CARDS (oct16, Andy "items in shop have horrendous design … everything just looks so basic — nothing
+   themed to what the main page looks like") — the menu's game-card language on the shelf: each card dealt at a small
+   tilt (alternating, like a hand of cards), the stock as a round sticker slapped on the corner, the art big, the
+   effect number loud in the item's rarity colour with a hard shadow, the price a chunky tag that sits on its shadow. */
+.sp2-cell:nth-child(3n+1) .sp2-card { transform: rotate(-1.4deg); }
+.sp2-cell:nth-child(3n+2) .sp2-card { transform: rotate(0.9deg); }
+.sp2-cell:nth-child(3n) .sp2-card { transform: rotate(-0.5deg); }
+.sp2-card .kstc-card { border-color: var(--sp2-line); border-width: 5px; box-shadow: 7px 7px 0 var(--k-ink); }
+.sp2-band { justify-content: center; border-bottom-color: var(--k-ink); }
+.sp2-name { font-size: var(--fs-k16); letter-spacing: 0.04em; }
+.sp2-left {
+  position: absolute; z-index: 2; top: 36px; right: 8px; margin: 0;
+  width: 50px; height: 50px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  background: var(--k-yellow, #FFE94A); border: 3px solid var(--k-ink); box-shadow: 3px 3px 0 var(--k-ink);
+  font-family: var(--k-display); font-size: var(--fs-k18); color: var(--k-ink);
+  transform: rotate(12deg);
+}
+.sp2-left-w { font-size: var(--fs-k13); }
+.sp2-card.is-common .sp2-left { background: #fff; }
+.sp2-ico { width: 56px; height: 56px; margin-top: 8px; }
+.sp2-art { width: 96px; height: 96px; margin-top: 2px; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); }
+.sp2-big {
+  margin-top: 2px; font-size: var(--fs-k34);
+  color: var(--sp2-line); -webkit-text-stroke: 6px var(--k-ink); text-shadow: 4px 4px 0 var(--k-ink);
+}
+.sp2-card.is-common .sp2-big { color: #fff; }
+.sp2-price {
+  height: 38px; margin: auto 12px 12px; font-size: var(--fs-k22);
+  border-width: 4px; box-shadow: 4px 4px 0 var(--k-ink); transform: rotate(-1deg);
+  border-radius: 8px;
+}
+@media (hover: hover) {
+  .sp2-card.kstc:hover .sp2-price { transform: rotate(-1deg) translate(-1px, -2px); transition: transform .1s; }
+}
+.sp2-card.kstc:active .sp2-price { transform: rotate(-1deg) translate(3px, 3px); box-shadow: 1px 1px 0 var(--k-ink); }
+/* the chest keeps its yellow face; its ×1 sticker matches */
+.sp2-chest .sp2-left { background: #fff; }
+/* short desktop + phone: the same card, tighter */
+@media (max-height: 760px) and (min-width: 1000px) {
+  .sp2-left { top: 32px; width: 44px; height: 44px; font-size: var(--fs-k16); }
+  .sp2-ico { width: 52px; height: 52px; margin-top: 6px; }
+  .sp2-art { width: 76px; height: 76px; }
+  .sp2-big { font-size: var(--fs-k30); }
+  .sp2-price { height: 34px; margin: auto 10px 10px; font-size: var(--fs-k18); }
+}
+@media (max-width: 999px) {
+  .sp2-cell .sp2-card { transform: none; }
+  .sp2-cell:nth-child(odd) .sp2-card { transform: rotate(-1deg); }
+  .sp2-cell:nth-child(even) .sp2-card { transform: rotate(0.8deg); }
+  .sp2-left { top: 40px; right: 4px; width: 38px; height: 38px; font-size: var(--fs-k14); border-width: 2px; }
+  .sp2-big { font-size: var(--fs-k26); -webkit-text-stroke-width: 4px; text-shadow: 2px 2px 0 var(--k-ink); }
+  .sp2-ico { width: 44px; height: 44px; }
+  .sp2-art { width: 64px; height: 64px; }
+  .sp2-price { height: 32px; margin: auto 6px 6px; font-size: var(--fs-k16); border-width: 3px; box-shadow: 3px 3px 0 var(--k-ink); }
+}
+/* the busiest card (EVERYTHING BOOST: two-line WHAT + a long TIME) keeps its price inside the card */
+.sp2-card-in[data-stock="extend"] .sp2-what { line-height: 1.05; }
+.sp2-card-in[data-stock="extend"] .sp2-big { font-size: var(--fs-k30); }
+/* painted art fit (art run oct16): the art is bigger than the kit icon it replaces but must not push the gem price onto
+   the card's bottom edge — it overlaps its own transparent margin instead of taking height */
+.sp2-art { margin: -6px 0 -10px; }
+@media (max-height: 760px) and (min-width: 1000px) { .sp2-art { width: 80px; height: 80px; margin: -10px 0 -7px; } }
+/* the phone: two wide cards a row, not three 110px slivers ("WINS BOOST" was clipped to "VINS BOOS") */
+@media (max-width: 999px) {
+  .sp2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 214px; }
+  .sp2-art { width: 76px; height: 76px; margin: -4px 0 -8px; }
+}
+/* VERY SHORT desktop (≤ 580 tall, e.g. a 1280×495 window): the product-card rules above re-grew every card past its
+   172px row and clipped the gem price (even the chest's FREE) — the tight sizes win again here, art included */
+@media (min-width: 1000px) and (max-height: 580px) {
+  .sp2-left { top: 30px; width: 40px; height: 40px; font-size: var(--fs-k14); }
+  .sp2-art { width: 58px; height: 58px; margin: -6px 0 -6px; }
+  .sp2-ico { width: 40px; height: 40px; margin-top: 2px; }
+  .sp2-big { font-size: var(--fs-k24); }
+  .sp2-price { height: 30px; margin: auto 8px 8px; font-size: var(--fs-k16); }
+}
+
+/* ===== POP STYLE ART (oct16): the painted burst swatch tops each pop-style card; hover pops it (transform only, no
+   loop); a style you can't afford yet keeps its art (something to chase), just dimmed; LEGEND wears a gold frame ===== */
+.sp2-look.has-art { align-items: center; text-align: center; padding-top: 6px; }
+.sp2-look.has-art .sp2-look-name,
+.sp2-look.has-art .sp2-look-what { max-width: 100%; }
+.sp2-look.has-art .sp2-look-act { align-self: stretch; }
+.sp2-look-art {
+  display: block; width: 96px; height: 96px; margin: 0 auto -2px; object-fit: contain;
+  filter: drop-shadow(3px 3px 0 #000);
+  transform: rotate(-4deg); transition: transform 180ms cubic-bezier(.2, 1.4, .4, 1);
+}
+.sp2-look:nth-child(even) .sp2-look-art { transform: rotate(3deg); }
+@media (hover: hover) {
+  .sp2-look.has-art:hover .sp2-look-art { transform: scale(1.14) rotate(-8deg); }
+}
+.sp2-look.is-locked .sp2-look-art { opacity: 0.55; }
+.sp2-look.is-legend { border-color: #FFC23D; background: #2a1604; }
+.sp2-look.is-legend .sp2-look-art { width: 112px; height: 112px; }
+.sp2-look.is-legend .sp2-look-name { color: #FFE94A; }
+@media (prefers-reduced-motion: reduce) { .sp2-look-art { transition: none; } }
+@media (min-width: 1000px) and (max-height: 580px) { .sp2-look-art { width: 72px; height: 72px; } .sp2-look.is-legend .sp2-look-art { width: 84px; height: 84px; } }
+@media (max-width: 999px) { .sp2-look-art { width: 80px; height: 80px; } }
+.sp2-look.is-legend.is-locked .sp2-look-art { opacity: 1; } /* the rarest stays in full colour — it is the thing to chase */
+.sp2-look.has-art .sp2-look-act { margin-top: auto; } /* price buttons line up across a row */
+
+/* Andy oct19 "the costs of upgrades in shop are getting overlapped by the lower boundaries of the cards": on a short row
+   (a 768/551 laptop, a 2-line name like EVERYTHING BOOST) the card's stack outgrew the card and pushed the price over the
+   bottom border. The ART gives way now (object-fit keeps its shape), never the price; and the phone row is back to the
+   224px the OVERDRIVE card needs (a later rule had set 214). e2e/shop-price-fit.spec.js holds it. */
+.sp2-card-in > .sp2-art,
+.sp2-card-in > .sp2-ico,
+.sp2-card-in > .sp2-chest-art { flex: 0 1 auto; min-height: 28px; }
+.sp2-chest-art img { object-fit: contain; }
+@media (max-width: 999px) { .sp2-grid { grid-auto-rows: 224px; } }
+
+/* POP STYLE stage (oct24): the painted burst sits behind the letter swatch, a touch bigger and turned, so every card
+   shows what its pop does on the menu. Static (the burst's motion lives on the menu pop, MenuXp dressArt). */
+.sp2-look-stage { position: relative; display: grid; place-items: center; }
+.sp2-look-stage .sp2-look-art { position: relative; z-index: 1; }
+.sp2-look-burst { position: absolute; z-index: 0; width: 118%; height: 118%; object-fit: contain; transform: rotate(-12deg); opacity: .95; pointer-events: none; }
+.sp2-look.is-locked .sp2-look-burst { opacity: .45; }
+/* the SEALED ROLL canister fills its square down to the badge (the other icons have air under them): no negative bottom
+   margin, so it never sits on the EPIC+ / LEGENDARY+ word */
+.sp2-card-in > .sp2-art.sp2-vessel { margin-bottom: 2px; width: auto; aspect-ratio: 1 / 1; } /* when the row is short and the art gives way (below), it shrinks as a SQUARE so the parts stay registered */
+/* phone: the three shelf tabs in ONE row (the restock chip drops under them) */
+@media (max-width: 999px) {
+  .sp2-stock-head .sp2-tabs { flex-wrap: nowrap; gap: 8px; }
+  .sp2-stock-head .sp2-tab { font-size: var(--fs-k16); padding: 0 10px; }
+}
+/* the canister keeps a readable size on a short row; the tier word gives way instead (it never leaves its card) */
+.sp2-card-in > .sp2-art.sp2-vessel { min-height: 48px; }
+@media (max-width: 999px), (min-width: 1000px) and (max-height: 680px) {
+  .sp2-cell.is-ticket .sp2-big { font-size: var(--fs-k20); white-space: nowrap; }
+}
+
+/* ---- THE POWER LADDER (Andy oct26): the plate is a button — a tap opens every form (PowerLadder.jsx) ---- */
+button.sp2-plate { display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; transition: transform 160ms cubic-bezier(.3, 1.4, .5, 1); }
+@media (hover: hover) { button.sp2-plate:hover { transform: scale(1.05) rotate(-2deg); } }
+button.sp2-plate:active { transform: scale(.94); transition-duration: 70ms; }
+button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offset: 6px; }
+.pl-in { width: min(880px, 100%); padding: 18px 22px 22px; background: #1a0b2e; border: 5px solid #5a1aa8; border-radius: 8px; box-shadow: 8px 8px 0 #000; }
+.pl-title { margin: 0 0 12px; text-align: center; font: 400 var(--fs-k34) var(--k-display); color: var(--k-yellow); -webkit-text-stroke: 5px #000; paint-order: stroke fill; letter-spacing: 1px; }
+.pl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 12px; }
+.pl-form { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; animation: pl-in 260ms cubic-bezier(.3, 1.5, .5, 1) calc(80ms + var(--pl-i) * 30ms) 1 both; }
+@keyframes pl-in { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
+.pl-plate { position: relative; width: 112px; height: 112px; flex: none; }
+.pl-plate-a, .pl-plate-b { position: absolute; border: 4px solid #000; transform: rotate(-6deg); }
+.pl-plate-a { inset: 0; background: var(--pf-plate); box-shadow: 4px 4px 0 #000; }
+.pl-plate-b { inset: 14px; background: var(--pf-inner); border-width: 3px; }
+.pl-form:nth-child(even) .pl-plate-a, .pl-form:nth-child(even) .pl-plate-b { transform: rotate(5deg); }
+.pl-art { position: absolute; left: 12px; top: 12px; width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); }
+.pl-lock { position: absolute; right: -8px; bottom: -8px; width: 34px; height: 34px; }
+.pl-cap { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; text-align: center; }
+.pl-n { font: 400 var(--fs-k22) var(--k-display); line-height: 1; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.pl-name { font: 400 var(--fs-k14) var(--k-display); line-height: 1.1; color: #e8dcff; white-space: nowrap; }
+/* the ones ahead: blacked out, padlocked */
+.pl-form.is-locked .pl-art { filter: brightness(0) drop-shadow(2px 2px 0 #6b5a8e); opacity: .9; }
+.pl-form.is-locked .pl-n { color: #8d7fb0; }
+/* the one you hold: lifted, outlined in yellow, its name in yellow */
+.pl-form.is-now .pl-plate { transform: scale(1.1); transform-origin: 50% 100%; margin-bottom: 4px; }
+.pl-form.is-now .pl-plate-a { border-color: var(--k-yellow); box-shadow: 0 0 0 4px #000, 6px 6px 0 4px #000; }
+.pl-form.is-now .pl-name, .pl-form.is-now .pl-n { color: var(--k-yellow); }
+/* PHONE: two columns — the plate, its NUMBER as a sticker on the plate's corner, the name under it (no scroll at 360x640) */
+@media (max-width: 600px) {
+  .pl-in { padding: 12px 10px 14px; }
+  .pl-title { margin-bottom: 8px; font-size: var(--fs-k26); }
+  .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 6px; }
+  .pl-form { position: relative; gap: 4px; }
+  .pl-plate { width: 60px; height: 60px; }
+  .pl-plate-b { inset: 8px; }
+  .pl-art { left: 6px; top: 6px; width: 48px; height: 48px; }
+  .pl-lock { width: 24px; height: 24px; right: -6px; bottom: -6px; }
+  .pl-n { position: absolute; z-index: 2; left: calc(50% - 46px); top: -6px; font-size: var(--fs-k18); }
+  .pl-name { font-size: var(--fs-k14); }
+  .pl-form.is-now .pl-plate { transform: scale(1.08); }
+}
+@media (max-width: 600px) and (max-height: 700px) {
+  .pl-grid { gap: 16px 6px; }
+  .pl-plate { width: 54px; height: 54px; }
+  .pl-art { left: 5px; top: 5px; width: 44px; height: 44px; }
+  .pl-plate-b { inset: 7px; }
+  .pl-n { left: calc(50% - 42px); }
+}
+@media (min-width: 601px) and (max-height: 640px) {
+  .pl-in { padding: 12px 18px 16px; }
+  .pl-title { margin-bottom: 6px; font-size: var(--fs-k26); }
+  .pl-grid { gap: 10px 12px; }
+  .pl-plate { width: 92px; height: 92px; }
+  .pl-plate-b { inset: 12px; }
+  .pl-art { left: 10px; top: 10px; width: 72px; height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { .pl-form { animation: none; } button.sp2-plate { transition: none; } }
+
+/* ===== LOOKS TRY-ON (Andy oct26 "i want to playtest all the key looks"): tap a pop-style card → keys (or the phone's TYPE
+   pad) throw that style's real menu pop for 10 s. The art stage is the card's TRY button; the TRYING bar sticks to the
+   foot of the shelf's view; the pops fly on the menu's own layer (MenuXpFx) laid over the shelf. One-shots only. ===== */
+.sp2-look-stage { padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-width: 44px; min-height: 44px; }
+.sp2-look-stage:focus-visible { outline: 3px solid var(--k-cyan); outline-offset: 2px; border-radius: 8px; }
+.sp2-look.has-art { cursor: pointer; }
+.sp2-look.is-trying { border-color: #FF4FA3; }
+.sp2-look.is-trying .sp2-look-stage { animation: sp2-try-slam 260ms cubic-bezier(.2, 1.5, .4, 1) 1; }
+@keyframes sp2-try-slam { 0% { transform: scale(.82) rotate(-6deg); } 100% { transform: none; } }
+.sp2-look-wear { background: #FF4FA3; }
+.sp2-look-act + .sp2-look-act { margin-top: 6px; }
+.sp2-try {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #1a0b2e;
+  border: 4px solid #6a1ab8;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--k-ink);
+  animation: sp2-try-in 220ms cubic-bezier(.2, 1.3, .4, 1) 1;
+}
+@keyframes sp2-try-in { 0% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.sp2-try-chip {
+  flex: 1 1 auto;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  font-size: var(--fs-k18);
+  color: var(--k-cyan);
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+.sp2-try .sp2-look-act { flex: 0 0 auto; margin-top: 0; padding: 0 14px; }
+.sp2-try .sp2-look-act + .sp2-look-act { margin-top: 0; }
+.sp2-try-pad { display: none; }
+/* the tried look's painted XP-bar fill, as a strip in the TRYING bar (skewed like the menu's bar) */
+.sp2-try-bar { flex: 1 1 120px; min-width: 90px; max-width: 260px; height: 26px; border: 3px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; background-size: cover; background-position: center; transform: skewX(-12deg); }
+@media (hover: none) and (pointer: coarse) {
+  .sp2-try { flex-wrap: wrap; }
+  .sp2-try-chip { flex-basis: 100%; }
+  .sp2-try-pad {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 56px;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--k-display);
+    font-size: var(--fs-k24);
+    color: #fff;
+    -webkit-text-stroke: 3px #000;
+    paint-order: stroke fill;
+    background: #FF4FA3;
+    border: 3px solid #A8226A;
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--k-ink);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 90ms ease-out;
+  }
+  .sp2-try-pad:active { transform: translate(3px, 3px); }
+}
+/* the pops' layer: the stock panel on a desktop (the shelf scrolls inside it); on a phone the PAGE scrolls, so the layer
+   rides a 0-tall sticky host and spans the screen while the shelf is in view */
+.sp2-tryfx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+@media (max-width: 999px) {
+  .sp2-tryfx { position: sticky; inset: auto; top: 0; height: 0; margin-bottom: -8px; }
+  .sp2-tryfx .menu-xp-fx { bottom: auto; height: 100vh; height: 100dvh; }
+  .sp2-shelf { overflow: visible; } /* the page is the scroller here, so the TRYING bar sticks to the screen's foot */
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp2-look.is-trying .sp2-look-stage, .sp2-try { animation: none; }
+}
+
+/* the shelf tabs' NEW dot (oct28): the same pink dot as the chest card, on the tab's corner */
+.sp2-tab { position: relative; }
+.sp2-tab-dot { top: -9px; right: -9px; }
+
+/* ===== EVERY CARD THE SAME WIDTH (Andy oct28 "i dont want any horizontally stretched cards on shop"): no card spans two
+   columns any more. The SEALED ROLL is the FEATURED card — TALL, two rows high, the canister standing big — and the other
+   seven are equal cells: 4 × 2 on desktop (the whole shelf in one view, no scroll) and 2 × 4 on the phone. The canister's
+   512 canvas carries transparent air (it sits low, ~64% wide), so its square box (--vs) is sized past the slot and the
+   air trimmed off with negative margins: the painted canister fills the card. The card is a size container so the art
+   sizes to the card it's in. e2e/shop-aspect.spec.js holds every shop image at its native ratio and every card one cell wide. */
+@media (min-width: 1000px) {
+  .sp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.sp2-cell.is-ticket { grid-column: 2; grid-row: 1 / span 2; }
+/* FIXED SHOP RHYTHM (nov3 design-research move 8): the FREE tile is ALWAYS first — the DAILY chest top-left, FREE or its
+   countdown to the next one — then the ONE featured tile (the tall SEALED ROLL), then the boosts fill the rest under the
+   shelf's single RESTOCK timer. Both placements are explicit, so a stock change can never reshuffle the first view.
+   e2e/shop-rhythm.spec.js. */
+.sp2-cell.is-chest { grid-column: 1; grid-row: 1; }
+/* the chest's FREE dot moves to its outer (top-left) corner: on the top-right it met the featured roll's rarity gem
+   across the cell gap */
+.sp2-chest .sp2-dot { right: auto; left: -8px; }
+.sp2-cell.is-ticket .sp2-card-in { container-type: size; justify-content: center; }
+.sp2-cell.is-ticket .sp2-card-in > .sp2-band { position: absolute; top: 0; left: 0; }
+.sp2-cell.is-ticket .sp2-card-in > .sp2-art.sp2-vessel {
+  /* oct29 (Andy: the sealed card was "flowing off"): the square carries the painted plate, so it stays INSIDE the card —
+     88% of its width at most (it was 130%: the plate's shards ran off both edges) */
+  --vs: min(88cqw, calc((100cqh - 150px) / .79));
+  flex: 0 0 auto; width: var(--vs); height: var(--vs); min-height: 0; aspect-ratio: auto;
+  margin: calc(var(--vs) * -.16) 0 calc(var(--vs) * -.05);
+}
+.sp2-cell.is-ticket .sp2-big { margin-top: 10px; font-size: var(--fs-k44); }
+.sp2-cell.is-ticket .sp2-price { margin: 14px 0 0; align-self: center; width: calc(100% - 24px); }
+@media (max-width: 999px) {
+  .sp2-cell.is-ticket .sp2-big { font-size: var(--fs-k30); }
+  .sp2-cell.is-ticket .sp2-price { width: calc(100% - 12px); }
+}
+/* the narrower desktop cell: the busiest card (EVERYTHING BOOST: a 3-part WHAT + a long TIME) sets its words tighter */
+.sp2-card-in[data-stock="extend"] .sp2-what { text-wrap: balance; line-height: 1.05; }
+.sp2-card-in[data-stock="extend"] .sp2-time { text-wrap: balance; }
+/* a long NAME (EVERYTHING BOOST) is set smaller, never ellipsized (Andy: names never cut) */
+.sp2-card-in[data-stock="extend"] .sp2-name { overflow: visible; text-overflow: clip; font-size: var(--fs-k13); letter-spacing: 0; }
+/* a SHORT desktop row (≤ 680 tall): the narrow cell's two small lines tighten so the price stays on its card */
+@media (min-width: 1000px) and (max-height: 680px) {
+  .sp2-cell:not(.is-ticket) :is(.sp2-what, .sp2-time) { font-size: var(--fs-k13); line-height: 1.05; margin-top: 1px; }
+  .sp2-cell:not(.is-ticket) .sp2-big { font-size: var(--fs-k24); }
+}
+
+/* ===== RARITY BEYOND COLOUR (Andy oct28 "for rarer items maybe make the design more than just color"), three signals:
+   1. the FEATURED canister stands on a painted EPIC crystal-burst backplate (a background on the vessel's own oversized,
+      trimmed square, so it frames the body; the small cards' art is too small to share its box with a plate — tried);
+   2. an EPIC card wears a gold-set gem pinned to its top-left corner (outside the face's overflow, like the dot);
+   3. RARE / EPIC cards sweep their tier's shine band (the gear cards' /fx/shine-<tier>.svg, drawn at its own ratio) across
+      the face ONCE on hover — a transform transition in, none out (it snaps back unseen, off the face). Nothing loops. ===== */
+.sp2-card.is-epic .sp2-card-in > .sp2-art.sp2-vessel { background: url(/shop/backplate-epic-v1.webp) 50% 58% / 100% 100% no-repeat; }
+.sp2-shine {
+  position: absolute; z-index: 2; left: 0; top: 0; height: 100%; width: auto; aspect-ratio: 200 / 320;
+  pointer-events: none; user-select: none; transform: translateX(-110%);
+}
+@media (hover: hover) {
+  .sp2-card.kstc:hover .sp2-shine { transform: translateX(300%); transition: transform 650ms cubic-bezier(.3, .6, .3, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .sp2-shine { display: none; } }
+.sp2-gem {
+  position: absolute; z-index: 3; left: -14px; top: -14px; width: 44px; height: 44px;
+  pointer-events: none; user-select: none; transform: rotate(-10deg);
+  transition: transform 200ms cubic-bezier(.3, 1.6, .5, 1);
+}
+@media (hover: hover) { .sp2-card.kstc:hover .sp2-gem { transform: rotate(-22deg) scale(1.12); } }
+.sp2-card.kstc:active .sp2-gem { transform: rotate(-4deg) scale(.94); transition-duration: 80ms; }
+@media (max-width: 999px) { .sp2-gem { left: -10px; top: -10px; width: 34px; height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .sp2-gem { transition: none; } }
+/* the shelf tabs wear their painted icons (Andy oct28 "give icons for boosts"): BOOSTS the potion, COSMETICS a pop style,
+   CODES a ticket — the art sits on the tab's left, its own ratio, a hard shadow under it */
+.sp2-tab { display: inline-flex; align-items: center; gap: 8px; padding-left: 8px; }
+.sp2-tab-ico { width: 34px; height: 34px; object-fit: contain; flex: none; margin: -6px 0; filter: drop-shadow(2px 2px 0 #000); }
+@media (max-width: 999px) {
+  .sp2-stock-head .sp2-tab { gap: 4px; padding: 0 8px 0 4px; }
+  .sp2-tab-ico { width: 26px; height: 26px; margin: -4px 0; }
+}
+/* the phone: equal tabs (two, or three with the PAID GEMS shelf), the icon over its word, so COSMETICS fits a 360px row */
+@media (max-width: 999px) {
+  .sp2-stock-head .sp2-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+  .sp2-stock-head .sp2-tab { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; font-size: var(--fs-k14); }
+  .sp2-stock-head .sp2-tab .sp2-tab-ico { margin: 0; }
+}
+/* oct29: the shelf scrolls, so it CLIPS — the dealt cards' tilt (±1.4°) put their corners past its left edge (padding 0),
+   cut off mid-border. An inset on both sides keeps every tilted card whole inside the clip (e2e/shop-aspect.spec.js). */
+.sp2-grid { padding-left: 8px; padding-right: 12px; }
+@media (max-width: 999px) { .sp2-grid { padding-left: 6px; padding-right: 8px; } }
+/* oct29 overlap audit: the next-form badge hung off the plate's BOTTOM corner, over the "→" of POWER 0 → 1 under it. It
+   rides the TOP corner now — nothing sits above the plate's corner. */
+.sp2-next { bottom: auto; top: -16px; }
+@media (max-width: 999px) { .sp2-next { bottom: auto; top: -10px; } }
+/* oct29: a 1280×551 window left ~163px a row, and the 172px floor pushed the second row 17px under the shelf's bottom
+   (prices cut). On a very short desktop the floor goes and the card's stack tightens one more step, so 4 × 2 fits whole. */
+@media (min-width: 1000px) and (max-height: 580px) {
+  .sp2-grid { --sp2-row-min: 0px; gap: 10px; }
+  .sp2-card-in > .sp2-art { width: 46px; height: 46px; margin: -4px 0 -4px; }
+  .sp2-cell:not(.is-ticket) .sp2-big { font-size: var(--fs-k20); }
+  .sp2-price { height: 28px; margin: auto 8px 6px; }
+}
+/* oct29: the ×N LEFT sticker shrank to 40px on a short window and cut its word to "EFT" — the word is 13px at least, so
+   the sticker keeps the room for it */
+@media (min-width: 1000px) and (max-height: 580px) {
+  .sp2-left { width: 48px; height: 48px; top: 28px; }
+}
+/* oct29 (hero-art): the painted OVERDRIVE rocket is a thin diagonal — at the shared art box it read smaller than the
+   chunky can / coins / clover beside it. It draws a fifth bigger (transform: layout untouched, still its own ratio). */
+.sp2-card-in[data-stock="overdrive"] > .sp2-art { transform: scale(1.2); }
+
+/* ===== CAN-AFFORD (oct29 shop functionality, Andy "make shop much better (functionality and design)"): what you can buy
+   right now wears the cyan price tag; what you can't keeps its art LIT (nov3 design-research move 9 — dimming turned a
+   short wallet's whole shelf grey, so the shop stopped selling) and only its TAG changes: red ink, "NEED 45". A tap
+   still answers with the deny shake + the gems pill, and the note says where gems come from (ShopV2.jsx NOTE.gems).
+   e2e/shop-can-afford.spec.js. ===== */
+.sp2-card.is-short .sp2-price { background: #E8262E; color: #fff; border-color: #7A0A10; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.sp2-short { font-family: var(--k-display); text-transform: uppercase; white-space: nowrap; }
+
+/* ===== DEAL OF THE HOUR (oct29): the painted ribbon (hero-art, deal-ribbon-v1) WHOLE — its notched ends never cut — hung
+   off the card's TOP-RIGHT corner, outside the face (the gem holds the other corner): it can't sit on the art, the name
+   or the price. The art already runs top-left → bottom-right, the line a top-right corner sash takes; "−30%" rides its
+   flat middle in Bungee. The shelf's inset (10–12px) keeps it inside the shelf's clip. Static at rest; the price tag
+   shows the deal price, the shelf price struck beside it. e2e/shop-deal.spec.js ===== */
+.sp2-deal { position: absolute; z-index: 5; right: -8px; top: -8px; width: 74px; height: 74px; pointer-events: none; }
+.sp2-deal-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(2px 3px 0 #000); }
+.sp2-deal-t {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(45deg);
+  font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k14); line-height: 1; color: #fff;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill; white-space: nowrap;
+}
+/* the name centres in the band's room left of the sash (names never ellipsize — the room is sized for EVERYTHING BOOST);
+   the ×N LEFT sticker crosses to the card's LEFT on the deal card (BADGES, below) */
+.sp2-card.is-deal .sp2-band { padding-right: 62px; } /* dec12: 46 let the sash meet BOOST's T at 1366x625 / 1280x650 */
+.sp2-was { font-family: var(--k-display); font-size: var(--fs-k14); color: #3a2160; text-decoration-thickness: 3px; margin-left: 2px; }
+@media (max-width: 999px) {
+  .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 50px; }
+  /* the phone band is narrow: the deal card's name wraps to two lines rather than run under the sash (never ellipsized) */
+  .sp2-card.is-deal .sp2-name { white-space: normal; text-align: center; line-height: 1; overflow: visible; }
+  .sp2-deal-t { font-size: var(--fs-k13); }
+}
+@media (min-width: 1000px) and (max-height: 580px) {
+  .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 40px; }
+  .sp2-deal-t { font-size: var(--fs-k13); }
+}
+
+
+/* ===== BADGES OFF THE WORDS (nov2 overlap audit #2, items 4 + 9) — e2e/shop-badges.spec.js measures every badge against
+   every card's words (glyphs, not boxes) at 1024 / 1280×551 / 1366 / 1920 / 390 / 360.
+   1. The ×N LEFT sticker sits at the height of the art + the big number, and those were centred across the whole card —
+      on any card under ~200px the sticker met the number ("+50%", "ALL 3", "×5"). The art row and the big number now
+      centre in the room LEFT of the sticker (a right margin the sticker's width); the full-width lines below it are clear.
+      On the DEAL card the sash owns the top-right corner: the sticker steps down below it, same side.
+   2. The EPIC gem hangs off the top-left corner: the band's name keeps clear of it.
+   3. 1000–1199px (a 1024 laptop): four columns made 140px cards — three columns there (the tall SEALED ROLL + seven
+      cards fill 3 × 3 exactly), and the shelf header wraps RESTOCK under the tabs instead of running off the edge.
+   4. The POWER plate's next-form badge rides the plate's right side on a desktop — clear of the FORM heading above and
+      the POWER line below. ===== */
+.sp2-card-in { --sp2-stk: 58px; } /* the sticker's 50px + its 8px inset */
+.sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card-in > :is(.sp2-art, .sp2-ico, .sp2-big) { margin-right: var(--sp2-stk); }
+/* EVERYTHING's short potion lifts its two-line WHAT into the sticker's row */
+.sp2-card-in[data-stock="extend"] > .sp2-what { padding-right: var(--sp2-stk); }
+.sp2-card.is-deal .sp2-left { top: 58px; } /* below the sash, still on the right: the content keeps its room left of it */
+.sp2-card.is-epic .sp2-band { padding-left: 30px; }
+/* OVERDRIVE's deal hour — the one card with the gem AND the sash on its top corners: the gem drops to the bottom-left
+   corner for the hour, and the name takes the band's whole left side */
+.sp2-card.is-epic.is-deal .sp2-gem { top: auto; bottom: -12px; }
+.sp2-card.is-epic.is-deal .sp2-band { padding-left: 6px; }
+/* dec14: 3 columns only under 1080px — a 1093x614 Chromebook has room for the 4 × 2 shelf (cells ~170px), and with 3 the
+   last row hung under the panel and the shelf scrolled */
+@media (min-width: 1000px) and (max-width: 1079px) {
+  .sp2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .sp2-stock-head { flex-wrap: wrap; row-gap: 8px; }
+  .sp2-stock-head .sp2-tab { font-size: var(--fs-k18); }
+}
+@media (min-width: 1000px) {
+  .sp2-next { top: 50%; bottom: auto; right: -40px; translate: 0 -50%; }
+}
+/* a very short desktop (≤ 580 tall): the sticker says just "×5" (as it already does 1000–1279 wide) in a 40px disc, so
+   it clears the "what" lines that rise beside it; the oct29 48px floor was only for the word LEFT (a 36px disc */
+/* holds "×5" in 14px) */
+@media (min-width: 1000px) and (max-height: 580px) {
+  .sp2-left { width: 36px; height: 36px; top: 30px; }
+  .sp2-left-w { display: none; }
+  .sp2-card-in { --sp2-stk: 44px; }
+  .sp2-card.is-deal .sp2-left { top: 46px; }
+  .sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card-in > .sp2-what { padding-right: 6px; }
+}
+@media (max-width: 999px) {
+  .sp2-card-in { --sp2-stk: 42px; } /* the phone sticker's 38px + 4px */
+  .sp2-card.is-deal .sp2-left { top: 52px; }
+  .sp2-card.is-epic .sp2-band { padding-left: 36px; }
+  .sp2-card.is-epic.is-deal .sp2-band { padding-left: 4px; }
+  .sp2-card.is-epic.is-deal .sp2-gem { top: auto; bottom: -10px; }
+}
+/* nov2 audit: EVERYTHING BOOST's name ran under the DEAL sash in its deal hour — on the deal card a long name wraps to two
+   centred lines in the room left of the sash (names never ellipsize), the band growing to hold them */
+.sp2-card.is-deal .sp2-band { height: auto; min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
+.sp2-card.is-deal .sp2-name { white-space: normal; text-align: center; line-height: 1; overflow: visible; }
+
+/* ===== POP STYLE RARITY (nov2 design audit #15): the frame is the tier — the shop's rarity line colour, a thick border and
+   a tier fill; RARE / EPIC swatches stand on their painted backplate (the shop's own, big enough here: the swatch is ~96px);
+   EPIC and up pin the gold-set gem to the top-left corner; GOLD and up wear gold. Static — the hover pop is the only
+   motion. CLASSIC (free) stays plain. e2e/customize-fit.spec.js ===== */
+.sp2-look { position: relative; }
+.sp2-look.is-t-rare { border-color: #3D8BFF; background: #0f2350; }
+.sp2-look.is-t-epic { border-color: #B04BFF; background: #2a0e4a; }
+.sp2-look.is-t-legendary { border-color: #FFC23D; background: #3d2a05; }
+.sp2-look:is(.is-t-rare, .is-t-epic) .sp2-look-stage { background: url(/shop/backplate-rare-v1.webp) center / 118% 118% no-repeat; border-radius: 8px; }
+.sp2-look.is-t-epic .sp2-look-stage { background-image: url(/shop/backplate-epic-v1.webp); }
+.sp2-look:is(.is-t-rare, .is-t-epic) .sp2-look-burst { opacity: 0; } /* the plate is the burst behind the swatch now */
+.sp2-look.is-t-legendary .sp2-look-name { color: #FFE94A; }
+.sp2-look.is-on { border-color: #2EFFE0; } /* equipped reads over any tier */
+.sp2-look-gem { position: absolute; z-index: 2; left: -12px; top: -12px; width: 36px; height: 36px; transform: rotate(-10deg); pointer-events: none; }
+@media (max-width: 760px) { .sp2-look-gem { width: 28px; height: 28px; left: -8px; top: -8px; } }
+/* nov3: the DEAL card's sticker steps DOWN below the sash — into the rows where the WHAT lines sit (OVERDRIVE at 1366,
+   EVERYTHING at 1280x551: "×N LEFT on .sp2-what", failing CI by whichever hour it ran). On the deal card the WHAT keeps
+   the sticker's column clear at every size, beating the short-desktop rule that hands it back. e2e/shop-badges.spec.js
+   pins every deal hour. */
+.sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card.is-deal .sp2-card-in > .sp2-what { padding-right: calc(var(--sp2-stk) + 4px); }
+.sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card.is-deal .sp2-card-in[data-stock="overdrive"] > .sp2-what { padding-right: 6px; } /* one short line, clear of the sticker: centred like the TIME under it */
+/* …and on a very short desktop the deal hour's bottom-left gem (OVERDRIVE) sits 4px lower, clear of the two-line TIME */
+@media (min-width: 1000px) and (max-height: 580px) { .sp2-card.is-epic.is-deal .sp2-gem { bottom: -16px; } }
+/* …and on a very short desktop the deal card's WHAT keeps that sticker column, so it wraps a line taller: the art tucks
+   5px closer to it so the price stays inside the card (OVERDRIVE's hour at 1280x551 was 2px past — shop-price-fit pins
+   every deal hour now) */
+@media (min-width: 1000px) and (max-height: 580px) { .sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card.is-deal .sp2-card-in > .sp2-art { margin-bottom: -12px; } }
+
+.sp2-card.is-busy { opacity: 0.6; cursor: progress; transition: opacity 120ms ease-out 150ms; }
+@media (prefers-reduced-motion: reduce) { .sp2-card.is-busy { transition: none; } }
+
+/* THE HEADER HOLDS STILL (Andy nov9: "only scroll inside"). The stacked shop is taller than a phone, so the shelves scroll under a
+   sticky header (back, title, wallet) instead of the whole screen sliding away. Static, nothing animates. */
+@media (max-width: 999px) {
+  .sp2-head { position: sticky; top: 0; z-index: 6; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--k-bg); }
+}
+
+/* ===== WIDE SCREENS (dec12, Andy: "every PC screen as clean and full as the menu"). Past 16:9 the stage takes the screen's
+   width (ShopV2 useStageScale --sp2-w, data-wide from 1500 stage px): POWER grows into a bigger plate and bigger numbers,
+   and the shelf's cards take the rest. Sizes are stage px, like the rest of this file. ===== */
+.sp2[data-wide] .sp2-stage { grid-template-columns: 470px minmax(0, 1fr); column-gap: 44px; padding-inline: 44px; }
+.sp2[data-wide] .sp2-plate { width: 190px; height: 190px; }
+.sp2[data-wide] .sp2-plate-b { inset: 24px; }
+.sp2[data-wide] .sp2-plate-ico { left: 28px; top: 28px; }
+.sp2[data-wide] .sp2-plate-art { width: 134px; height: 134px; }
+.sp2[data-wide] .sp2-pw-now,
+.sp2[data-wide] .sp2-pw-next { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-mult-now { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-mult-next { font-size: var(--fs-k60); }
+.sp2[data-wide] .sp2-forever { font-size: var(--fs-k22); }
+.sp2[data-wide] .sp2-grid { gap: 22px; }
+.sp2[data-wide] .sp2-art { width: 112px; height: 112px; }
+.sp2[data-wide] .sp2-big { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-name { font-size: var(--fs-k20); }
+/* a wide, short screen (1920x743): POP STYLE's thirteen looks sit in two whole rows of seven */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .sp2[data-wide] .sp2-look { padding: 6px 8px 8px; gap: 2px; }
+  .sp2[data-wide] .sp2-look-art { width: 76px; height: 76px; }
+  .sp2[data-wide] .sp2-look.is-legend .sp2-look-art { width: 84px; height: 84px; }
+  .sp2[data-wide] .sp2-looks-grid { margin-bottom: 0; }
+}
+
+/* dec12 THE SPEND POP NEVER LANDS ON RESTOCK (a known open bug): the gems pill's −N pop drops 96px below the pill
+   (KitPill .kp-pop.is-down), and on PC the RESTOCK chip sat at the right end of the shelf head — straight under that
+   pill, so every buy's "−42" flew across the timer. RESTOCK now rides beside the shelf tabs (it is the BOOSTS shelf's
+   clock), which leaves the space under the gems pill to the pop. */
+@media (min-width: 1000px) {
+  .sp2-stock-head { justify-content: flex-start; }
+}
+
+/* SMALL LAPTOP (dec12, 1366x768 at 125% = 1093x614): on PC the overlay is a fixed full-screen stage, never a scroller —
+   but overflow:hidden still let a focus/scrollIntoView scroll it sideways (scrollLeft 10 after opening COSMETICS), and
+   the whole page slid left with MENU 5px off the window. clip keeps the box but makes it unscrollable. */
+@media (min-width: 1000px) { .sp2 { overflow: clip; } }
+
+/* dec14 1280x720: OVERDRIVE's deal-hour gem hangs 12px under its card, past the shelf's 9px bottom padding, so the 4 × 2
+   shelf scrolled by 7px. The padding covers the gem now (rows are sized from the content box, so they just shrink). */
+@media (min-width: 1000px) { .sp2-grid { padding-bottom: 16px; } }
+/* dec14 1080–1199px (the 4 × 2 shelf at ~160px cells, a 1093x614 Chromebook): the 16px tracked names ran out of their
+   bands — SEALED ROLL ellipsized past the gem, OVERDRIVE ran under the deal sash. The names drop to 14px untracked and
+   the deal hour takes the short-desktop sash (62px), so every name sits whole in its band. */
+@media (min-width: 1080px) and (max-width: 1199px) {
+  .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; }
+  .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 44px; }
+  .sp2-deal-t { font-size: var(--fs-k13); }
 }

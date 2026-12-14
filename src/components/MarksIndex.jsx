@@ -2,39 +2,53 @@
 // The COLLECTION only — ROLL vs INDEX are TWO screens, never mixed (Andy oct5): no roll buttons, no pity, no gems, no
 // REPLAY. Rolling lives on the ROLL screen (rollScreen/RollScreen.jsx), one "← ROLL" away.
 //
-//   head   ← ROLL · INDEX n/N · one chip per rarity (the tier's colour bar + owned/total; solid when complete)
-//   grid   every mark as its CARD (markCard/MarkCard.jsx): rollable common → secret, then PERMANENT, then a retired
-//          mark the save still owns. Under an owned rollable card: "7/10 → ★3" (dupes toward the next ★). The worn
-//          MAIN wears a MAIN sticker.
-//   LOCKED a black silhouette of the mark's own glyph in its tier-coloured cog, "???", and still its odds + its ★0
-//          stat (a PERMANENT: its stat; the task that earns it is in the detail sheet only).
-//   sheet  tap a card → the detail (the only place with words: the perk line, flavour, how-to, owned ×N, first roll #,
-//          SET AS MAIN). The engine pays the INDEX rewards (new mark / ★ / tier complete) — this screen never states
+//   head   ← ROLL · INDEX n/N · one chip per rarity (the tier's colour bar + owned/total; solid when complete) · once,
+//          after GEAR POOL v2 retired COMMON: the one refund line ("3 COMMONS RETIRED · +45 GEMS")
+//   grid   every mark as its CARD (markCard/MarkCard.jsx): rollable rare → secret, then PERMANENT, then a retired
+//          mark the save still owns. Nothing under a card (R2 oct8 #5: no ★ lines — rarity is COLOUR, dupes are the
+//          card's own small ×N; the "7/10 → ★3" progress lives in the detail sheet). The equipped one wears an EQUIPPED sticker.
+//   LOCKED a HIDDEN design (GEAR TILE v2, Andy oct9): a black silhouette of the mark's own glyph in its tier-coloured
+//          cog, "???", its odds as the hero and NO pip row (oct9: the "?" pips confused) — no stat value (an EARNED gear: a lock
+//          + ACHIEVEMENT; the task that earns it is in the detail sheet only).
+//   sheet  tap a card → the detail (GearSheet.jsx — the EQUIP screen opens the same one), GEAR SHEET v2 (Andy oct9 — the Genshin artifact panel): the card, then the
+//          stat biggest, the extra stats, the PERK in its own cyan panel, flavour, odds + ★ progress,
+//          owned ×N / first roll #, EQUIP / UNEQUIP (owned only). LOCKED: rarity · LOCKED, the odds + ROLL TO UNLOCK (an EARNED gear:
+//          ACHIEVEMENT + its task) and only the COUNT of what is hidden ("2 EXTRA STATS · 1 PERK") — no values. The engine pays the INDEX rewards (new mark / ★ / tier complete) — this screen never states
 //          an amount, so it can never claim more than it pays.
 //
 // PROPS (the ROLL screen opens this from its INDEX button):
 //   onClose()           back to the ROLL screen
-//   unlockedIds, equippedId, earned, onEquip   optional — the owned set / worn MAIN; with onEquip the detail can
-//                       SET AS MAIN. achievementNames names a locked PERMANENT's task (detail only).
+//   unlockedIds, equippedId, earned, onEquip   optional — the owned set / the equipped gear; with onEquip the detail
+//                       shows EQUIP / UNEQUIP on an owned gear. achievementNames names a locked PERMANENT's task (detail only).
 //
 // NO SPOILERS: storage is snapshotted on mount (the ROLL screen remounts this layer each time it opens it).
 // Motion: the sheet pops in once and its card plays its reveal one-shots (cog spin, shine) once; cards spin their cog
 // on hover; nothing loops; reduced motion shows the same states still.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { markProgress, markById } from '../progress/marks';
 import { ACHIEVEMENTS } from '../progress/achievements';
+import { ACHIEVEMENTS_V3 } from '../progress/v3/achievements';
+// SEASON 2 EARNED gears: "MAX <LADDER>" — the ladder's 1–2 word name (Andy oct17), and the sheet links to it
+const LADDER_NAME = Object.fromEntries(ACHIEVEMENTS_V3.map((a) => [a.id, a.name]));
 import {
-  ROLL_MARKS, PERMANENT_MARKS, RETIRED_MARK_IDS, ROLLABLE_TIERS, viewState, markLevel, oneInX, collection,
-  permanentOwnedIds, indexEntry, completedTiers, perkLine,
+  ROLL_MARKS, ROLLABLE_TIERS, viewState, oneInX, collection, permanentOwnedIds, completedTiers, loadRollState, clearRollNote,
 } from '../progress/markRolls';
+import { buildEntries, ownsGear } from './gearEntries.js';
 import { wearMark } from '../progress/markRollShop';
-import { flavourOf } from '../progress/markFlavour';
 import { registerMarkGlyphs } from './MarkBadge';
 import { ROLLED_GLYPHS, GLYPH_FINISH } from './markGlyphsRolled.jsx';
 import MarkCard from './markCard/MarkCard';
+import GearSheet from './GearSheet';
+import GearFx from './GearFx';
+import { useIndexGlowScale } from './indexGlow';
+import { GLOW_TIERS } from './markCard/idleSheen.js';
 import { CARD_RAR } from './markCard/palette.js';
-import { pipNext, tierLabel } from './markCard/cardModel.js';
+import { tierLabel, hideOdds } from './markCard/cardModel.js';
 import { formatNum } from '../format';
+import FitText from './kit/FitText.jsx';
+import { bootUnlisted, pendingSerialIds } from '../unlisted/unlisted.js';
 import './MarksIndex.css';
 
 registerMarkGlyphs(ROLLED_GLYPHS, GLYPH_FINISH);
@@ -44,18 +58,6 @@ const ACH_HINT = Object.fromEntries(
   ACHIEVEMENTS.map((a) => [a.id, a.secret ? a.name : String(a.hint || a.name || '').replace(/\.$/, '').toUpperCase()]),
 );
 const TILE_PARTS = { tier: 'mx-tile-tier', odds: 'mx-tile-odds', name: 'mx-tile-name', stat: 'mx-tile-sub' };
-const SHEET_PARTS = { head: 'mx-sheet-tier', name: 'mx-sheet-name', stat: 'mx-sheet-stat' };
-
-/** Every mark the INDEX draws, in order: rollable (common → secret), permanent, retired-but-owned. */
-function buildEntries(unlocked) {
-  const out = ROLL_MARKS.map((m) => ({ id: m.id, name: m.name, tier: m.tier, kind: 'roll' }));
-  for (const p of PERMANENT_MARKS) out.push({ id: p.id, name: p.name, tier: 'permanent', kind: 'perm', from: p.from });
-  for (const id of RETIRED_MARK_IDS) {
-    const m = markById(id);
-    if (m && unlocked.has(id)) out.push({ id, name: m.name, tier: m.tier, kind: 'retired' });
-  }
-  return out;
-}
 
 /** Per-rarity completion: [{ tier, owned, total, complete }]. */
 function tierCompletion(view, owns) {
@@ -69,57 +71,6 @@ function tierCompletion(view, owns) {
 // a full-screen layer: the menu beneath never reacts to the pointer (see RollScreen stopMenuPointer)
 const stopPointer = (e) => e.stopPropagation();
 const rankOf = (id) => (markById(id) ? markProgress(id).rank : 1);
-const lineOf = (e) => (CARD_RAR[e.kind === 'perm' ? 'permanent' : e.tier] || CARD_RAR.common).line;
-
-function Sheet({ e, have, on, view, howTo, onSet, onClose }) {
-  const closeRef = useRef(null);
-  useEffect(() => { closeRef.current?.focus(); }, [e.id]);
-  const rolled = e.kind === 'roll';
-  const info = rolled ? indexEntry(e.id, view) : null;
-  const next = rolled && have ? pipNext(info) : '';
-  const perk = perkLine(e.id);
-  const flavour = have ? flavourOf(e.id) : '';
-  return (
-    <div className="mx-sheet-layer" onClick={onClose}>
-      <div
-        className={`mx-sheet${have ? '' : ' is-locked'}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={have ? e.name : tierLabel(e.tier, e.kind)}
-        data-mark={e.id}
-        style={{ '--mx-tier': lineOf(e) }}
-        onClick={(ev) => ev.stopPropagation()}
-      >
-        <button type="button" className="mx-close mx-sheet-close" onClick={onClose} aria-label="Close" ref={closeRef}>✕</button>
-        <div className="mx-sheet-card">
-          <MarkCard
-            id={e.id} kind={e.kind} tier={e.tier} name={e.name} locked={!have} state={view} rank={rankOf(e.id)}
-            shiny={!!(info && info.shiny)} fx={have} parts={SHEET_PARTS}
-          />
-        </div>
-        <div className="mx-sheet-body">
-          {next ? <div className="mx-pips-text">{next}</div> : null}
-          {perk ? <div className="mx-sheet-perk">{perk}</div> : null}
-          {flavour ? <div className="mx-sheet-flavour" data-testid="mark-flavour">{flavour}</div> : null}
-          {!have && howTo ? <div className="mx-howto">{howTo}</div> : null}
-          {rolled && have ? (
-            <div className="mx-sheet-facts">
-              <span data-testid="mark-owned">OWNED ×{formatNum(info.owned)}</span>
-              {info.firstRoll ? <span data-testid="mark-first-roll">FIRST ROLL #{formatNum(info.firstRoll)}</span> : null}
-            </div>
-          ) : null}
-          {have && onSet ? (
-            <div className="mx-sheet-actions">
-              <button type="button" className={`mx-set${on ? ' is-on' : ''}`} onClick={() => onSet(on ? null : e.id)}>
-                {on ? 'YOUR MAIN — TAKE OFF' : 'SET AS MAIN'}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function MarksIndex({
   onClose, unlockedIds = [], equippedId = null, achievementNames = {}, earned = [], onEquip,
@@ -128,16 +79,26 @@ export default function MarksIndex({
   idsRef.current = unlockedIds;
   // storage is read ONCE, on mount — a re-render (a balance write behind) never moves a tile or a counter
   const [snap] = useState(() => {
+    try { bootUnlisted(); } catch { /* THE UNLISTED back-fill (a secret found before the tier existed) is best-effort */ }
     const ids = idsRef.current;
-    return { unlocked: new Set(ids), view: viewState(ids), permOwned: new Set(permanentOwnedIds()) };
+    const st = loadRollState();
+    return { unlocked: new Set(ids), view: viewState(ids), permOwned: new Set(permanentOwnedIds()), note: (st && st.note) || null };
   });
-  const { unlocked, view, permOwned } = snap;
+  const { unlocked, view, permOwned, note } = snap;
+  // GEAR POOL v2: the COMMON refund is said ONCE — this visit shows it, the store forgets it
+  useEffect(() => { if (note) clearRollNote(); }, [note]);
+  // THE UNLISTED: a find still waiting on its server serial asks again here (lazy — only when one is pending)
+  useEffect(() => {
+    if (pendingSerialIds().length) import('../unlisted/serial.js').then((m) => m.retryPendingSerials()).catch(() => {});
+  }, []);
   const entries = useMemo(() => buildEntries(unlocked), [unlocked]);
-  const ownsId = (id, kind) => (kind === 'roll' ? markLevel(view, id).copies > 0 || unlocked.has(id) : kind === 'perm' ? permOwned.has(id) || unlocked.has(id) : unlocked.has(id));
-  const owns = (e) => ownsId(e.id, e.kind);
+  const ctx = { view, unlocked, permOwned };
+  const ownsId = (id, kind) => ownsGear({ id, kind }, ctx);
+  const owns = (e) => ownsGear(e, ctx);
   const [worn, setWorn] = useState(equippedId);
   useEffect(() => { setWorn(equippedId); }, [equippedId]);
   const [sel, setSel] = useState(null);
+  const glowScale = useIndexGlowScale();
   const closeRef = useRef(null);
   const selRef = useRef(sel);
   selRef.current = sel;
@@ -161,12 +122,13 @@ export default function MarksIndex({
   const col = collection(view);
   const tiers = tierCompletion(view, (id) => ownsId(id, 'roll'));
   const selE = sel ? entries.find((e) => e.id === sel) : null;
+  const gridRef = useRef(null);
 
   return (
     <div className="marks-overlay mx-overlay" role="dialog" aria-modal="true" aria-label="Index" onPointerMove={stopPointer} onMouseMove={stopPointer}>
       <div className="mx-panel">
         <div className="mx-head">
-          <button type="button" className="mx-close marks-close mx-back" onClick={onClose} aria-label="Close" ref={closeRef}>← ROLL</button>
+          <KitBackButton label="ROLL" ariaLabel="Back to the roll" onClick={onClose} className="mx-close marks-close mx-back" ref={closeRef} />
           <div className="mx-titlewrap">
             <h2 className="mx-title">INDEX</h2>
             <span className="mx-count">{formatNum(col.base)}/{formatNum(col.total)}</span>
@@ -183,51 +145,55 @@ export default function MarksIndex({
                 aria-label={`${tierLabel(t.tier)} ${formatNum(t.owned)}/${formatNum(t.total)}`}
               >
                 <span className="mx-tierchip-bar" aria-hidden="true" />
-                <span className="mx-tierchip-num">{formatNum(t.owned)}/{formatNum(t.total)}</span>
+                <FitText className="mx-tierchip-num fit-center">{`${formatNum(t.owned)}/${formatNum(t.total)}`}</FitText>
               </span>
             ))}
           </div>
+          {note ? (
+            <p className="mx-note" data-testid="index-refund">
+              {formatNum(note.commons)} COMMON{note.commons === 1 ? '' : 'S'} RETIRED · <b>+{formatNum(note.gems)} GEMS</b>
+            </p>
+          ) : null}
         </div>
-        <div className="mx-grid" role="list">
+        <div className="mx-grid" role="list" ref={gridRef}>
           {entries.map((e) => {
             const have = owns(e);
             const on = worn === e.id;
             const rolled = e.kind === 'roll';
-            const lv = rolled && have ? markLevel(view, e.id) : null;
-            const next = lv ? pipNext(lv) : '';
-            const odds = rolled ? `1 IN ${formatNum(oneInX(e.id))}` : '';
+            const odds = rolled && !hideOdds(e.tier) ? `1 IN ${formatNum(oneInX(e.id))}` : ''; // SECRET: never its odds
             const shiny = !!(have && view && view.marks && view.marks[e.id] && view.marks[e.id].shiny);
             return (
               <div key={e.id} className="mx-cell" role="listitem">
                 <button
                   type="button"
                   className={`mx-tile${have ? '' : ' is-locked'}${on ? ' is-on' : ''}${e.kind === 'perm' ? ' is-perm' : ''}`}
-                  aria-label={`${have ? `${e.name}, ` : ''}${tierLabel(e.tier, e.kind)}${odds ? `, ${odds}` : ''}${have ? '' : ', locked'}${on ? ', your main' : ''}`}
+                  aria-label={`${have ? `${e.name}, ` : ''}${tierLabel(e.tier, e.kind)}${odds ? `, ${odds}` : ''}${have ? '' : ', locked'}${on ? ', equipped' : ''}`}
                   aria-haspopup="dialog"
                   data-mark={e.id}
-                  data-tier={e.kind === 'perm' ? 'permanent' : e.tier}
+                  data-tier={e.tier}
+                  data-earned={e.kind === 'perm' ? '' : undefined}
                   onClick={() => setSel(e.id)}
                 >
+                  {GLOW_TIERS.has(e.tier) ? <GearFx tier={e.tier} scale={glowScale} /> : null}
                   <MarkCard
                     id={e.id} kind={e.kind} tier={e.tier} name={e.name} locked={!have} state={view} rank={rankOf(e.id)}
                     shiny={shiny} parts={TILE_PARTS}
                   />
-                  {on && <span className="mx-tile-main">MAIN</span>}
+                  {on && <span className="mx-tile-main">EQUIPPED</span>}
                 </button>
-                {next ? <span className="mx-tile-next">{next}</span> : null}
               </div>
             );
           })}
         </div>
       </div>
       {selE ? (
-        <Sheet
+        <GearSheet
           key={selE.id}
           e={selE}
           have={owns(selE)}
           on={worn === selE.id}
           view={view}
-          howTo={selE.kind === 'perm' ? ACH_HINT[selE.from] || achievementNames[selE.from] || selE.from : ''}
+          howTo={selE.kind === 'perm' ? (selE.ach ? `MAX ${LADDER_NAME[selE.ach] || selE.ach}` : ACH_HINT[selE.from] || achievementNames[selE.from] || selE.from) : selE.kind === 'unlisted' ? selE.riddle : ''}
           onSet={set}
           onClose={() => setSel(null)}
         />

@@ -21,6 +21,8 @@
 // Feature-detected: until supabase/migrations/006_cloud_save.sql is applied, lb_caps() reports no
 // `cloud` and every call here is a no-op.
 import { exportSave, importSave, parseSave } from './saveBackup.js';
+// cloudCodec is loaded on first backup/restore, never in the initial bundle (payload ratchet).
+const codec = () => import('./cloudCodec.js');
 import { resolveXpState } from '../progress/xp.js';
 import { rebirthRushConvert, ECON_VERSION } from '../progress/econMigrate.js';
 
@@ -80,13 +82,17 @@ export function progressScoreFromKeys(keys, { asConverted = false } = {}) {
   const SUB = 10n ** 12n;
   const lvKey = BigInt(Math.min(Math.floor(lv), 1e12 - 1));
   const letters = BigInt(Math.min(Math.floor(num(get('taw.letters'))), 1e12 - 1));
-  return BigInt(rb) * SUB * SUB + lvKey * SUB + letters;
+  // SEASON 2 (Andy oct17): ★ STARS (taw.s2.stars, lb_ascend) outrank rebirths, as on the board; 0 in season 1, so
+  // every season-1 score is unchanged.
+  const stars = BigInt(Math.floor(num(get(STARS_S2_KEY))));
+  return stars * SUB * SUB * SUB + BigInt(rb) * SUB * SUB + lvKey * SUB + letters;
 }
+const STARS_S2_KEY = 'taw.s2.stars'; // v3/store.js STARS_KEY (not imported: the v3 chunk stays off the menu path)
 export function localScore(storage, opts) {
   const s = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
   if (!s) return 0n;
   const keys = {};
-  for (const k of ['taw.xp', 'taw.xpv10', 'taw.econ', 'taw.rebirths', 'taw.letters']) {
+  for (const k of ['taw.xp', 'taw.xpv10', 'taw.econ', 'taw.rebirths', 'taw.letters', STARS_S2_KEY]) {
     try {
       const v = s.getItem(k);
       if (v != null) keys[k] = v;
@@ -144,6 +150,24 @@ export function wipeProgressKeys(storage, keep = []) {
 }
 export const DEV_RESET_NOTICE_KEY = 'taw.devResetNotice';
 
+/** The RPC is not on the server (PostgREST PGRST202 / a 404) — the only error that means "this feature isn't there". */
+export function isMissingRpc(err) {
+  const m = String((err && (err.code || err.message)) || '');
+  return /PGRST202|http_404|Could not find the function/i.test(m) || !!(err && err.status === 404);
+}
+/**
+ * RESET ACCOUNT's decision (client.selfReset), pure. 'server' = the server reset the row + cloud save → wipe here,
+ * keep the name; 'local' = no name, or 014 isn't deployed → the old local-only reset (drops the name); 'abort' = a name
+ * and the server didn't reset (offline, an error, a refusal) → wipe NOTHING (daan oct27: the old fallback dropped the
+ * name + secret and the account was lost for good).
+ */
+export function resetOutcome({ named, answer, error }) {
+  if (!named) return 'local';
+  if (answer && answer.reset === true) return 'server';
+  if (!answer && isMissingRpc(error)) return 'local';
+  return 'abort';
+}
+
 // ---- network (injected so this file stays testable and client.js owns the transport) -------------
 /**
  * Back up now if due. `rpc` = client.js rpc; `secret` = the device secret. Never throws.
@@ -154,11 +178,25 @@ export async function backupNow({ rpc, secret, force = false, storage, econ = fa
   try {
     const last = Number(s && s.getItem(LAST_BACKUP_KEY)) || 0;
     if (!force && Date.now() - last < BACKUP_EVERY_MS) return false;
-    const blob = exportSave();
+    // B2 (oct21 audit): gzip-pack the cloud copy (cloudCodec.js). A blob still over the server's 64 KB cap is never sent
+    // (the server would refuse it) — the reason is recorded instead of the old silent failure.
+    const { packBlob, fitsCloud, noteBackupFail, clearBackupFail } = await codec();
+    const blob = await packBlob(exportSave());
+    if (s) s.setItem(LAST_BACKUP_KEY, String(Date.now()));
+    if (!fitsCloud(blob)) {
+      noteBackupFail(s, 'too_big', blob && blob.length);
+      return false;
+    }
     const body = { p_secret: secret, p_blob: blob, p_score: localScore(s).toString() };
     const pe = econArg(econ);
-    const r = pe ? await rpc('lb_save2', { ...body, p_econ: pe }) : await rpc('lb_save', body);
-    if (s) s.setItem(LAST_BACKUP_KEY, String(Date.now()));
+    let r;
+    try {
+      r = pe ? await rpc('lb_save2', { ...body, p_econ: pe }) : await rpc('lb_save', body);
+    } catch (e) {
+      noteBackupFail(s, (e && e.message) || 'refused', blob.length);
+      return false;
+    }
+    if (r && r.saved) clearBackupFail(s);
     return !!(r && r.saved);
   } catch {
     return false;
@@ -179,9 +217,12 @@ export async function restoreIfAhead({ rpc, secret, storage, restore = true, eco
     if (r && r.reset_all === true) return { restored: false, resetAll: true, username: r.username, id: r.id };
     if (!restore) return { restored: false, username: r && r.username, id: r && r.id, reason: 'check-only' };
     if (!r || !r.blob) return { restored: false, username: r && r.username, id: r && r.id };
-    const d = shouldRestore(r.blob, storage);
+    const { unpackBlob } = await codec();
+    const blob = await unpackBlob(r.blob); // a gzip-packed cloud copy (cloudCodec.js) → a plain save code
+    if (!blob) return { restored: false, username: r.username, id: r.id, reason: 'unreadable' };
+    const d = shouldRestore(blob, storage);
     if (!d.restore) return { restored: false, username: r.username, id: r.id, reason: d.reason };
-    const res = importSave(r.blob);
+    const res = importSave(blob);
     return { restored: !!res.ok, username: r.username, id: r.id };
   } catch {
     return { restored: false };

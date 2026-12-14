@@ -52,41 +52,43 @@ test('the flag is ON and the season keeps its own save (taw.s2.*)', () => {
   assert.equal(mem.get('taw.rebirths'), undefined);
 });
 
-test('XP per letter = 10 × 2.5^POWER × 2^R × (1 + ★) × MARK (FINAL, frozen)', () => {
-  assert.deepEqual([E.XP_BASE, E.POWER_XP_STEP, E.REBIRTH_STEP], [10, 2.5, 2]);
+test('XP per letter = 1 × 2^T × 3^R × MARK (FINAL v3) — a menu key ×0.2, whole XP, floor 1', () => {
+  assert.deepEqual([E.XP_BASE, E.KEY_STEP, E.REBIRTH_STEP], [1, 2, 3]);
   reset();
-  assert.equal(X.levelXpPerLetter(0, 0, 1, 0), 10);
-  near(X.levelXpPerLetter(3, 2, 1, 0), 10 * 2.5 ** 3 * 4);
-  near(X.levelXpPerLetter(1, 1, 1.5, 0), 10 * 2.5 * 2 * 1.5);
+  assert.equal(X.levelXpPerLetter(0, 0, 1, 0), 1);
+  near(X.levelXpPerLetter(3, 2, 1, 0), 8 * 9);
+  near(X.levelXpPerLetter(1, 1, 1.5, 0), 2 * 3 * 1.5);
+  near(X.keyXpMult(11), 2 ** 11);
+  near(X.levelXpPerLetter(0, 0, 1, 20), 3); // a MYTHIC +20 BASE mark: ×(10 + 20)/10, never 1 + 20
   ST3.saveStarsV3(2);
-  near(X.levelXpPerLetter(0, 0, 1, 0), 30);
-  near(E.xpPerLetter({ power: 2, rebirths: 3, stars: 4, mark: 1.1 }), 10 * 2.5 ** 2 * 8 * 5 * 1.1);
+  near(X.levelXpPerLetter(0, 0, 1, 0), 1); // ★ multiply nothing (ascension hidden)
+  near(E.xpPerLetter({ power: 2, rebirths: 3, mark: 1.1 }), 4 * 27 * 1.1);
+  assert.equal(X.xpPerInput({ mode: 'menu', keyTier: 0, rebirthCount: 0, markMult: 1, baseAdd: 0 }), 1, 'a menu key pays 1 at the start');
   assert.ok(Number.isFinite(X.levelXpPerLetter(5000, 5000, 1, 0)), 'finite at absurd tiers');
 });
 
-test('XP for the next level = 400 × 1.06^(n−1); a credit of any size is O(1) and exactly additive', () => {
-  for (const L of [1, 2, 10, 100, 1000, 5000]) near(X.need(L), 400 * 1.06 ** (L - 1), 1e-9);
-  assert.equal(X.need(1), 400);
-  // levels reach the thousands: the gain that lands LV 3,001 from LV1 — no per-level loop
+test('XP for the next level = 100 × 1.15^(n−1); a credit of any size is O(1) and exactly additive', () => {
+  assert.equal(E.CURVE_GROWTH, 1.15);
+  for (const L of [1, 2, 10, 100, 1000, 3000]) near(X.need(L), 100 * 1.15 ** (L - 1), 1e-9);
+  assert.equal(X.need(1), 100);
   const t0 = process.hrtime.bigint();
-  const big = X.creditXp({ level: 1, frac: 0 }, CV.cumXp(3001) * (1 + 1e-12));
+  const big = X.creditXp({ level: 1, frac: 0 }, CV.cumXp(1001) * (1 + 1e-12));
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-  assert.equal(big.level, 3001);
+  assert.equal(big.level, 1001);
   assert.ok(ms < 20, `${ms} ms`);
   const huge = X.creditXp({ level: 1, frac: 0 }, 1e299);
-  assert.ok(Number.isFinite(huge.level) && huge.level <= CV.LEVEL_MAX && huge.level > 10000, `level ${huge.level}`);
-  // exactly 400 XP is LV2; less is not
-  assert.equal(X.creditXp({ level: 1, frac: 0 }, 400).level, 2);
-  assert.equal(X.creditXp({ level: 1, frac: 0 }, 399.99).level, 1);
+  assert.ok(Number.isFinite(huge.level) && huge.level <= CV.LEVEL_MAX && huge.level > 4000, `level ${huge.level}`);
+  // exactly 100 XP is LV2; less is not
+  assert.equal(X.creditXp({ level: 1, frac: 0 }, 100).level, 2);
+  assert.equal(X.creditXp({ level: 1, frac: 0 }, 99.99).level, 1);
   // additive: credit(a) then credit(b) == credit(a + b)
   const a = X.creditXp(X.creditXp({ level: 37, frac: 0.25 }, 123456).state, 7890123);
   const b = X.creditXp({ level: 37, frac: 0.25 }, 123456 + 7890123);
   assert.equal(a.level, b.level);
   near(a.state.frac, b.state.frac, 1e-6);
-  // at LV 2,000 a credit worth exactly 3 levels (+ a sliver) lands 3 levels up — precision is relative to need(L)
-  const at = X.creditXp({ level: 2000, frac: 0 }, X.need(2000) + X.need(2001) + X.need(2002) + 1e-6 * X.need(2003));
-  assert.equal(at.level, 2003);
-  for (const L of [2, 26, 100, 1000, 4000]) {
+  const at = X.creditXp({ level: 500, frac: 0 }, X.need(500) + X.need(501) + X.need(502) + 1e-6 * X.need(503));
+  assert.equal(at.level, 503);
+  for (const L of [2, 26, 100, 1000, 3000]) {
     assert.equal(CV.levelAtCum(CV.cumXp(L) * (1 + 1e-12)), L);
     assert.equal(CV.levelAtCum(CV.cumXp(L) * (1 - 1e-9) - 1e-3), L - 1);
   }
@@ -94,26 +96,11 @@ test('XP for the next level = 400 × 1.06^(n−1); a credit of any size is O(1) 
   assert.deepEqual([s.level, s.leveledUp], [10, false]);
 });
 
-test('WINS per word = 22 × length/5 × MODE × 2^R × (1 + ★) × MARK; MODE WB/Blitz 1 · RACE 1.5 · CHAIN 2 · SAT 3 · FUSE 1', () => {
+test('KEY: T → T+1 costs 150 × 5^T wins, ×2^T on XP, one at a time', () => {
   reset();
-  assert.equal(W.perWordWins({ mode: 'wordBomb', wordLength: 5, rebirthCount: 0 }), 22);
-  assert.equal(W.perWordWins({ mode: 'wordBomb', wordLength: 10, rebirthCount: 0 }), 44);
-  assert.equal(W.perWordWins({ mode: 'blitz', wordLength: 5, rebirthCount: 0 }), 22);
-  assert.equal(W.perWordWins({ mode: 'wordRace', wordLength: 5, rebirthCount: 0 }), 33);
-  assert.equal(W.perWordWins({ mode: 'chain', wordLength: 5, rebirthCount: 3 }), 22 * 2 * 8);
-  assert.equal(W.perWordWins({ mode: 'satRush', wordLength: 5, rebirthCount: 0 }), 66);
-  assert.equal(W.perWordWins({ mode: 'fuse', wordLength: 5, rebirthCount: 0 }), 22);
-  assert.deepEqual(['word-bomb', 'category-blitz', 'word-race', 'chain', 'sat-rush', 'fuse'].map((m) => X.modePower(m)), [1, 1, 1.5, 2, 3, 1], 'the receipt reads the FINAL table');
-  ST3.saveStarsV3(1);
-  assert.equal(W.perWordWins({ mode: 'wordBomb', wordLength: 5, rebirthCount: 0 }), 44);
-  assert.equal(W.perWordFactors({ mode: 'wordBomb', rebirthCount: 0 }).rebirth, 2, 'the receipt REBIRTH row carries (1 + ★)');
-});
-
-test('POWER: P → P+1 costs 300 × 8^P wins, ×2.5 XP a tier, one at a time', () => {
-  reset();
-  assert.deepEqual([0, 1, 2, 3, 4].map((p) => X.keyTierCost(p)), [300, 2400, 19200, 153600, 1228800]);
-  near(X.keyXpMult(4), 2.5 ** 4);
-  W.saveWins(300 + 2400);
+  assert.deepEqual([0, 1, 2, 3, 4].map((p) => X.keyTierCost(p)), [150, 750, 3750, 18750, 93750]);
+  assert.equal(X.keyXpMult(4), 16);
+  W.saveWins(150 + 750);
   const r1 = SH.buyKeyPower();
   const r2 = SH.buyKeyPower();
   assert.deepEqual([r1.ok, r1.tier, r2.ok, r2.tier], [true, 1, true, 2]);
@@ -121,24 +108,26 @@ test('POWER: P → P+1 costs 300 × 8^P wins, ×2.5 XP a tier, one at a time', (
   assert.equal(ST3.readCounters().power, 2);
 });
 
-test('REBIRTH: needs LV > 25 × (R+1), SPENDS those levels (keeps the rest), ×2, POWER kept, no gems, no ★', () => {
-  assert.deepEqual([0, 1, 4, 9].map((r) => X.rebirthThreshold(r)), [26, 51, 126, 251]);
-  assert.deepEqual([0, 1, 4].map((r) => E.rebirthCost(r)), [25, 50, 125]);
+test('REBIRTH: at LV 15 + 18·R → LV 1, ×3, KEY kept, +25 × R gems (Andy oct11), no ★', () => {
+  assert.deepEqual([0, 1, 4, 9].map((r) => X.rebirthThreshold(r)), [15, 33, 87, 177]);
+  assert.equal(E.rebirthGate(4), 15 + 18 * 4);
   reset();
   X.saveKeyTier(4);
-  X.saveProgress({ level: 25, frac: 0 });
-  assert.equal(X.loadProgress().level < X.rebirthThreshold(0), true, 'LV25 is not past the R1 gate');
+  X.saveProgress({ level: 14, frac: 0 });
+  assert.equal(X.loadProgress().level < X.rebirthThreshold(0), true, 'LV14 is below the R1 gate');
   X.saveProgress({ level: 40, frac: 0.6 });
+  const gBefore = G.getGems(); // levels pay no gems (Andy oct11); the REBIRTH pays 25 × the new R
   let r = STARS.rebirthWithStars();
   assert.deepEqual(r, { rc: 1, stars: 0 });
-  assert.equal(X.loadProgress().level, 15, 'LV40 − 25 = LV15 kept');
-  assert.equal(X.getKeyTier(), 4, 'POWER is kept through a rebirth');
-  assert.equal(G.getGems(), 0, 'a rebirth pays no gems (games only)');
-  assert.equal(X.rebirthMult(1), 2);
-  X.saveProgress({ level: 51, frac: 0 });
+  assert.equal(X.loadProgress().level, 1, 'back to LV 1');
+  assert.equal(X.getKeyTier(), 4, 'KEY is kept through a rebirth');
+  assert.equal(G.getGems() - gBefore, 25, 'R0 → R1 pays 25 gems');
+  assert.equal(X.rebirthMult(1), 3);
+  assert.equal(X.rebirthMult(2), 9);
+  X.saveProgress({ level: 38, frac: 0 });
   r = STARS.rebirthWithStars();
   assert.equal(r.rc, 2);
-  assert.equal(X.loadProgress().level, 1, 'LV51 − 50 = LV1');
+  assert.equal(X.loadProgress().level, 1);
   assert.equal(ST3.readCounters().reb, 2);
   assert.equal(STARS.starsForRebirth(10000, 2), 0);
   assert.deepEqual(C.listClaims(), []);
@@ -146,32 +135,21 @@ test('REBIRTH: needs LV > 25 × (R+1), SPENDS those levels (keeps the rest), ×2
   assert.deepEqual(STARS.runAutomation({ buyKey: () => ({ ok: true }) }), { keys: 0, forges: 0 });
 });
 
-test('ASCEND at R = 10 + 5 × ★: R, POWER → 0, LV → 1, ★ + 1 (never R − 9) — and ★ multiplies XP and wins', () => {
+test('ASCENSION is HIDDEN (FINAL v2): no save can ascend locally, at any R', () => {
   reset();
-  X.saveRebirths(9);
-  assert.equal(S.V3.hooks.ascend().ok, false, 'R9 cannot ascend');
-  X.saveRebirths(12);
-  X.saveKeyTier(7);
-  X.saveProgress({ level: 500, frac: 0.3 });
-  assert.deepEqual(S.V3.hooks.ascend(), { ok: true, stars: 1, added: 1 });
-  assert.deepEqual([X.getRebirths(), X.getKeyTier(), X.loadProgress().level], [0, 0, 1]);
-  assert.equal(X.levelXpPerLetter(0, 0, 1, 0), E.XP_BASE * 2);
-  X.saveRebirths(14);
-  assert.equal(S.V3.hooks.ascend().ok, false, '★1 needs R15');
-  X.saveRebirths(15);
-  assert.equal(S.V3.hooks.ascend().stars, 2);
-  assert.deepEqual([0, 1, 2, 5].map((st) => E.ascendAt(st)), [10, 15, 20, 35]);
-  assert.equal(E.starsForAscend(10, 0), 1);
-  assert.equal(E.starsForAscend(40, 0), 1, 'one ★ per ascension, however far past');
-  assert.equal(E.starsForAscend(14, 1), 0);
-  // a server-granted ascension lands on the server's ★ total
-  X.saveRebirths(20);
-  assert.equal(S.V3.hooks.ascend(9).stars, 9);
+  assert.equal(E.ASCENSION_ON, false);
+  for (const rb of [9, 10, 15, 40]) {
+    X.saveRebirths(rb);
+    assert.equal(S.V3.hooks.ascend().ok, false, `R${rb}`);
+    assert.equal(E.canAscend(rb, 0), false);
+    assert.equal(E.starsForAscend(rb, 0), 0);
+  }
+  assert.equal(ST3.getStarsV3(), 0);
 });
 
-test('UNLOCKS: start ROLL + INDEX · R1 AUTO ROLL · R2 AUTO REBIRTH · R5 2nd MARK · R7 LUCK ×1.25 · R10 ASCEND (pure + live)', () => {
+test('UNLOCKS: start ROLL + INDEX · R1 AUTO ROLL · R2 AUTO REBIRTH · R5 2nd MARK · R7 LUCK ×1.25 (no ASCEND) (pure + live)', () => {
   const at = Object.fromEntries(U.UNLOCKS.map((u) => [u.id, u.at]));
-  assert.deepEqual(at, { rollScreen: 0, autoRoll: 1, autoRebirth: 2, mark2: 5, luck: 7, ascend: 10 });
+  assert.deepEqual(at, { rollScreen: 0, autoRoll: 1, autoRebirth: 2, mark2: 5, luck: 7, odLong: 10, powerSale: 15, drop2: 20 });
   assert.equal(U.unlocked('rollScreen', { rebirths: 0 }), true, 'ROLL + INDEX from the start');
   assert.equal(U.unlocked('autoRoll', { rebirths: 0 }), false);
   assert.equal(U.unlocked('autoRoll', { rebirths: 1 }), true);
@@ -179,11 +157,7 @@ test('UNLOCKS: start ROLL + INDEX · R1 AUTO ROLL · R2 AUTO REBIRTH · R5 2nd M
   assert.equal(U.unlocked('autoRebirth', { rebirths: 2 }), true);
   assert.equal(U.unlocked('mark2', { rebirths: 4 }), false);
   assert.equal(U.unlocked('mark2', { rebirths: 5 }), true);
-  assert.equal(U.unlocked('luck', { rebirths: 0, stars: 1 }), true, 'kept through ascension');
-  assert.equal(U.unlocked('ascend', { rebirths: 0, stars: 3 }), false, 'ASCEND needs the climb');
-  assert.equal(U.unlocked('ascend', { rebirths: 10 }), true);
-  assert.equal(U.unlocked('ascend', { rebirths: 10, stars: 1 }), false, '★1 ascends at R15');
-  assert.equal(U.unlocked('ascend', { rebirths: 15, stars: 1 }), true);
+  assert.equal(U.unlocked('ascend', { rebirths: 99 }), false, 'ascension is hidden');
   assert.equal(U.unlocked('boost2', { rebirths: 99 }), false, 'no 2nd boost slot in FINAL');
   reset();
   assert.equal(U.unlockLuckMult(), 1);
@@ -191,6 +165,25 @@ test('UNLOCKS: start ROLL + INDEX · R1 AUTO ROLL · R2 AUTO REBIRTH · R5 2nd M
   assert.equal(U.unlockLuckMult(), 1.25);
   const st = MR.normalize(null);
   near(MR.luck(st, { permanentOwned: 0, markLuck: 0 }), 1.25);
+});
+
+test('REBIRTH ROAD (Andy oct13): jackpot gems, R10 OVERDRIVE ×2 LONG, R15 POWER −25%, R20 SPIN BOOSTS ×2', async () => {
+  const OD = await import('../overdrive.js');
+  // nov5: 25 × R, capped at 100; a JACKPOT rebirth pays +100 on top, so no rebirth ever pays more than 200
+  assert.deepEqual([1, 3, 4, 5, 6, 10, 40, 100].map((r) => E.rebirthGems(r)), [25, 75, 100, 200, 100, 200, 200, 200]);
+  reset();
+  X.saveRebirths(9);
+  const od9 = OD.overdriveLengthMs();
+  const cost9 = X.keyTierCost(3);
+  X.saveRebirths(10);
+  assert.equal(OD.overdriveLengthMs(), od9 * 2, 'R10: OVERDRIVE runs twice as long');
+  assert.equal(X.keyTierCost(3), cost9, 'POWER full price before R15');
+  X.saveRebirths(15);
+  assert.equal(X.keyTierCost(3), Math.round(cost9 * 0.75), 'R15: POWER −25%');
+  assert.equal(U.wheelBoostUnlockMult(), 1, 'the wheel boosts run their table before R20');
+  X.saveRebirths(20);
+  assert.equal(U.wheelBoostUnlockMult(), 2, 'R20: the wheel boosts run twice as long');
+  reset();
 });
 
 test('AUTO REBIRTH: a toggle that opens at R2 (refused below); no 2nd boost slot', () => {
@@ -209,24 +202,25 @@ test('AUTO REBIRTH: a toggle that opens at R2 (refused below); no 2nd boost slot
   assert.equal(BO.codeBoostMult(now + 1000), 3);
 });
 
-test('MARKS (FINAL): COMMON ×1.1 · RARE ×1.25 · EPIC ×1.5 · LEGENDARY ×2 · MYTHIC ×3 · SECRET ×5; pity EPIC+ 50, LEGENDARY+ 500', async () => {
+test('MARKS (FINAL, GEAR POOL v2 — no COMMON, GEAR OP): RARE ×1.5 · EPIC ×2.5 · LEGENDARY ×5 · MYTHIC ×15 · SECRET ×40 (GEAR OP 2); pity EPIC+ 10, LEGENDARY+ 60', async () => {
   const M = await import('../marks.js');
   const MRC = await import('../markRollsCore.js');
-  const want = { common: 1.1, rare: 1.25, epic: 1.5, legendary: 2, mythic: 3, secret: 5 };
+  const want = { rare: 1.5, epic: 2.5, legendary: 5, mythic: 15, secret: 40 };
   for (const [t, m] of Object.entries(want)) {
     near(1 + M.MARK_TIERS[t].bonus, m);
     near(MRC.TIER_MAIN[t], m);
     assert.equal(MRC.TIER_PCT[t], Math.round((m - 1) * 100));
   }
-  assert.deepEqual(MRC.TIER_ODDS, { common: 2, rare: 10, epic: 100, legendary: 1000, mythic: 10000, secret: 100000 });
-  assert.equal(MR.PITY.epic.hard, 50);
-  assert.equal(MR.PITY.legendary.hard, 500);
+  assert.deepEqual(MRC.TIER_ODDS, { epic: 60, legendary: 130, mythic: 2000, secret: 15000 }); // Andy oct22 (063) // RARE = the remainder; Andy oct14 (2) friendlier rare gear
+  assert.equal(M.MARK_TIERS.common, undefined);
+  assert.equal(MR.PITY.epic.hard, 10);
+  assert.equal(MR.PITY.legendary.hard, 60);
   assert.equal(G.ROLL_PRICE_GEMS, 75);
 });
 
 test('RANKS by rebirths then stars — monotonic, never by level', () => {
   const t = (rebirths, stars = 0) => RK.rankForV3({ rebirths, stars }).name;
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => t(r)), ['KEYMASH', 'TYPO', 'CLACKER', 'HOTKEY', 'INKSTORM', 'WORDSMITH', 'KEYFIEND', 'CAPSLOCK', 'OVERCLOCK', 'GLYPHLORD', 'LEXIBEAST']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((r) => t(r)), ['INKLING', 'TYPO', 'CLACKER', 'HOTKEY', 'INKSTORM', 'WORDSMITH', 'KEYFIEND', 'CAPSLOCK', 'OVERCLOCK', 'GLYPHLORD', 'LEXIBEAST']);
   assert.equal(t(14), 'LEXIBEAST');
   assert.deepEqual([1, 2, 3, 5, 9, 10, 19, 20, 99].map((s) => t(0, s)), ['VOIDTYPER', 'VOIDTYPER', 'ASCENDANT', 'OMNIKEY', 'OMNIKEY', 'FINAL BOSS', 'FINAL BOSS', 'ENDGAME', 'ENDGAME']);
   // monotonic along a real path: R0 → R10 → ascend (R0 ★1) → R5 ★1 → ascend (★7)
@@ -292,22 +286,34 @@ test('ACHIEVEMENTS pay GEMS (40–200), one tier per claim, from season-2 play o
   assert.equal(A.claimAchievementV3('chain').reason, 'maxed');
 });
 
-test('GEMS: 75 a roll; drops 1 in 15 for 3–12; bot win +18; +15 per player beaten; streak +4; no LEVEL UP gems', () => {
+test('GEMS: 75 a roll; drops 1 in 10 for 3–12; bot win +30 (MEDIUM); WINNER TAKES 30 × players; streak +4; LEVELS PAY NO GEMS (Andy oct11 — was 3 a level, oct10)', () => {
   assert.equal(G.ROLL_PRICE_GEMS, 75);
-  // the drop: under 1/15 drops, from 3 (v = 0) to 12 (v → 1); above it, nothing
-  assert.equal(G.rollGemDrop(() => 0.066), 3);
-  assert.equal(G.rollGemDrop(() => 0.067), 0);
+  // the drop: under 1/10 drops, from 3 (v = 0) to 12 (v → 1); above it, nothing
+  assert.equal(G.rollGemDrop(() => 0.099), 3);
+  assert.equal(G.rollGemDrop(() => 0.1), 0);
   assert.equal(G.rollGemDrop(() => 0.5), 0);
   const seq = [0.01, 0.999];
   assert.equal(G.rollGemDrop(() => seq.shift()), 12);
   const bot = GM.gameResultPayout({ iWon: true, rivals: [{ id: 'b', isBot: true }], streak: 5 });
-  assert.deepEqual(bot.lines, [{ reason: 'bot', amount: 18 }, { reason: 'streak', amount: 4 }]);
+  assert.deepEqual(bot.lines, [{ reason: 'bot', amount: 30 }, { reason: 'streak', amount: 4 }]);
   const mp = GM.gameResultPayout({ iWon: true, rivals: [{ id: 'p1' }, { id: 'p2' }] });
-  assert.deepEqual(mp.lines, [{ reason: 'placement', amount: 30 }]);
+  assert.deepEqual(mp.lines, [{ reason: 'placement', amount: 90 }], 'a 3-player win takes 30 × 3');
+  const lost = GM.gameResultPayout({ iWon: false, rivals: [{ id: 'p1', beaten: true }, { id: 'p2' }] });
+  assert.deepEqual(lost.lines, [], 'winner takes all: 2nd place gets nothing');
+  assert.equal(E.raceSpeedGems(30), 12);
+  assert.equal(E.raceSpeedGems(500), 30, 'capped');
   reset();
   G.stampGemsMigrated({ peak: 1 });
-  X.saveProgress({ level: 5000, frac: 0 });
-  assert.equal(G.getGems(), 0, 'levels pay no gems in v3');
+  X.saveProgress({ level: 1, frac: 0 });
+  const g0 = G.getGems();
+  X.saveProgress({ level: 5, frac: 0 });
+  // levels still pay nothing per level (Andy oct11) — but every 5th level of a climb now pays a small LEVEL CHEST (oct22,
+  // v3/levelChest.js: 10 gems, daily-capped), so LV1 → LV5 is exactly one chest
+  assert.equal(G.getGems() - g0, 10, 'LV1 → LV5: one 10-gem chest, nothing per level');
+  X.saveRebirths(1);
+  X.saveProgress({ level: 1, frac: 0 });
+  X.saveProgress({ level: 3, frac: 0 });
+  assert.equal(G.getGems() - g0, 10, 'a new climb below LV 5 adds nothing');
   assert.equal(G.dropGemsForWord({ mode: 'menu', rng: () => 0 }), 0, 'menu typing gives no gems');
 });
 
@@ -332,4 +338,40 @@ test('the eager modules carry v3 values as literals (v3/econ.js is lazy) — eve
   assert.equal(X.keyTierXp(), (E.WINS_BASE * 10) / E.WORD_REF);
   assert.equal(W.wordWinsBase({ wordLength: 5, markId: null }), E.WINS_BASE);
   assert.match(RN.REBIRTH_READY_COPY, new RegExp(`×${E.REBIRTH_STEP} FOREVER`));
+  // the live copy names the NEXT rebirth's step: ×3 through R4, then ×4 — ×15 on every 5th (Andy oct13)
+  assert.equal(RN.rebirthReadyCopy(0), `REBIRTH READY → ×${E.REBIRTH_STEP} FOREVER`);
+  assert.equal(RN.rebirthReadyCopy(3), 'REBIRTH READY → ×3 FOREVER');
+  assert.equal(RN.rebirthReadyCopy(4), 'REBIRTH READY → ×15 FOREVER');
+  assert.equal(RN.rebirthReadyCopy(5), 'REBIRTH READY → ×4 FOREVER');
+  assert.equal(RN.rebirthReadyCopy(9), 'REBIRTH READY → ×15 FOREVER');
+  assert.deepEqual([0, 1, 4, 5, 6, 9, 10, 11].map((r) => E.rebirthMult(r)), [1, 3, 81, 1215, 4860, 311040, 4665600, 18662400]);
+  // the closed form = the product of every step, at any R
+  for (const R of [0, 3, 7, 15, 22, 40]) {
+    let m = 1;
+    for (let i = 1; i <= R; i++) m *= E.rebirthStep(i);
+    assert.ok(Math.abs(E.rebirthMult(R) / m - 1) < 1e-12, `R${R}`);
+  }
+  assert.ok(Number.isFinite(E.rebirthMult(1e6)));
+});
+
+test('2ND GEAR takes an owned UNLISTED gear (Andy oct19 "i cant equip as 2nd gear"), never an unowned one', async () => {
+  reset();
+  const H = await import('./hooks.js');
+  X.saveRebirths(5); // R5 opens the 2nd slot
+  localStorage.setItem('taw.unlisted', JSON.stringify({ owned: { 'mk-ul-midas': { at: 1, serial: null, word: null } } }));
+  assert.equal(H.equipMark2('mk-ul-og'), false, 'not owned');
+  assert.equal(ST3.mark2Id(), null);
+  assert.equal(H.equipMark2('mk-ul-midas'), true);
+  assert.equal(ST3.mark2Id(), 'mk-ul-midas');
+  // it pays through the same door as a rolled 2nd gear: MIDAS's BASE WINS main (the season's LEGENDARY size) + its subs
+  assert.equal(H.mark2For(null, null), 'mk-ul-midas');
+  const main = MR.statOf('mk-ul-midas', null);
+  assert.equal(main.kind, 'baseWins');
+  assert.equal(main.value, MR.statBaseValue('baseWins', 'legendary'));
+  const subW = MR.substatsOf('mk-ul-midas', null).filter((x) => x.kind === 'baseWins').reduce((a, x) => a + x.value, 0);
+  near(MR.markBaseWins(), main.value + subW);
+  // the slot never doubles the worn MAIN
+  assert.equal(H.mark2For(null, 'mk-ul-midas'), null);
+  X.saveRebirths(4);
+  assert.equal(H.mark2For(null, null), null, 'below R5 the slot is shut');
 });

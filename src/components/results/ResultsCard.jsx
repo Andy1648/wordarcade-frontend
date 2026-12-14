@@ -2,7 +2,7 @@
 // "one big placement, tally counts up line by line, the multiplier chain shown once, PLAY AGAIN big. Every win credited
 // must appear as its own line (no unexplained wins). Replaces the old 'where your wins came from' breakdown."
 //
-//   HERO      the placement, huge (#1 / #3/6), a WIN · TOP 3 · KO'D stamp, the trophy / medal / skull (SVG art), the best
+//   HERO      the placement, huge (#1 / #3/6), a WIN stamp on #1 (none on a loss), the trophy / medal / skull (SVG art), the best
 //             word; on a loss the PAUSE-TO-LEARN hold (a word that would have worked) sits under it.
 //   TALLY     WORDS · LETTERS → +XP (LV bar, "LV +N") → WINS: BASE × ×M = +N with the chain chips → one line per bonus
 //             (WINNER BONUS ×1.5, SECRET FIND, …) → +GEMS → TOTAL WINS. Lines reveal in turn and count up.
@@ -13,14 +13,28 @@
 // textContent (no React render per frame); reveals are finite WAAPI one-shots (kit/motion.js — transform/opacity,
 // will-change only while playing). REDUCE MOTION lands every line at its final value at once. A tap on the card
 // fast-forwards. Nothing loops (the mockup's spinning rays, glowing own row and pulsing button are one-shots here).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatNum, formatMultExact } from '../../format';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { formatNum, formatMultExact, formatShort, formatStatRate } from '../../format';
+import { rollDigits, ROLL_MS } from '../../juice/rollDigits.js';
+import { heatTier } from '../../juice/ladder';
+import KitIcon from '../kit/KitIcon.jsx';
+import GainLayer from '../gains/GainLayer.jsx';
+import { countMs, BUMP_MS, BUMP_SCALE } from '../gains/gainPlan.js';
+import { getWins, minWordsFor } from '../../progress/wins';
 import { kitPlay } from '../kit/motion.js';
 import { reduceMotion } from '../../lib/reduceMotion';
 import { GemIcon, GemsEarnedLine, useGems } from '../gems/Gems';
+import ContractDoneLine from '../contracts/ContractDoneLine.jsx';
 import { tallyLines, chainOf, stampFor } from './resultsModel.js';
 import '../kit/tokens.css';
 import './ResultsCard.css';
+import { castFor, heroById, castSrc, hasPose, castFrames } from '../../cast/cast.js';
+import AvatarFrame from '../../cast/AvatarFrame.jsx';
+import CastArt from '../../cast/CastArt.jsx';
+import FitText from '../kit/FitText.jsx';
+
+// THE PROGRESS PARADE (progression phase 1): XP · quests · contract · league, then the nudge — its own lazy chunk
+const ResultsParade = lazy(() => import('./ResultsParade.jsx'));
 
 const mx = (m) => `×${formatMultExact(m)}`;
 const CHIP_TONES = ['#D88BFF', '#FFC23D', '#2EFFE0', '#FF3D7F', '#FFE94A', '#B04BFF'];
@@ -40,39 +54,33 @@ const POP = [{ transform: 'translateY(-20px) scale(.3) rotate(-12deg)', opacity:
 const LAND = [{ transform: 'translate(0,0)' }, { transform: 'translate(-4px,-6px) scale(1.02)', offset: 0.35 }, { transform: 'translate(0,0) scale(1)' }];
 const PULSE = [{ transform: 'scale(1)' }, { transform: 'scale(1.05)', offset: 0.5 }, { transform: 'scale(1)' }];
 const SLIDE = [{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }];
-const eo = (k) => 1 - Math.pow(1 - k, 3);
+const BUMP = [{ transform: 'scale(1)' }, { transform: `scale(${BUMP_SCALE})`, offset: 0.4 }, { transform: 'scale(1)' }];
+// THE END (art run oct16, Andy: "END on the best-word slam (I love that)"): once the tally has landed, the best word
+// slams down last — the final beat of the card.
+const BEST_SLAM = [{ transform: 'scale(2.6) rotate(-9deg)', opacity: 0 }, { transform: 'scale(.86) rotate(1deg)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.07) rotate(-1deg)', offset: 0.78 }, { transform: 'scale(1) rotate(0)', opacity: 1 }];
+// YOUR CHARACTER's moment: painted confetti thrown from a win, dizzy stars popping round a K.O. (finite one-shots;
+// the confetti rests invisible, the stars rest where they land)
+const CHAR_CONFETTI = Array.from({ length: 12 }, (_, i) => {
+  const a = (-90 + ((i * 53) % 170) - 85) * (Math.PI / 180);
+  const r = 70 + ((i * 41) % 60);
+  return { dx: Math.cos(a) * r, dy: Math.sin(a) * r, fall: 70 + ((i * 31) % 60), spin: (i % 2 ? 1 : -1) * (200 + ((i * 47) % 260)), art: (i * 5) % 16 };
+});
+const confettiThrow = (c) => [
+  { transform: 'translate(0, 0) rotate(0deg) scale(.5)', opacity: 1 },
+  { transform: `translate(${c.dx}px, ${c.dy}px) rotate(${c.spin * 0.5}deg) scale(1)`, opacity: 1, offset: 0.45 },
+  { transform: `translate(${c.dx * 1.2}px, ${c.dy + c.fall}px) rotate(${c.spin}deg) scale(.9)`, opacity: 0 },
+];
+// THE IMPACT FRAME (Andy oct16 "the KO and win can maybe have an impact frame (like a flash)"): the frame the character
+// lands, the hero box hard-flashes (on → hold → fade), the painted burst pops behind it, the box jolts once
+const IMPACT_AT = 480; // the DROP reveal (data-at 150, 550 ms) touches down at its 60% key
+const FLASH = [{ opacity: 0 }, { opacity: 1, offset: 0.03 }, { opacity: 1, offset: 0.34 }, { opacity: 0.45, offset: 0.4 }, { opacity: 0.3, offset: 0.55 }, { opacity: 0 }];
+const BURST = [{ transform: 'scale(.3) rotate(-25deg)', opacity: 1 }, { transform: 'scale(1.2) rotate(6deg)', opacity: 1, offset: 0.3 }, { transform: 'scale(1.25) rotate(9deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1.5) rotate(14deg)', opacity: 0 }];
+const JOLT = [{ transform: 'translate(0, 0)' }, { transform: 'translate(-6px, 4px)', offset: 0.2 }, { transform: 'translate(5px, -3px)', offset: 0.45 }, { transform: 'translate(-2px, 1px)', offset: 0.7 }, { transform: 'translate(0, 0)' }];
+const DIZZY = [{ transform: 'scale(0) rotate(-120deg)', opacity: 0 }, { transform: 'scale(1.25) rotate(20deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(0deg)', opacity: 1 }];
 
+// ART PIPELINE (Andy oct13): the trophy + XP hex are ChatGPT art cut by scripts/cutout-art.py (public/results/).
 function Trophy() {
-  return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <path d="M30 26 C6 26 6 64 36 66" fill="none" stroke="#000" strokeWidth="13" strokeLinecap="round" />
-      <path d="M90 26 C114 26 114 64 84 66" fill="none" stroke="#000" strokeWidth="13" strokeLinecap="round" />
-      <path d="M30 26 C6 26 6 64 36 66" fill="none" stroke="#F2A900" strokeWidth="5" strokeLinecap="round" />
-      <path d="M90 26 C114 26 114 64 84 66" fill="none" stroke="#F2A900" strokeWidth="5" strokeLinecap="round" />
-      <path d="M54 76 H66 L70 92 H50 Z" fill="#F2A900" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M28 18 H92 V42 C92 64 78 78 60 78 C42 78 28 64 28 42 Z" fill="#FFC23D" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M76 21 H89 V42 C89 60 80 72 68 75 C76 64 80 54 80 42 Z" fill="#F2A900" />
-      <rect x="20" y="10" width="80" height="12" fill="#FFE94A" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M60 33 L64.5 42 L74 43 L67 49.5 L69 59 L60 54 L51 59 L53 49.5 L46 43 L55.5 42 Z" fill="#FFE94A" stroke="#000" strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M36 28 V42 C36 50 39 57 44 62" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      <rect x="34" y="92" width="52" height="18" fill="#FFC23D" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <rect x="46" y="97" width="28" height="7" fill="#000" />
-    </svg>
-  );
-}
-function Medal({ place }) {
-  return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <path d="M30 4 L52 52 L38 58 L14 10 Z" fill="#FF3D7F" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M90 4 L68 52 L82 58 L106 10 Z" fill="#B04BFF" stroke="#000" strokeWidth="5" strokeLinejoin="round" />
-      <path d="M24 12 L36 38" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-      <circle cx="60" cy="80" r="34" fill="#D88BFF" stroke="#000" strokeWidth="5" />
-      <path d="M60 46 A34 34 0 0 1 94 80 A34 34 0 0 1 60 114 Z" fill="#B04BFF" opacity=".55" />
-      <circle cx="60" cy="80" r="23" fill="#B04BFF" stroke="#000" strokeWidth="4" />
-      <text x="60" y="93" textAnchor="middle" fontFamily="Bungee, sans-serif" fontSize="34" fill="#fff" stroke="#000" strokeWidth="5" paintOrder="stroke">{place}</text>
-      <path d="M36 70 A26 26 0 0 1 50 54" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  );
+  return <img src="/results/trophy.webp" alt="" aria-hidden="true" draggable="false" />;
 }
 function Skull() {
   return (
@@ -91,14 +99,7 @@ function Skull() {
   );
 }
 function XpHex() {
-  return (
-    <svg viewBox="0 0 44 44" className="rs2-xphex" aria-hidden="true" focusable="false">
-      <path d="M22 3 L39 12.5 V31.5 L22 41 L5 31.5 V12.5 Z" fill="#B04BFF" stroke="#000" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M22 3 L39 12.5 V31.5 L22 41 Z" fill="#8a2fd6" />
-      <text x="22" y="28" textAnchor="middle" fontFamily="Bungee, sans-serif" fontSize="14" fill="#fff" stroke="#000" strokeWidth="3" paintOrder="stroke">XP</text>
-      <path d="M10 15 L18 10.5" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
+  return <img src="/results/xp-hex.webp" className="rs2-xphex" alt="" aria-hidden="true" draggable="false" />;
 }
 
 /** A number the tally counts up to: data-to / data-at / data-ms drive the loop; the text starts at the final value
@@ -128,8 +129,9 @@ function N({ to, at, ms = T.count, prefix = '', className = '' }) {
  * @param {React.ReactNode} p.learn  the PAUSE-TO-LEARN hold (loss)
  * @param {React.ReactNode} p.actions the exits row (PLAY AGAIN / MENU / offer)
  * @param {React.ReactNode} p.extras  rebirth-ready, claim prompt, near miss, try-a-mode
+ * @param {boolean} p.parade        the PROGRESS PARADE after the tally (quests / contract / league + the nudge)
  */
-export default function ResultsCard({ cardRef, split = null, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null }) {
+export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, seatHeroes = null, parade = true }) {
   const local = useRef(null);
   const root = cardRef || local;
   // ONE drawing (the mockup's 1366×657 sheet) scaled by --rs-k to the window; a phone gets its own stack.
@@ -139,7 +141,9 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
       const w = window.innerWidth;
       const h = window.innerHeight;
       setNarrow(w <= 700);
-      const k = Math.max(0.5, Math.min((w - 24) / 1366, (h - 24) / 657));
+      // a portrait tablet (dec12) draws the TALL 940u sheet (ResultsCard.css PORTRAIT TABLET); everything else the 1366×657 one
+      const tall = w > 700 && h > w;
+      const k = tall ? Math.max(0.5, Math.min((w - 24) / 940, (h - 24) / 1120)) : Math.max(0.5, Math.min((w - 24) / 1366, (h - 24) / 657));
       if (root.current) root.current.style.setProperty('--rs-k', k.toFixed(4));
     };
     fit();
@@ -148,13 +152,33 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const gemsBal = useGems();
+  // NIGHT oct8 #3: the WINS wallet — the balance BEFORE this round (the round's wins are already paid), counted up to
+  // the real balance when the WINS EARNED particles land on it (GainLayer). Read once per card.
+  const winsNow = useRef(null);
+  if (winsNow.current == null) winsNow.current = Math.max(0, Number(getWins()) || 0);
+  const gainRef = useRef(null);
+  const winsWalletRef = useRef(null);
+  const winsNumRef = useRef(null);
   const { lines, total } = tallyLines({ wordsWins, bonusLines, ledger });
+  // a credit that lands just AFTER the card mounts (the game's QUEST DONE line — questsLive settles on the game's end event)
+  // is a new tally line: the wallet's end moves with it, its start does not (both read from the totals, never storage)
+  const totalAtMount = useRef(null);
+  if (totalAtMount.current == null) totalAtMount.current = Math.max(0, total);
+  const winsEnd = winsNow.current + Math.max(0, total - totalAtMount.current);
+  const winsStart = Math.max(0, winsNow.current - totalAtMount.current);
+  const live = useRef({ winsEnd, total });
+  live.current = { winsEnd, total };
+  const lateRef = useRef(null); // schedules a tally line that arrived after mount into the running tally
   const chain = chainOf(ledger, wordsWins, split);
   const stamp = stampFor(place, iWon);
   const bestWord = `${me.best || ''}`.toUpperCase();
   const lvGain = xp && xp.to && xp.from ? Math.max(0, Math.floor(xp.to.level) - Math.floor(xp.from.level)) : 0;
   const xpGained = xp && Number.isFinite(xp.gained) ? Math.max(0, xp.gained) : null;
   const perLetter = xpGained != null && me.letters > 0 ? xpGained / me.letters : 0;
+  // R2 oct8 #2: SEASON 2 pays 0 XP for game letters (XP comes from menu keys) — a "+0" XP block with an idle bar is
+  // noise, and its height is what pushed a two-bonus WIN tally into the PLAY AGAIN footer at 1366×657. Shown only
+  // when it has something to say (XP gained, a level gained, or an unknown total).
+  const showXp = !(xpGained === 0 && lvGain === 0);
   // the beats after WINS: one per bonus line, then gems, then the total
   const tWords = T.wins + 220 + chain.chips.length * 220;
   const tBonus = (i) => tWords + T.step * (i + 1);
@@ -168,7 +192,10 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
     if (!el) return undefined;
     const nums = [...el.querySelectorAll('.rs2-n')];
     const reveals = [...el.querySelectorAll('[data-rv]')];
+    const winsN = winsNumRef.current;
+    const winsFinal = () => { if (winsN) winsN.textContent = formatShort(live.current.winsEnd); };
     if (reduceMotion()) {
+      winsFinal();
       el.dataset.tally = 'done';
       return undefined;
     }
@@ -181,59 +208,123 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
       done.add(node);
       node.classList.remove('rs2-pending');
       const k = node.dataset.rv;
-      const frames = k === 'slam' ? SLAM : k === 'stamp' ? STAMP : k === 'drop' ? DROP : k === 'chip' ? CHIP : k === 'pop' ? POP : k === 'slide' ? SLIDE : RISE;
-      const dur = k === 'slam' || k === 'drop' ? 550 : k === 'chip' ? 300 : k === 'pop' ? 500 : k === 'stamp' ? 400 : 350;
+      const frames = k === 'best' ? BEST_SLAM : k === 'slam' ? SLAM : k === 'stamp' ? STAMP : k === 'drop' ? DROP : k === 'chip' ? CHIP : k === 'pop' ? POP : k === 'slide' ? SLIDE : RISE;
+      const dur = k === 'best' ? 520 : k === 'slam' || k === 'drop' ? 550 : k === 'chip' ? 300 : k === 'pop' ? 500 : k === 'stamp' ? 400 : 350;
       kitPlay(node, frames, { duration: dur, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
     };
     for (const r of reveals) timers.push(setTimeout(() => fire(r), Number(r.dataset.at) || 0));
+    // the character lands (~150 + 550 ms): throw the confetti / pop the dizzy stars
+    el.querySelectorAll('.rs2-char-cf').forEach((n, i) => kitPlay(n, confettiThrow(CHAR_CONFETTI[i]), { duration: 900 + (i % 4) * 70, delay: 640 + (i % 5) * 25, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'backwards' }));
+    kitPlay(el.querySelector('.rs2-impact'), FLASH, { duration: 360, delay: IMPACT_AT, easing: 'linear', fill: 'backwards' });
+    const burst = el.querySelector('.rs2-impact-burst');
+    kitPlay(burst, BURST, { duration: 700, delay: IMPACT_AT - 20, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+    kitPlay(el.querySelector('.rs2-hero-in'), JOLT, { duration: 200, delay: IMPACT_AT, easing: 'linear' });
+    el.querySelectorAll('.rs2-dizzy-s').forEach((n, i) => kitPlay(n, DIZZY, { duration: 420, delay: 720 + i * 110, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'backwards' }));
     const land = (sel, at) => timers.push(setTimeout(() => { const n = el.querySelector(sel); if (n) kitPlay(n, LAND, { duration: 320, easing: 'cubic-bezier(.2,1.5,.4,1)' }); }, at));
     land('.rs2-xp', T.xp + 200 + T.count * 2);
     land('.rs2-wins', tWords + T.count);
     land('.rs2-gems', tGems + T.count);
     timers.push(setTimeout(() => { const b = el.querySelector('.game-over-rematch'); if (b) kitPlay(b, PULSE, { duration: 500, easing: 'ease-in-out' }); }, tEnd + 200));
-    // the count-up: one loop, text writes only when the shown figure changes
+    // THE GAIN (NIGHT oct8 #3): once WINS EARNED has counted, its wins fly from the total into the WINS wallet; the
+    // wallet rolls from the FIRST landing and bumps on every landing
+    let rolled = false;
+    {
+      timers.push(setTimeout(() => {
+        const src = el.querySelector('.rs2-total-num');
+        if (!(live.current.total > 0) || !src || !gainRef.current) { winsFinal(); return; }
+        const r = src.getBoundingClientRect(); // once, when the flight starts (never per frame)
+        gainRef.current.measure();
+        gainRef.current.gain({
+          from: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+          amount: live.current.total,
+          // ROLLING DIGITS (design research move 11): the wallet rolls to its new balance on the first landing
+          onFirstLand: () => { rolled = true; rollDigits(winsN, formatShort(live.current.winsEnd), { ms: Math.min(ROLL_MS, countMs(live.current.total)) }); },
+          onLand: () => kitPlay(winsWalletRef.current, BUMP, { duration: BUMP_MS, easing: 'cubic-bezier(.2,1.4,.4,1)' }),
+          onDone: () => { if (!rolled) winsFinal(); }, // a roll lands on its own; never snap it
+        });
+      }, tEnd + 120));
+    }
+    // ROLLING DIGITS (design research move 11, Balatro-style): every tally number starts at 0 and, at its beat, ROLLS to
+    // its figure — digit strips on translateY, staggered from the right, an overshoot stop, landed inside ROLL_MS
+    // (juice/rollDigits.js). No per-frame text writes; the card's own clock only marks the tally done.
     for (const n of nums) n.textContent = `${n.dataset.pre}${formatNum(0)}`;
-    const t0 = performance.now();
-    let raf = 0;
+    for (const n of nums) {
+      const at = Number(n.dataset.at) || 0;
+      const ms = Math.min(ROLL_MS, Number(n.dataset.ms) || T.count);
+      timers.push(setTimeout(() => rollDigits(n, `${n.dataset.pre}${formatNum(Number(n.dataset.to) || 0)}`, { ms }), at));
+    }
+    const lastLand = nums.reduce((m, n) => Math.max(m, (Number(n.dataset.at) || 0) + Math.min(ROLL_MS, Number(n.dataset.ms) || T.count)), 0);
     let finished = false;
+    // A LATE LINE (a credit that lands just after mount — the game's QUEST DONE): it joins the running tally at its own beat
+    // (its data-at is computed like every line's), pending + rolled like the rest, instead of appearing out of order
+    const t0 = Date.now();
+    const seen = new Set([...reveals, ...nums]);
+    lateRef.current = () => {
+      if (finished) return;
+      const left = (n) => Math.max(0, (Number(n.dataset.at) || 0) - (Date.now() - t0));
+      for (const r of el.querySelectorAll('[data-rv]')) {
+        if (seen.has(r)) continue;
+        seen.add(r);
+        reveals.push(r);
+        r.classList.add('rs2-pending');
+        timers.push(setTimeout(() => fire(r), left(r)));
+      }
+      for (const n of el.querySelectorAll('.rs2-n')) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+        nums.push(n);
+        n.textContent = `${n.dataset.pre}${formatNum(0)}`;
+        timers.push(setTimeout(() => rollDigits(n, `${n.dataset.pre}${formatNum(Number(n.dataset.to) || 0)}`, { ms: Math.min(ROLL_MS, Number(n.dataset.ms) || T.count) }), left(n)));
+      }
+    };
     const finish = () => {
       if (finished) return;
       finished = true;
+      lateRef.current = null;
       for (const n of nums) n.textContent = `${n.dataset.pre}${formatNum(Number(n.dataset.to) || 0)}`;
       for (const r of reveals) { r.classList.remove('rs2-pending'); done.add(r); }
       el.dataset.tally = 'done';
     };
-    const step = (now) => {
-      const t = now - t0;
-      let live = false;
-      for (const n of nums) {
-        const at = Number(n.dataset.at) || 0;
-        const ms = Number(n.dataset.ms) || T.count;
-        const to = Number(n.dataset.to) || 0;
-        const k = t <= at ? 0 : Math.min(1, (t - at) / ms);
-        if (k < 1) live = true;
-        const txt = `${n.dataset.pre}${formatNum(to * eo(k))}`;
-        if (n.textContent !== txt) n.textContent = txt;
-      }
-      if (live || t < tEnd) raf = requestAnimationFrame(step);
-      else finish();
-    };
-    raf = requestAnimationFrame(step);
+    timers.push(setTimeout(finish, Math.max(tEnd, lastLand) + 40));
     // TAP TO SKIP: any press on the card (not a button) lands everything now
     const skip = (e) => {
       if (e.target && e.target.closest && e.target.closest('button, a')) return;
-      cancelAnimationFrame(raf);
       for (const id of timers) clearTimeout(id);
-      for (const r of reveals) { if (r.__kitAnim) { try { r.__kitAnim.finish(); } catch { /* gone */ } } }
+      for (const r of [...reveals, ...el.querySelectorAll('.rs2-char-cf, .rs2-dizzy-s, .rs2-impact, .rs2-impact-burst, .rs2-hero-in')]) { if (r.__kitAnim) { try { r.__kitAnim.finish(); } catch { /* gone */ } } }
       finish();
+      winsFinal();
     };
     el.addEventListener('pointerdown', skip);
     return () => {
-      cancelAnimationFrame(raf);
+      lateRef.current = null;
       for (const id of timers) clearTimeout(id);
       el.removeEventListener('pointerdown', skip);
     };
     // mount-only: the card is re-keyed per game
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // a new tally line rendered while the tally runs (before paint, so it never flashes in early)
+  useLayoutEffect(() => { if (lateRef.current) lateRef.current(); }, [lines.length]);
+  // HERO TIGHT (dec13 end-strip): on a short laptop (1366x625) the FOOT's extras wrap to two lines (REBIRTH READY over a TRY
+  // row), the foot row grows and the hero row shrinks under its content — the BEST WORD chip sat ON the REBIRTH READY button.
+  // When the hero's content is taller than its row, the flavour goes in two steps: 1 = the BEST WORD chip, 2 = the BEST STREAK
+  // chip too (at 1366x625 the streak chip then sat on the button). Measured on mount and when a part resizes (the extras arrive
+  // late), never per frame; a step is never undone (no show/hide flapping).
+  useLayoutEffect(() => {
+    const el = root.current;
+    const inner = el && el.querySelector('.rs2-hero-in');
+    if (!inner) return undefined;
+    const check = () => {
+      if (!el.isConnected) return;
+      for (let step = Number(el.dataset.heroTight || 0); step < 2; step += 1) {
+        if (!(inner.scrollHeight - inner.clientHeight > 1)) return;
+        el.dataset.heroTight = String(step + 1); // one more layout read below, after the drop — mount / resize only
+      }
+    };
+    check();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    if (ro) { ro.observe(inner); const foot = el.querySelector('.rs2-foot'); if (foot) ro.observe(foot); }
+    return () => { if (ro) ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -241,30 +332,72 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
     ? `You win. Placed #${place} of ${of}.`
     : `Knocked out. ${winnerName ? `${String(winnerName).toUpperCase()} WINS` : 'NO WINNER'}. You placed #${place} of ${of}.`;
   const rows = table;
+  const meRowId = (table.find((r) => r.me) || {}).id;
+  // you play as your MAIN (menu picker); everyone else shows the hero they wear (room_update), else BOMB
+  const myCast = meRowId != null ? castFor(meRowId, true) : null;
+  const pose = iWon ? 'win' : 'ko';
+  const rowCast = (p) => (p.me ? myCast || castFor(p.id, true) : (seatHeroes && heroById(seatHeroes.get(p.id))) || castFor(p.id));
   return (
-    <div ref={root} className={`game-over-card rs2${narrow ? ' rs2--narrow' : ''}${learn ? ' has-learn' : ''} ${iWon ? 'go-card-win' : 'go-card-loss'}`} data-place={place} data-outcome={iWon ? 'win' : 'loss'} data-stamp={stamp.tone}>
+    <div ref={root} className={`game-over-card rs2${narrow ? ' rs2--narrow' : ''}${learn ? ' has-learn' : ''}${parade ? ' has-parade' : ''} ${iWon ? 'go-card-win' : 'go-card-loss'}`} data-place={place} data-outcome={iWon ? 'win' : 'loss'} data-stamp={stamp.tone}>
       <div className="rs2-top">
         <div className="rs2-mode">{modeLabel}<span className="rs2-mode-n">· {formatNum(of)}P</span></div>
-        <div className="rs2-wallet" aria-label={`Gems ${formatNum(gemsBal)}`}>
-          <GemIcon size={44} className="rs2-wallet-gem" />
-          <span className="rs2-wallet-n">{formatNum(gemsBal)}</span>
+        <div className="rs2-wallets">
+          <div className="rs2-wallet rs2-wallet--wins" ref={winsWalletRef} aria-label={`Wins ${formatNum(winsEnd)}`} data-wins-wallet={winsEnd}>
+            <KitIcon name="wins" size={44} shadow={2} extras={false} className="rs2-wallet-gem" />
+            <span className="rs2-wallet-n" ref={winsNumRef}>{formatShort(winsStart)}</span>
+          </div>
+          <div className="rs2-wallet" aria-label={`Gems ${formatNum(gemsBal)}`}>
+            <GemIcon size={44} className="rs2-wallet-gem" />
+            <span className="rs2-wallet-n">{formatShort(gemsBal)}</span>
+          </div>
         </div>
       </div>
+      <GainLayer ref={gainRef} icon="wins" className="rs2-gains" target={() => winsWalletRef.current && winsWalletRef.current.querySelector('.rs2-wallet-gem')} />
 
       {/* ===== HERO: the placement ===== */}
       <section className={`rs2-hero rs2-hero--${stamp.tone}`} role="heading" aria-level={2} aria-label={heroLabel}>
         <div className="rs2-hero-plate" aria-hidden="true" />
+        {myCast ? <div className={`rs2-impact is-${pose}`} aria-hidden="true" /> : null}
         <div className="rs2-hero-in" aria-hidden="true">
-          <div className="rs2-icon" data-rv="drop" data-at="150">{iWon ? <Trophy /> : stamp.tone === 'top' ? <Medal place={place} /> : <Skull />}</div>
+          {myCast ? (
+            // YOUR CHARACTER is the placement art (art run oct16, Andy: WIN pose + confetti · K.O. pose + dizzy stars; the
+            // top-3 HERO-on-a-medal tier went with the TOP 3 stamp, oct19). Until a WIN / KO pose is painted the HERO stands
+            // in (tipped over on a K.O.).
+            <div className={`rs2-icon rs2-char rs2-char--${pose}`} data-rv="drop" data-at="150" data-cast={myCast.id}>
+              {/* the one burst behind your WIN / K.O. (WIN FX retired nov2) */}
+              <img className="rs2-impact-burst" src={pose === 'win' ? '/fx/burst-win.webp' : '/fx/burst-ko.webp'} width="256" height="256" alt="" draggable="false" />
+              {castFrames(myCast.id, pose)
+                // a painted victory FLIPBOOK where one exists (oct19) — the still otherwise
+                ? <CastArt className="rs2-char-img" id={myCast.id} pose={pose} />
+                : <img className={`rs2-char-img${!hasPose(myCast.id, pose) ? ` is-stand-in is-${pose}` : ''}`} src={castSrc(myCast.id, pose)} width="512" height="512" alt="" draggable="false" />}
+              {pose === 'win' ? (
+                <span className="rs2-char-fx">{CHAR_CONFETTI.map((c, i) => <img key={i} className="rs2-char-cf" src={`/stage/fx/confetti-${c.art}.webp`} width="96" height="96" alt="" draggable="false" />)}</span>
+              ) : null}
+              {/* a K.O. flipbook paints its own dizzy stars — the overlay only dresses a still */}
+              {pose === 'ko' && !castFrames(myCast.id, 'ko') ? (
+                <span className="rs2-dizzy">{[0, 1, 2].map((i) => <img key={i} className={`rs2-dizzy-s is-${i}`} src={`/stage/fx/dizzy-${i}.webp`} width="96" height="96" alt="" draggable="false" />)}</span>
+              ) : null}
+            </div>
+          ) : (
+            <div className="rs2-icon" data-rv="drop" data-at="150">{iWon ? <Trophy /> : <Skull />}</div>
+          )}
           <div className="rs2-place" data-rv="slam" data-at="0">
             <span className="rs2-place-n">#{formatNum(place)}</span>
             {place > 1 ? <span className="rs2-place-of">/{formatNum(of)}</span> : null}
           </div>
-          <div className={`rs2-stamp rs2-stamp--${stamp.tone}${iWon ? ' game-over-title win' : ''}`} data-rv="stamp" data-at="500">
-            <span>{stamp.text}</span>
-          </div>
+          {stamp.text ? (
+            <div className={`rs2-stamp rs2-stamp--${stamp.tone}${iWon ? ' game-over-title win' : ''}`} data-rv="stamp" data-at="500">
+              <span>{stamp.text}</span>
+            </div>
+          ) : null}
+          {peakStreak >= 2 ? (
+            <div className="rs2-peak" data-heat={heatTier(peakStreak)} data-rv="best" data-at={tEnd + 60}>
+              <span className="rs2-peak-n">{formatNum(peakStreak)}</span>
+              <span className="rs2-peak-k">BEST<br />STREAK</span>
+            </div>
+          ) : null}
           {me.best ? (
-            <div className="rs2-best" data-rv="rise" data-at="700">
+            <div className="rs2-best" data-rv="best" data-at={tEnd + 160}>
               <span className="rs2-best-k">BEST<br />WORD</span>
               <span className="rs2-best-w" translate="no">{bestWord}</span>
               <span className="rs2-best-n">{formatNum(bestWord.length)}</span>
@@ -281,23 +414,25 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
           <div className="rs2-stat rs2-stat--w"><N to={me.words} at={T.stats + 100} /><span className="rs2-stat-k">WORDS</span></div>
           <div className="rs2-stat rs2-stat--l"><N to={me.letters} at={T.stats + 100} /><span className="rs2-stat-k">LETTERS</span></div>
         </div>
-        <div className="rs2-xp" data-rv="rise" data-at={T.xp}>
+        {showXp ? <div className="rs2-xp" data-rv="rise" data-at={T.xp}>
           <div className="rs2-xp-top">
             <XpHex />
             {xpGained != null ? <N to={xpGained} at={T.xp + 200} ms={T.count * 2} prefix="+" className="rs2-xp-n" /> : <span className="rs2-xp-n">LEVELS</span>}
-            {perLetter > 0 ? <span className="rs2-xp-why">{formatNum(me.letters)} × {formatNum(perLetter)}</span> : null}
+            {/* the XP per letter is a RATE: season 2's game words pay a fraction of a key (0.2 share), and formatNum printed
+                "18 × 0" beside +3 — a sum that reads broken to a new player on their very first results card (dec13) */}
+            {perLetter > 0 ? <span className="rs2-xp-why" data-testid="rs2-xp-why">{formatNum(me.letters)} × {formatStatRate(perLetter)}</span> : null}
           </div>
           <div className="rs2-xp-bar-row">
             <span className="rs2-xp-lv">LV {formatNum(xp && xp.to ? xp.to.level : 1)}</span>
             <span className="rs2-xp-bar"><span className="rs2-xp-fill" style={{ transform: `scaleX(${xp && xp.to ? Math.min(1, Math.max(0, xp.to.frac)) : 0})` }} /></span>
           </div>
           {lvGain > 0 ? <span className="rs2-xp-pop" data-rv="pop" data-at={T.xp + 200 + T.count * 2}>LV +{formatNum(lvGain)}</span> : null}
-        </div>
+        </div> : null}
         <div className="rs2-wins" data-rv="rise" data-at={T.wins} data-wins-line="WORDS" data-wins-amount={lines[0].amount}>
           <div className="rs2-wins-eq">
             <span className="rs2-base"><b>{formatNum(chain.base)}</b><small>BASE</small></span>
             <span className="rs2-op">×</span>
-            <span className="rs2-mult">{chain.base > 0 ? mx(chain.mult) : '×0'}</span>
+            <span className="rs2-mult">{chain.base > 0 ? formatMultExact(chain.mult) : '0'}</span>
             <span className="rs2-op">=</span>
             <N to={lines[0].amount} at={tWords} prefix="+" className="rs2-wins-n" />
           </div>
@@ -307,7 +442,7 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
               <span key={c.key} className="rs2-chip" style={{ '--c': CHIP_TONES[i % CHIP_TONES.length] }} data-rv="chip" data-at={T.wins + 220 + i * 220}>
                 <b>{mx(c.mult)}</b>{c.label}
               </span>
-            )) : <span className="rs2-chip rs2-chip--none">{lines[0].amount > 0 ? 'NO MULTIPLIERS' : '3 WORDS TO START EARNING'}</span>}
+            )) : <span className="rs2-chip rs2-chip--none">{lines[0].amount > 0 ? 'NO MULTIPLIERS' : `${minWordsFor()} WORDS TO START EARNING`}</span>}
           </div>
         </div>
         {lines.slice(1).map((l, i) => (
@@ -318,16 +453,21 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
             {l.note ? <span className="rs2-line-note">{l.note}</span> : null}
           </div>
         ))}
+        {/* DAILY CONTRACTS: "CONTRACT DONE +N" under the WINS lines — only when one finished this round (its gems are in GEMS) */}
+        <ContractDoneLine since={gemsSince} className="rs2-contract" />
         <div className="rs2-sum">
           <div className="rs2-gems" data-rv="rise" data-at={tGems}>
             <GemsEarnedLine since={gemsSince} className="rs2-gems-line" />
             <span className="rs2-gems-k">GEMS</span>
           </div>
           <div className="rs2-total" data-rv="rise" data-at={tTotal}>
-            <span className="rs2-total-k">WINS<br />EARNED</span>
-            <span className="rs2-total-num" data-wins-total={total}><N to={total} at={tTotal + 80} prefix="+" /></span>
+            {/* Andy oct10: the WINS icon is the label (as the gem is on the gems box) — the room goes to the gem sources */}
+            <KitIcon name="wins" size={40} shadow={2} extras={false} className="rs2-total-ico" />
+            <span className="rs2-sr">WINS EARNED</span>
+            <span className="rs2-total-num" data-wins-total={total} style={{ '--len': `+${formatNum(total)}`.length }}><N to={total} at={tTotal + 80} prefix="+" /></span>
           </div>
         </div>
+        {parade && narrow ? <Suspense fallback={null}><ResultsParade cardRef={root} narrow gemsSince={gemsSince} /></Suspense> : null}
       </section>
 
       {/* ===== PLAYERS ===== */}
@@ -337,13 +477,17 @@ export default function ResultsCard({ cardRef, split = null, iWon, place, of, wi
           {rows.map((p, i) => (
             <li key={p.id} className={`rs2-prow${p.me ? ' is-me' : ''}`} data-place={p.place} data-rv="slide" data-at={300 + i * 70}>
               <span className={`rs2-prk rs2-prk--${p.place <= 3 ? p.place : 'n'}`}>{formatNum(p.place)}</span>
-              <span className="rs2-pname" translate="no">{p.name}</span>
+              {p.me
+                ? <AvatarFrame src={castSrc(rowCast(p).id, 'hero')} className="rs2-pav"><img className="rs2-pav" src={castSrc(rowCast(p).id, 'hero')} width="64" height="64" alt="" aria-hidden="true" draggable="false" /></AvatarFrame>
+                : <img className="rs2-pav" src={castSrc(rowCast(p).id, 'hero')} width="64" height="64" alt="" aria-hidden="true" draggable="false" />}
+              <FitText className="rs2-pname" translate="no">{p.name}</FitText>
               {p.me ? <span className="rs2-you">YOU</span> : null}
               <span className="rs2-pw">{formatNum(p.words)}</span>
             </li>
           ))}
         </ol>
       </section>
+      {parade && !narrow ? <Suspense fallback={null}><ResultsParade cardRef={root} gemsSince={gemsSince} /></Suspense> : null}
 
       <div className="rs2-foot">
         <div className="rs2-extras">{extras}</div>

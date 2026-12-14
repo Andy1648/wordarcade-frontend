@@ -34,6 +34,14 @@ const SAMPLER = () => {
       // the menu's WALL is background art (aria-hidden): its pieces re-form across the screen every 100 levels — that
       // re-form IS season 2's wall moment (only its centre LV stamp is purged, and that stamp is outside .wall-scene)
       if (el.closest('.wall-scene')) continue;
+      // the SCREEN-CHANGE WIPE (TransitionOverlay) is not a notice: a ≤320 ms cosmetic sweep over a screen that has
+      // already swapped (pointer-events:none) — its word sticker + ink splat ride the cover, then the node hides
+      if (el.closest('.transition-overlay')) continue;
+      // a game card's ACT part (.gc-p, cardLayers/cardActs.js) is the card's own one-shot act, played on ONE shared
+      // timer that walks the grid (first at 1.4 s, then every 3.4 s). It sits on its card, inside the card grid, so it
+      // is the menu, not a notice. Whether the centred card happens to act inside the 1.5 s baseline or the window
+      // after the return is pure timing (it tripped CI 3/3 on one branch, 1/3 locally in UTC, never on main's run)
+      if (el.matches('.game-card .gc-p')) continue;
       const r = el.getBoundingClientRect();
       const area = (r.width * r.height) / (vw * vh);
       if (r.width < 100 || area < 0.015 || area > 0.6) continue;
@@ -87,9 +95,9 @@ async function boot(page, { season2 = true, seed = {}, path = '/' } = {}) {
   await page.goto(`${path}${path.includes('?') ? '&' : '?'}portal=1${season2 ? '&season2=1' : ''}`);
 }
 
-// LV20, nearly through it — a few REAL WORDS typed anywhere cross LV21 (PROGRESSION FINAL: menu words only, ×0.2). R1
-// since the last menu visit (the rank / unlocks last SEEN were R0's), so the menu owes a RANK UP (KEYMASH → TYPO) and
-// AUTO ROLL (ROLL + INDEX is open from the start — never news).
+// LV20, nearly through it — a few keys mashed anywhere cross LV21 (PROGRESSION FINAL v3: ANY key ×0.2, floor 1 XP). R1 since the
+// last menu visit (the rank / unlocks last SEEN were R0's): the old edge layer would have said a RANK UP (INKLING → TYPO)
+// and AUTO ROLL. THE ONE-NOTICE RULE (Andy oct6): it says NOTHING — the EDITOR'S NOTE welcome is the game's one notice.
 const S2_SEED = {
   'taw.s2.xp': JSON.stringify({ lv: 20, f: 0.985, rc: 1, v: 10 }),
   'taw.s2.rebirths': '1',
@@ -98,7 +106,7 @@ const S2_SEED = {
 };
 
 for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
-  test(`SEASON2 @${vp.width}: rank-up = top-edge banner, unlock = edge toast, level-up = the bar — nothing centred, no dialog, no claim toast`, async ({ page }) => {
+  test(`SEASON2 @${vp.width}: ONE-NOTICE rule — no rank-up banner, no unlock toast; level-up = the bar + the old LEVEL N card — nothing else centred, no dialog, no claim toast`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize(vp);
     // The page is seeded with the rank news already owed, so the sampler must be ARMED from the first frame: the
@@ -123,37 +131,30 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     await page.reload();
     await menuReady(page);
 
-    // RANK UP: drops from the TOP edge with the v3 names, pays nothing
-    const banner = page.locator('.krb');
-    await expect(banner).toBeVisible({ timeout: 5000 });
-    await expect(banner).toHaveAttribute('data-rank', 'TYPO');
-    await expect(banner.locator('.krb-plate.is-old')).toHaveText('KEYMASH');
-    await expect(banner.locator('.krb-plate.is-new')).toHaveText('TYPO');
-    await expect(banner.locator('.krb-code')).toHaveText('R1');
-    await page.waitForTimeout(700); // past the 0.5 s drop
-    const bb = await banner.boundingBox();
-    expect(bb.y, 'the banner hangs from the top edge').toBeLessThanOrEqual(2);
-    expect(bb.y + bb.height, 'and stays in the top band').toBeLessThan(vp.height * 0.2);
-    // UNLOCK: a right-edge toast
-    const toast = page.locator('.ket-card[data-toast="R1"]');
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText('AUTO ROLL');
-    const tb = await toast.boundingBox();
-    expect(Math.round(tb.x + tb.width), 'the toast sits on the right edge').toBeGreaterThanOrEqual(vp.width - 2);
-    expect(await page.evaluate(() => localStorage.getItem('taw.s2.wins')), 'a rank-up pays no wins').toBeNull();
-    expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('taw.s2.gems') || '{}').bal) || 0), 'a rank-up pays no gems').toBe(0);
+    // the owed RANK UP / AUTO ROLL news is NOT said: no top-edge banner, no edge toast (the ONE-NOTICE rule)
+    await page.waitForTimeout(2500); // past when the old banner / toast would have dropped
+    await expect(page.locator('.krb')).toHaveCount(0);
+    await expect(page.locator('.ket-card')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('taw.s2.wins')), 'news pays no wins').toBeNull();
+    expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('taw.s2.gems') || '{}').bal) || 0), 'news pays no gems').toBe(0);
 
-    // LEVEL UP: LV20 → LV21 by typing real words on the menu — the bar wraps; no LEVEL card, no NEW WALL stamp
+    // LEVEL UP: LV20 → LV21 by mashing on the menu (ANY key counts) — the bar wraps + the LEVEL N card; no NEW WALL stamp
     await expect.poll(async () => {
-      await page.keyboard.type('house garden window ', { delay: 130 });
+      await page.keyboard.type('qwrtzxpvqwrtzxpv', { delay: 40 });
       return page.evaluate(() => window.__tawXp().level);
     }, { timeout: 20_000 }).toBeGreaterThanOrEqual(21);
     await page.waitForTimeout(isPhoneMenu(page) ? 2500 : 4500); // every queued moment (wall 1.8 s + its fx, tier-up) has played
     const v = await verdict(page);
     expect(v.dialogs, 'no dialog').toEqual([]);
-    expect(v.hits, 'nothing large appears in the middle of the screen').toEqual([]);
+    // Andy oct9 ("that addicting feeling is gone - get it back. just use old one"): the LEVEL N card (+ its starburst)
+    // is the ONE centre card season 2 keeps — it must play; nothing else large may appear in the middle
+    // oct28: a KEY POP's own burst ring (menu-xp-pop-ring, KEY GROWTH) is the keystroke's feedback, not a notice — a key
+    // that happens to land mid-screen while mashing may put its ~150px ring over the centre for ~0.4 s
+    // nov2: the key pop itself ([KEY] +N, or a CRIT key) is the keystroke's own feedback too — big on purpose (Andy)
+    expect(v.hits.filter((h) => !/menu-xp-(level(up|burst)|pop-ring|pop )/.test(h)), 'nothing else large appears in the middle of the screen').toEqual([]);
+    expect(v.hits.join(' | '), 'the old LEVEL N card played').toContain('menu-xp-levelup');
     expect(v.claims, 'no menu claim notification / claimed-wins toast').toEqual([]);
-    await expect(page.locator('.menu-xp-levelup')).toHaveCSS('opacity', '0');
+    await expect(page.locator('.menu-xp-levelup')).toHaveCSS('opacity', '0'); // finite: it has finished
   });
 }
 
@@ -166,12 +167,14 @@ const OPENER_WORD = {
 };
 const E_WORDS = ['estate', 'elite', 'escape', 'expense', 'example', 'everyone'];
 
-test('SEASON2: played words (a WINS gain + the TYPE WORDS I unlock) → the menu shows no stamp / toast / claim; ACHIEVEMENTS claims', async ({ page }) => {
+test('SEASON2: played words (a WINS gain + the TYPE WORDS I unlock) → the menu shows no stamp / claim, an edge READY TO CLAIM toast per tier; ACHIEVEMENTS claims', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   // 96 season words: five CHAIN links make TYPE WORDS I (100) ready, and pass CHAIN's 3-word "start earning" gate
   await boot(page, {
-    seed: { 'taw.s2.count': JSON.stringify({ words: 96 }), 'taw.s2.rankShown': '0', 'taw.s2.unlocksShown': '[]', 'taw.chain.runs': '5', 'taw.seenTeach.chain': '1', 'taw.seenGameSpotlight': '1' },
+    // 'taw.reveal' all: a save past the first-run reveal — a brand-new one returns from its first game to a menu that
+    // has GROWN (the title → the cards), which this purge check would read as new large things in the middle
+    seed: { 'taw.reveal': 'all', 'taw.s2.count': JSON.stringify({ words: 96 }), 'taw.s2.rankShown': '0', 'taw.s2.unlocksShown': '[]', 'taw.chain.runs': '5', 'taw.seenTeach.chain': '1', 'taw.seenGameSpotlight': '1' },
   });
   // the settled menu's own centred layout (the cards, the logo …) = the baseline for the return below
   await menuReady(page);
@@ -196,6 +199,13 @@ test('SEASON2: played words (a WINS gain + the TYPE WORDS I unlock) → the menu
   await page.evaluate((b) => { Object.assign(window.__purge, { base: new Set(b), hits: [], dialogs: [], claims: [], armed: true, skip: '.solo-root' }); }, menuBase);
   await page.locator('.solo-exit').click();
   await menuReady(page);
+  // ACHIEVEMENT POP-UPS (Andy oct19 "I want pop-ups for the achievements"): each tier the run made claimable (TYPE WORDS I
+  // + WORD CHAIN I — five links) is said ONCE as a RIGHT-edge toast — it pays nothing and claims nothing (the claim below
+  // still pays the 40)
+  const toast = page.locator('.ket-card');
+  await expect(toast).toHaveCount(2, { timeout: 3000 });
+  await expect(toast.filter({ hasText: 'TYPE WORDS' })).toContainText('READY TO CLAIM');
+  await expect(toast.filter({ hasText: 'WORD CHAIN' })).toContainText('READY TO CLAIM');
   await page.waitForTimeout(2500);
   expect((await verdict(page)).hits, 'nothing large appears in the middle of the menu').toEqual([]);
   const v = await verdict(page);

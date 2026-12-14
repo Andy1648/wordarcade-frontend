@@ -1,5 +1,5 @@
 /* ResultsCard.css — the v2 RESULTS / K.O. card (claude/mockups/v2/Results.dc.html). The laptop card is the mockup's
-   1366×657 sheet as ONE drawing: every length × --rs-k (set on mount / resize, ResultsCard.jsx), text floored at 13 px.
+   1366×657 sheet as ONE drawing: every length × --rs-k (set on mount / resize, ResultsCard.jsx), text floored at 14 px (R2 oct8: nothing under 14).
    A phone (≤ 700 px) is its own single stack (.rs2--narrow). Flat fills, black ink, hard offset shadows. Only
    transform / opacity animate (kit/motion.js); nothing loops. */
 .game-over-overlay .game-over-card.rs2 {
@@ -48,10 +48,15 @@
   box-shadow: 4px 4px 0 #000;
   font-family: var(--k-display);
   text-transform: uppercase;
-  font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--u)));
+  font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--u)));
   white-space: nowrap;
 }
-.rs2-mode-n { color: #c9b8e8; font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--u))); }
+.rs2-mode-n { color: #c9b8e8; font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--u))); }
+.rs2-wallets { display: flex; align-items: center; gap: calc(22px * var(--u)); }
+/* the WINS wallet (NIGHT oct8 #3): the gems wallet's twin in gold — the round's wins fly into it */
+.rs2-wallet.rs2-wallet--wins { border-bottom-color: #F2A900; }
+/* the flight is clipped to the card: a particle mid-burst never makes the card scroll */
+.rs2-gains { overflow: hidden; }
 .rs2-wallet {
   position: relative;
   min-width: calc(170px * var(--u));
@@ -83,11 +88,11 @@
   box-shadow: 10px 10px 0 #000;
   transform: skewX(-5deg);
 }
-.rs2-hero--top { --rs-edge: #B04BFF; }
 .rs2-hero--ko { --rs-edge: #FF3D7F; }
 .rs2-hero-in { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6px * var(--u)); }
 .rs2-icon { width: calc(118px * var(--u)); height: calc(118px * var(--u)); flex: none; }
-.rs2-icon svg { width: 100%; height: 100%; filter: drop-shadow(6px 6px 0 #000); }
+.rs2-icon svg, .rs2-icon img { width: 100%; height: 100%; filter: drop-shadow(6px 6px 0 #000); }
+.rs2-icon img, img.rs2-xphex { display: block; object-fit: contain; }
 .rs2-place { display: flex; align-items: baseline; gap: 6px; line-height: .9; transform: rotate(-3deg); }
 .rs2-place-n {
   font-family: var(--k-display);
@@ -98,19 +103,17 @@
   paint-order: stroke fill;
   text-shadow: calc(10px * var(--u)) calc(10px * var(--u)) 0 #000;
 }
-.rs2-hero--top .rs2-place-n { --rs-num: #D88BFF; }
 .rs2-hero--ko .rs2-place-n { --rs-num: #F4EAFF; }
 .rs2-place-of { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k28), calc(var(--fs-k60) * var(--u))); color: #c9b8e8; -webkit-text-stroke: 6px #000; paint-order: stroke fill; }
 .rs2-stamp { transform: rotate(-12deg); margin-top: calc(-26px * var(--u)); padding: 6px; background: var(--rs-stamp, #FF3D7F); border: 5px solid #000; box-shadow: 7px 7px 0 #000; }
 .rs2-stamp > span { display: block; padding: 2px 16px; border: 3px solid rgba(0, 0, 0, .55); font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k44) * var(--u))); line-height: 1.05; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
-.rs2-stamp--top { --rs-stamp: #B04BFF; }
 /* the live .game-over-title styles must not leak onto the stamp */
 .rs2 .rs2-stamp.game-over-title { margin-bottom: 0; font-size: inherit; color: inherit; white-space: nowrap; animation: none; }
 .rs2-best { display: flex; align-items: stretch; height: calc(46px * var(--u)); min-height: 36px; margin-top: calc(8px * var(--u)); border: 4px solid #000; box-shadow: 5px 5px 0 #000; max-width: 100%; }
-.rs2-best-k { display: flex; align-items: center; padding: 0 10px; background: #FF3D7F; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k13); line-height: 1; color: #000; text-align: center; }
+.rs2-best-k { display: flex; align-items: center; padding: 0 10px; background: #FF3D7F; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k14); line-height: 1; color: #000; text-align: center; }
 .rs2-best-w { display: flex; align-items: center; min-width: 0; padding: 0 14px; background: #0d0618; border-left: 4px solid #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k16), calc(var(--fs-k22) * var(--u))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs2-best-n { display: flex; align-items: center; padding: 0 12px; background: #FFE94A; border-left: 4px solid #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k16), calc(var(--fs-k24) * var(--u))); color: #000; }
-.rs2-winner { position: relative; margin-top: calc(-8px * var(--u)); padding-bottom: calc(8px * var(--u)); text-align: center; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--u))); color: #FFE94A; }
+.rs2-winner { position: relative; margin-top: calc(-8px * var(--u)); padding-bottom: calc(8px * var(--u)); text-align: center; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--u))); color: #FFE94A; }
 .rs2-winner span { color: #fff; }
 
 /* LOSS: the PAUSE-TO-LEARN hold shares the hero column — the hero shrinks above it */
@@ -127,11 +130,17 @@
 .rs2-tally { grid-area: tally; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(10px * var(--u)); }
 .rs2-sum { display: flex; gap: calc(14px * var(--u)); min-width: 0; }
 .rs2-sum > * { flex: 1 1 0; min-width: 0; }
+/* GEMS + its SOURCES fit their box (overlap audit oct29). The gems box was half the column and held the gem (42u), the
+   figure (32u) and the WIN / STREAK chips (Andy oct10: WHERE the gems came from) — 9–23px more than it had at 1366,
+   1280×551 and 1024, so the chips ran into the coin card. The box takes a little more of the row (the TOTAL keeps
+   the rest), the gem and figure step down a size, the gaps tighten, and a narrow laptop's sheet gives the tally
+   column more of its width (below). Stacking GEMS over the TOTAL was tried: the tally then ran into the footer. */
+.rs2-sum > .rs2-gems { flex: 0 0 55%; }
 .rs2-stats { display: flex; gap: 12px; }
 .rs2-stat { height: calc(48px * var(--u)); min-height: 36px; padding: 0 14px; display: flex; align-items: center; gap: 10px; background: #1a0b2e; border: 4px solid #000; border-bottom: 7px solid var(--c, #FFE94A); box-shadow: 5px 5px 0 #000; font-family: var(--k-display); text-transform: uppercase; }
 .rs2-stat--l { --c: #2EFFE0; }
 .rs2-stat .rs2-n { font-size: max(var(--fs-k20), calc(var(--fs-k28) * var(--u))); color: var(--c, #FFE94A); }
-.rs2-stat-k { font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--u))); color: #c9b8e8; }
+.rs2-stat-k { font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--u))); color: #c9b8e8; }
 .rs2-xp,
 .rs2-wins,
 .rs2-gems,
@@ -141,43 +150,59 @@
 .rs2-xp-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .rs2-xphex { width: calc(40px * var(--u)); height: calc(40px * var(--u)); min-width: 28px; min-height: 28px; flex: none; filter: drop-shadow(3px 3px 0 #000); }
 .rs2-xp-n { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k44) * var(--u))); line-height: 1; color: #D88BFF; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
-.rs2-xp-why { margin-left: auto; font-size: max(var(--fs-k13), calc(var(--fs-k15) * var(--u))); color: #c9b8e8; white-space: nowrap; }
+.rs2-xp-why { margin-left: auto; font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--u))); color: #c9b8e8; white-space: nowrap; }
 .rs2-xp-bar-row { margin-top: calc(8px * var(--u)); display: flex; align-items: center; gap: 10px; padding-right: calc(90px * var(--u)); }
-.rs2-xp-lv { height: calc(32px * var(--u)); min-height: 24px; padding: 0 10px; display: flex; align-items: center; background: #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k13), calc(var(--fs-k18) * var(--u))); color: #FFE94A; white-space: nowrap; }
+.rs2-xp-lv { height: calc(32px * var(--u)); min-height: 24px; padding: 0 10px; display: flex; align-items: center; background: #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k18), calc(var(--fs-k18) * var(--u))); color: #FFE94A; white-space: nowrap; }
 .rs2-xp-bar { position: relative; flex: 1; height: calc(28px * var(--u)); min-height: 18px; box-sizing: border-box; background: #0d0618; border: 4px solid #000; overflow: hidden; }
 .rs2-xp-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: repeating-linear-gradient(-45deg, #B04BFF 0 12px, #9a36e8 12px 24px); }
 .rs2-xp-pop { position: absolute; right: calc(-22px * var(--u)); bottom: calc(6px * var(--u)); height: calc(42px * var(--u)); min-height: 32px; padding: 0 14px; display: flex; align-items: center; background: #FFE94A; border: 5px solid #000; box-shadow: 5px 5px 0 #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k18), calc(var(--fs-k26) * var(--u))); color: #000; white-space: nowrap; transform: rotate(-6deg); }
 .rs2-wins { --c: #FFC23D; padding: calc(10px * var(--u)) 16px; }
-.rs2-wins-eq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rs2-wins-eq { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rs2-base, .rs2-op, .rs2-mult { flex: none; }
 .rs2-base { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(56px * var(--u)); min-height: 40px; padding: 0 10px; background: #12A99A; border: 4px solid #000; box-shadow: 4px 4px 0 #000; font-family: var(--k-display); text-transform: uppercase; }
 .rs2-base b { font-weight: 400; font-size: max(var(--fs-k18), calc(var(--fs-k26) * var(--u))); line-height: 1; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
-.rs2-base small { font-size: var(--fs-k13); line-height: 1.2; color: #000; }
+.rs2-base small { font-size: var(--fs-k14); line-height: 1.2; color: #000; }
 .rs2-op { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k20), calc(var(--fs-k30) * var(--u))); -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
-.rs2-mult { display: flex; align-items: center; justify-content: center; height: calc(56px * var(--u)); min-height: 40px; min-width: calc(90px * var(--u)); padding: 0 10px; box-sizing: border-box; background: #FF3D7F; border: 4px solid #000; box-shadow: 4px 4px 0 #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k20), calc(var(--fs-k32) * var(--u))); color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
-.rs2-wins-n { margin-left: auto; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k44) * var(--u))); line-height: 1; color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
+.rs2-mult { display: flex; align-items: center; justify-content: center; height: calc(56px * var(--u)); min-height: 40px; min-width: calc(72px * var(--u)); padding: 0 10px; box-sizing: border-box; background: #FF3D7F; border: 4px solid #000; box-shadow: 4px 4px 0 #000; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k20), calc(var(--fs-k28) * var(--u))); color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
+.rs2-wins-n { margin-left: auto; flex: 1 1 auto; min-width: 0; text-align: right; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k34) * var(--u))); line-height: 1; color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; white-space: nowrap; }
 .rs2-chain { margin-top: calc(8px * var(--u)); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.rs2-chain-k { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k13); color: #FFC23D; }
-.rs2-chip { height: calc(30px * var(--u)); min-height: 24px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; background: #0d0618; border: 3px solid #000; border-bottom: 5px solid var(--c, #c9b8e8); box-shadow: 3px 3px 0 #000; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k13); color: #c9b8e8; white-space: nowrap; }
-.rs2-chip b { font-weight: 400; font-size: max(var(--fs-k14), calc(var(--fs-k17) * var(--u))); color: var(--c); }
+.rs2-chain-k { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k14); color: #FFC23D; }
+.rs2-chip { height: calc(32px * var(--u)); min-height: 28px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; background: #0d0618; border: 3px solid #000; border-bottom: 5px solid var(--c, #c9b8e8); box-shadow: 3px 3px 0 #000; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k14); color: #c9b8e8; white-space: nowrap; }
+.rs2-chip b { font-weight: 400; font-size: max(var(--fs-k18), calc(var(--fs-k18) * var(--u))); color: var(--c); }
 .rs2-chip--none { color: #8a7aa8; }
 .rs2-line { --c: #FF3D7F; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: calc(6px * var(--u)) 16px; font-family: var(--k-display); text-transform: uppercase; }
 .rs2-line-k { font-size: max(var(--fs-k14), calc(var(--fs-k18) * var(--u))); color: #fff; }
-.rs2-line-x { padding: 0 6px; background: #000; font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--u))); color: #FFE94A; }
+.rs2-line-x { padding: 0 6px; background: #000; font-size: max(var(--fs-k18), calc(var(--fs-k18) * var(--u))); color: #FFE94A; }
 .rs2-line-n { margin-left: auto; font-size: max(var(--fs-k18), calc(var(--fs-k28) * var(--u))); color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
-.rs2-line-note { flex-basis: 100%; font-family: var(--k-mono); text-transform: uppercase; font-size: var(--fs-k13); color: #c9b8e8; }
+.rs2-line-note { flex-basis: 100%; font-family: var(--k-mono); text-transform: uppercase; font-size: var(--fs-k14); color: #c9b8e8; }
 .rs2-gems { --c: #2EFFE0; display: flex; align-items: center; gap: 10px; height: calc(60px * var(--u)); min-height: 44px; padding: 0 12px; }
-.rs2-gems .gems-earned { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.rs2-gems .gems-earned { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; min-width: 0; }
+/* the sources stack beside the total (two fit the box's height; the card never grows) */
+.rs2-gems .gems-earned-srcs { flex-direction: column; flex-wrap: nowrap; gap: 1px; flex: 0 0 auto; align-items: flex-start; }
+/* two chips stack inside the box's 44px phone floor: 2 × (14 × 1.1 + 4 border) + 1 = 40 (was 1.25 → 45: the card scrolled 4px on CI) */
+.rs2-gems .gems-earned-src { padding: 0 5px; line-height: 1.1; flex: 0 0 auto; width: max-content; }
+.rs2-gems .gems-earned-num { font-size: max(var(--fs-k22), calc(var(--fs-k28) * var(--u))); }
+.rs2-gems .gems-earned img { width: calc(32px * var(--u)); }
+.rs2-gems { gap: 8px; padding: 0 10px; }
 .rs2-gems .gems-earned img { width: calc(42px * var(--u)); height: auto; min-width: 26px; transform: rotate(-8deg); }
-.rs2-gems .gems-earned-num { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k44) * var(--u))); line-height: 1; color: #2EFFE0; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
-.rs2-gems .gems-earned-label { font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k13); color: #c9b8e8; }
-.rs2-gems-k { display: none; margin-left: auto; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--u))); color: #c9b8e8; white-space: nowrap; }
-.rs2-total { --c: #FFE94A; display: flex; align-items: center; gap: 10px; height: calc(60px * var(--u)); min-height: 44px; padding: 0 12px; background: #FFE94A; border-left-color: #F2A900; font-family: var(--k-display); text-transform: uppercase; color: #000; }
-.rs2-total-k { font-size: max(var(--fs-k13), calc(var(--fs-k14) * var(--u))); line-height: 1.05; }
-.rs2-total-num { margin-left: auto; font-size: max(var(--fs-k24), calc(var(--fs-k34) * var(--u))); line-height: 1; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+.rs2-gems .gems-earned-num { font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k24), calc(var(--fs-k32) * var(--u))); line-height: 1; color: #2EFFE0; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+.rs2-gems .gems-earned-label { display: none; } /* the gem IS the label (the TOTAL beside it is the one big number) */
+.rs2-gems { gap: 6px; padding: 0 8px; }
+.rs2-gems .gems-earned { gap: 6px; }
+.rs2-gems .gems-earned img { width: calc(30px * var(--u)); min-width: 24px; }
+.rs2-gems .gems-earned-num { font-size: max(var(--fs-k20), calc(var(--fs-k28) * var(--u))); }
+.rs2-gems-k { display: none; margin-left: auto; font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k14), calc(var(--fs-k14) * var(--u))); color: #c9b8e8; white-space: nowrap; }
+.rs2-total { --c: #FFE94A; display: flex; align-items: center; gap: 10px; height: calc(68px * var(--u)); min-height: 52px; padding: 0 12px; background: #FFE94A; border-left-color: #F2A900; font-family: var(--k-display); text-transform: uppercase; color: #000; }
+.rs2-total-ico { flex: 0 0 auto; width: calc(40px * var(--u)); height: calc(40px * var(--u)); min-width: 28px; min-height: 28px; }
+.rs2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rs2-total-k { font-size: max(var(--fs-k14), calc(var(--fs-k15) * var(--u))); line-height: 1.05; }
+/* THE one big number on the card (R2 oct8 #2): 44px at the sheet size (42 on the 1366×657 Chromebook, ≥ 40), bigger
+   than the WORDS line (38) and every bonus (28) — TOTAL > WORDS > bonus */
+.rs2-total-num { margin-left: auto; font-size: max(var(--fs-k38), calc(var(--fs-k44) * var(--u))); line-height: 1; color: #fff; -webkit-text-stroke: 6px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 
 /* ---- players ---- */
 .rs2-players { grid-area: players; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.rs2-players-h { display: flex; justify-content: space-between; padding: 0 6px 6px; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k13); color: #8a7aa8; }
+.rs2-players-h { display: flex; justify-content: space-between; padding: 0 6px 6px; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k14); color: #8a7aa8; }
 .rs2-plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(8px * var(--u)); min-height: 0; }
 .rs2-prow { position: relative; height: calc(50px * var(--u)); min-height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 0; background: #1a0b2e; border: 4px solid #000; box-shadow: 5px 5px 0 #000; font-family: var(--k-display); text-transform: uppercase; }
 .rs2-prow.is-me { background: #FFE94A; color: #000; outline: 4px solid #fff; outline-offset: 0; }
@@ -186,8 +211,8 @@
 .rs2-prk--2 { background: #2EFFE0; color: #000; }
 .rs2-prk--3 { background: #D88BFF; color: #000; }
 .rs2-prow.is-me .rs2-prk { background: #000; color: #FFE94A; }
-.rs2-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(var(--fs-k13), calc(var(--fs-k16) * var(--u))); }
-.rs2-you { height: 22px; padding: 0 6px; display: flex; align-items: center; background: #000; font-size: var(--fs-k13); color: #FFE94A; }
+.rs2-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--u))); }
+.rs2-you { height: 22px; padding: 0 6px; display: flex; align-items: center; background: #000; font-size: var(--fs-k14); color: #FFE94A; }
 .rs2-pw { font-size: max(var(--fs-k16), calc(var(--fs-k24) * var(--u))); color: #FFE94A; }
 .rs2-prow.is-me .rs2-pw { color: #000; }
 
@@ -235,7 +260,7 @@
 .rs2 .game-over-rematch:active:not(:disabled),
 .rs2 .game-over-leave:active { transform: translate(4px, 4px); }
 .rs2 .game-over-offer { display: flex; align-items: center; gap: 10px; margin: 0; }
-.rs2 .game-over-offer-line { margin: 0; font-size: var(--fs-k13); color: #c9b8e8; text-transform: uppercase; }
+.rs2 .game-over-offer-line { margin: 0; font-size: var(--fs-k14); color: #c9b8e8; text-transform: uppercase; }
 
 /* ---- PHONE: one stack ---- */
 .game-over-overlay .game-over-card.rs2.rs2--narrow {
@@ -251,9 +276,14 @@
 }
 .rs2--narrow .rs2-top { flex: none; }
 .rs2--narrow .rs2-mode { height: 34px; }
-.rs2--narrow .rs2-wallet { min-width: 110px; height: 40px; padding-left: 38px; }
-.rs2--narrow .rs2-wallet-gem { width: 44px; left: -14px; top: -6px; }
-.rs2--narrow .rs2-wallet-n { font-size: var(--fs-k20); }
+.rs2--narrow .rs2-top { gap: 8px; }
+.rs2--narrow .rs2-mode { padding: 0 8px; }
+.rs2--narrow .rs2-mode { flex: none; padding: 0 8px; }
+.rs2--narrow .rs2-mode-n { display: none; } /* "· 6P" is in the players list; the wallets must never clip */
+.rs2--narrow .rs2-wallets { gap: 10px; flex: none; }
+.rs2--narrow .rs2-wallet { min-width: 0; height: 40px; padding-left: 28px; padding-right: 8px; border-width: 4px; border-bottom-width: 6px; box-shadow: 4px 4px 0 #000; }
+.rs2--narrow .rs2-wallet-gem { width: 36px; left: -12px; top: -2px; }
+.rs2--narrow .rs2-wallet-n { font-size: var(--fs-k18); -webkit-text-stroke-width: 3px; }
 .rs2--narrow .rs2-hero { flex: none; height: auto; }
 .rs2--narrow .rs2-hero-plate { left: 0; }
 .rs2--narrow .rs2-hero-in { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 10px 6px 10px; }
@@ -265,7 +295,7 @@
 .rs2--narrow .rs2-best { flex-basis: 100%; justify-content: center; border: 0; box-shadow: none; height: 34px; }
 .rs2--narrow .rs2-best-w { font-size: var(--fs-k16); }
 .rs2--narrow .rs2-best-n { font-size: var(--fs-k16); }
-.rs2--narrow .rs2-winner { margin-top: -4px; padding-bottom: 6px; font-size: var(--fs-k13); }
+.rs2--narrow .rs2-winner { margin-top: -4px; padding-bottom: 6px; font-size: var(--fs-k14); }
 .rs2--narrow.has-learn .rs2-icon { width: 46px; height: 46px; }
 .rs2--narrow.has-learn .rs2-place-n { font-size: var(--fs-k60); }
 .rs2--narrow .rs2-learn { flex: none; }
@@ -284,7 +314,7 @@
 .rs2--narrow .rs2-xphex { width: 30px; height: 30px; }
 .rs2--narrow .rs2-xp-n { font-size: var(--fs-k24); }
 .rs2--narrow .rs2-xp-bar-row { margin-top: 4px; padding-right: 70px; }
-.rs2--narrow .rs2-xp-lv { height: 24px; font-size: var(--fs-k13); }
+.rs2--narrow .rs2-xp-lv { height: 26px; font-size: var(--fs-k18); }
 .rs2--narrow .rs2-xp-bar { height: 18px; }
 .rs2--narrow .rs2-xp-pop { right: -6px; bottom: 4px; height: 32px; font-size: var(--fs-k18); }
 .rs2--narrow .rs2-wins { padding: 6px 10px; }
@@ -293,18 +323,20 @@
 .rs2--narrow .rs2-base b { font-size: var(--fs-k18); }
 .rs2--narrow .rs2-op { font-size: var(--fs-k20); }
 .rs2--narrow .rs2-mult { height: 40px; min-width: 0; font-size: var(--fs-k20); }
-.rs2--narrow .rs2-wins-n { font-size: var(--fs-k24); }
+.rs2--narrow .rs2-wins-n { font-size: var(--fs-k28); }
 .rs2--narrow .rs2-chain { margin-top: 5px; gap: 5px; }
-.rs2--narrow .rs2-chip { height: 24px; padding: 0 6px; }
-.rs2--narrow .rs2-chip b { font-size: var(--fs-k14); }
+.rs2--narrow .rs2-chip { height: 28px; padding: 0 6px; }
+.rs2--narrow .rs2-chip b { font-size: var(--fs-k18); }
 .rs2--narrow .rs2-line { padding: 4px 10px; }
-.rs2--narrow .rs2-line-n { font-size: var(--fs-k20); }
+.rs2--narrow .rs2-line-n { font-size: var(--fs-k22); }
 .rs2--narrow .rs2-sum { gap: 8px; }
 .rs2--narrow .rs2-gems { height: 44px; padding: 0 8px; }
-.rs2--narrow .rs2-total { height: 44px; padding: 0 8px; }
+.rs2--narrow .rs2-total { height: 52px; padding: 0 8px; }
 .rs2--narrow .rs2-gems .gems-earned img { width: 30px; }
-.rs2--narrow .rs2-gems .gems-earned-num { font-size: var(--fs-k24); }
-.rs2--narrow .rs2-total-num { font-size: var(--fs-k24); }
+.rs2--narrow .rs2-gems .gems-earned-num { font-size: var(--fs-k28); }
+.rs2--narrow .rs2-total-num { font-size: var(--fs-k44); -webkit-text-stroke-width: 5px; }
+/* a phone stacks GEMS over the TOTAL: a 44px figure beside a 24px one does not fit two-up at 390 */
+.rs2--narrow .rs2-sum { flex-direction: column; }
 .rs2--narrow .rs2-players { flex: none; }
 .rs2--narrow .rs2-players-h { padding-bottom: 3px; }
 .rs2--narrow .rs2-plist { gap: 5px; }
@@ -321,6 +353,8 @@
 .rs2--narrow .game-over-actions .game-over-rematch { flex: 1; width: auto; min-width: 0; height: 64px; font-size: var(--fs-k24); border-bottom-width: 9px; box-shadow: 6px 6px 0 #000; }
 /* TIGHT (GameScreen's fit check sets data-ko-tight when the card would scroll): drop the flavour first */
 .rs2[data-ko-tight] .rs2-players { display: none; }
+.rs2[data-hero-tight='2'] .rs2-peak, /* dec13: the hero still outgrew its row with BEST WORD gone (HERO TIGHT step 2) */
+.rs2[data-hero-tight] .rs2-best, /* dec13: the hero's content outgrew its row (ResultsCard.jsx HERO TIGHT) */
 .rs2[data-ko-tight] .rs2-best,
 .rs2[data-ko-tight] .rs2-chain-k { display: none; }
 
@@ -361,4 +395,176 @@
   .rs2 .rs2-mult { min-height: 34px; }
   .rs2 .rs2-gems,
   .rs2 .rs2-total { min-height: 40px; }
+}
+
+/* ===== YOUR CHARACTER (art run oct16) — your MAIN is the placement art: WIN pose + painted confetti · top 3 = the HERO on
+   its medal emblem · K.O. pose + dizzy stars (the HERO tipped over stands in until the KO pose is painted). Every
+   visual is a painted asset (public/cast, public/stage); CSS places it, ResultsCard's one-shots move it. ===== */
+.rs2-icon.rs2-char { position: relative; width: calc(196px * var(--u)); height: calc(196px * var(--u)); margin-bottom: calc(-18px * var(--u)); }
+.rs2.has-learn .rs2-icon.rs2-char { width: calc(124px * var(--u)); height: calc(124px * var(--u)); margin: calc(10px * var(--u)) 0 calc(4px * var(--u)); }
+.rs2-char .rs2-char-img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(calc(5px * var(--u)) calc(5px * var(--u)) 0 #000); transform-origin: 50% 85%; }
+.rs2-char .rs2-char-img.is-stand-in.is-win { transform: rotate(-8deg); }
+.rs2-char .rs2-char-img.is-stand-in.is-ko { transform: translateY(-2%) rotate(-82deg) scale(.92); }
+/* the tipped HERO's head points LEFT: the stars ring it there (a painted KO pose keeps the arc over its top) */
+.rs2-char-img.is-stand-in.is-ko ~ .rs2-dizzy .rs2-dizzy-s.is-0 { left: -6%; top: 24%; }
+.rs2-char-img.is-stand-in.is-ko ~ .rs2-dizzy .rs2-dizzy-s.is-1 { left: 6%; top: 4%; }
+.rs2-char-img.is-stand-in.is-ko ~ .rs2-dizzy .rs2-dizzy-s.is-2 { left: 24%; top: 14%; width: 18%; height: 18%; }
+/* the SIDEKICK (kit.js) at your hero's left foot on a WIN */
+.rs2-char-fx { position: absolute; z-index: 2; left: 50%; top: 38%; width: 0; height: 0; pointer-events: none; }
+.rs2-char .rs2-char-cf { position: absolute; left: calc(-13px * var(--u)); top: calc(-13px * var(--u)); width: calc(26px * var(--u)); height: calc(26px * var(--u)); opacity: 0; filter: none; }
+.rs2-dizzy { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.rs2-char .rs2-dizzy-s { position: absolute; width: 22%; height: 22%; filter: drop-shadow(2px 2px 0 #000); }
+.rs2-dizzy-s.is-0 { left: 12%; top: 14%; }
+.rs2-dizzy-s.is-1 { left: 40%; top: 2%; width: 26%; height: 26%; }
+.rs2-dizzy-s.is-2 { left: 70%; top: 12%; }
+.rs2-pav { flex: none; width: calc(40px * var(--u)); height: calc(40px * var(--u)); min-width: 28px; min-height: 28px; margin-left: -4px; object-fit: contain; filter: drop-shadow(2px 2px 0 #000); }
+/* phone: the hero is one tight row (character · #N · stamp) */
+.rs2--narrow .rs2-icon.rs2-char { width: 84px; height: 84px; margin-bottom: 0; }
+.rs2--narrow.has-learn .rs2-icon.rs2-char { width: 64px; height: 64px; }
+.rs2--narrow .rs2-pav { width: 28px; height: 28px; }
+/* THE FOOT (oct16 fit): MENU sits bottom-LEFT with the extras, PLAY AGAIN alone bottom-right under the players — a long
+   WIN tally (4 chips + a bonus line) ran under the old right-hand MENU and hid the total. Phone keeps its stack. */
+.rs2:not(.rs2--narrow) .rs2-foot > .game-over-actions { display: contents; }
+.rs2:not(.rs2--narrow) .rs2-foot > .game-over-actions > :not(.game-over-rematch) { order: -1; flex: none; }
+.rs2:not(.rs2--narrow) .rs2-foot .rs2-extras { order: 0; flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap; }
+/* a card already too tight (GameScreen's fit check) drops the flavour from the foot + the bonus hint line, so the
+   foot stays one PLAY AGAIN tall and the tally keeps its total on screen (1163×450 WIN ran 9px over) */
+.rs2:not(.rs2--narrow)[data-ko-tight] .rs2-extras,
+.rs2[data-ko-tight] .rs2-line-note { display: none; }
+.rs2:not(.rs2--narrow) .rs2-foot .game-over-rematch { order: 1; margin-left: auto; }
+/* THE IMPACT FRAME (oct16): a flat flash over the hero box (its skew + inset match the plate) and the painted burst behind
+   the character — both rest invisible; the one-shots in ResultsCard play them on the landing frame */
+.rs2-impact { position: absolute; z-index: 1; inset: 0; transform: skewX(-5deg); background: #fff; opacity: 0; pointer-events: none; }
+.rs2-impact.is-ko { background: #FF3D7F; }
+.rs2-char .rs2-impact-burst { position: absolute; z-index: 0; left: -22%; top: -22%; width: 144%; height: 144%; object-fit: contain; opacity: 0; filter: none; pointer-events: none; }
+.rs2-hero-in { z-index: 2; } /* the character + #N stay ON TOP of the impact flash (the classic impact frame) */
+.rs2-contract { align-self: flex-start; }
+/* A CONTRACT DONE line is one row more than the tally was fitted for (CI oct27: on days whose contract the round
+   finished, the tally ran 30–60 px into the PLAY AGAIN footer at 1280×551 / 1366×657 / 1163×450). When it shows, the
+   tally drops WORDS · LETTERS (the PLAYERS list has your words — the short-window rule below already does this). */
+.rs2-tally:has(.rs2-contract) .rs2-stats { display: none; }
+/* ≤ 520 px tall, WORDS · LETTERS is already gone, so the contract line itself yields: its gems are counted in GEMS on
+   this card and the in-round toast already said CONTRACT DONE. */
+@media (max-height: 520px) and (min-width: 701px) {
+  .rs2 .rs2-contract { display: none; }
+}
+/* PHONES: the contract line rides compact (it is a receipt, not a headline) — and when the card is still TIGHT (360×640
+   with a CONTRACT DONE line ran 19 px over, CI oct27), the learn hold keeps the WORD and drops its "A WORD CONTAINING"
+   line: the prompt was on screen all round; the word is the lesson. */
+.rs2--narrow .rs2-contract { gap: 6px; padding: 2px 8px 2px 2px; }
+.rs2--narrow .rs2-contract img { width: 24px; height: 24px; }
+.rs2--narrow[data-ko-tight] .rs2-learn .missed-hold-prompt { display: none; }
+
+/* ===== HEAVY WINS (oct29, after the overlap audit) =====================================================================
+   A 6-player WIN that also finished a CONTRACT and paid gems from three sources (WIN · WORDS · STREAK) is the tallest
+   tally the card draws: XP, the WINS line with its chain, WINNER BONUS (+ its note), CONTRACT DONE, then GEMS + TOTAL.
+   On the fixed 1366×657 sheet that ran 62px (1366×768), 77px (1280×551) and ~100px (1024) into the PLAY AGAIN row,
+   the third gem chip hung out of its box, and at 1024 a three-digit TOTAL ran out of its own. Three moves, no content
+   dropped:
+   1. THE SHEET USES THE WINDOW. It was 1366×657 × k — on a 4:3 laptop 280px of the window sat empty above and below it,
+      on a short-wide one 180px either side. It now grows to the window: taller (to 900u) on a tall window, wider (to
+      1.2×) on a wide one. The extra lands in the middle row / the tally column (the 1fr track); the hero and the player
+      list keep their scaled sizes.
+   2. THE TALLY READS ITS OWN SIZE (a container): tall, GEMS sits over the TOTAL (the room the taller sheet bought);
+      short, GEMS sits beside the TOTAL — and where the column is wide the XP block and CONTRACT DONE share a row.
+   3. THE GEMS box grows to hold every source chip (a third one hung out of it), and the TOTAL's figure is sized by its own box and its digit count (--len, ResultsCard.jsx) — a 3+ digit total
+      never leaves it. */
+.game-over-overlay .game-over-card.rs2:not(.rs2--narrow) {
+  width: min(calc(100vw - 16px), calc(1640px * var(--u)));
+  max-width: none;
+  height: min(calc(100vh - 16px), calc(900px * var(--u)));
+  max-height: none;
+}
+.rs2:not(.rs2--narrow) .rs2-tally { container: rs2tally / size; } /* its height is the grid rows', never its content's */
+/* the FOOT row is edge controls only — MENU (+ the extras) under the hero, PLAY AGAIN under the players — so the
+   tally column runs down through it: a long tally takes the space between them instead of the PLAY AGAIN row's */
+.rs2:not(.rs2--narrow) .rs2-tally { grid-row: 2 / 4; z-index: 1; }
+.rs2:not(.rs2--narrow) .rs2-foot .rs2-extras { max-width: calc(var(--rs2-hero-w, 470px) * var(--u) - 100px); flex-wrap: wrap; white-space: normal; }
+/* the gem sources stack in their column and the box grows to hold them (a third chip used to hang out of it) */
+.rs2:not(.rs2--narrow) .rs2-sum > .rs2-gems { flex: 0 0 auto; height: auto; min-height: max(44px, calc(60px * var(--u))); padding-block: 4px; }
+.rs2:not(.rs2--narrow) .rs2-sum > .rs2-total { flex: 1 1 0; min-width: 0; container: rs2total / inline-size; }
+.rs2:not(.rs2--narrow) .rs2-total-num {
+  /* the one big number, but never wider than its box: (box − the wins icon − gaps − padding) ÷ its characters */
+  font-size: min(max(var(--fs-k38), calc(var(--fs-k44) * var(--u))), calc((100cqi - max(28px, calc(40px * var(--u))) - 12px) / (var(--len, 4) * 0.84)));
+  white-space: nowrap;
+}
+/* a TALL tally (a 4:3 laptop, a 1366×768, a 1920×1080 — the sheet grew to the window): GEMS over the TOTAL, each the
+   column's width, so the sources never squeeze the TOTAL's figure */
+@container rs2tally (min-height: 480px) {
+  .rs2-sum:has(.gems-earned-srcs) { flex-direction: column; gap: calc(8px * var(--u)); }
+  .rs2-sum:has(.gems-earned-srcs) > .rs2-total { flex: none; }
+  /* the GEMS row has the column's width: its sources run two to a column, so the row stays one chip-pair tall */
+  .rs2-gems .gems-earned-srcs { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 1px 4px; justify-items: start; }
+}
+/* The tally WRAPS as a row: every block takes a full line, except XP and CONTRACT DONE, which share one when the column
+   is wide enough for both (a short-wide laptop) — a container query cannot restyle the container itself, so the
+   pairing is plain flex-wrap */
+.rs2:not(.rs2--narrow) .rs2-tally { flex-flow: row wrap; align-content: flex-start; gap: calc(7px * var(--u)) calc(10px * var(--u)); }
+.rs2:not(.rs2--narrow) .rs2-tally > * { flex: 1 0 100%; min-width: 0; }
+/* CONTRACT DONE (a gems receipt) rides up beside XP — where a wide column pairs them; a narrow one gives it its own line */
+.rs2:not(.rs2--narrow) .rs2-tally > * { order: 3; }
+.rs2:not(.rs2--narrow) .rs2-tally > .rs2-stats { order: 0; }
+.rs2:not(.rs2--narrow) .rs2-tally > .rs2-xp { order: 1; }
+.rs2:not(.rs2--narrow) .rs2-tally > .rs2-contract { order: 2; }
+.rs2:not(.rs2--narrow) .rs2-tally > .rs2-xp { flex: 1 1 auto; }
+.rs2:not(.rs2--narrow) .rs2-tally > .rs2-contract { flex: 0 0 auto; align-self: center; }
+/* XP is ONE row: +XP and its why, then the level + bar beside them (the bar row was a second ~40u line) */
+.rs2:not(.rs2--narrow) .rs2-xp { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 6px; }
+.rs2:not(.rs2--narrow) .rs2-xp-top { flex: 0 0 auto; }
+.rs2:not(.rs2--narrow) .rs2-xp-bar-row { flex: 1 1 0; min-width: 100px; margin-top: 0; }
+/* the bar row only reserves the LV +N sticker's corner when there is one */
+.rs2:not(.rs2--narrow) .rs2-xp:not(:has(.rs2-xp-pop)) .rs2-xp-bar-row { padding-right: 0; }
+/* a big round (rebirths: "= +1,982") drops its result under the equation instead of running out of the box */
+.rs2:not(.rs2--narrow) .rs2-wins-eq { flex-wrap: wrap; row-gap: 4px; }
+.rs2:not(.rs2--narrow) .rs2-wins-n { flex: 1 0 auto; }
+/* a narrow laptop (≤ 1100 wide): the hero and the player list give the tally 80u, so the WINS chain keeps to two rows */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) { --rs2-hero-w: 410px; grid-template-columns: calc(410px * var(--u)) minmax(0, 1fr) calc(320px * var(--u)); }
+  /* dec12 small-laptop pass: YOUR row drops its YOU tag here (the yellow row + white ring already say it) — at 1024x768 /
+     1093x614 a 20-character name was cut and ran under YOU at FitText's floor (the tally keeps its width) */
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) .rs2-prow.is-me .rs2-you { display: none; }
+}
+
+
+/* the results card tallies these same lines itself: a toast over it covered the rank table (nov6). Lives here, not in the
+   eager WinsCreditToast.css, so it rides the lazy results chunk (payload ratchet). */
+body:has(.rs2) .wct { display: none; }
+/* the numbers stay readable while the coins burst off them */
+.rs2-total-num { position: relative; z-index: 41; }
+/* BEST STREAK (nov6): only when the player had one; its colour is the tier they reached in the game */
+.rs2-peak { display: flex; align-items: center; gap: 8px; padding: 2px 10px; background: #1a0b2e; border: 3px solid #000; box-shadow: 3px 3px 0 #000; --c: #2EFFE0; }
+.rs2-peak[data-heat='2'] { --c: #FFE94A; }
+.rs2-peak[data-heat='3'] { --c: #FF6B3D; }
+.rs2-peak[data-heat='4'] { --c: #FF4FA3; }
+.rs2-peak-n { font-family: 'Bungee', cursive; text-transform: uppercase; font-size: var(--fs-panel); line-height: 1; color: var(--c); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.rs2-peak-k { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); line-height: 1.05; color: #fff; }
+
+/* ZERO BARS HIDE (design audit nov2): a "+0" GEMS box or a "+0" WINS total is not a result — on a phone the gold +0 bar
+   pushed the stack into the RANK / WORDS header. Hidden while zero; both are live (the ledger / the total re-render). */
+.rs2-gems:has(.gems-earned[data-gems-total='0']) { display: none; }
+.rs2-total:has([data-wins-total='0']) { display: none; }
+.rs2-sum:not(:has(> :not(.rs2-gems:has(.gems-earned[data-gems-total='0'])):not(.rs2-total:has([data-wins-total='0'])))) { display: none; }
+
+/* PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180, 1024x1366). The 1366×657 sheet scaled to a portrait window's
+   WIDTH is ~0.55× — a small landscape card in the top half of the screen, with 8 names crushed into a 180px list. A
+   portrait window gets a TALL sheet instead (940u wide; ResultsCard.jsx scales it to the window): the hero and the
+   tally side by side, the full-width player list under them, the footer last. */
+@media (min-width: 701px) and (orientation: portrait) {
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) {
+    --rs2-hero-w: 430px;
+    width: calc(940px * var(--u));
+    height: auto;
+    grid-template-columns: calc(430px * var(--u)) minmax(0, 1fr);
+    grid-template-rows: calc(58px * var(--u)) minmax(calc(400px * var(--u)), auto) auto auto;
+    grid-template-areas: 'top top' 'hero tally' 'players players' 'foot foot';
+    row-gap: calc(18px * var(--u));
+  }
+  .game-over-overlay .game-over-card.rs2.has-learn:not(.rs2--narrow) {
+    grid-template-rows: calc(58px * var(--u)) minmax(calc(320px * var(--u)), auto) auto auto auto;
+    grid-template-areas: 'top top' 'hero tally' 'learn tally' 'players players' 'foot foot';
+  }
+  /* the list has the card's width: its rows keep their full height, YOU fits beside a 20-character name again */
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) .rs2-prow.is-me .rs2-you { display: flex; }
+  /* ...and it has the height for the whole table (the landscape sheet keeps the podium + YOU beside the parade) */
+  .game-over-overlay .game-over-card.rs2.has-parade:not(.rs2--narrow) .rs2-prow:not(.is-me):nth-child(n+4) { display: flex; }
 }

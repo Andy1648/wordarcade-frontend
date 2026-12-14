@@ -1,6 +1,7 @@
 // App.jsx
 import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense } from 'react';
-import { lazyWithReload } from './lib/chunkReload';
+import useStableEvent from './hooks/useStableEvent';
+import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
 // them (esp. the 4k-line GameScreen, which drags the whole share/result-card render
@@ -33,6 +34,12 @@ const LeaderboardScreen = lazyWithReload(() => import('./components/LeaderboardS
 const ShopScreen = lazyWithReload(() => import('./components/ShopScreen'), 'ShopScreen');
 // SAT RUSH (solo, flag-gated). Lazy like the other off-first-paint screens.
 const SatRushGame = lazyWithReload(() => import('./satRush/SatRushGame'), 'SatRushGame');
+// ODDBALL (dec6, replaced MINER): the solo rare-answer game — TODAY'S 6 + ENDLESS, client-side, no room/WebSocket.
+const OddballGame = lazyWithReload(() => import('./oddball/OddballGame'), 'OddballGame');
+// ...and ODDBALL in a ROOM (dec9): server-judged, 2-8 players, on the existing rooms.
+const OddballLobby = lazyWithReload(() => import('./oddball/OddballLobby'), 'OddballLobby');
+const OddballVersus = lazyWithReload(() => import('./oddball/OddballVersus'), 'OddballVersus');
+import { oddReducer } from './oddball/versusState.js';
 // CHAIN / FUSE (solo word modes, flag-gated). Lazy — the 357KB word chunk they pull
 // must never touch the menu's first paint.
 const ChainGame = lazyWithReload(() => import('./solo/ChainGame'), 'ChainGame');
@@ -72,6 +79,8 @@ import { useOverlays } from './hooks/useOverlays';
 import { useRoom } from './hooks/useRoom';
 import { useProgressionEvents } from './hooks/useProgressionEvents';
 import { canonicalPathForView, MENU_PATHS, hasStickyQuery, viewIntentFromPath } from './router';
+import { ODDBALL_LAUNCH, ODDBALL_VIEW, ODDBALL_ID } from './oddball/launch.js';
+import { MODE_NAME } from './oddball/name.js';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { useBeatSync } from './hooks/useBeatSync';
 import { useSoundEffects } from './hooks/useSoundEffects';
@@ -114,7 +123,7 @@ import { makeLuckyOracle, luckyReward, randomSeed } from './progress/luck';
 import { recordAcceptedWord } from './progress/collection';
 import { noteWord, noteSession, noteLucky } from './progress/records';
 import { markComboKeep, markRarityStep } from './progress/marks';
-import { loadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
+import { preloadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
 import { bumpRarity } from './progress/rarity';
 import {
   saveDailyState,
@@ -140,9 +149,11 @@ const RESOLVING_TYPES = new Set([
   'round_start',
   'error',
 ]);
-import { Analytics } from '@vercel/analytics/react';
 import './Transitions.css';
 import { reduceMotion } from './lib/reduceMotion';
+import LinkArrival from './components/linkArrival/LinkArrival.jsx';
+import { readArrival, packCheckoutPending } from './components/linkArrival/arrival.js';
+import { PAYMENTS_ON } from './payments/flag.js';
 
 // Kill-feed flavor lines shown when a player is eliminated (their last life is
 // lost). `{player}` is replaced with the eliminated player's name. FNF/Newgrounds
@@ -252,7 +263,13 @@ const LAUNCH_INTENT = (() => {
 // This page load came in on a room-mode deep link. Read at module load with the flags above,
 // because it describes how the SESSION started. Mutually exclusive with the CrazyGames entry
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
+const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
+
+// ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
+// LinkArrival screen says so over the menu until it shows up. Read once here, before anything tidies the address.
+const PAID_RETURN = PAYMENTS_ON && typeof window !== 'undefined' && /[?&]paid=[01](?:&|$)/.test(window.location.search);
+const ARRIVAL = CG_ENTRY ? null : readArrival({ join: LAUNCH_INTENT.join, race: LAUNCH_INTENT.race, payments: PAYMENTS_ON, packPending: packCheckoutPending() });
 
 // Any launch intent (portal embed, invite link, daily link, SAT Rush link) skips
 // the intro.
@@ -262,6 +279,8 @@ const SKIP_INTRO =
   LAUNCH_INTENT.daily ||
   LAUNCH_INTENT.satrush ||
   LAUNCH_INTENT.race ||
+  PAID_RETURN || // back from Stripe: the payment's news, not a splash
+  ODDBALL_LAUNCH || // /oddball (share links) + the retired /miner and /daily paths
   !!VS_BOT_LAUNCH || // /word-bomb/play, /category-blitz/play
   SOLO_LAUNCH.chain ||
   SOLO_LAUNCH.fuse ||
@@ -284,6 +303,7 @@ const INITIAL_VIEW = (() => {
   if (SOLO_LAUNCH.chain) return CHAIN_VIEW;
   if (SOLO_LAUNCH.fuse) return FUSE_VIEW;
   if (LAUNCH_INTENT.satrush) return SAT_RUSH_VIEW;
+  if (ODDBALL_LAUNCH) return ODDBALL_VIEW;
   return 'home';
 })();
 
@@ -332,6 +352,9 @@ const SOLO_RETURNING_PRESET = 'easy';
  * Top-level view state manager + the single shared WebSocket connection
  * for the whole app.
  */
+// REJECT LOG: lazy, so the menu's first paint never pays for it; fire-and-forget, and it can never touch the game.
+const logRejected = (word, mode, ctx) => { import('./telemetry/rejectLog.js').then((m) => m.noteReject(word, mode, ctx)).catch(() => {}); };
+
 function App() {
   // CrazyGames entry (?cg=1) lands directly in the ARM state; every other entry
   // starts on the home menu, exactly as before.
@@ -346,6 +369,8 @@ function App() {
   // they had still never looked at the menu. Booting to the real view removes both the flash and
   // the false flag. The launch effect below still runs and is idempotent (goTo* is a bare setView).
   const [view, setView] = useState(INITIAL_VIEW);
+  const warmViewRef = useRef(view); // the idle warm reads the live view (it pauses during a game)
+  warmViewRef.current = view;
   // The screen always renders off the live `view` (no lagging copy), so a view
   // change shows immediately and can never be stranded behind a timer. The
   // diagonal-bar wipe is a PURELY COSMETIC overlay that animates on top during
@@ -368,6 +393,9 @@ function App() {
   }, []);
   // SELECT ALL / CLEAR for the Blitz pack-picker. CLEAR intentionally leaves ONE
   // pack (not zero), preserving the "keep ≥1" invariant the toggle also enforces.
+  // Category Blitz game length (3 / 5 / 10 rounds), chosen beside the packs and sent
+  // as set_rounds on the same create/host paths. The server never repeats a category.
+  const [blitzRounds, setBlitzRounds] = useState(3);
   const handleSetAllBlitzPacks = useCallback((all) => {
     setBlitzPacks(all ? PACKS.map((p) => p.id) : PACKS.slice(0, 1).map((p) => p.id));
   }, []);
@@ -381,6 +409,21 @@ function App() {
   function setPlayerName(next) {
     setPlayerNameState(next);
     rememberName(next);
+    // Andy oct15 "a name change in the game modes should also change on leaderboard too": a NEW name follows you
+    // onto the board (same lb_claim door as CHANGE; a board-incompatible name or a cooldown just leaves it as is).
+    import('./leaderboard/autoName.js').then((m) => m.syncBoardName(next)).catch(() => {}); // lazy: the board client stays out of the boot bundle
+  }
+  // Rename yourself from the room's roster (set_name; the server only takes it between games).
+  function handleRenameSelf(next) {
+    const name = String(next || '').trim();
+    if (!name) return;
+    setPlayerName(name);
+    send('set_name', { name });
+  }
+  // HEROES IN EVERY SEAT (oct21): tell the room which hero you have equipped (backend set_hero → room_update.players[].hero).
+  // Cosmetic only — the lobby calls it once per room and on a hero change.
+  function handleSetHero(hero) {
+    if (typeof hero === 'string' && hero) send('set_hero', { hero });
   }
   // Per-player session colours, derived from the room roster's join order and
   // keyed by stable player id. Built once per roster change and passed to every
@@ -437,6 +480,10 @@ function App() {
   // countdown - the round number stays 1 across solo games, so the screen can't
   // detect a new game from the round number alone.
   const [gameNonce, setGameNonce] = useState(0);
+  // SPECTATE / STEP 54: this game was joined LIVE (game_started.spectator - a code-join mid-round, dealt in next
+  // turn, or a SPECTATE watch). The round is already running, so the board skips its intro 3-2-1 (Andy nov12:
+  // "spectating a word bomb game gives that countdown as well"). Set from the same message as the view swap.
+  const [joinedLive, setJoinedLive] = useState(false);
 
   // Live "what is everyone typing" map (Word Bomb): playerId -> their current
   // in-progress text, streamed via typing_update keystroke relays. Reset to {}
@@ -517,7 +564,7 @@ function App() {
   // Preload the rarity rank index once (its own lazy chunk) so word-value scoring is ready by the
   // time play starts. Idempotent + single-flight; a failed load degrades to all-COMMON (×1).
   useEffect(() => {
-    loadRarityIndex();
+    preloadRarityIndex(); // after load + idle (dec12 cold load); an early game word waits via whenRarityReady
     // WORD SENSE was deleted (feat/cut-secrets-rarity). Anyone who bought tiers gets the full
     // purchase price back on this boot, once, silently — see progress/wordSenseRefund.js for why
     // it is silent and why it is safe to call on every load.
@@ -531,6 +578,10 @@ function App() {
   // score" (see e2e/word-bomb-scoring RACE). Reset each game_started; entries are consumed
   // on match, and the server always answers a submit so the list self-drains.
   const myOutstandingWordsRef = useRef([]);
+  // REJECT LOG (nov6): a rejected result doesn't echo what was typed, so these remember it. Logging only: nothing reads them
+  // for game state.
+  const blitzSubmittedRef = useRef([]); // answers awaiting answer_result, oldest first
+  const blitzCategoryRef = useRef('');
   // WINS visibility (Economy v3): a LIVE running estimate of the wins this round/game will
   // pay, shown in the in-game HUD and ticking up as MY answers are accepted; and the total
   // actually EARNED this run, shown large on the game-over screen. `winsTally` is the pending
@@ -640,9 +691,23 @@ function App() {
   const categoryTotalsRef = useRef({});
 
   // Invite-link arrival: true from load until the ?join= room answers (join
-  // lands -> room_update, or fails -> error). Drives the JOINING ROOM banner
-  // so a cold backend (30-60s Render spin-up) doesn't read as a dead link.
-  const [linkJoinPending, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // lands -> room_update, or fails -> error). It used to drive a JOINING ROOM pill; the
+  // arrival screen (`arrival`, below) says it now, so only the setter's bookkeeping remains.
+  const [, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // ARRIVAL (dec12): the link's promise on screen (LinkArrival) — dropped once the view leaves the menu (the room / race
+  // arrived), kept with an `error` if the server refuses it, closed by the player otherwise. Cosmetic: never gates a view.
+  const [arrival, setArrival] = useState(ARRIVAL);
+  // the room / race arrived (the live view left the menu): its promise is kept, the arrival screen goes
+  useEffect(() => {
+    if (view !== 'home') setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') ? null : a));
+  }, [view]);
+  const closeArrival = useCallback(() => {
+    setArrival(null);
+    try { // a cancelled checkout's ?paid=0 leaves the bar (a reload does not say it again); payReturn tidies ?paid=1
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('paid')) { u.searchParams.delete('paid'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash); }
+    } catch { /* cosmetic */ }
+  }, []);
 
   // Reconnect gate for useWebSocket. feat/reconnect: auto-reconnect is now ALWAYS allowed — a
   // mid-session drop (school-wifi blip) should try to come back, not instantly kill the game. The
@@ -696,7 +761,13 @@ function App() {
   useEffect(() => {
     if (reconnect === 'trying' && wsStatus === 'open' && !rejoinSentRef.current) {
       rejoinSentRef.current = true;
-      if (reconnectRoomRef.current) {
+      const watched = watchingRef.current; // SPECTATE: a watcher comes back as a watcher (spectate_room), never a seat
+      if (watched && watched.code) {
+        rejoinPendingRef.current = true;
+        send('spectate_room', { code: watched.code, name: watched.name || playerName || resolvePlayerName(), watchAll: true });
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = setTimeout(reconnectGiveUp, 6000);
+      } else if (reconnectRoomRef.current) {
         rejoinPendingRef.current = true;
         send('join_room', { code: reconnectRoomRef.current, name: playerName || resolvePlayerName() });
         if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
@@ -705,6 +776,9 @@ function App() {
         reconnectGiveUp();
       }
     }
+  // watchingRef (read inside, after render) is useRoom's STABLE ref, declared below this effect: listing it here would
+  // read it before its declaration (a TDZ crash) and could never change the effect anyway.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reconnect, wsStatus, send, playerName, reconnectGiveUp]);
 
   // feat/offline: connectivity, so the multiplayer modes (Word Bomb / Category Blitz — which NEED the
@@ -742,7 +816,6 @@ function App() {
   // above before `sound` exists); this hook owns the cosmetic bar-wipe + shop/stats/rebirth/solo
   // nav helpers. Placed here because runTransition needs `sound`. goHome stays in App (cross-cutting).
   const {
-    transition,
     runTransition,
     shopViewRef,
     overlayReturnRef,
@@ -754,7 +827,8 @@ function App() {
     goToSatRush,
     goToChain,
     goToFuse,
-  } = useOverlays({ view, setView, sound });
+    goToOddball,
+  } = useOverlays({ view, setView, sound, gameType });
 
   // Room/lobby concern (refactor/app-split step 2). App keeps `room` (read by playerColors above),
   // `serverEventId` (feeds the guards above) and `linkJoinPending` (LAUNCH_INTENT-coupled); this hook
@@ -773,13 +847,20 @@ function App() {
     myId,
     setMyId,
     myIdRef,
+    watching,
+    setWatching,
+    watchingRef,
     goToLobby,
     handleOpenBrowser,
+    browseMode,
     handleRefreshPublicRooms,
     handleJoinPublicRoom,
+    handleWatchPublicRoom,
     handleCreatePublicFromBrowser,
     handleLeaveRoom,
   } = useRoom({ send, setView, setPlayerName, goHome });
+  // SPECTATE: true while a watcher's rematch-seat join_room is in flight (its failure has its own landing).
+  const watchJoinRef = useRef(false);
 
   // Daily-Challenge progression state (refactor/app-split step 3). The drain (App), goHome and
   // handleLeaveRequest/handleStartDaily call these setters and read dailyStateRef — unchanged.
@@ -979,6 +1060,7 @@ function App() {
       else if (intent === 'sat-rush') goToSatRush();
       else if (intent === 'chain') goToChain();
       else if (intent === 'fuse') goToFuse();
+      else if (intent === ODDBALL_VIEW) setView(ODDBALL_VIEW);
       // null intent (/room/*, etc.): leave the app as-is.
     };
     window.addEventListener('popstate', onPop);
@@ -1025,6 +1107,8 @@ function App() {
   // has banked through the wins pipeline (race/racePayout.js), shown on the board + results.
   const [race, dispatchRace] = useReducer(raceReducer, null);
   const [raceEarned, setRaceEarned] = useState({ wins: 0, xp: 0 });
+  // ODDBALL rooms: the odd_* frames reduce into ONE state object (oddball/versusState.js), same rule as the race's.
+  const [oddRoom, dispatchOdd] = useReducer(oddReducer, null);
   const raceMyWordsRef = useRef(0); // my accepted words this race (the payout gate's count)
   // H4 WINNER PAYS: the inputs winnerPayout() needs at game over, as refs so the drain reads them
   // live. Per-game wins banked (Blitz / RACE — WB reads its round ledger), WB valid words per player
@@ -1036,6 +1120,7 @@ function App() {
   const wbWordsByIdRef = useRef({});
   const rosterIdsRef = useRef([]);
   const botIdsRef = useRef(new Set());
+  const botDiffRef = useRef(new Map()); // bot id -> its botDifficulty (Andy oct8: bot-room rewards scale with it)
   const [winnerPay, setWinnerPay] = useState(null);
 
   // The WS drain effect below is keyed only on [messages], so reading `room` /
@@ -1053,7 +1138,7 @@ function App() {
     playerCountRef.current = room?.players?.length || 0;
     gameDifficultyRef.current = room?.difficultyKey || null;
     rosterIdsRef.current = (room?.players || []).map((p) => p.id);
-    (room?.players || []).forEach((p) => { if (p.isBot) botIdsRef.current.add(p.id); });
+    (room?.players || []).forEach((p) => { if (p.isBot) { botIdsRef.current.add(p.id); if (p.botDifficulty) botDiffRef.current.set(p.id, p.botDifficulty); } });
   }, [room]);
   // H4 anti-farm: register this tab's live player id, so another tab of this browser in the same
   // room is recognised as the player themself (progress/seats.js), never as a rival.
@@ -1151,6 +1236,11 @@ function App() {
       }
     }
 
+    // ODDBALL room frames: the screen banks my accepted answers (each verdict has its own seq, so none pays twice)
+    if (typeof lastMessage.type === 'string' && lastMessage.type.startsWith('odd_')) {
+      dispatchOdd({ frame: lastMessage, now: Date.now() });
+    }
+
     if (lastMessage.type === 'connected') {
       setMyId(lastMessage.payload.id);
       myIdRef.current = lastMessage.payload.id; // live copy for this drain effect
@@ -1159,6 +1249,21 @@ function App() {
     // Public-room browser list refresh (response to list_public_rooms).
     if (lastMessage.type === 'public_rooms') {
       setPublicRooms(lastMessage.payload.rooms || []);
+    }
+
+    // SPECTATE (nov4): the server accepted our watch - we are in this room's AUDIENCE (never its players). The roster,
+    // a watchOnly game_started and the live snapshot follow in this order.
+    if (lastMessage.type === 'room_spectating') {
+      watchingRef.current = { ...(watchingRef.current || {}), code: lastMessage.payload.code };
+      setWatching(lastMessage.payload.code);
+    }
+    // Taking a seat anywhere (create / join / quick play) ends a watch server-side; mirror it.
+    if (lastMessage.type === 'room_joined' || lastMessage.type === 'room_created') {
+      watchJoinRef.current = false;
+      if (watchingRef.current) {
+        watchingRef.current = null;
+        setWatching(null);
+      }
     }
 
     if (lastMessage.type === 'room_update') {
@@ -1190,12 +1295,25 @@ function App() {
       // left only by game_started.
       // Functional update so we read the LIVE view, not the stale `view` captured
       // in this effect's closure (the effect is keyed only on [lastMessage]).
-      setView((prev) => (prev === 'game' || prev === 'cg-arm' || prev === 'vs-bot' ? prev : 'room'));
+      // A WATCHER is not in this room: its roster updates never pull it to the waiting room (game_started puts it on
+      // the read-only game view; a rematch's game_reset below seats it). watchingRef is a ref - the live value.
+      if (!watchingRef.current) {
+        setView((prev) => (prev === 'game' || prev === 'cg-arm' || prev === 'vs-bot' ? prev : 'room'));
+      }
     }
 
     if (lastMessage.type === 'game_reset') {
       // Host rematch: the room data already arrived via room_update; this is
       // the explicit cue to leave the game view and return to the lobby.
+      // SPECTATE: a watcher takes a seat in the rematch lobby (the server ends the watch on join). If the lobby is
+      // full the join_room error below sends it to the JOIN ROOM list.
+      if (watchingRef.current) {
+        const w = watchingRef.current;
+        watchingRef.current = null;
+        setWatching(null);
+        watchJoinRef.current = true;
+        send('join_room', { code: w.code, name: w.name || playerName });
+      }
       setView('room');
     }
 
@@ -1204,10 +1322,17 @@ function App() {
     // to, so surface a blocking notice whose only exit is the menu - the
     // alternative is a lobby that silently stopped responding.
     if (lastMessage.type === 'room_closed') {
+      const reason = lastMessage.payload?.reason;
+      if (watchingRef.current) {
+        watchingRef.current = null;
+        setWatching(null);
+      }
       setRoomClosedNotice(
-        lastMessage.payload?.reason === 'server_error'
+        reason === 'server_error'
           ? 'THE SERVER HIT A GLITCH AND CLOSED THIS ROOM. GRAB A FRESH ONE.'
-          : 'THIS ROOM SAT QUIET TOO LONG, SO THE SERVER SWEPT IT AWAY.'
+          : reason === 'ended' // SPECTATE: everyone left the game we were watching
+            ? 'THE GAME YOU WERE WATCHING IS OVER. EVERYONE LEFT.'
+            : 'THIS ROOM SAT QUIET TOO LONG, SO THE SERVER SWEPT IT AWAY.'
       );
     }
 
@@ -1215,6 +1340,7 @@ function App() {
       setGameType(lastMessage.payload.gameType || 'word-bomb');
       setIsDailyGame(!!lastMessage.payload.daily);
       setGameNonce((n) => n + 1);
+      setJoinedLive(!!lastMessage.payload.spectator);
       setCategoryRerolls(null);
       setLastReroll(null);
       setGameOver(null);
@@ -1260,9 +1386,14 @@ function App() {
       const startedMode = lastMessage.payload.gameType || 'word-bomb';
       gameModeRef.current = startedMode;
       gameStartMsRef.current = Date.now();
-      // No longer a first-timer: future rooms default to CRAZY instead of CHILL.
-      markPlayed();
-      track('game_started', { mode: startedMode, daily: !!lastMessage.payload.daily });
+      // SPECTATE: watching is not playing - no first-timer flip, no game_started event.
+      if (lastMessage.payload.watchOnly) {
+        track('game_watched', { mode: startedMode });
+      } else {
+        // No longer a first-timer: future rooms default to CRAZY instead of CHILL.
+        markPlayed();
+        track('game_started', { mode: startedMode, daily: !!lastMessage.payload.daily });
+      }
     }
 
     if (lastMessage.type === 'typing_update') {
@@ -1396,6 +1527,7 @@ function App() {
       if (qIdx !== -1) q.splice(qIdx, 1);
       const submitter = feedCurrentRef.current;
       const isMine = qIdx !== -1 || submitter.id === myIdRef.current;
+      if (payload.reason === 'not_a_word' && q.length) logRejected(q[q.length - 1], 'word-bomb'); // my latest submit
       const attributedId = isMine ? myIdRef.current : submitter.id;
       const playerName = isMine ? myNameRef.current || 'YOU' : submitter.name || 'SOMEONE';
       if (payload.accepted) {
@@ -1597,6 +1729,8 @@ function App() {
       // CategoryBlitzScreen doesn't replay the 3-2-1) and carries `reroll`/`by`
       // so non-host clients can flash the "host rerolled" notice.
       setCategoryRound(payload);
+      blitzCategoryRef.current = payload.category || '';
+      blitzSubmittedRef.current = [];
       setTimerSeconds(payload.timerSeconds);
       setCategoryRerolls(payload.rerollsRemaining ?? null);
       setMyAnswers([]);
@@ -1632,6 +1766,8 @@ function App() {
     if (lastMessage.type === 'answer_result') {
       const payload = lastMessage.payload;
       setCheckingAnswer(null); // result is in - drop the "checking…" state
+      const typed = blitzSubmittedRef.current.shift();
+      if (payload.reason === 'not_on_list' && typed) logRejected(typed, 'blitz', blitzCategoryRef.current);
       // RARITY (word-value): score an accepted answer and carry the verdict on the result so the
       // feedback toast can pop "RARE ×2.5". answer_result is always about MY own answer.
       const blitzRarity = payload.accepted ? rarityOf(payload.answer) : null;
@@ -1765,7 +1901,7 @@ function App() {
             gameTotal: blitzGameWinsRef.current,
             myWords: words[myIdRef.current] || 0,
             rivals: Object.keys(words).filter((id) => id !== myIdRef.current)
-              .map((id) => ({ id, words: words[id], isBot: botIdsRef.current.has(id) })),
+              .map((id) => ({ id, words: words[id], isBot: botIdsRef.current.has(id), botDifficulty: botDiffRef.current.get(id) })),
           }, 'category-blitz');
         }
       } else {
@@ -1779,7 +1915,7 @@ function App() {
           payWinner({
             gameTotal: led ? led.total : 0,
             myWords: myWbAcceptedRef.current,
-            rivals: [...ids].map((id) => ({ id, words: counts[id] || 0, isBot: botIdsRef.current.has(id) })),
+            rivals: [...ids].map((id) => ({ id, words: counts[id] || 0, isBot: botIdsRef.current.has(id), botDifficulty: botDiffRef.current.get(id) })),
           }, 'word-bomb');
         }
         // The receipt for the whole game, read once and frozen for the end screen.
@@ -1832,7 +1968,7 @@ function App() {
       // Analytics: counts/enums only (no PII). mode + duration come from refs
       // stamped at game_started; player_count from the room-synced ref — all live,
       // never stale. duration omitted if we somehow never saw a start.
-      track('game_completed', {
+      if (!watchingRef.current) track('game_completed', {
         mode: gameModeRef.current || payload.gameType || 'word-bomb',
         player_count: playerCountRef.current,
         duration_seconds: gameStartMsRef.current
@@ -1858,6 +1994,20 @@ function App() {
       }
       setServerError(friendlyError(lastMessage.payload.message));
       setLinkJoinPending(false); // if a link join was in flight, it just failed
+      // a link's join / race the server refused: the arrival screen says why (and offers the menu) instead of vanishing
+      { const why = friendlyError(lastMessage.payload.message); setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') && !a.error ? { ...a, error: why } : a)); }
+      // SPECTATE: a refused watch (the game ended / too many watchers) leaves us where we were, not watching.
+      if (lastMessage.payload.context === 'spectate_room') {
+        watchingRef.current = null;
+        setWatching(null);
+        setView((prev) => (prev === 'home' ? 'browse' : prev));
+      }
+      // a rematch seat a watcher could not take (the lobby filled) - the rematch lobby is not ours: back to the list
+      if (lastMessage.payload.context === 'join_room' && watchJoinRef.current) {
+        watchJoinRef.current = false;
+        setRoom(null);
+        setView((prev) => (prev === 'room' ? 'browse' : prev));
+      }
       // A join that failed while we're still on the HOME screen (an invite
       // link to a full/ended/unknown room) must not dead-end invisibly: land
       // on the JOIN ROOM screen, which shows the error plus live public rooms
@@ -1923,6 +2073,9 @@ function App() {
   // A ref, not state, and retired by goHome below — it is a fact about how the SESSION started, so
   // once the player has actually reached the menu, entering SAT from its card behaves normally.
   const satAutoStartRef = useRef(!!LAUNCH_INTENT.satrush);
+  // SAT RUSH from the menu dialog (Andy oct8: popups): the dialog's BRIEFING / LINEUP button is the mode pick, so the
+  // run opens straight into that mode (no cover, no PICK YOUR BEAT). Pure view navigation — no WS state.
+  const satStartModeRef = useRef(null);
 
   // Deep-link auto-fire: the moment the socket first opens, act on the launch
   // intent — join the invited room (?join=CODE) with the remembered/generated
@@ -2078,6 +2231,7 @@ function App() {
     } else {
       // Blitz: the host's pack selection, ordered after set_game_type on the same socket.
       send('set_packs', { packs: blitzPacks });
+      if (blitzRounds !== 3) send('set_rounds', { rounds: blitzRounds }); // 3 = the server default (an older server never sees it)
     }
     send('add_bot', { difficulty: 'medium' });
     // setPlayerName is stable-enough; this effect fires once (guarded by the ref).
@@ -2194,7 +2348,10 @@ function App() {
     soloOfferRef.current = false;
     satAutoStartRef.current = false; // they have seen the menu; SAT's cover + mode picker apply again
     setLobbyMode(null);
-    setLobbyPublicDefault(false);
+    setLobbyPublicDefault(true);
+    watchingRef.current = null; // SPECTATE: the menu is never "watching"
+    setWatching(null);
+    watchJoinRef.current = false;
     setRoom(null);
     setPublicRooms([]);
     setServerError('');
@@ -2293,7 +2450,9 @@ function App() {
     } else {
       // Carry the public/private choice into create_room (defaults false server
       // side, so a missing flag stays private/code-only as before).
-      send('create_room', { name, isPublic: !!isPublic });
+      // LOBBY BOTS (backend #43): a public room opts in - seeded-persona bots drift into the lobby while it waits and
+      // play like people (drawn as players; still bots for every payout rule)
+      send('create_room', { name, isPublic: !!isPublic, ...(isPublic ? { lobbyBots: true } : {}) });
       // Analytics: the selected mode is a game-id enum ('solo' generic create, or
       // a preselected 'word-bomb' / 'category-blitz'). No PII.
       track('room_created', { mode });
@@ -2316,6 +2475,10 @@ function App() {
         const pace = recentPace();
         if (pace) send('race_pace', { pace });
       }
+      if (mode === ODDBALL_ID) {
+        dispatchOdd({ type: 'reset' });
+        send('set_game_type', { gameType: ODDBALL_ID });
+      }
       if (isPreselectableGame(mode)) {
         send('set_game_type', { gameType: mode });
         // Category Blitz create/host path ONLY: lock in the host's chosen packs.
@@ -2323,6 +2486,7 @@ function App() {
         // Blitz when set_packs lands. Never sent on join (that branch is above).
         if (mode === 'category-blitz') {
           send('set_packs', { packs: blitzPacks });
+          if (blitzRounds !== 3) send('set_rounds', { rounds: blitzRounds }); // 3 = the server default (an older server never sees it)
         }
       }
     }
@@ -2401,6 +2565,7 @@ function App() {
   }
 
   function handleSubmitAnswer(answer) {
+    blitzSubmittedRef.current.push(answer);
     send('submit_answer', { answer });
   }
 
@@ -2423,6 +2588,34 @@ function App() {
   // on the game-over overlay). room comes from room_update, which carries hostId.
   const isHost = !!room && myId != null && room.hostId === myId;
 
+  // STABLE GAME-SCREEN PROPS (dec12 churn pass, notes/app-churn.md): in a game App commits ~2x a second (every WS frame
+  // renders twice), and every commit handed GameScreen 10 fresh handlers + a fresh audioSlot element, so the memo'd
+  // GameScreen could never skip a render that changed nothing it shows. useStableEvent keeps each handler's identity
+  // while always calling this render's function (never a frozen useCallback closure - no stale state).
+  const gs = {
+    onSubmitWord: useStableEvent(handleSubmitWord),
+    onSubmitAnswer: useStableEvent(handleSubmitAnswer),
+    onSkipTurn: useStableEvent(handleSkipTurn),
+    onTypingUpdate: useStableEvent(handleTypingUpdate),
+    onLeave: useStableEvent(handleLeaveRequest),
+    onRematch: useStableEvent(handleRematch),
+    onPlayAgain: useStableEvent(handlePlayAgain),
+    onRerollCategory: useStableEvent(handleRerollCategory),
+    onSpectatorReaction: useStableEvent(handleSpectatorReaction),
+    onShake: useStableEvent(triggerShake),
+  };
+  const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
+  const gameAudioSlot = useMemo(() => (
+    <AudioControls
+      variant="inline"
+      accent={SCREEN_ACCENT.game || '#2EFFE0'}
+      musicMuted={music.isMuted}
+      onToggleMusic={music.toggleMute}
+      sfxMuted={sfxMuted}
+      onToggleSfx={toggleSfxStable}
+    />
+  ), [music.isMuted, music.toggleMute, sfxMuted, toggleSfxStable]);
+
   // Warm the deferred screen chunks on idle after first paint, so navigating into
   // a lobby/room/game is instant (the Suspense fallback above never actually shows).
   // Scheduled at idle and never blocks the menu's first paint.
@@ -2439,23 +2632,52 @@ function App() {
     const conn =
       typeof navigator !== 'undefined' &&
       (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
-    if (conn && (conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || ''))) {
-      return; // slow/metered: don't steal the menu's bandwidth — load screens on navigation
-    }
+    if (conn && conn.saveData) return; // the player asked for less data: load screens on navigation
+    // nov6: a slow link needs the warm MOST (a cold GEARS tap there took 17 s). It only starts on the first gesture and runs one
+    // chunk at a time, so it cannot flood the menu's own load; it stops after the likeliest next taps, no second pass.
+    const slowLink = !!conn && /(^|-)(2g|3g)$/.test(conn.effectiveType || '');
     // A warm-up that fails (offline, a flaky network) is harmless — navigation lazy-loads on demand —
     // so its rejection is caught here instead of surfacing as an uncaught error ("Unable to preload
     // CSS …" in the failure-states OFFLINE run).
     const quiet = (p) => p.catch(() => {});
+    // NO DELAY ON A PRESS (Andy oct16 "Im starting to see lag … as people press buttons like gear and shop … IT CANT
+    // DELAY"). Measured at 4x CPU: a cold GEARS press fetched + parsed 16 files and changed nothing on screen for 1.77 s;
+    // the same press with its code already loaded responded in 38 ms (settings 1.9 s, achievements 0.8 s cold). The old
+    // warm only covered the route screens + the Stats/Shop SHELLS — not the v2 screens inside them, the roll screen,
+    // settings or achievements. Now EVERY menu overlay is warmed too: one module per idle slot (an import evaluates
+    // its module on the main thread — doing them all at once would hitch the menu), overlays first, then the routes.
+    const WARM = [
+      () => import('./components/rollScreen/RollScreen'), // GEARS + the gear slot
+      () => import('./components/ShopScreen'),
+      () => import('./components/ShopV2.jsx'),
+      () => import('./components/AudioPanel.jsx'), // settings
+      () => import('./components/RebirthV2.jsx'),
+      () => import('./components/StatsScreen'),
+      () => import('./components/StatsV2.jsx'),
+      () => import('./components/LeaderboardScreen'),
+      () => import('./components/LeaderboardV2.jsx'),
+      () => import('./components/AchievementsV3.jsx'),
+      () => import('./components/EquipScreen.jsx'),
+      () => import('./components/MarksIndex'),
+      () => import('./components/ProfileCard.jsx'),
+      () => import('./components/GameScreen'),
+      () => import('./components/RoomScreen'),
+      () => import('./components/LobbyScreen'),
+      () => import('./components/PublicRoomsScreen'),
+    ];
+    if (slowLink) WARM.length = 5;
+    const OVERLAYS = ['RollScreen', 'MarksIndex', 'EquipScreen', 'ShopScreen', 'ShopV2', 'RebirthV2', 'StatsScreen', 'StatsV2', 'LeaderboardScreen', 'LeaderboardV2', 'AchievementsV3', 'AudioPanel', 'ProfileCard'];
+    const idle = (fn) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
     const warm = () => {
-      quiet(import('./components/GameScreen'));
-      quiet(import('./components/RoomScreen'));
-      quiet(import('./components/LobbyScreen'));
-      quiet(import('./components/PublicRoomsScreen'));
-      // Overlays too: Stats/Shop open OVER the menu, so a cold chunk fetch there reads as a
-      // blank box (the shared Suspense fallback is null). Warming them makes the common open
-      // instant; the OverlaySkeleton below covers the rare still-cold open.
-      quiet(import('./components/StatsScreen'));
-      quiet(import('./components/ShopScreen'));
+      let pre = null; // pass 2: the menu OVERLAYS' own preloads (registered as pass 1 evaluated their parents), so the
+      // FIRST open of each renders directly instead of suspending (chunkReload.js PRELOADABLE). Named, never "all".
+      const next = () => {
+        // never parse a screen's code while a game is on screen (typing latency) — resume once back out
+        if (warmViewRef.current === 'game') { setTimeout(next, 2000); return; }
+        const load = WARM.shift() || (slowLink ? null : (pre || (pre = preloadersFor(OVERLAYS))).shift());
+        if (load) quiet(Promise.resolve().then(load)).finally(() => idle(next));
+      };
+      idle(next);
     };
     // FIRST GESTURE, not idle (oct3, payload ratchet): a cold, gesture-free load no longer pulls the ~6 route
     // chunks it may never use. Any pointer move / key / touch / focus warms them — a visitor always moves the
@@ -2482,7 +2704,30 @@ function App() {
   // fixed control must be suppressed here — keyed on which screen actually renders, not on `view`
   // alone, so a menu shown under any non-'home' fallback value can never double up the control.
   let isHomeMenu = false;
-  if (view === 'game' && gameType === WORD_RACE_ID) {
+  if (view === 'game' && gameType === ODDBALL_ID) {
+    screen = (
+      <OddballVersus
+        game={oddRoom}
+        myId={myId}
+        audioSlot={(
+          <AudioControls
+            variant="inline"
+            accent="#FF4FA3"
+            musicMuted={music.isMuted}
+            onToggleMusic={music.toggleMute}
+            sfxMuted={sfxMuted}
+            onToggleSfx={() => setSfxMuted((m) => !m)}
+          />
+        )}
+        onSend={send}
+        // the host's REMATCH goes straight into the next game; anybody else's takes the room back to its lobby
+        onAgain={isHost ? handleStartGame : handleRematch}
+        onLeave={handleLeaveRequest}
+        watchOnly={!!watching}
+        watchers={room ? room.watchers || 0 : 0}
+      />
+    );
+  } else if (view === 'game' && gameType === WORD_RACE_ID) {
     screen = (
       <WordRaceScreen
         race={race}
@@ -2505,6 +2750,9 @@ function App() {
         onLocalReject={(result) => dispatchRace({ type: 'local', result })}
         onRematch={handleRematch}
         onLeave={handleLeaveRequest}
+        watchOnly={!!watching}
+        watchers={room ? room.watchers || 0 : 0}
+        roomPlayers={room ? room.players : null}
       />
     );
   } else if (view === 'game') {
@@ -2518,19 +2766,11 @@ function App() {
            button that COSTS A LIFE. That is the NO ORPHAN FIXED UI rule verbatim, and the menu
            already solved it the same way (variant="inline" inside its corner-nav cluster). Passing
            the element rather than the props keeps GameScreen ignorant of music/SFX wiring. */
-        audioSlot={(
-          <AudioControls
-            variant="inline"
-            accent={SCREEN_ACCENT.game || '#2EFFE0'}
-            musicMuted={music.isMuted}
-            onToggleMusic={music.toggleMute}
-            sfxMuted={sfxMuted}
-            onToggleSfx={() => setSfxMuted((m) => !m)}
-          />
-        )}
+        audioSlot={gameAudioSlot}
         gameState={gameState}
         gameType={gameType}
         gameNonce={gameNonce}
+        joinedLive={joinedLive}
         // cg entry skips the 3-2-1 so the server's ~3s pre-timer window becomes
         // free combo-reading time (timer frozen at full, clock not yet moving).
         cgMode={CG_ENTRY}
@@ -2546,7 +2786,7 @@ function App() {
         onLocalWordResult={setLastWordResult}
         checkingAnswer={checkingAnswer}
         gameOver={gameOver}
-        roomPlayers={room ? room.players : []}
+        roomPlayers={room ? room.players : NO_PLAYERS}
         playerColors={playerColors}
         feedEvents={feedEvents}
         gameStats={gameStats}
@@ -2559,20 +2799,23 @@ function App() {
         categoryTotals={categoryTotals}
         categoryRerolls={categoryRerolls}
         lastReroll={lastReroll}
-        onSubmitWord={handleSubmitWord}
-        onSubmitAnswer={handleSubmitAnswer}
-        onSkipTurn={handleSkipTurn}
-        onTypingUpdate={handleTypingUpdate}
-        onLeave={handleLeaveRequest}
-        onRematch={handleRematch}
-        onPlayAgain={handlePlayAgain}
-        onRerollCategory={handleRerollCategory}
+        onSubmitWord={gs.onSubmitWord}
+        onSubmitAnswer={gs.onSubmitAnswer}
+        onSkipTurn={gs.onSkipTurn}
+        onTypingUpdate={gs.onTypingUpdate}
+        onLeave={gs.onLeave}
+        onRematch={gs.onRematch}
+        onPlayAgain={gs.onPlayAgain}
+        onRerollCategory={gs.onRerollCategory}
+        // SPECTATE: a watcher sees the live board read-only (no input, no rematch)
+        watchOnly={!!watching}
+        watchers={room ? room.watchers || 0 : 0}
         rematchPending={rematchPending}
         rerollPending={rerollPending}
         musicSetVolume={music.setVolume}
         reactions={reactions}
-        onSpectatorReaction={handleSpectatorReaction}
-        onShake={triggerShake}
+        onSpectatorReaction={gs.onSpectatorReaction}
+        onShake={gs.onShake}
         roomCode={room ? room.code : null}
         dailyResult={dailyResult}
         winsTally={winsTally}
@@ -2585,11 +2828,29 @@ function App() {
         lastLanding={lastLanding}
       />
     );
+  } else if (view === 'room' && room && room.gameType === ODDBALL_ID) {
+    screen = (
+      <OddballLobby
+        room={room}
+        myId={myId}
+        chat={oddRoom && oddRoom.chat}
+        audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
+        serverError={serverError}
+        startPending={startPending}
+        botPending={botPending}
+        onSetHero={handleSetHero}
+        onSend={send}
+        onAddBot={() => fireBot(() => send('odd_add_bot', {}))}
+        onStart={handleStartGame}
+        onLeave={handleLeaveRoom}
+      />
+    );
   } else if (view === 'room' && room && room.gameType === WORD_RACE_ID) {
     screen = (
       <WordRaceLobby
         room={room}
         myId={myId}
+        onSetHero={handleSetHero}
         race={race}
         serverError={serverError}
         startPending={startPending}
@@ -2616,6 +2877,8 @@ function App() {
         onStartGame={handleStartGame}
         onAddBot={handleAddBot}
         onRemoveBot={handleRemoveBot}
+        onRename={handleRenameSelf}
+        onSetHero={handleSetHero}
       />
     );
   } else if (view === 'lobby') {
@@ -2637,8 +2900,11 @@ function App() {
         name={playerName}
         onNameChange={setPlayerName}
         onJoin={handleJoinPublicRoom}
+        onWatch={handleWatchPublicRoom}
         onRefresh={handleRefreshPublicRooms}
         onCreatePublic={handleCreatePublicFromBrowser}
+        mode={browseMode}
+        onCreate={(name) => handleLobbyContinue({ name, mode: browseMode, isPublic: false })}
         onBack={goHome}
       />
     );
@@ -2673,7 +2939,20 @@ function App() {
         musicSetVolume={music.setVolume}
         offerMenu={soloOfferRef.current}
         autoStart={satAutoStartRef.current}
+        startMode={satStartModeRef.current}
       />
+    );
+  } else if (view === ODDBALL_VIEW) {
+    // ODDBALL (oddball/): the solo game, client-side. ROOM opens the existing join / create screen, for ODDBALL.
+    screen = (
+      <Suspense fallback={<OverlaySkeleton title={MODE_NAME} />}>
+        {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / SHARE on a phone) */}
+        <OddballGame
+          onExit={goHome}
+          onRoom={() => handleOpenBrowser(ODDBALL_ID)}
+          audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
+        />
+      </Suspense>
     );
   } else if (view === CHAIN_VIEW && SOLO_MODES_ENABLED) {
     // Flag-gated solo mode, reachable via ?chain=1 (no menu card yet).
@@ -2707,11 +2986,20 @@ function App() {
         onSelectGame={(gameId) => goToLobby(gameId)}
         onPlaySolo={handlePlaySolo}
         onRaceQuickMatch={handleRaceQuickMatch}
-        onSatRush={goToSatRush}
+        onSatRush={(m) => { satStartModeRef.current = m === 'briefing' || m === 'lineup' ? m : null; goToSatRush(); }}
         onChain={goToChain}
+        onOddball={goToOddball}
         onFuse={goToFuse}
         onCreateRoom={() => goToLobby('solo')}
         onJoinRoom={handleOpenBrowser}
+        // OPEN ROOMS on the menu (nov2): props only — the existing publicRooms state, list request and join/create
+        // handlers the JOIN ROOM screen already uses. No drain / queue / socket change.
+        rooms={publicRooms}
+        onRefreshRooms={handleRefreshPublicRooms}
+        onJoinPublicRoom={handleJoinPublicRoom}
+        onWatchPublicRoom={handleWatchPublicRoom}
+        onCreatePublic={handleCreatePublicFromBrowser}
+        playerName={playerName}
         onCredits={goToCredits}
         onStats={goToStats}
         onLeaderboard={goToLeaderboard}
@@ -2724,6 +3012,8 @@ function App() {
         blitzPacks={blitzPacks}
         onToggleBlitzPack={handleToggleBlitzPack}
         onSetAllBlitzPacks={handleSetAllBlitzPacks}
+        blitzRounds={blitzRounds}
+        onSetBlitzRounds={setBlitzRounds}
         musicMuted={music.isMuted}
         onToggleMusic={music.toggleMute}
         onDaily={handleStartDaily}
@@ -2755,11 +3045,7 @@ function App() {
     bgIntensity = ratio > 0.6 ? 'calm' : ratio >= 0.3 ? 'warning' : 'critical';
   }
 
-  // The bar wipe is the only motion the transition adds; honour REDUCE MOTION by
-  // skipping the overlay entirely (the screen has already swapped underneath, so
-  // nothing is lost but the animation). Read live - it's a cached boolean and
-  // the overlay is purely cosmetic.
-  const prefersReducedMotion = reduceMotion();
+  // REDUCE MOTION for the wipe is checked inside lib/navWipe (playWipe never starts one).
 
   // The bomb-fuse loading screen is the very first thing shown. It's now a
   // FIXED-DURATION timed intro: it burns the fuse, explodes and hands off on its
@@ -2851,7 +3137,7 @@ function App() {
               // gap, credited XP, and never reached the button. Removing the zoom property entirely
               // (rather than overriding it) leaves no zoom to misbehave: visual == hit-test on every
               // browser. GAME views keep the zoom via `.view-screen.app-scaled`.
-              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' ? '' : ' app-scaled'}`}
+              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' || view === ODDBALL_VIEW || (view === 'room' && room && room.gameType === ODDBALL_ID) ? '' : ' app-scaled'}`}
             >
               {/* One Suspense boundary covers every lazy screen (game/room/lobby/
                   browse/credits). The fallback is DELAYED (null for ~450ms): chunks are
@@ -2862,41 +3148,22 @@ function App() {
               <Suspense fallback={<RouteFallback />}>{screen}</Suspense>
             </main>
           </div>
-          {transition && !prefersReducedMotion && (
-            <TransitionOverlay key={transition.key} word={transition.word} dir={transition.dir} />
-          )}
+          {/* ONE pooled wipe node, mounted once and replayed by lib/navWipe (it skips itself under REDUCE MOTION) */}
+          <TransitionOverlay />
           {/* Bonus-wins announcements (achievements, collection milestones, the return bonus).
               Transient, pointer-events:none, docked under the wins pill's column. */}
           <WinsCreditToast />
           {/* RETURN BONUS (Job 6): the welcome-back bonus is now a CLAIM (Andy oct2) — the menu's
               ClaimPopup announces it with a CLAIM button, so the old "already granted" card is gone. */}
-          {/* Invite-link arrival: a friend tapped a ?join= link and we're
-              connecting + joining in the background. One clear line so the
-              wait (cold backend spin-up) never reads as a broken link.
-              Inline-styled, presentation-only. */}
-          {linkJoinPending && view === 'home' && (
-            <div
-              role="status"
-              style={{
-                position: 'fixed',
-                left: '50%',
-                bottom: '28px',
-                transform: 'translateX(-50%)',
-                zIndex: 9000,
-                fontFamily: "'Space Mono', monospace",
-                fontWeight: 700,
-                fontSize: '14px',
-                letterSpacing: '0.06em',
-                color: '#0d0618',
-                background: '#FFE94A',
-                border: '2px solid #B8A020',
-                borderRadius: '8px',
-                boxShadow: '3px 3px 0 #000',
-                padding: '10px 18px',
-              }}
-            >
-              JOINING ROOM {LAUNCH_INTENT.join}…
-            </div>
+          {/* ARRIVING FROM A LINK (dec12; was a 14px "JOINING ROOM…" pill over the live menu): an invite / a race challenge
+              / a Stripe return says what is happening on its own screen, over the menu, with a way out. Presentation-only:
+              the menu still renders underneath off the live view, and the screen drops as soon as the view leaves it. */}
+          {arrival && (view === 'home' || (arrival.kind !== 'join' && arrival.kind !== 'race')) && (
+            <LinkArrival
+              arrival={arrival}
+              onDismiss={closeArrival}
+              onShop={() => { import('./components/gems/GemsPlus.jsx').then((m) => m.openBuyGems()).catch(() => {}); }}
+            />
           )}
           {/* feat/offline: a clear NEEDS INTERNET status on the menu when offline — names which modes
               still play (the precached solo ones) and which need the server (Word Bomb / Blitz), so
@@ -2956,7 +3223,7 @@ function App() {
               in their header clusters, and the three header-less ones (the "STARTING GAME..."
               placeholder, the multiplayer scoreboard, the solo results card) in a dock anchored to
               the board wrapper. e2e/sound-control.spec.js counts them — never zero, never two. */}
-          {!isHomeMenu && view !== 'game' && (
+          {!isHomeMenu && view !== 'game' && view !== ODDBALL_VIEW && !(view === 'room' && room && room.gameType === ODDBALL_ID) && (
             <AudioControls
               accent={SCREEN_ACCENT[view] || '#2EFFE0'}
               musicMuted={music.isMuted}
@@ -3084,9 +3351,6 @@ function App() {
       {/* Cursor trail sits outside .app-shake so the screen shake never moves
           it, and above everything (z 9999). */}
       <CursorTrail />
-      {/* Vercel Web Analytics - renders nothing; beacons pageviews on the
-          deployed site (no-op on localhost). */}
-      <Analytics />
     </div>
     </SoundContext.Provider>
   );

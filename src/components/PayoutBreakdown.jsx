@@ -16,6 +16,7 @@ import './PayoutBreakdown.css';
 import { wornMarkId, markEntry } from '../progress/markRollsCore';
 import { rarityClass } from '../lib/rarityStyle.js';
 import RarityFx from './rarity/RarityFx';
+import { minWordsFor } from '../progress/wins';
 
 // RARITY IDENTITY (Andy oct5): the receipt's MARK term wears the worn mark's tier (fill + glow; shimmer /
 // sparks on the end-screen receipt only — the mid-game compact receipt mounts per word, so it stays CSS-only).
@@ -89,7 +90,12 @@ export function WordPayout({ payout, inactive = [], compact = false, limit = 4 }
           typed (BASE 10 XP / LETTER), so the receipt has no XP line. The headline is the wins the
           math below multiplies out to. */}
       <div className="payout-headline">
-        <span className="payout-headline-wins">+{formatRate(payout.paid)}<span className="payout-headline-unit"> WINS</span></span>
+        {/* Andy oct14 "numbers get cut off": the figure is ONE unbreakable run (+9,620.5 used to wrap after
+            the comma) and, docked, shrinks with its length to fit the 152px column (--ch, PayoutBreakdown.css). */}
+        <span className="payout-headline-wins">
+          <span className="payout-headline-num" style={{ '--ch': `+${formatRate(payout.paid)}`.length }}>+{formatRate(payout.paid)}</span>
+          <span className="payout-headline-unit"> WINS</span>
+        </span>
       </div>
       {/* EVERY TERM, IN ORDER, ON ONE LINE. A vertical list of label/value pairs read as a table
           of unrelated facts; the product is a single sentence and now looks like one. */}
@@ -109,7 +115,7 @@ export function WordPayout({ payout, inactive = [], compact = false, limit = 4 }
         )}
       </div>
       {payout.held && (
-        <div className="payout-held">HELD — BANKS AT 3 WORDS</div>
+        <div className="payout-held">HELD — BANKS AT {minWordsFor()} WORDS</div>
       )}
       {inactive.length > 0 && !compact && (
         <div className="payout-off">

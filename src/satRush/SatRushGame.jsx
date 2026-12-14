@@ -18,19 +18,26 @@
 //      miserable; a bespoke on-screen key grid is probably the real answer, and
 //      that's a design project of its own.
 // So: playable + laid out on mobile, but input is desktop-keyboard only for now.
+// UPDATE (feat/sat-tap): SOLVED BY NOT TYPING. Andy: "SAT rush doesnt need typing just tapping the
+// right answer is enough". A touch device answers by tapping one of the card's choices (engine.js
+// buildChoices) — no field is mounted, so the keyboard never opens; eliminations replace the
+// spell-along. A desktop still types, with the same choices clickable / on keys 1-N.
 // ────────────────────────────────────────────────────────────────────────────
+import { useGameXpRunMark } from '../components/xp/XpEarned';
 import { useEffect, useRef, useState } from 'react';
 import './SatRush.css';
+import './satFonts.js'; // Dela Gothic One + Bangers ride this chunk, not index.html (dec12 cold load)
+import './SatRushPlay.css';
 import { bankWordWins, bankWeight, awardWordXp, perWordRateNow, subscribeWins } from '../progress/wins';
 import { cappedWordMult, modePower } from '../progress/xp';
 import { recordAcceptedWord } from '../progress/collection';
 import { noteWord } from '../progress/records';
+import { contractEvent } from '../progress/contracts/bus.js';
 import { loadRarityIndex, rarityOf } from '../progress/rarityIndex';
 import { satRarityMult } from '../progress/rarity';
 import { freshCombo, comboAccept, comboBreak } from '../progress/combo';
 import { makeLuckyOracle, luckyReward, randomSeed } from '../progress/luck';
 import { wpmStart, wpmAddWord, wpmEnd } from '../progress/wpmLive';
-import RarityFlash from '../components/RarityFlash.jsx';
 import { formatRate, formatMultExact } from '../format';
 // NOTE: the run's wins total IS shown on the results screen, but SatRushResults
 // renders it in SAT Rush's own manga style (`+{winsEarned}` in .sr-winspanel) —
@@ -44,15 +51,20 @@ import { SAT_RUSH_DEV_TUNER, SAT_RUSH_SCENE } from './config';
 import { setShakeTarget } from './juice';
 import Hud from './Hud';
 import WordCard from './WordCard';
+import CountIn from './CountIn';
+import PosterSlide from './PosterSlide';
 import SatRushResults from './SatRushResults';
 import Briefing from './BriefingScreen';
 import ModeSelect from './ModeSelect';
+import CaseSetup from './CaseSetup';
 import DevTuner from './DevTuner';
 import SatKeyInput from './SatKeyInput';
 import { LevelUpChip } from '../components/FeelLadder';
 import { GemPop, useGemsRunMark } from '../components/gems/Gems';
+import { usePlayClock } from '../progress/playClock.js';
 
-export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false, autoStart = false }) {
+export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false, autoStart = false, startMode = null }) {
+  usePlayClock(); // TIME PLAYED on the profile (visible time on a game screen only)
   const game = useSatRushGame();
   const { view } = game;
   const appRef = useRef(null);
@@ -74,14 +86,18 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // scheduler reads it); it lands on 'mode' for one synchronous beat before chooseMode leaves it.
   const autoStartedRef = useRef(false);
   useEffect(() => {
-    if (!autoStart || autoStartedRef.current) return;
+    // the menu dialog's mode pick (startMode) opens that mode the same way — straight past the cover + picker
+    const pick = startMode === 'briefing' || startMode === 'lineup' ? startMode : autoStart ? 'lineup' : null;
+    if (!pick || autoStartedRef.current) return;
     if (view.phase !== 'start') return;
     autoStartedRef.current = true;
     game.startGame();
-    game.chooseMode('lineup');
+    // the menu dialog's pick goes to CASE SETUP; a cold deep link skips it (remembered/default
+    // choices) so a stranger still lands on a playable board
+    game.chooseMode(pick, { skipSetup: !startMode && !!autoStart });
     // game is a stable hook object; this fires once, guarded by the ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart, view.phase]);
+  }, [autoStart, startMode, view.phase]);
 
   // WINS: BANK per cleared word as the run plays (§2) so leaving mid-run keeps what was
   // earned — no end-of-run payout (that would double-pay). `view.cleared` is the authoritative
@@ -95,7 +111,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // cross-mode spread. An exhaustive card-space search says so: with rarity alone there is NO
   // card assignment that satisfies "CHAIN and FUSE lead", "SAT within 20% of Blitz" and
   // "spread < 2.00x" at once. With parity there is, at 9.4% headroom.
-  // The streak is the mode's own: SAT already tracks one (it drives heat and the results
+  // The streak is the mode's own: SAT already tracks one (it drives the results
   // panel), so the combo is a payout reading of a thing the player can already see.
   const comboRef = useRef(freshCombo());
   const luckyOracleRef = useRef(makeLuckyOracle(randomSeed()));
@@ -110,6 +126,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   }), []);
   // GEMS: this run's ledger mark (taken as each run starts playing) — the results page's "+N gems" line
   const gemsSince = useGemsRunMark(view.phase === 'playing');
+  const xpSince = useGameXpRunMark(view.phase === 'playing'); // GAME XP (oct21): this run's words
   const satPrevPhaseRef = useRef(view.phase);
   useEffect(() => {
     if (view.phase === 'playing' && satPrevPhaseRef.current !== 'playing') setWinsBonusLines([]);
@@ -157,6 +174,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
       ) * (Number.isFinite(view.lastClearedPaid) ? view.lastClearedPaid : 1);
       satWeightRef.current += bankWeight(wWeight, view.lastClearedWord || '') + Math.max(0, delta - 1); // + LETTER FORGE
       awardWordXp({ mode: 'sat-rush', wordLength: (view.lastClearedWord || '').length, weight: wWeight, word: view.lastClearedWord || '' });
+      if (view.lastClearedStage != null) contractEvent('sat', { stage: view.lastClearedStage }); // DAILY CONTRACTS: the capture's clue stage
       recordAcceptedWord(view.lastClearedWord, { mode: 'sat-rush', band: rw.band }); // Collection (Job 3)
       wpmAddWord(view.lastClearedWord); // WPM: count the cleared word's chars
       noteWord(view.lastClearedWord, rw); // permanent record: distinct / obscure / rarest-ever (guarded)
@@ -209,16 +227,16 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // pass it).
   useEffect(() => {
     if (!musicSetVolume) return undefined;
-    musicSetVolume(view.phase === 'playing' ? 0.15 : 0.3);
+    musicSetVolume(view.phase === 'playing' || view.phase === 'count' ? 0.15 : 0.3);
     return () => musicSetVolume(0.3);
   }, [view.phase, musicSetVolume]);
 
+  // a rare capture says so beside its points (it used to flash across the poster, over the WANTED banner)
+  const rare = view.pending === 'clear' ? rarityOf(view.lastClearedWord) : null;
+  const clearRarity = rare && rare.announce ? rare.band : '';
+
   return (
-    // .silver flips the whole page into a negative reprint (CSS var inversion).
-    <div className={`sr-app${view.silver ? ' silver' : ''}`} ref={appRef}>
-      {/* RARITY (word-value): a rarer captured word flashes its tier ("RARE ×2.5"). Re-keyed per
-          clear so it replays; COMMON captures stay silent. */}
-      <RarityFlash key={view.clearId} rarity={rarityOf(view.lastClearedWord)} />
+    <div className="sr-app sat-app" ref={appRef}>
       {/* manga focus lines: hidden until the final stage (endgame treatment) */}
       <SpeedLines active={view.hasWord && view.atFinal} />
       {/* miss: a 2-frame page-tear flash, re-keyed per miss so it fires once */}
@@ -247,29 +265,46 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
               score={view.score}
               streak={view.streak}
               wordNumber={view.wordNumber}
+              settled={view.settled}
+              caseSize={view.runTotal}
               lives={view.lives}
               maxLives={view.maxLives}
-              heat={view.heat}
-              heatCap={view.heatCap}
               onExit={handleExitRun}
             />
             <div className="sr-body">
               {/* The ante row + word panel are now ONE bounty poster (WordCard);
                   the multiplier lives in its REWARD footer. */}
-              <WordCard view={view} />
+              <PosterSlide leaving={view.leaving} wordNumber={view.wordNumber} onSkip={view.reEncode ? null : game.skipPause}>
+                <WordCard view={view} onPick={game.pickChoice} onContinue={game.skipPause} rarity={clearRarity} />
+              </PosterSlide>
               {/* GEMS: the drop pop on the poster — one pooled node inside this positioned body */}
               <GemPop />
               {/* The typing affordance. A phone has no physical keyboard, so without this the
                   board renders perfectly and cannot be played at all — see SatKeyInput. */}
-              <SatKeyInput active={view.phase === 'playing'} typeKey={game.typeKey} />
+              {/* TAP-TO-ANSWER: a touch device answers by tapping a choice, so no field is mounted and
+                  the soft keyboard can never open (feat/sat-tap). */}
+              {view.answerMode !== 'tap' && <SatKeyInput active={view.phase === 'playing'} typeKey={game.typeKey} />}
             </div>
           </>
         )}
+        {/* 3, 2, 1 — stamped on a sheet over this same page, then pulled off word 1 */}
+        <CountIn count={view.count} onSkip={game.skipCount} />
       </div>
 
       {view.phase === 'start' && <StartScreen onPlay={game.startGame} onExit={onExit} />}
       {view.phase === 'mode' && (
         <ModeSelect lastMode={view.lastMode} onChoose={game.chooseMode} onExit={onExit} />
+      )}
+      {view.phase === 'setup' && (
+        <CaseSetup
+          mode={view.mode}
+          prefs={view.setupPrefs}
+          knownCount={view.knownCount}
+          packSize={view.packSize}
+          onStart={game.confirmSetup}
+          onBack={game.backToModes}
+          onExit={onExit}
+        />
       )}
       {view.phase === 'briefing' && <Briefing briefing={view.briefing} onStart={game.startRun} onExit={onExit} />}
       {view.phase === 'over' && (
@@ -278,7 +313,9 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
           winsEarned={winsEarned}
           winsBonusLines={winsBonusLines}
           gemsSince={gemsSince}
+          xpSince={xpSince}
           onAgain={game.startGame}
+          onReplay={game.replayMisses}
           onExit={onExit}
           offerMenu={offerMenu}
         />
@@ -335,7 +372,7 @@ function StartScreen({ onPlay, onExit }) {
         {/* Worked example — the mechanic, in one clue → answer beat. */}
         <div className="sr-cover-example">
           <div className="sr-cover-ex-label">EXAMPLE</div>
-          <div className="sr-cover-ex-clue">“lasting only a very short time”</div>
+          <div className="sr-cover-ex-clue">lasting only a very short time</div>
           <div className="sr-cover-ex-arrow" aria-hidden="true">▼</div>
           <div className="sr-cover-ex-answer">EPHEMERAL</div>
         </div>
@@ -346,7 +383,7 @@ function StartScreen({ onPlay, onExit }) {
             <b>{formatRate(rate)}</b> WINS / WORD
             <span className="sr-cover-mult"> · POWER ×{formatMultExact(power)}</span>
           </span>
-          <span className="sr-cover-round">3 LIVES · ENDLESS RUN</span>
+          <span className="sr-cover-round">3 LIVES · 5–30 WORDS A CASE</span>
         </div>
 
         <button type="button" className="sr-btn" onClick={onPlay}>

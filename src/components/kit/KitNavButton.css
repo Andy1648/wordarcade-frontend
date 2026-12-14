@@ -82,9 +82,12 @@
 .kb-ibar { position: absolute; left: 0; top: 0; width: 100%; height: 7px; background: var(--kb-face); border-bottom: var(--k-ink-s) solid var(--k-ink); }
 .kb-iface .kit-icon { position: relative; margin-top: 4px; }
 @media (hover: hover) {
-  .kb--icon:hover .kb-iface { transform: translateY(-3px) rotate(-3deg); transition: transform 220ms var(--k-e-pop-hard); will-change: transform; }
+  .kb--icon:hover .kb-iface { transform: translate(-2px, -2px); transition: transform var(--k-t-hover) var(--k-e-pop-hard); will-change: transform; }
 }
 .kb--icon:active .kb-iface { transform: translateY(7px); transition: transform var(--k-t-press); will-change: transform; }
+/* nov30: a long tag (#12.3K) reads whole over the next tile — the tile (its own stacking layer: it carries a transform) is
+   lifted, so the tag is never painted under the neighbour */
+.kb--icon:has(.kb-itag) { z-index: 2; }
 .kb-itag {
   position: absolute;
   left: -16px;
@@ -102,6 +105,7 @@
 }
 .kb-idot {
   position: absolute;
+  z-index: 4; /* Andy oct19: above the face, the tag and any neighbour */
   top: -12px;
   right: -12px;
   width: 28px;
@@ -139,7 +143,7 @@
   background: var(--k-panel);
   border: var(--k-ink-m) solid var(--k-ink);
   overflow: hidden;
-  transition: transform 350ms var(--k-e-pop);
+  transition: transform var(--k-t-small-release) var(--k-e-pop);
 }
 .kb-redge {
   position: absolute;
@@ -152,21 +156,24 @@
   transform: skewX(-14deg);
 }
 .kb-rface .kit-icon { position: relative; }
+.kb-rico { position: relative; flex: none; display: flex; align-items: center; justify-content: center; }
 .kb-rtext { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; line-height: 1; }
 .kb-rlabel { position: relative; font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k20); color: var(--k-white); white-space: nowrap; }
 /* the live value under the label (SEASON 2 #5) — the destination colour, Space Mono, never under 13px */
 .kb-rval { margin-top: 3px; font-family: var(--k-mono, 'Space Mono', monospace); font-weight: 700; text-transform: uppercase; font-size: var(--fs-k13); color: var(--kb-val, var(--kb-face)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kb-rval.is-lock { color: var(--k-gold); }
 .kb-rval-short { display: none; }
+.kb-rval-tile { display: none; }
 .kb-rwrap.is-locked .kb-rlabel { color: var(--k-dim); }
 .kb-rwrap.is-locked .kb--rail { cursor: not-allowed; }
 .kb--rail.is-active .kb-rface { background: var(--kb-face); }
 .kb--rail.is-active .kb-redge { background: var(--kb-shade); }
 .kb--rail.is-active .kb-rlabel { color: var(--k-ink); }
 @media (hover: hover) {
-  .kb--rail:hover .kb-rface { transform: translateX(6px); will-change: transform; }
+  .kb--rail:hover .kb-rface { transform: translate(-2px, -2px); will-change: transform; }
 }
-.kb--rail:active .kb-rface { transform: translate(4px, 4px); transition: transform var(--k-t-press); will-change: transform; }
+/* PRESSED (NIGHT oct8 #7): a hard-shadow face sinks by its shadow's offset — the shadow collapses under it */
+.kb--rail:active .kb-rface { transform: translate(5px, 5px); transition: transform var(--k-t-press) var(--k-e-settle); will-change: transform; }
 .kb-rptr { position: absolute; left: 214px; top: 8px; fill: var(--kb-shade); overflow: visible; }
 .kb-rdot {
   position: absolute;
@@ -179,6 +186,7 @@
   background: var(--k-hot);
   border: var(--k-ink-m) solid var(--k-ink);
   pointer-events: none;
+  z-index: 4; /* Andy oct19: a dot always paints above its card (and a neighbour's), never under it */
 }
 
 /* ---- REDUCE MOTION: every state change lands instantly. ---- */
@@ -189,3 +197,7 @@
     transition: none !important;
   }
 }
+/* `art` (oct17 PROFILE): a painted face in place of the vector icon — your hero's head, cropped from its HERO pose */
+.kb-art { position: relative; display: block; width: 48px; height: 48px; overflow: hidden; border-radius: 6px; }
+/* oct19 (Andy: "more zoomed out so more of the hero can be seen"): the whole hero, a hair cropped, not just its face */
+.kb-art img { position: absolute; left: 50%; top: -3px; width: 56px; height: auto; translate: -50% 0; }

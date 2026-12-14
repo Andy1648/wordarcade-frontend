@@ -11,11 +11,15 @@
 import { useRef, useEffect } from 'react';
 
 const MODES = [
-  { id: 'briefing', title: 'BRIEFING', line: 'study five words, then hunt them' },
+  { id: 'briefing', title: 'BRIEFING', line: 'study the words, then hunt them' },
   { id: 'lineup', title: 'LINEUP', line: "no help, but you'll see the suspects" },
 ];
 
-export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit }) {
+export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit, ui = null }) {
+  // a pack may name its modes in its own words (FRENCH RUSH: STUDY FIRST / QUIZ)
+  const U = ui || {};
+  const modes = MODES.map((m) => ({ ...m, ...((U.modes && U.modes[m.id]) || {}) }));
+  const head = U.modeHead || 'PICK YOUR BEAT';
   const selRef = useRef(null);
 
   // Preselect: focus the last-chosen card so Enter repeats it.
@@ -26,12 +30,12 @@ export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit }) 
   return (
     <div className="sr-screen">
       <div className="sr-modeselect">
-        <div className="sr-modeselect-head sr-print" data-v={'PICK YOUR BEAT'}>
-          PICK&nbsp;YOUR&nbsp;BEAT
+        <div className={`sr-modeselect-head sr-print${U.modeHead ? ' long' : ''}`} data-v={head}>
+          {head}
         </div>
 
         <div className="sr-modecards">
-          {MODES.map((m) => (
+          {modes.map((m) => (
             <button
               key={m.id}
               type="button"
@@ -40,7 +44,7 @@ export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit }) 
               onClick={() => onChoose(m.id)}
             >
               <span className="sr-modecard-title">{m.title}</span>
-              <span className="sr-modecard-line">{m.line}</span>
+              {m.line && <span className="sr-modecard-line">{m.line}</span>}
             </button>
           ))}
         </div>
@@ -50,9 +54,9 @@ export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit }) 
             type="button"
             onClick={onExit}
             className="sr-exit-chip sr-modeselect-exit"
-            aria-label="Exit"
+            aria-label={U.menu ? undefined : 'Exit'}
           >
-            EXIT
+            {U.menu ? U.menu.exit : 'EXIT'}
           </button>
         )}
       </div>

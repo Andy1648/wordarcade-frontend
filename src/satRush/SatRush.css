@@ -27,6 +27,9 @@
   --paper: #f0ead9; /* cream paper */
   --tile: #f0ead9; /* slot / inset fill = paper; ink linework carries every edge */
   --ink: #111;
+  /* the house scrollbar (index.css) inked: ink on paper */
+  --sb-thumb: var(--ink);
+  --sb-thumb-hover: var(--redink, #C8321E);
   /* the page sits on a drawn DESK/BOARD, not raw black: the ink gutter carries a faint
      paper screentone (two-hue, the manga tone principle — paper dots at a low coverage on
      ink), which reads as a toned surface AND lets the page's hard offset shadow register
@@ -156,7 +159,7 @@
   border-right: 0;
 }
 /* EXIT ✕ — the run's escape hatch, fused to the far end of the ruled strip.
-   ink-on-paper to match the HUD; a left rule sets it off from HEAT; hover inverts
+   ink-on-paper to match the HUD; a left rule sets it off from the cells; hover inverts
    to ink-fill / paper-glyph. Min 40px keeps it a real touch target. */
 /* THE WAY OUT, mid-run. Was a 40px bare glyph; now a labelled >=44x44 target that
    names where it goes — the same correction CHAIN/FUSE got in solo/SoloExit.jsx.
@@ -221,23 +224,6 @@
 .sr-life.gone {
   opacity: 0.25;
 }
-/* heat — five flat blocks; lit blocks fill ink (empty = hollow ink box) */
-.sr-heat {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-}
-.sr-heatblock {
-  width: 16px; /* fine-tune oct5: was 12px */
-  height: 16px;
-  flex: 0 0 auto;
-  border: 2px solid var(--ink);
-  background: transparent;
-}
-.sr-heatblock.on {
-  background: var(--ink);
-}
-
 /* ---------- page body (padded content inside the double rule) ---------- */
 .sr-body {
   position: relative;
@@ -267,6 +253,8 @@
   margin-top: clamp(10px, 1.6vh, 16px);
   padding-top: clamp(10px, 1.6vh, 14px);
   border-top: 5px double var(--ink);
+  /* dec12 live sweep: the 96px multiplier's line box (Bungee's tall descent) hung 4px under the box — hold it */
+  padding-bottom: 6px;
 }
 .sr-reward-label {
   grid-area: label;
@@ -312,26 +300,6 @@
 .sr-anteright {
   grid-area: right;
   min-width: 0;
-}
-/* ante label = a thin double-ruled caption box (2px border + inner 1px rule) */
-.sr-antebox {
-  display: inline-block;
-  padding: 5px 12px;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--ink);
-  font-size: var(--fs-label);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.sr-accent {
-  color: var(--ink);
-  font-weight: 700;
-}
-.sr-antebox.final .sr-accent {
-  color: var(--ink);
 }
 /* stage pips — 14px ink squares; a spent stage is hollow at .45 opacity */
 .sr-pips {
@@ -431,7 +399,7 @@
 
 /* ---------- STATE THROUGH FORM: the panel EDGE is the signal ----------
    Normal = the hard rectangle above (narrator box). Deep Cut, Revenant and the
-   final stage reshape THIS panel; Silver Tongue inverts it (see .sr-app.silver).
+   final stage reshape THIS panel.
    Shapes are clip-paths on .sr-cardframe, so the SFX on the unclipped outer card
    still breaks past. Deep/Revenant drop the straight border (clip would cut its
    corners) and carry the rule as an inset shadow that RIDES the shape, like the
@@ -601,9 +569,9 @@
 .sr-root {
   font-family: 'Space Mono', monospace;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-label);
-  line-height: 1.5;
+  letter-spacing: 0.04em; /* R3 oct8: was 0.08em at 13px; at body size the wider track wrapped the line */
+  font-size: var(--fs-body); /* R3 oct8: a poster FIELD is read, not a label — 16px floor (was --fs-label) */
+  line-height: 1.4;
   color: var(--ink);
 }
 .sr-root b {
@@ -883,7 +851,7 @@
 
 /* =====================================================================
    PART 2 — game-feel: SFX stamps, the Deep Cut ribbon, the wrong-key tick, the
-   spell-along endgame, the SILVER negative reprint, the beat plate-rattle, and
+   spell-along endgame, the beat plate-rattle, and
    the miss page-tear. Everything is an EVENT — it enters, lands, and is gone;
    nothing here loops at rest.
    ===================================================================== */
@@ -955,52 +923,6 @@
 }
 
 /* ---------- spell-along endgame row (under the slots, clear of the halftone) ---------- */
-.sr-spell {
-  flex: 0 0 auto;
-  margin-top: 12px;
-}
-.sr-spell-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.sr-spell-label {
-  font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: var(--fs-body);
-  letter-spacing: 0.14em;
-  color: var(--ink);
-}
-.sr-scraps {
-  flex: 0 0 auto;
-  padding: 1px 7px;
-  border: 2px solid var(--ink);
-  color: var(--ink);
-  font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: var(--fs-label);
-  letter-spacing: 0.1em;
-}
-.sr-spell-bar {
-  height: 16px; /* fine-tune oct5: was 8px; the endgame clock is read mid-word */
-  border: 2px solid var(--ink);
-  background: var(--paper);
-  overflow: hidden;
-}
-.sr-spell-fill {
-  height: 100%;
-  /* Same conversion as .sr-tickfill above — and this one runs CONCURRENTLY with it during the
-     spell-along endgame, so it was a second per-frame layout on the same screen. */
-  width: 100%;
-  transform: scaleX(0);
-  background: var(--ink);
-  transform-origin: left;
-  animation: sr-drain linear forwards;
-}
 /* each auto-printed letter lands with a small squash (PUNCH-family) */
 .sr-slot.revealed {
   animation: sr-print-squash 0.42s cubic-bezier(0.2, 0.9, 0.2, 1) both; /* fine-tune oct5: was 0.26s */
@@ -1049,52 +971,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     calc(var(--beat-intensity, 1) * -1px),
     calc(var(--beat-intensity, 1) * -1px)
   );
-}
-
-/* ---------- SILVER TONGUE: the panel INVERTS — white on black, "the page turns" ---------- */
-/* One class on .sr-app flips the two tokens; every panel / rule / label / tone dot
-   inherits (tone is var(--ink), so it inverts to paper too). Only the halftone /
-   grain opacities are nudged. Nothing NEW animates while silver holds. */
-.sr-app.silver {
-  --paper: #111;
-  --ink: #f0ead9;
-  --tile: #111;
-}
-.sr-app.silver .sr-stage {
-  box-shadow:
-    inset 0 0 0 3px var(--paper),
-    inset 0 0 0 8px var(--ink);
-}
-.sr-app.silver .sr-slot {
-  box-shadow: 2px 2px 0 var(--ink);
-}
-.sr-app.silver .sr-stage::after {
-  opacity: 0.3;
-}
-.sr-app.silver .sr-stage::before {
-  opacity: 0.04;
-}
-/* enter: a 2-frame black/white impact flash (plays once when .silver is added) */
-.sr-app.silver::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 48;
-  pointer-events: none;
-  animation: sr-silver-impact 0.18s steps(1) 1 both;
-}
-@keyframes sr-silver-impact {
-  0% {
-    background: #f0ead9;
-    opacity: 1;
-  }
-  50% {
-    background: #111;
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 /* ---------- wrong-key shake wiring (unchanged from part 1) ---------- */
@@ -1239,7 +1115,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   font-size: var(--fs-panel);
 }
 /* runLog film-strip: one small ruled frame per word (clear=ink, miss=redink;
-   deep/rev/silver keep a glyph so it reads by shape + label, not colour alone) */
+   deep/rev keep a glyph so it reads by shape + label, not colour alone) */
 .sr-filmstrip {
   display: flex;
   flex-wrap: wrap;
@@ -1341,6 +1217,20 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 }
 .sr-btn-ghost {
   background: transparent;
+}
+/* a copy the browser refused (dec12): the summary itself, selected, for Ctrl+C — paper + ink like the rest of the page */
+.sr-copybox {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+  color: var(--ink, #1a1410);
+  background: var(--paper, #f4ecd8);
+  border: 3px solid var(--ink, #1a1410);
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 /* staggered entrance: the panels below the counting hero fade in once landed */
 .sr-resstrip,
@@ -1498,13 +1388,9 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   .sr-stamp {
     animation: sr-stamp-fade 0.25s ease-out both;
   }
-  /* the tear/silver-impact flashes are pure motion — off */
+  /* the tear flash is pure motion — off */
   .sr-tch,
   .sr-tear {
-    display: none;
-  }
-  .sr-app.silver::before {
-    animation: none;
     display: none;
   }
   /* the beat plate-rattle is off */
@@ -2088,20 +1974,22 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   );
 }
 
-/* ---- the page frames: a few degrees of lean + a torn edge. No drop shadow —
-   manga panels sit flush on the black gutter; the torn silhouette + the inset
-   double-rule (which rides the tear) carry the separation. ---- */
+/* ---- the page frames = THE HOUSE POPUP (Andy oct8: "the UI design just doesn't fit … it should be a popup as
+   well — same border measures, whatever you want inside"). Every SAT page (the play poster, cover, mode pick,
+   briefing, results) sits in the site's dialog frame — ModeDialog.css .mode-dialog-shell: 4px black border, 16px
+   radius, a 10px hard black offset shadow, upright (no lean, no torn edge). INSIDE stays SAT's own: the cream paper
+   and the inset ink double-rule. ---- */
 .sr-stage,
 .sr-cover,
 .sr-modeselect,
-.sr-respage {
-  clip-path: var(--torn);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 8px var(--ink);
+.sr-respage,
+.sr-brief-page {
+  clip-path: none;
+  transform: none;
+  border: 4px solid #000;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 8px var(--ink), 10px 10px 0 #000;
 }
-.sr-stage { transform: rotate(var(--tilt)); }
-.sr-cover { transform: rotate(calc(var(--tilt) * -1.3)); }
-.sr-modeselect { transform: rotate(calc(var(--tilt) * 1.1)); }
-.sr-respage { transform: rotate(calc(var(--tilt) * -0.9)); }
 
 /* the ONE screentone wedge: the old hard-triangle halftone becomes a bigger corner
    wedge MASKED so it fades into the page instead of sitting as a flat block. */
@@ -2265,7 +2153,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
    screentone flood, no bursts, no speed lines. This is a study surface read at
    length, so where manga energy and reading comfort conflict, comfort wins.
    ============================================================================ */
-.sr-brief-page { transform: rotate(-0.5deg); } /* a whisper of lean, no torn edge */
 .sr-brief-card:nth-child(odd) { transform: rotate(-0.7deg); }
 .sr-brief-card:nth-child(even) { transform: rotate(0.7deg); }
 
@@ -2353,7 +2240,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
    label BESIDE its value:
 
        SCORE 000000 | STREAK 00   | WORD #01
-       ← MENU       | LIVES ♥♥♥   | HEAT ■■■■■
+       ← MENU       | LIVES ♥♥♥
 
    One text line per row keeps the strip short: it is ~17px taller than the old stacked row, and
    most of that is the exit's 44px touch floor setting the second row. The exit moves to the left,
@@ -2373,8 +2260,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     line-height: 1;
   }
   .sr-hlabel { letter-spacing: 0.04em; }
-  .sr-heat { gap: 2px; }
-  .sr-heatblock { width: 14px; height: 14px; }
   /* the five-cell strip has ~355px on a phone: the caption keeps the label step here */
   .sr-hlabel { font-size: var(--fs-label); }
   .sr-hcell:nth-child(-n + 3) { border-bottom: 2px solid var(--ink); }
@@ -2387,6 +2272,34 @@ html[data-beat='true'] .sr-mult.sr-print::before {
      0.16em it wrapped to two, another ~20px). */
   .sr-body { gap: 12px; }
   .sr-caseid { letter-spacing: 0.06em; }
+  /* R3 oct8: the same inline DESCRIPTION / ALIASES rows as the short-landscape spread, the clue at
+     1.4 (was 1.55), and the seven mugshot slots on ONE row (gap 8 → 6: 7×35 + 6×8 = 293px wrapped the
+     last slot onto its own row inside a 286px strip). The fields went from 120px to ~230px of room —
+     a four-line clue with both reveals now shows without scrolling. */
+  .sr-field--gloss,
+  .sr-field--root {
+    display: block;
+  }
+  .sr-field--gloss .sr-fieldlabel,
+  .sr-field--root .sr-fieldlabel {
+    float: left;
+    margin: 2px 8px 0 0;
+  }
+  .sr-sentence { line-height: 1.4; }
+  .sr-fields { gap: 8px; padding-block: 6px; }
+  .sr-slots { --gap: 4px; --slot-min: 28px; margin-top: 10px; } /* 9 letters on one row at 285px (was 6) */
+  .sr-body { gap: 10px; }
+  /* the HUD's first row sat under the torn top edge (--torn cuts up to 2.4% of a 809px page = 19px;
+     the text started at 17px). Clear the tear. */
+  .sr-hud { padding-top: clamp(0px, 2.6vh - 14px, 12px); }
+  .sr-hud { grid-template-columns: auto auto minmax(0, 1fr); }
+  /* under 400px the two auto columns (SCORE 000000 / LIVES ♥♥♥) left WORD #01 ~90px —
+     the number clipped at the frame. Equal thirds: every cell's content fits in ~115px. */
+  @media (max-width: 400px) {
+    .sr-hud { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.05fr) minmax(0, 1fr); }
+    .sr-hlabel { letter-spacing: 0; }
+  }
+  .sr-hcell { padding: 4px 3px; }
   .sr-hud-exit {
     grid-area: 2 / 1;
     justify-content: flex-start;
@@ -2433,14 +2346,48 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   /* the sentence stays the largest thing on the page, but at a line height that fits four lines */
   .sr-sentence {
     /* on the scale (16-28px); tracks height, and width so a narrow-but-taller laptop (1280x800)
-       still fits the longest clue in the left column */
-    font-size: clamp(var(--fs-body), min(3.6vh, 1.9vw), var(--fs-panel));
-    line-height: 1.4;
+       still fits the longest clue in the left column. R3 oct8: 3.4vh / 1.3 (was 3.6vh / 1.4) — a
+       four-line clue + DESCRIPTION + ALIASES scrolled the fields at 1366x657 (318 > 269px). */
+    font-size: clamp(var(--fs-body), min(3.1vh, 1.9vw), var(--fs-panel));
+    line-height: 1.25;
+  }
+  /* the two reveals at the 16px field floor on the spread (body is 18px here): a long gloss is two
+     lines, not three, and the clue keeps the big type */
+  .sr-gloss { font-size: max(16px, var(--fs-label)); line-height: 1.25; }
+  .sr-root { font-size: max(16px, var(--fs-label)); line-height: 1.25; }
+  /* the two reveal chips sit one notch smaller than the LAST SEEN chip: they are inline now */
+  .sr-field--gloss .sr-fieldlabel,
+  .sr-field--root .sr-fieldlabel { padding: 0 6px; letter-spacing: 0.12em; }
+  /* R3 oct8: DESCRIPTION and KNOWN ALIASES run INLINE with their label chip (the clue keeps its
+     chip above) — the chip FLOATS so a long gloss wraps under it at full width; two rows of
+     chip-over-text were ~54px of the fields' height. With the clue tweak above and the case id
+     cut below 700px, the fields hold the longest clue + both reveals at 1366x657 without a scrollbar. */
+  .sr-field--gloss,
+  .sr-field--root {
+    display: block;
+  }
+  .sr-field--gloss .sr-fieldlabel,
+  .sr-field--root .sr-fieldlabel {
+    float: left;
+    margin: 2px 10px 0 0;
+  }
+  .sr-fields {
+    padding-block: 2px;
+    gap: 4px;
+  }
+  .sr-wanted-wrap { margin-bottom: 4px; }
+  /* ...and under 700px tall (1366x657 / 1366x625 / 1280x551) the case id steps out, as it does on
+     small phones: it is the one poster field nobody reads mid-capture, and its 30px are what the
+     longest clue (5 lines) + DESCRIPTION + ALIASES need to show without a scrollbar. */
+  @media (max-height: 700px) {
+    .sr-caseid { display: none; }
   }
   .sr-slotwrap { grid-column: 1; grid-row: 4; margin-top: 4px; }
+  /* R3 oct8: 13 mugshot slots on one row of the 451px column (an 11-letter word wrapped its last
+     slot onto a row of its own at 1366x657); only the five 14+ letter words still wrap */
+  .sr-slots { --gap: 5px; --slot-min: 30px; }
   .sr-msg { grid-column: 1; grid-row: 5; margin-top: 6px; }
-  .sr-lineup,
-  .sr-spell {
+  .sr-lineup {
     grid-column: 2;
     grid-row: 2 / 4;
     align-self: start;
@@ -2452,8 +2399,11 @@ html[data-beat='true'] .sr-mult.sr-print::before {
     grid-column: 2;
     grid-row: 4 / 6;
     align-self: end;
-    margin-top: 8px;
+    margin-top: 2px;
     padding-top: 8px;
+    /* dec12 live sweep: the 96px REWARD multiplier's line box (Bungee's tall descent) hung 4px under the box — the box
+       now holds it; the 6px comes off the margin above, so the poster is the same height */
+    padding-bottom: 6px;
   }
 }
 
@@ -2493,7 +2443,8 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 }
 /* .sr-gemsline: the GEMS line shares the wins line's ink voice but NOT its class (.sr-winsline stays unique) */
 .sr-winsline,
-.sr-gemsline {
+.sr-gemsline,
+.sr-xpline {
   text-align: center;
   font-family: 'Space Mono', monospace;
   font-weight: 700;
@@ -2503,7 +2454,8 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   color: var(--ink);
 }
 .sr-winsline b,
-.sr-gemsline b {
+.sr-gemsline b,
+.sr-xpline b {
   font-family: var(--font-head);
   font-weight: 400;
   font-size: var(--fs-panel);
@@ -2639,7 +2591,6 @@ body:has(.sr-app) .wpm-hud {
     padding-top: 6px;
   }
   /* the footer keeps the multiplier + pips + drain; the caption box is the cut */
-  .sr-reward .sr-antebox,
   .sr-reward-label {
     display: none;
   }
@@ -2649,6 +2600,28 @@ body:has(.sr-app) .wpm-hud {
   .sr-wanted {
     font-size: var(--fs-panel);
   }
+}
+/* R3 oct8 — SMALL PHONES, keyboard DOWN (360x640, 375x667): the stacked poster's pinned rows
+   (WANTED + case id + slots + six suspects + reward) left the clue FIELDS ~0px — the LAST SEEN chip
+   peeked and the sentence, the question, was scrolled out of sight. Same cuts the keyboard-up block
+   below makes, minus the ones that cost legibility: case id out, two rows of suspects show (the
+   third scrolls), the WANTED banner and the footer step down. The multiplier stays >= 32px. */
+@media (max-width: 520px) and (min-height: 561px) and (max-height: 700px) {
+  .sr-caseid { display: none; }
+  .sr-fields { min-height: 96px; }
+  .sr-lineup {
+    flex: 1 0 96px;
+    min-height: 96px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-top: 4px;
+  }
+  .sr-suspect { min-height: 40px; }
+  .sr-reward { margin-top: 6px; padding-top: 6px; }
+  .sr-reward-label { display: none; }
+  .sr-mult { font-size: max(32px, var(--fs-h2)); }
+  .sr-wanted { font-size: var(--fs-panel); }
+  .sr-body { gap: 8px; }
 }
 /* ...and the smallest phones (360x400 with the keyboard up): one row of suspects shows, the rest scroll */
 @media (max-width: 520px) and (max-height: 440px) {
@@ -2669,6 +2642,13 @@ body:has(.sr-app) .wpm-hud {
     margin-top: 2px;
     padding-top: 2px;
   }
+}
+
+/* R3 oct8 — Andy's floor: nothing under 14px. The SAT pages' labels (case id, field chips, HUD
+   captions, MENU, the ante note) ride --fs-label, 13px on the global scale. 14px here; guarded so
+   the big-monitor tokens (16px at >=1800x1000) still win. */
+@media (max-width: 1799px), (max-height: 999px) {
+  .sr-app { --fs-label: 14px; }
 }
 
 /* BIG / HUGE MONITORS (big-monitor pass; next-passes-spec PASS 1). At 2560x1440 the poster was a 920px
@@ -2693,4 +2673,1032 @@ body:has(.sr-app) .wpm-hud {
     width: calc(340px * var(--sr-k, 1));
     height: calc(340px * var(--sr-k, 1));
   }
+}
+
+/* CUT-OFF PASS (Andy oct8: "part of the words are cut off by the borders"). Measured with real fonts:
+   - phones: SCORE's first letter sat under the torn left edge
+     one (the tear cuts up to ~2.4% a side, plus the strip's skew); at 360 the hearts ran 5px past their
+     cell. The strip now clears the tear and the hearts tighten.
+   - <=400px: an 8-9 letter suspect (TRUCULENT, TRACTABLE) clipped 1-3px at both chip edges.
+   - 1280x551: the poster's MENU tab ran under the top-right WINS pill. The page narrows so the pill
+     keeps its own lane (920px still wins wherever there is room). */
+@media (max-width: 560px) {
+  .sr-hud { padding-inline: 10px 8px; }
+  .sr-fields { padding-inline: 3px; } /* a glyph's overhang at the left edge was shaved 1-2px */
+  .sr-lives { gap: 2px; }
+}
+@media (max-width: 400px) {
+  .sr-lives { font-size: var(--fs-label); }
+  .sr-suspect-word { font-size: min(var(--fs-body), 4.2vw); }
+}
+/* SHORT LAPTOP (1280x551): the page centres vertically, so its top sits at ~10px and the MENU tab ran
+   35px under the top-right WINS pill. A touch narrower and nudged off-centre to the left (the /WORD
+   stack on that side is only 132px wide), the poster clears both corners. */
+@media (min-width: 1240px) and (max-height: 650px) {
+  .sr-stage { width: 880px; margin-right: 70px; }
+}
+/* PHONE LINEUP: the clue was the region that gave way. At 390x844 six suspects (three rows) + the
+   reward left the LAST SEEN sentence ~4 lines, and a 5-line clue printed its last line under the
+   bottom rule ("...not three" and the sentence just stopped). The question outranks the suspects:
+   the lineup now shrinks FIRST (down to one row, the rest scroll inside it), and only then the
+   fields. The case id stays on one line (its lone "1" wrapped to a second row, ~20px). */
+@media (max-width: 520px) {
+  .sr-cardframe:has(.sr-lineup) .sr-fields { flex: 0 1 auto; }
+  /* a not-yet-revealed DESCRIPTION / ALIASES row held its empty space and pushed suspects into scroll;
+     on a phone lineup it takes no room until it prints */
+  .sr-cardframe:has(.sr-lineup) .sr-field.sr-reveal:not(.in) { display: none; }
+  .sr-cardframe:has(.sr-lineup) .sr-lineup {
+    flex: 0 1000 auto;
+    min-height: 96px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  /* oct21 no-scroll sweep: the chips' press offset reached 3px under the grid, so a lineup that FITS (390x844) still
+     scrolled 3px; the grid's own box now holds it, so the lineup only scrolls when it truly runs out of room */
+  .sr-cardframe:has(.sr-lineup) .sr-lineup-grid { padding-bottom: 4px; }
+}
+@media (min-width: 380px) and (max-width: 520px) {
+  .sr-caseid { white-space: nowrap; letter-spacing: 0.03em; }
+}
+/* ...and on the small phones (<=700 tall) the lineup gives way to ONE visible row (the rest scroll
+   inside it) before the clue loses a line — the R3 "two rows show" floor cut the sentence by ~30px. */
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-cardframe:has(.sr-lineup) .sr-lineup { min-height: 88px; } /* the caption + one row of chips */
+}
+/* PHONES, once the hints print: the clue + DESCRIPTION + ALIASES came to ~330px in a ~260px field on
+   375x667 and the overflow had to cut a line somewhere. The clue steps 20 → 17px (still the biggest
+   text on the poster) and the hint lines tighten, so all three fit without a cut line. */
+@media (max-width: 520px) {
+  .sr-fields:has(.sr-field--gloss.in) .sr-sentence { font-size: calc(var(--fs-body) + 1px); line-height: 1.3; }
+  .sr-fields:has(.sr-field--gloss.in) .sr-gloss,
+  .sr-fields:has(.sr-field--gloss.in) .sr-root { line-height: 1.25; }
+  .sr-fields:has(.sr-field--gloss.in) { gap: 6px; }
+}
+@media (max-width: 520px) and (max-height: 440px) {
+  .sr-cardframe:has(.sr-lineup) .sr-lineup { min-height: 52px; } /* keyboard up: one row, no caption */
+}
+
+/* oct15 afternoon (Andy "for sat rush briefing (and for the rest of all scroll screens) - i dont want the stupid side
+   bar to scroll up and down the ENTIRE screen, keep the scroll within"): the page fits the window; its head and the
+   Start button stay put and only the card LIST scrolls, inside the paper. */
+.sr-brief-screen { overflow: hidden; align-items: center; }
+.sr-brief-page { max-height: calc(100dvh - 2 * clamp(12px, 2.5vh, 32px)); box-sizing: border-box; min-height: 0; }
+.sr-brief-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 6px 4px; }
+.sr-brief-head, .sr-brief-actions { flex: none; }
+.sr-brief-page > .sr-brief-exit { position: absolute; width: auto; }
+/* OVERLAP AUDIT #2 (#7): the app's corner settings cog (AudioControls.css .audio-ctrl — fixed, 44px, 16px in from the
+   bottom-right) sat on START THE RUN's corner at 360x640, so a tap on the button's right edge opened settings. Below
+   760px wide the page reaches the cog's column (a 620px page's right edge + its 10px shadow pass the cog's left edge),
+   so there the page stops above the cog's row: the screen keeps 16 + 44 + 16px at the bottom, and the page's height
+   cap counts it. The head and START stay put; only the card list (the one scroller) gives up the height. */
+@media (max-width: 760px) {
+  .sr-brief-screen { --sr-cog-room: 76px; padding-bottom: var(--sr-cog-room); }
+  .sr-brief-page { max-height: calc(100dvh - clamp(12px, 2.5vh, 32px) - var(--sr-cog-room)); }
+}
+
+/* =====================================================================================================
+   DENSER POSTER (oct17, Andy: "for sat rush you spend so much space on 'WANTED' and part of speech that
+   there's a whole scroll bar when it gets to the definition, you have to use the space better").
+   - MASTHEAD: the WANTED banner and the case id share ONE row (banner left, case id right, one double
+     rule under both). Was a ~50-65px banner row + a ~37px case-id band stacked.
+   - The case id drops "N LETTERS" (the mugshot slot row IS the letter count) and is never cut any more.
+   - LAST SEEN runs INLINE with its chip, the way DESCRIPTION / ALIASES already did on the spread.
+   - BRIEFING on the desktop spread: the clue fields span the whole poster (the right column was empty
+     until the final stage); it holds the REWARD.
+   Same DOM order, same retro-print treatment, nothing new animates.
+   ===================================================================================================== */
+.sr-masthead {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+  box-shadow: 0 3px 0 -1px var(--paper), 0 4px 0 -1px var(--ink); /* the double rule */
+  margin-bottom: 4px;
+}
+.sr-masthead .sr-wanted-wrap {
+  flex: 0 0 auto;
+  margin: 0;
+  justify-content: flex-start;
+}
+.sr-masthead .sr-wanted-wrap::before {
+  width: 180px;
+  height: 180px;
+}
+.sr-card .sr-masthead .sr-wanted {
+  font-size: min(var(--fs-h2), max(var(--fs-panel), 4.6vh));
+  padding: 3px clamp(10px, 1.6vw, 18px) 5px;
+}
+/* the case id: right-hand side of the masthead, two short lines max, never hidden */
+.sr-card .sr-masthead .sr-caseid {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 0.9em;
+  row-gap: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  text-align: right;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  white-space: normal;
+}
+.sr-case-pos,
+.sr-case-tier {
+  white-space: nowrap;
+}
+/* ESCAPED overprint now slaps across the masthead's banner, anchored left so the case id still reads */
+.sr-card .sr-masthead .sr-escaped {
+  left: 0;
+  transform: translate(0, -50%) rotate(-4deg);
+  font-size: max(16px, var(--fs-label));
+}
+
+/* LAST SEEN inline with its chip: the chip floats, the clue wraps under it at full width */
+.sr-field--sentence {
+  display: block;
+}
+.sr-field--sentence .sr-fieldlabel {
+  float: left;
+  margin: 0.25em 10px 0 0;
+  padding: 0 6px;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
+}
+.sr-field--gloss,
+.sr-field--root {
+  display: block;
+}
+.sr-field--gloss .sr-fieldlabel,
+.sr-field--root .sr-fieldlabel {
+  float: left;
+  margin: 2px 10px 0 0;
+  padding: 0 6px;
+  letter-spacing: 0.12em;
+}
+.sr-fields {
+  gap: clamp(6px, 1.1vh, 12px);
+  padding-block: clamp(6px, 1.2vh, 12px);
+}
+
+/* the DESKTOP SPREAD, regridded for the one-row masthead */
+@media (min-width: 900px) and (max-height: 820px) {
+  .sr-cardframe {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+  .sr-masthead { grid-column: 1 / -1; grid-row: 1; }
+  .sr-fields { grid-column: 1; grid-row: 2; }
+  .sr-slotwrap { grid-column: 1; grid-row: 3; }
+  .sr-msg { grid-column: 1; grid-row: 4; }
+  .sr-lineup { grid-column: 2; grid-row: 2; }
+  .sr-reward { grid-column: 2; grid-row: 3 / 5; }
+  /* BRIEFING: nothing lives in the right column until the final stage — the clue gets the full width */
+  .sr-card.briefing .sr-fields { grid-column: 1 / -1; }
+  .sr-card.briefing .sr-reward { grid-row: 4; }
+}
+.sr-case-short { display: none; }
+
+/* PHONES: the poster is one column, so every row costs the clue height */
+@media (max-width: 520px) {
+  .sr-case-long { display: none; }
+  .sr-case-short { display: inline; }
+  .sr-card .sr-masthead .sr-wanted { font-size: min(var(--fs-h2), max(var(--fs-panel), 6.2vw)); }
+  .sr-card.deep .sr-masthead .sr-wanted { font-size: max(var(--fs-label), min(var(--fs-panel), 5.2vw)); }
+  .sr-card .sr-masthead .sr-caseid { letter-spacing: 0.04em; }
+  .sr-card .sr-masthead .sr-escaped { font-size: var(--fs-label); }
+  /* "KNOWN ALIASES" → "ALIASES" and two cousins: the chip and a third cousin wrapped the root line
+     to three rows in a 260px column */
+  .sr-known { display: none; }
+  .sr-root .cz-i:nth-child(n + 3) { display: none; }
+}
+@media (max-width: 520px) {
+  /* the spiked / wavy frames padded for the spikes on every side; on a phone the spikes are small */
+  .sr-card.deep .sr-cardframe,
+  .sr-card.revenant .sr-cardframe { padding: 16px 20px 12px; }
+}
+/* short phones (<=700 tall, keyboard down): the chips say who is standing, so the caption row goes and
+   the lineup keeps one row of chips on screen (the rest scroll inside it — it is a list) */
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-cardframe:has(.sr-lineup) .sr-lineup-head { display: none; }
+  .sr-cardframe:has(.sr-lineup) .sr-lineup { min-height: 52px; }
+}
+/* the message line reserved 20px + a 6-14px margin under every word, empty almost all the time */
+.sr-msg:empty { display: none; }
+@media (max-width: 520px) {
+  /* ~30px of side padding back for the clue column (stage gutter, body, frame): a 7-line clue at 250px
+     is a 6-line clue at 280px */
+  .sr-stage { width: calc(100vw - 16px); }
+  .sr-body { padding-inline: 8px; }
+  .sr-cardframe { padding-inline: 12px; }
+  .sr-card.deep .sr-cardframe,
+  .sr-card.revenant .sr-cardframe { padding: 14px 16px 12px; }
+  .sr-fields:has(.sr-field--gloss.in) .sr-sentence { font-size: var(--fs-body); }
+}
+/* SHORT PHONES (<=700 tall, keyboard down — 360x640 / 375x667): the fixed rows give the clue their
+   spare pixels. Nothing here goes under the 14px label floor or the 16px field floor. */
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-hcell { padding-block: 5px; }
+  .sr-body { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+  .sr-cardframe,
+  .sr-card.deep .sr-cardframe,
+  .sr-card.revenant .sr-cardframe { padding-top: 10px; padding-bottom: 8px; }
+  .sr-fields { padding-block: 4px; gap: 5px; }
+  .sr-slotwrap { margin-top: 4px; }
+  .sr-slots { margin-top: 0; }
+  .sr-cardframe:has(.sr-lineup) .sr-lineup { margin-top: 4px; }
+  .sr-reward { margin-top: 4px; padding-top: 4px; }
+  .sr-keyhint { margin-top: 2px; }
+}
+/* the FIT LADDER (WordCard.jsx): classes are cumulative (fit-2 keeps fit-1's cut) */
+.sr-fields.fit-1 .sr-root .cz { display: none; }
+.sr-fields.fit-2 .sr-sentence { line-height: 1.22; }
+.sr-fields.fit-2 .sr-gloss,
+.sr-fields.fit-2 .sr-root { line-height: 1.18; }
+.sr-fields.fit-2 { gap: 3px; }
+.sr-fields.fit-3 .sr-fieldlabel { display: none; }
+/* REVENANT: the ESCAPED stamp IS the header — the banner keeps its ink slash under it but drops its
+   own letters (one stray "D" poked out past the stamp) */
+.sr-card.revenant .sr-masthead .sr-wanted { color: transparent; }
+/* a suspect's name sizes to its chip: an 11-letter HAGIOGRAPHY clipped at both edges on a 360 phone */
+.sr-suspect { container-type: inline-size; }
+.sr-suspect-word {
+  font-size: max(14px, min(var(--fs-body), calc(100cqi / (var(--len, 8) * 0.9))));
+}
+/* <=400px the chips are ~130px: Bungee cannot fit an 11-letter name above 14px, so the cards are TYPED
+   (Space Mono 700 — the case file's own typewriter face), 16px with room to spare */
+@media (max-width: 400px) {
+  .sr-suspect-word {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-size: var(--fs-body);
+  }
+}
+/* short phones: a long word's mugshots stay on ONE row (two rows pushed the REWARD footer off the
+   poster foot); letters keep the 14px floor */
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-slots { --gap: 3px; --slot-min: 21px; }
+  .sr-slot { font-size: max(14px, calc(var(--slot-size) * 0.5)); }
+}
+/* PHONES: THE BRIEFING title ran under the EXIT tab (both centred/right in a ~300px page). The head
+   reads left on a phone and leaves EXIT its own lane. */
+@media (max-width: 520px) {
+  .sr-brief-head { align-items: flex-start; text-align: left; padding-right: 76px; }
+  .sr-brief-title { font-size: min(var(--fs-h2), 6vw); }
+}
+
+/* =====================================================================================================
+   FINITE RUNS (oct17): CASE SETUP, the HUD's case progress + hot streak, the SECOND LOOK tag, and the
+   results' CASE FILE. Same paper / ink / double-rule language; nothing here loops.
+   ===================================================================================================== */
+.sr-setup { gap: 14px; }
+.sr-setup-sub {
+  margin-top: -8px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.sr-setup-row { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.sr-setup-label {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.sr-setup-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sr-setup-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 6px;
+  background: var(--tile);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.sr-setup-opt:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+/* the chosen option is INKED (paper on ink) — reads by tone, not colour */
+.sr-setup-opt.sel { background: var(--ink); color: var(--paper); }
+.sr-setup-opt-main { font-family: var(--font-head); font-size: var(--fs-body); letter-spacing: 0.02em; }
+.sr-setup-opt-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label); /* 14px on SAT pages (the label floor) */
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  text-align: center;
+}
+.sr-setup-known {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sr-setup .sr-btn { width: 100%; }
+.sr-setup-exits { display: flex; gap: 10px; justify-content: center; }
+@media (max-width: 400px) {
+  .sr-setup-opts { gap: 6px; }
+  .sr-setup-opt-sub { letter-spacing: 0; }
+}
+
+/* HUD: a running streak (3+) inks its cell — a held state, not an animation */
+.sr-hcell-streak.hot { background: var(--ink); color: var(--paper); }
+.sr-hcell-streak.hot .sr-hlabel,
+.sr-hcell-streak.hot .sr-hval { color: var(--paper); }
+
+/* the case id names a SECOND LOOK (a shaky clear brought back) */
+.sr-case-return {
+  white-space: nowrap;
+  padding: 0 5px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* RESULTS — the case file */
+.sr-casefile { text-align: left; }
+.sr-casefile-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.sr-casefile-row { padding: 8px 0; border-bottom: 2px solid var(--ink); }
+.sr-casefile-row:last-child { border-bottom: none; }
+.sr-casefile-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sr-casefile-word { font-family: var(--font-head); font-size: var(--fs-body); letter-spacing: 0.02em; margin-right: auto; }
+.sr-casefile-mastery,
+.sr-casefile-out {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sr-casefile-mastery { opacity: 0.7; }
+.sr-casefile-mastery.known { opacity: 1; }
+.sr-casefile-out { padding: 0 6px; border: 2px solid var(--ink); }
+.sr-casefile-out.clean { background: var(--ink); color: var(--paper); }
+.sr-casefile-out.escaped { color: var(--redink, #c8321e); border-color: var(--redink, #c8321e); }
+.sr-casefile-def { margin: 6px 0 0; font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); line-height: 1.4; }
+.sr-casefile-ex {
+  margin: 4px 0 0;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  opacity: 0.85;
+}
+/* PHONES: three difficulty cards side by side clipped "STANDARD" at 360. They stack as full-width rows
+   instead — name left, what it means right. */
+@media (max-width: 520px) {
+  .sr-setup-row.stack .sr-setup-opts { grid-template-columns: 1fr; gap: 8px; }
+  .sr-setup-row.stack .sr-setup-opt {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 6px 12px;
+    gap: 10px;
+  }
+  .sr-setup-row.stack .sr-setup-opt-sub { text-align: right; }
+}
+
+/* =====================================================================================================
+   FRENCH RUSH (oct18) — the same retro-print poster; these are the additions it needs: a THEME row in
+   CASE SETUP (two columns of word-wrapped theme names), and the English line under each French example
+   (briefing, re-encode, case file) — smaller and muted, so the French stays the thing being read.
+   ===================================================================================================== */
+.sr-setup-row.grid .sr-setup-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sr-setup-row.grid .sr-setup-opt { min-height: 44px; padding: 6px 8px; }
+.sr-setup-opt-theme {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  text-align: center;
+}
+.sr-brief-en,
+.sr-reencode-en,
+.sr-casefile-en {
+  margin: 2px 0 0;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+.sr-reencode-en { max-width: 42ch; }
+/* CASE SETUP columns: one column by default; with themes on a wide screen, themes | the rest */
+.sr-setup-cols { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.sr-setup-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sr-setup:has(.sr-setup-cols.has-themes) { width: min(860px, 94vw); }
+@media (min-width: 760px) {
+  .sr-setup-cols.has-themes { flex-direction: row; align-items: stretch; gap: 22px; }
+  .sr-setup-cols.has-themes > .sr-setup-col { flex: 1 1 0; }
+  .sr-setup-cols.has-themes > .sr-setup-col:last-child { justify-content: space-between; }
+}
+/* short screens: tighter rows so setup never scrolls */
+@media (max-height: 700px) {
+  .sr-setup { gap: 8px; padding-block: 14px; }
+  .sr-setup .sr-modeselect-head { font-size: var(--fs-panel); }
+  .sr-setup-row.grid .sr-setup-opt,
+  .sr-setup-opt { min-height: 40px; padding-block: 4px; }
+  .sr-setup-col { gap: 8px; }
+}
+
+/* FRENCH RUSH: the MEANING is the question (it prints first), so it takes the big type; the French
+   example is the second clue and steps down to body size. Examples read in sentence case. */
+.fr-app .sr-gloss { font-size: var(--fs-panel); line-height: 1.25; }
+.fr-app .sr-sentence { font-size: var(--fs-body); line-height: 1.45; }
+.fr-app .sr-brief-sentence,
+.fr-app .sr-reencode-sentence { text-transform: none; letter-spacing: 0.02em; }
+/* the theme dropdown (phones only) — ink box on paper, 16px so iOS never zooms, 44px tall */
+.sr-setup-select { display: none; }
+@media (max-width: 520px) {
+  .sr-setup-row.grid { display: none; }
+  .sr-setup-select { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; }
+  .sr-setup-select select {
+    min-height: 44px;
+    padding: 6px 10px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: var(--fs-body);
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--tile);
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-setup .sr-modeselect-head { font-size: var(--fs-panel); }
+  .sr-setup { gap: 8px; }
+  .sr-setup-col { gap: 8px; }
+  .sr-setup-row.stack .sr-setup-opt { min-height: 40px; }
+}
+/* with themes the right column is half the page: difficulty stacks as rows at every width (three cards
+   side by side clipped "STANDARD" at 1280) */
+.sr-setup-cols.has-themes .sr-setup-row.stack .sr-setup-opts { grid-template-columns: 1fr; gap: 8px; }
+.sr-setup-cols.has-themes .sr-setup-row.stack .sr-setup-opt {
+  flex-direction: row;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 4px 12px;
+  gap: 10px;
+}
+/* FRENCH RUSH's cover title is 11 letters to SAT RUSH's 8 — one step down the scale so it stays on the page */
+
+
+
+/* =====================================================================================================
+   FRENCH RUSH round 2 (oct19, Andy: "french rush … is out of frame", "decrease how overcrowding",
+   "the 'recherche' is SO STUPID", "REALLY slow things down - have user click to continue").
+   ===================================================================================================== */
+/* the cover title sizes to the COVER (container units), so it can never leave the page at any width */
+.fr-cover { container-type: inline-size; }
+.fr-app .fr-cover .sr-title { font-size: min(var(--fs-h1), 11cqw); white-space: nowrap; }
+.fr-cover .sr-btn { width: min(320px, 100%); }
+.sr-cover-credit {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0.7;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+/* the mode picker's question is longer than PICK YOUR BEAT */
+.sr-modeselect-head.long { font-size: var(--fs-panel); line-height: 1.1; }
+
+/* no banner: the masthead is a quiet line — the word's theme left, its part of speech right */
+.sr-masthead.plain { padding-bottom: 4px; }
+.sr-case-theme {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.sr-masthead.plain .sr-caseid { flex: 0 0 auto; }
+
+/* HINT / SHOW ANSWER — the player-paced controls under the slots */
+.sr-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.sr-act {
+  min-height: 44px;
+  padding: 6px 16px;
+  font-family: var(--font-head);
+  font-size: var(--fs-body);
+  letter-spacing: 0.02em;
+  color: var(--paper);
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.sr-act.ghost { color: var(--ink); background: var(--paper); }
+.sr-act:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.sr-act:disabled { opacity: 0.4; cursor: default; }
+.sr-kbd {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+@media (hover: none) { .sr-kbd { display: none; } } /* no keyboard hints on a phone */
+
+/* the review card: the word (with its article) + 🔊, and CONTINUE */
+.sr-say {
+  margin-left: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: var(--fs-body);
+  line-height: 1;
+  vertical-align: middle;
+  background: transparent;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.sr-continue { margin-top: 6px; }
+.sr-reencode.got { border-color: var(--ink); }
+.fr-app .sr-reencode-word { font-size: var(--fs-h2); text-transform: none; }
+
+
+/* CASE SETUP's teacher link */
+.sr-linkbtn {
+  min-height: 44px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* WORD BANK — a list, so it scrolls inside its page */
+.sr-bank {
+  position: relative;
+  width: min(760px, 94vw);
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 8px var(--ink), 6px 6px 0 var(--ink);
+  padding: clamp(14px, 3vh, 26px) clamp(14px, 3vw, 26px);
+}
+.sr-bank-head { text-align: center; }
+.sr-bank-filters { display: flex; gap: 10px; flex-wrap: wrap; }
+.sr-bank-field { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.sr-bank-field.grow { flex: 1 1 180px; }
+.sr-bank-field select,
+.sr-bank-field input {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  background: var(--tile);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+}
+.sr-bank-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+}
+.sr-bank-row { padding: 8px 0; border-bottom: 2px solid var(--ink); text-align: left; }
+.sr-bank-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sr-bank-word { font-family: var(--font-head); font-size: var(--fs-body); }
+.sr-bank-gloss { font-family: 'Space Mono', monospace; font-size: var(--fs-body); margin-left: auto; text-align: right; }
+.sr-bank-meta {
+  display: flex;
+  gap: 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.sr-bank-status.known { opacity: 1; font-weight: 700; }
+.sr-bank-empty { padding: 14px 0; font-family: 'Space Mono', monospace; font-size: var(--fs-body); }
+
+/* round 2 fit: PACE as two side-by-side cards; the exits row carries the teacher link */
+.sr-setup-row.duo .sr-setup-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sr-setup-row.duo .sr-setup-opt { min-height: 48px; padding: 4px 6px; }
+.sr-setup-exits { flex-wrap: wrap; align-items: center; }
+.fr-app .sr-reencode-word { font-size: var(--fs-panel); }
+.fr-app .sr-reencode { gap: 6px; padding: 14px; }
+@media (max-height: 820px) {
+  .fr-app .sr-setup-known { display: none; }
+}
+@media (max-height: 700px) {
+  .fr-app .sr-setup-sub { display: none; }
+  .fr-app .sr-setup .sr-btn { min-height: 44px; padding-block: 6px; }
+  .fr-app .sr-setup-row.duo .sr-setup-opt { min-height: 40px; }
+  .fr-app .sr-setup-row.stack .sr-setup-opt { min-height: 36px; padding-block: 2px; }
+  .fr-app .sr-setup-col { gap: 6px; }
+  .fr-app .sr-setup-row { gap: 4px; }
+}
+/* a short screen keeps the cover to the title, the line and the ways in */
+@media (max-height: 640px) {
+  .fr-cover .sr-cover-example { display: none; }
+  .fr-cover { gap: 10px; }
+}
+/* phones: the teacher link is a desktop thing — a class shares it from a laptop */
+@media (max-width: 520px) {
+  .fr-app .sr-setup-exits .sr-linkbtn { display: none; } /* only CASE SETUP's copy-a-link */
+}
+@media (max-height: 700px) {
+  .fr-app .sr-setup { padding-block: 10px; gap: 6px; }
+  .fr-app .sr-setup-row:not(.stack):not(.duo):not(.grid) .sr-setup-opt { min-height: 40px; }
+  .fr-app .sr-setup-exits .sr-exit-chip { margin-top: 0; }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .fr-app .sr-setup-cols { gap: 8px; }
+  .fr-app .sr-setup-select select { min-height: 44px; padding-block: 4px; }
+  .fr-app .sr-setup-select { gap: 4px; }
+}
+.fr-app .sr-setup-opt-main { white-space: nowrap; }
+/* the theme line truncates rather than pushing the part of speech off the poster */
+.sr-case-theme { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* FRENCH RUSH on a phone: three cells (score, streak, words) + HOME fit ONE row — no lives */
+/* FRENCH RUSH on a phone: STREAK + WORDS + HOME on one row (score is a desktop extra — lives
+   are gone) */
+@media (max-width: 560px) {
+  .fr-app .sr-hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .fr-app .sr-hud .sr-hcell:nth-child(1) { display: none; }
+  .fr-app .sr-hud .sr-hcell:nth-child(2) { grid-area: 1 / 1; }
+  .fr-app .sr-hud .sr-hcell:nth-child(3) { grid-area: 1 / 2; border-right: 2px solid var(--ink); }
+  .fr-app .sr-hud .sr-hud-exit { grid-area: 1 / 3; border-left: 0; border-right: 0; }
+  .fr-app .sr-setup { padding-top: 16px; }
+}
+
+/* round 3 (oct19): STUDY FIRST's "skip words I've studied", the word bank's studied / false-friend tags */
+.sr-setup-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.sr-setup-check input { width: 22px; height: 22px; accent-color: var(--ink); }
+.sr-bank-tag { padding: 0 5px; border: 1px solid var(--ink); }
+.sr-bank-tag.warn { color: var(--redink, #c8321e); border-color: var(--redink, #c8321e); font-weight: 700; }
+
+/* the review card NEVER scrolls (Andy oct19: "i dont want scroll bars in the definition when we
+   review") — it is sized to fit the poster: tighter on short screens, and the word-family line is the
+   first thing to go when there is no room */
+.fr-app .sr-reencode { overflow: hidden; justify-content: center; }
+.fr-app .sr-reencode-def { margin: 0; line-height: 1.3; }
+.fr-app .sr-reencode-sentence { margin: 0; line-height: 1.4; }
+.fr-app .sr-reencode-en { margin: 0; }
+.sr-reencode-ff {
+  margin: 0;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--redink, #c8321e);
+}
+@media (max-height: 700px) {
+  .fr-app .sr-reencode { gap: 4px; padding: 10px 12px; }
+  .fr-app .sr-reencode-cousin { display: none; }
+  .fr-app .sr-reencode-tag { font-size: var(--fs-label); }
+  .fr-app .sr-reencode .sr-continue { margin-top: 2px; min-height: 44px; padding-block: 6px; }
+}
+@media (max-width: 520px) {
+  .fr-app .sr-reencode-sentence,
+  .fr-app .sr-reencode-def { font-size: var(--fs-body); }
+}
+
+.sr-setup-labelrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sr-setup-labelrow .sr-setup-check { min-height: 32px; }
+@media (max-width: 520px) and (max-height: 700px) {
+  .fr-app .sr-setup { padding-top: 10px; }
+  .fr-app .sr-setup-row.duo .sr-setup-opt { min-height: 36px; }
+  .fr-app .sr-setup-row.stack .sr-setup-opt { min-height: 34px; }
+  .fr-app .sr-setup-cols { gap: 6px; }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .fr-app .sr-setup { gap: 4px; }
+  .fr-app .sr-setup-col { gap: 5px; }
+}
+
+/* =====================================================================
+   FRENCH RUSH on a laptop / CHROMEBOOK (oct20, Andy: "make sure things scale well on chromebook").
+   School Chromebooks give the page ~1093-1536 x 515-750 px. A single 560-620px column wastes the
+   width and pushes things below the fold, so on a wide, short screen the study cards and the results
+   use two columns, and the cover tightens up.
+   ===================================================================== */
+@media (max-height: 720px) {
+  .fr-cover { gap: 10px; }
+  .fr-cover .sr-btn { padding-block: 10px; }
+  .fr-cover .sr-cover-example { padding-block: 8px; }
+}
+@media (max-height: 560px) {
+  .fr-app .sr-setup .sr-setup-opt-sub { display: none; }
+  .fr-app .sr-setup-sub { display: none; }
+}
+@media (min-width: 1000px) {
+  /* THE STUDY SCREEN: two columns of word cards */
+  .fr-app .sr-brief-page { width: min(1120px, 94vw); }
+  .fr-app .sr-brief-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 16px;
+  }
+  /* RESULTS: the result + the actions on the left, the word list on the right (scrolls in its panel) */
+  .fr-app .sr-respage {
+    width: min(1120px, 94vw);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    column-gap: 28px;
+    /* no row gap: the word list spans many implicit rows, and a gap between every one of them
+       would add blank height to the page — the left column spaces itself with margins instead */
+    row-gap: 0;
+    align-items: start;
+  }
+  .fr-app .sr-respage > * { grid-column: 1; margin-bottom: 12px; }
+  .fr-app .sr-respage > .sr-casefile { margin-bottom: 0; }
+  .fr-app .sr-respage > .sr-casefile {
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    /* viewport − the overlay's block padding − the page's own padding + border (≤ 2×44 + 8) */
+    max-height: calc(100dvh - 2 * clamp(16px, 3vh, 40px) - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1000px) {
+  /* the left column has to fit a Chromebook: the main action full width, the rest two-up, and the
+     "keep missing" list scrolls inside a capped panel */
+  .fr-app .sr-respage .sr-results-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .fr-app .sr-respage .sr-results-actions > :first-child { grid-column: 1 / -1; }
+  .fr-app .sr-respage .sr-results-actions > .sr-btn { width: 100%; min-height: 44px; padding: 10px 12px; }
+  .fr-app .sr-respage > .sr-keepmissing {
+    max-height: clamp(96px, 24vh, 260px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  /* a 1366x768 laptop: the left column used to run ~60px past the fold (oct26 teacher pass) */
+  .fr-app .sr-respage { padding-block: 20px; }
+  .fr-app .sr-respage .sr-dead { font-size: var(--fs-h2); }
+  .fr-app .sr-respage > * { margin-bottom: 8px; }
+  .fr-app .sr-respage > .sr-keepmissing { max-height: clamp(80px, 17vh, 170px); }
+}
+@media (min-width: 1000px) and (max-height: 620px) {
+  .fr-app .sr-respage .sr-dead { font-size: var(--fs-panel); }
+  .fr-app .sr-respage .sr-hero { padding-block: 8px; }
+  .fr-app .sr-respage .sr-capt-value { font-size: var(--fs-h1); }
+  .fr-app .sr-respage > .sr-keepmissing { max-height: clamp(80px, 18vh, 160px); }
+  .fr-app .sr-respage > * { margin-bottom: 8px; }
+}
+
+/* =====================================================================
+   TAP-TO-ANSWER (feat/sat-tap). Andy: "SAT rush doesnt need typing just tapping the right answer
+   is enough". Every word's suspects are BUTTONS now (engine buildChoices): on a touch device they
+   are the input (no field, no slots, the keyboard never opens — .sr-poster.tap); on a desktop a
+   click or the chip's number key (1-N) answers beside typing. The chip keeps its mugshot card —
+   ruled paper, ink border, its static tilt — and the button is its whole face. Feedback is a
+   finite one-shot on the BUTTON (transform only), never a loop; state reads by shape + ink, red
+   ink only for the wrong pick (danger), per the retro-print register.
+   ===================================================================== */
+.sr-suspect:has(.sr-suspect-btn) { padding: 0; }
+.sr-suspect-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px; /* a desktop click target too — the touch floor */
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.sr-suspect-btn:disabled { cursor: default; color: inherit; }
+.sr-suspect-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+.sr-suspect-btn:active:not(:disabled) { transform: translate(2px, 2px); }
+/* the desktop key badge: which digit picks this suspect */
+.sr-suspect-key {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  line-height: 1;
+  opacity: 0.55;
+}
+.sr-suspect.cleared .sr-suspect-key { opacity: 0.2; }
+/* the pick: CAPTURED = the chip printed solid ink (a short punch); WRONG = red ink + a jolt */
+.sr-suspect.picked.ok { background: var(--ink); }
+.sr-suspect.picked.ok .sr-suspect-word,
+.sr-suspect.picked.ok .sr-suspect-key { color: var(--paper); opacity: 1; }
+.sr-suspect.picked.ok .sr-suspect-btn { animation: sr-pick-ok 260ms cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.sr-suspect.picked.bad {
+  border-color: var(--redink, #c8321e);
+  box-shadow: 3px 3px 0 var(--redink, #c8321e);
+}
+.sr-suspect.picked.bad .sr-suspect-word { color: var(--redink, #c8321e); text-decoration: line-through; }
+.sr-suspect.picked.bad .sr-suspect-btn { animation: sr-pick-bad 300ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes sr-pick-ok {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes sr-pick-bad {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-suspect.picked.ok .sr-suspect-btn,
+  .sr-suspect.picked.bad .sr-suspect-btn { animation: none; }
+}
+
+/* DESKTOP BRIEFING now has choices too: on the short-landscape spread they take the right column
+   beside the clue (the clue gave up the full width only because that column used to be empty). */
+@media (min-width: 900px) and (max-height: 820px) {
+  .sr-card.briefing .sr-cardframe:has(.sr-lineup) .sr-fields { grid-column: 1; }
+  .sr-card.briefing .sr-lineup { grid-column: 2; grid-row: 2; align-self: start; }
+}
+
+/* THE TAP POSTER (touch devices). The slots and the field are gone, so the choices take that room:
+   every choice stays on screen (no scroll inside the lineup — the old phone rules shrank it to one
+   row because the keyboard and the slots needed the height), each a >= 64px thumb target with 16px+
+   type, two to a row. The clue fields are the region that gives way (they already fit-ladder). */
+.sr-card.tap .sr-cardframe .sr-lineup {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  margin-top: 8px;
+}
+.sr-card.tap .sr-lineup-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.sr-card.tap .sr-suspect { min-height: 64px; }
+.sr-card.tap .sr-suspect-btn { min-height: 64px; padding: 8px 6px; }
+.sr-card.tap .sr-suspect-word { font-size: max(16px, min(var(--fs-body), calc(100cqi / (var(--len, 8) * 0.68)))); }
+@media (max-width: 400px) {
+  .sr-card.tap .sr-suspect-word { font-size: var(--fs-body); }
+}
+.sr-card.tap .sr-fields { flex: 1 1 auto; min-height: 0; }
+/* short phones (<=700 tall): the caption row stays cut (the chips cross out in place), gaps tighten */
+@media (max-width: 520px) and (max-height: 700px) {
+  .sr-card.tap .sr-cardframe .sr-lineup { margin-top: 4px; }
+  .sr-card.tap .sr-lineup-grid { gap: 6px; }
+}
+
+/* ---------- SOUND on/off — joins the strip's control end, beside the way out (feat/french-rush-sound) ----------
+   No new fixed element: the toggle and the exit share ONE group at the strip's far end, which takes the exit's old
+   place in every layout (desktop flex end; the phone grid's exit cell). Same paper + ink cell as the exit; muted
+   inverts nothing (state reads through the 🔊 / 🔇 glyph and aria-checked), hover inverts like the exit. */
+.sr-hud-ctl {
+  margin-left: auto;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.sr-hud-ctl .sr-hud-exit { margin-left: 0; }
+.sr-hud-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-left: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.sr-hud-sound:hover,
+.sr-hud-sound:focus-visible {
+  background: var(--ink);
+  outline: none;
+}
+.sr-hud .sr-hud-sound-inner { transform: skewX(6deg); }
+.sr-hud-sound.off .sr-hud-sound-inner { opacity: 0.6; }
+@media (max-width: 560px) {
+  /* SAT RUSH phone grid: the group takes the exit's cell (row 2, col 1), exit first like CHAIN / FUSE */
+  .sr-hud-ctl {
+    grid-area: 2 / 1;
+    margin-left: 0;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    border-right: 2px solid var(--ink);
+  }
+  .sr-hud-ctl .sr-hud-exit { border-right: 0; padding: 0 4px; }
+  .sr-hud-ctl .sr-hud-sound { border-left: 0; border-right: 0; padding: 0; }
+  /* FRENCH RUSH phone: STREAK + WORDS + [sound | HOME] on one row */
+  .fr-app .sr-hud .sr-hud-ctl { grid-area: 1 / 3; flex-direction: row; border-right: 0; }
+  .fr-app .sr-hud .sr-hud-ctl .sr-hud-sound { border-left: 0; border-right: 2px solid var(--ink); }
+}
+
+/* THE PROGRESS PARADE (nov14) on the results page: the parade keeps to the first screen, so while it is up the page tightens —
+   smaller gaps, and the exits share rows (the primary on its own line, MENU / TRY side by side under it). Static. */
+.sr-respage:has(.rp--flow:not(.is-loading)) { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.sr-respage.sr-respage[data-parade-ready] .sr-results-actions > * { flex: 1 1 auto; } /* NOT :has(…) > * — a universal subject behind :has()
+   restyled the whole document on every DOM change during play (dec12); the doubled class keeps the old (0,4,0) specificity */
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > [data-parade-again],
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-dead { margin-bottom: 0; }
+/* on a phone (data-parade-collapsed) the per-source wins lines fold away — the total, XP and GEMS lines stay — like every other
+   mode's tally under the parade */
+.sr-respage[data-parade-collapsed] .sr-winsline[data-wins-line] { display: none; }
+.sr-respage[data-parade-collapsed] .sr-results-actions { gap: 6px; }
+/* a SHORT phone (360x640): the cross-mode TRY offer steps aside while the parade is up (the parade's own nudge is the "what next"),
+   the stamp and the result plate tighten — so a quest row fits the first screen above the corner cog */
+@media (max-height: 720px) {
+  .sr-respage[data-parade-collapsed] .try-mode-row { display: none; }
+  .sr-respage[data-parade-collapsed] .sr-dead { font-size: var(--fs-h2); }
+  .sr-respage[data-parade-collapsed] .sr-hero { padding-top: 8px; padding-bottom: 8px; }
+}
+/* THE STREAK CLIMBS, IN INK (nov12, the Word Bomb pass — Andy: "they need to feel benefits of playing"). The shared ladder's tiers
+   (2 / 4 / 7 / 10) on the retro-print page: T3 the number steps up a size, T4 the cell prints in RED INK (the page's one hot colour).
+   Static per tier — the page stays quiet by default; nothing animates. The results name a NEW RECORD streak in red ink. */
+.sr-hcell-streak[data-tier='3'] .sr-hval,
+.sr-hcell-streak[data-tier='4'] .sr-hval { font-size: var(--fs-panel); }
+.sr-hcell-streak[data-tier='4'] { background: var(--redink, #C8321E); color: var(--paper); }
+.sr-hcell-streak[data-tier='4'] .sr-hlabel,
+.sr-hcell-streak[data-tier='4'] .sr-hval { color: var(--paper); }
+.sr-peak-new { font-style: normal; font-weight: 700; color: var(--redink, #C8321E); }
+/* SMALL LAPTOP, SHORT WINDOW (dec12: 1366x768 at 125% = 1093x614): the fixed WORDS TO EARN pill (top-right) sat on the
+   poster's MENU button and the /WORD stack (top-left) on its SCORE strip — the poster filled the window from y≈15. Under
+   1240 wide (the >=1240 rule above slides the stage left instead) the page starts below the two corner pills. */
+@media (min-width: 900px) and (max-width: 1239px) and (max-height: 650px) {
+  .sr-app { padding-top: 62px; }
+}
+/* SHORT PC WINDOWS (dec12, small-laptop-game 1093x614): the page only tightened once the parade's lazy chunk had LOADED — while it
+   loaded, the exits stacked one per row and the stat line (MASTERED) fell off a 614px screen, then jumped back up. On a short PC
+   window the tight layout is the page's own from its first frame (size/position only). */
+@media (min-width: 900px) and (max-height: 700px) {
+  .sr-respage { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .sr-respage .sr-results-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .sr-respage .sr-results-actions > * { flex: 1 1 auto; }
+  .sr-respage .sr-results-actions > [data-parade-again],
+  .sr-respage .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
+  .sr-respage .sr-dead { margin-bottom: 0; }
 }

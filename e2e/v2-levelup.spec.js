@@ -3,17 +3,17 @@
 // edge unlock toasts. Nothing in the middle of the screen. No wins for rank-ups."
 //
 //   * the 16 SHAPED plates (gallery sheet) are the v3 ladder in order; only the ★ tiers shimmer, and only once;
-//   * SEASON2 menu: the rank-up banner hangs from the TOP edge with the shaped old → new plates, fits a phone, pays
-//     no wins / gems; slot unlocks toast on the RIGHT edge with their "2" badge;
+//   * SEASON2 menu: THE ONE-NOTICE RULE (Andy oct6) — the owed rank-up / unlock news is NOT said (no top-edge banner, no
+//     edge toast; the EDITOR'S NOTE welcome is the game's one notice), and it pays no wins / gems;
 //   * the menu XP bar (live, the #228 glide bar): a multi-level gain shows the "+N LV" chip sliding out UNDER the bar's
 //     left end, and the bar lands on the real level + fraction;
-//   * REDUCE MOTION: the banner still shows (no animation), nothing runs.
+//   * REDUCE MOTION: still nothing shown, nothing runs.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, navControl } from './support/menu.js';
 import { mockBoard } from './support/boardMock.js';
 
-const V3_LADDER = ['KEYMASH', 'TYPO', 'CLACKER', 'HOTKEY', 'INKSTORM', 'WORDSMITH', 'KEYFIEND', 'CAPSLOCK', 'OVERCLOCK', 'GLYPHLORD', 'LEXIBEAST', 'VOIDTYPER', 'ASCENDANT', 'OMNIKEY', 'FINAL BOSS', 'ENDGAME'];
+const V3_LADDER = ['INKLING', 'TYPO', 'CLACKER', 'HOTKEY', 'INKSTORM', 'WORDSMITH', 'KEYFIEND', 'CAPSLOCK', 'OVERCLOCK', 'GLYPHLORD', 'LEXIBEAST', 'VOIDTYPER', 'ASCENDANT', 'OMNIKEY', 'FINAL BOSS', 'ENDGAME'];
 
 async function menu(page, { season2 = true, seed = {}, reduce = false } = {}) {
   await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
@@ -37,9 +37,10 @@ test('the 16 shaped rank plates are the v3 ladder, in order; ★ tiers glow + sh
   const plates = page.getByTestId('lu-plates').locator('.krp');
   await expect(plates).toHaveCount(16);
   expect(await plates.locator('.krp-name').allTextContents()).toEqual(V3_LADDER);
-  // every plate is SVG art (shape + outline paths), never a CSS box
-  for (let i = 0; i < 16; i += 1) expect(await plates.nth(i).locator('svg path').count()).toBeGreaterThanOrEqual(4);
-  await expect(page.getByTestId('lu-plates').locator('.krp.is-star')).toHaveCount(5);
+  // every plate is PAINTED art (oct28 title formats: public/titles/), never a CSS box
+  for (let i = 0; i < 16; i += 1) await expect(plates.nth(i).locator('img.krp-art')).toHaveAttribute('src', /^\/titles\/title-[a-z]+-v\d+\.png$/);
+  // the five ★ titles are the LIT formats (NEON ★1–★5, MARQUEE ★10–★20) — each switches on once, never loops
+  await expect(page.getByTestId('lu-plates').locator('.krp[data-title-format="neon"], .krp[data-title-format="marquee"]')).toHaveCount(5);
   // names stay ≥ 13 px
   const sizes = await plates.locator('.krp-name').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(13);
@@ -48,7 +49,7 @@ test('the 16 shaped rank plates are the v3 ladder, in order; ★ tiers glow + sh
   expect(infinite, 'no looping animation on the LEVEL + RANK UP sheet').toBe(0);
 });
 
-// R6 since the last look (the menu last SAW KEYMASH and no unlocks): KEYMASH → KEYFIEND + the R1…R5 unlocks owed.
+// R6 since the last look (the menu last SAW INKLING and no unlocks): INKLING → KEYFIEND + the R1…R5 unlocks owed.
 const RANK_SEED = {
   'taw.s2.xp': JSON.stringify({ lv: 5, f: 0.2, rc: 6, v: 10 }),
   'taw.s2.rebirths': '6',
@@ -57,46 +58,22 @@ const RANK_SEED = {
 };
 
 for (const vp of [{ width: 1280, height: 551 }, { width: 390, height: 844 }]) {
-  test(`SEASON2 @${vp.width}x${vp.height}: rank-up = shaped plates on the TOP edge, slot unlocks = right-edge toasts with a 2 badge, no pay`, async ({ page }) => {
+  test(`SEASON2 @${vp.width}x${vp.height}: ONE-NOTICE rule — the owed rank-up / unlock news shows nothing, pays nothing`, async ({ page }) => {
     await page.setViewportSize(vp);
     await menu(page, { seed: RANK_SEED });
-    const banner = page.locator('.krb');
-    await expect(banner).toBeVisible({ timeout: 5000 });
-    await expect(banner).toHaveAttribute('data-rank', 'KEYFIEND');
-    await expect(banner.locator('.krb-code')).toHaveText('R6');
-    const oldP = banner.locator('.krb-plate.is-old');
-    const newP = banner.locator('.krb-plate.is-new');
-    await expect(oldP).toHaveAttribute('data-rank-plate', 'R0');
-    await expect(newP).toHaveAttribute('data-rank-plate', 'R6');
-    await expect(newP).toHaveText('KEYFIEND');
-    expect(await newP.locator('svg path').count(), 'the new plate is the shaped SVG (horns)').toBeGreaterThanOrEqual(4);
-    await page.waitForTimeout(700); // past the 0.5 s drop
-    const bb = await banner.boundingBox();
-    expect(bb.y, 'hangs from the top edge').toBeLessThanOrEqual(2);
-    expect(bb.y + bb.height, 'stays in the top band — nothing mid-screen').toBeLessThan(vp.height * 0.25);
-    for (const p of [oldP, newP]) {
-      const b = await p.boundingBox();
-      expect(b.x, 'plate inside the viewport').toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width, 'plate inside the viewport').toBeLessThanOrEqual(vp.width);
-    }
-    // the slot unlocks (R3 BOOST, R5 MARK) toast from the RIGHT edge with their "2"
-    const slot = page.locator('.ket-card[data-toast="R5"]');
-    await expect(slot).toBeVisible();
-    await expect(slot.locator('.ket-badge')).toHaveText('2');
-    const tb = await slot.boundingBox();
-    expect(Math.round(tb.x + tb.width), 'on the right edge').toBeGreaterThanOrEqual(vp.width - 2);
-    // rank-ups pay nothing
+    await page.waitForTimeout(2500); // past when the old banner / toasts dropped
+    await expect(page.locator('.krb')).toHaveCount(0);
+    await expect(page.locator('.ket-card')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('taw.s2.wins'))).toBeNull();
     expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('taw.s2.gems') || '{}').bal) || 0)).toBe(0);
   });
 }
 
-test('SEASON2 + REDUCE MOTION: the rank banner still shows, nothing animates', async ({ page }) => {
+test('SEASON2 + REDUCE MOTION: still no rank banner / toast, nothing animates', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 657 });
   await menu(page, { seed: RANK_SEED, reduce: true });
-  const banner = page.locator('.krb');
-  await expect(banner).toBeVisible({ timeout: 5000 });
-  await expect(banner.locator('.krb-plate.is-new')).toHaveText('KEYFIEND');
+  await page.waitForTimeout(2000);
+  await expect(page.locator('.krb')).toHaveCount(0);
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.krb-host, .ket-host')).length);
   expect(running).toBe(0);
 });
@@ -152,10 +129,11 @@ const BOARD = [
   row('d', 'MOXIE', { stars: 10 }), row('e', 'PIXEL', { stars: 3, rebirths: 8 }), row('f', 'RUNE', { rebirths: 10 }), row('g', 'VEX', { rebirths: 8 }),
   row('h', 'ORBIT', { rebirths: 6 }), row('i', 'JUNO', { rebirths: 5 }), row('j', 'QUILL', { rebirths: 4 }),
 ];
-const TITLE = { a: 'ENDGAME', b: 'OMNIKEY', c: 'VOIDTYPER', d: 'FINAL BOSS', e: 'ASCENDANT', f: 'LEXIBEAST', g: 'OVERCLOCK', h: 'KEYFIEND', i: 'WORDSMITH' }; // (#10 QUILL gives its row to YOU, pinned)
+// nov2 RANK LEAGUES (titles retired): the podium wears each place's league — #1 LEGEND, #2–3 CHAMPION (leagues.js)
+const LEAGUE = { a: 'LEGEND', d: 'CHAMPION', b: 'CHAMPION' };
 
 for (const vp of [{ width: 1280, height: 551 }, { width: 390, height: 844 }]) {
-  test(`SEASON2 board @${vp.width}: the 16-step shaped plates sit next to every name (podium + rows), ≥ 13 px`, async ({ page }) => {
+  test(`SEASON2 board @${vp.width}: the league badges sit on the TOP 3 (podium), rows show the full name, ≥ 13 px`, async ({ page }) => {
     await page.setViewportSize(vp);
     await installBackendMock(page);
     const shared = { rows: [...BOARD.map((x) => ({ ...x })), row('me', 'NOBUFF', { rebirths: 3, level: 60 })], secrets: new Map([[SECRET, 'me']]), saves: new Map() };
@@ -175,16 +153,14 @@ for (const vp of [{ width: 1280, height: 551 }, { width: 390, height: 844 }]) {
     await navControl(page, 'leaderboard').click();
     const lb = page.locator('.lb2');
     await expect(lb.locator('.lb2-col--1')).toHaveAttribute('data-id', 'a', { timeout: 10_000 });
-    for (const [id, title] of Object.entries(TITLE)) {
-      const where = lb.locator(`.lb2-col[data-id="${id}"] .lb2-pod-plate, .lb2-row[data-id="${id}"] .lb2-plate`); // podium (★20, ★10, ★5) or row
-      await expect(where).toHaveAttribute('data-rank-title', title);
-      await expect(where).toHaveClass(/(^| )krp( |$)/);
-      expect(await where.locator('svg path').count(), `${title} is the shaped SVG plate`).toBeGreaterThanOrEqual(4);
-      await expect(where.locator('.krp-name')).toHaveText(title);
+    // Andy oct8: only the TOP 3 wear plates (the podium); rows 4+ give that room to the full name
+    await expect(lb.locator('.lb2-row .lb2-plate')).toHaveCount(0);
+    for (const id of ['a', 'd', 'b']) {
+      const where = lb.locator(`.lb2-col[data-id="${id}"] .lb2-pod-plate`); // podium #1, #2, #3
+      await expect(where).toHaveAttribute('data-league', LEAGUE[id].toLowerCase());
+      await expect(where.locator('.lg-badge-name')).toHaveText(LEAGUE[id]);
     }
-    await expect(lb.locator('.lb2-row.is-me .lb2-plate')).toHaveAttribute('data-rank-title', 'HOTKEY');
-    await expect(lb.locator('.lb2-climb .lb2-next')).toHaveAttribute('data-rank-title', 'INKSTORM');
-    const sizes = await lb.locator('.krp-name').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+    const sizes = await lb.locator('.lg-badge-name').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(13);
     // each row plate stays inside its row (no spill onto the neighbours)
     const spill = await lb.locator('.lb2-row').evaluateAll((rows) => rows.filter((r) => {

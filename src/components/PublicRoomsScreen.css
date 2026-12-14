@@ -25,7 +25,7 @@
   width: 100%;
   max-width: clamp(380px, 52vw, 640px);
   position: relative;
-  transform: rotate(-0.5deg);
+  /* nov9: no tilt - a rotated box stepped every row sideways ("stupid indentations") */
 }
 
 .browser-header {
@@ -52,12 +52,14 @@
 
 .browser-back-btn {
   color: #2EFFE0;
-  border: 2.5px solid #2EFFE0;
+  border: 4px solid #2EFFE0; /* dec12: was 2.5px — a thin outline next to the lobby's 4px LEAVE */
+  box-shadow: 4px 4px 0 #000;
 }
 
 .browser-refresh-btn {
   color: #FFE94A;
-  border: 2.5px solid #FFE94A;
+  border: 4px solid #FFE94A;
+  box-shadow: 4px 4px 0 #000;
 }
 
 .browser-back-btn:active,
@@ -230,193 +232,183 @@
   white-space: nowrap;
 }
 
-/* ---- Room list ---- */
-
+/* ---- Room list (nov9: "stupid indentations, when multiple public rooms eventually stack up") ----
+   ONLY THE LIST SCROLLS. Two groups (IN LOBBY, PLAYING) under sticky heads. Every row is one grid with FIXED tracks
+   (face | who + what | x/max | action), so every column starts at the same x on every row - nothing indents its own
+   way. A long host name wraps (never ellipsized). Static: hover / press only. */
 .browser-list {
+  margin: 12px 0 0;
+  padding: 0 6px 6px 0; /* room for the rows' hard shadow inside the scroller */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 560px; /* natural px: useFitZoom scales the whole box to the window */
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+/* THE LIST REGION HAS A FIXED HEIGHT (nov18, "why was the join public room screen vibrating"). The public list
+   refreshes every 5 s and house rooms churn; when the region grew with its rows, the centred box jumped up and down
+   and useFitZoom re-scaled it. Now loading / empty / 1 room / 15 rooms all take the same height and only the list
+   scrolls inside it, so the box's size never depends on the list. */
+.browser-list-area {
+  display: flex;
+  flex-direction: column;
+  height: var(--browser-list-h, 420px); /* natural px: useFitZoom scales the whole box to the window */
+  min-height: 0;
+}
+.browser-list-area > .browser-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+/* a SHORT laptop window (1280x551): a shorter region, about the code column's height, so the fit-zoom stays near 1 */
+@media (max-height: 640px) {
+  .browser-list-area { --browser-list-h: 320px; }
+}
+.browser-group { display: flex; flex-direction: column; gap: 8px; }
+.browser-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.12em;
+  color: #2EFFE0;
+  background: #12071f;
+}
+.browser-group.is-live .browser-group-head { color: #FF4FA3; }
+.browser-group-head {
+  margin-right: -6px; /* covers the list's shadow gutter too, so a row scrolling under never peeks out beside it */
+  padding-right: 6px;
+}
+.browser-group-head b {
+  min-width: 26px;
+  padding: 1px 6px;
+  text-align: center;
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 2px solid #1a8f80;
+  border-radius: 6px;
+}
+.browser-group.is-live .browser-group-head b { background: #FF4FA3; border-color: #b8206e; }
+.browser-group-list {
   list-style: none;
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* Cap height so a long list scrolls WITHIN the box instead of pushing the
-     page; the box itself never scrolls horizontally. */
-  max-height: min(46vh, 420px);
-  overflow-y: auto;
-  overflow-x: hidden;
 }
 
 .browser-row {
   width: 100%;
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 60px 128px;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  column-gap: 12px;
   text-align: left;
   font-family: 'Space Mono', monospace;
+  color: #fff;
   background: #0d0618;
   border: 3px solid var(--row-accent, #2EFFE0);
-  border-left-width: 8px;
   border-radius: 8px;
-  padding: 14px 16px;
+  padding: 8px 10px;
   cursor: pointer;
   box-shadow: 4px 4px 0 #000;
   transition: transform 0.1s, box-shadow 0.1s;
-  min-height: 44px;
+  min-height: 64px;
 }
+.browser-row:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #000; }
+.browser-row:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.browser-row:disabled { cursor: not-allowed; }
+.browser-row:disabled:hover, .browser-row:disabled:active { transform: none; box-shadow: 4px 4px 0 #000; }
 
-.browser-row:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 #000;
-}
-
-.browser-row:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #000;
-}
-
-.browser-row:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.browser-row-main {
+.browser-row-face {
+  width: 48px;
+  height: 48px;
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.browser-row-game {
-  /* was Bungee, below the 28px display floor: small UI text is a mono label */
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #1a0b2e;
+  border: 3px solid var(--row-accent, #2EFFE0);
+  border-radius: 8px;
+  box-sizing: border-box;
   font-family: 'Space Mono', monospace;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-body);
+  font-size: var(--fs-label);
   color: var(--row-accent, #2EFFE0);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+.browser-row-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* a hero is a full figure: crop to the head, the same framing the menu panel uses */
+.browser-row-face.is-hero img { object-position: 50% 18%; transform: scale(1.35); transform-origin: 50% 20%; }
 
-.browser-row-code {
-  font-size: var(--fs-body);
+.browser-row-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.browser-row-host {
   font-weight: 700;
-  letter-spacing: 1px;
-  color: #8a7bb0;
+  font-size: var(--fs-body);
+  line-height: 1.15;
+  color: #fff;
+  overflow-wrap: anywhere;
 }
-
-.browser-row-meta {
+.browser-row-sub {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
 }
+.browser-row-game { color: var(--row-accent, #2EFFE0); }
+.browser-row-code { color: #8a7bb0; }
+.browser-row-watch { color: #FF4FA3; }
 
 .browser-row-count {
-  /* was Bungee, below the 28px display floor: small UI text is a mono label */
-  font-family: 'Space Mono', monospace;
   font-weight: 700;
-  letter-spacing: 0.08em;
   font-size: var(--fs-body);
+  letter-spacing: 0.04em;
+  text-align: center;
   color: #2EFFE0;
 }
+.browser-row-count.full { color: #FF5C5C; }
 
-.browser-row-count.full {
-  color: #FF5C5C;
-}
-
-.browser-row-status {
-  font-size: var(--fs-body);
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #FFE94A;
-}
-/* A full room is disabled (dimmed by :disabled) and its status reads FULL in red so it's
-   clearly not joinable, instead of a joinable-looking WAITING that the server would reject. */
-.browser-row.is-full .browser-row-status {
-  color: #FF5C5C;
-}
-
-/* ---- Empty state ---- */
-
-.browser-empty {
-  text-align: center;
-  padding: 26px 8px 10px;
-}
-
-/* First-fetch loading pulse - three bouncing dots in the game accents, so the
-   wait reads as "searching", never as an empty/broken list. */
-.browser-loading {
-  text-align: center;
-  padding: 34px 8px 24px;
-}
-
-.browser-loading-dots {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  font-size: var(--fs-body);
-  line-height: 1;
-}
-
-.browser-loading-dots span {
-  color: #2EFFE0;
-  animation: browser-loading-bounce 1s ease-in-out infinite;
-}
-
-.browser-loading-dots span:nth-child(2) {
-  color: #ff4fa3;
-  animation-delay: 0.15s;
-}
-
-.browser-loading-dots span:nth-child(3) {
-  color: #FFE94A;
-  animation-delay: 0.3s;
-}
-
-@keyframes browser-loading-bounce {
-  0%, 100% { transform: translateY(0); opacity: 0.55; }
-  50% { transform: translateY(-9px); opacity: 1; }
-}
-
-.browser-loading-text {
-  /* was Bungee, below the 28px display floor: small UI text is a mono label */
-  font-family: 'Space Mono', monospace;
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-label);
-  color: #C9B8E8;
-  margin-top: 14px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .browser-loading-dots span { animation: none; opacity: 1; }
-}
-
-.browser-empty-title {
-  /* was Bungee, below the 28px display floor: small UI text is a mono label */
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-body);
-  color: #FFE94A;
-  -webkit-text-stroke: 2px #000;
-  paint-order: stroke fill;
-  line-height: 1.2;
-}
-
-.browser-empty-actions {
-  /* CLUTTER PASS: the sub line above is gone; this keeps its gap under the title. */
-  margin-top: 22px;
+/* the action column: what the room is doing over what pressing it does */
+.browser-row-act {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   align-items: stretch;
+  gap: 3px;
+  text-align: center;
 }
+.browser-row-state {
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  color: #2EFFE0;
+}
+.browser-row.is-live .browser-row-state { color: #FF4FA3; }
+.browser-row-status {
+  display: block;
+  padding: 4px 6px;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  color: #0d0618;
+  background: #FFE94A;
+  border: 3px solid #b8a21a;
+  border-radius: 8px;
+}
+.browser-row.is-watch .browser-row-status { background: #FF4FA3; border-color: #b8206e; }
+.browser-row.is-none .browser-row-status { color: #c9bde6; background: #1a0b2e; border-color: #3d2a5c; }
+.browser-row.is-none { border-color: #3d2a5c; }
+
+/* ---- Empty / loading: the house KitState card (dec12), filling the fixed-height list region ---- */
 
 /* ---- Buttons ---- */
 
@@ -448,12 +440,27 @@
 /* ---- Responsive ---- */
 
 @media (max-width: 600px) {
-  .browser-wrap { padding: 16px; }
-  .browser-box { padding: 22px 16px; transform: none; }
+  .browser-wrap { padding: 16px; align-items: flex-start; }
+  /* the PAGE never scrolls: the box is capped at the screen and the list takes what's left */
+  .browser-box {
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    /* a FIXED height (was max-height): the box no longer grows and shrinks with the list under it */
+    height: calc(100dvh - 32px);
+    box-sizing: border-box;
+  }
   .browser-title { font-size: var(--fs-panel); }
-  .browser-list { max-height: 52vh; }
+  .browser-list-area { flex: 1 1 auto; height: auto; min-height: 120px; }
+  .browser-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .browser-row { grid-template-columns: 40px minmax(0, 1fr) 96px; grid-template-areas: 'face main act' 'face count act'; row-gap: 2px; padding: 8px; column-gap: 8px; }
+  .browser-row-face { grid-area: face; width: 40px; height: 40px; align-self: start; }
+  .browser-row-main { grid-area: main; }
+  .browser-row-count { grid-area: count; text-align: left; font-size: var(--fs-label); }
+  .browser-row-act { grid-area: act; }
 }
-
+
+
 /* ===== THE CODE, AS SLOTS (feat/join-screen-type) ====================================
    Ported verbatim in shape from .lobby-code-slot so the two code entries match. One slot per
    character, so the player can see how many they owe — a single field cannot tell them that.
@@ -531,9 +538,10 @@
    the stacked screen ran off the bottom of the viewport; side by side — join-by-code on the left,
    the public list on the right — it fits at full size. */
 .browser-col { display: contents; }
-@media (min-width: 900px) and (orientation: landscape) and (max-height: 720px) {
+@media (min-width: 900px) and (orientation: landscape) {
   .browser-box {
-    max-width: clamp(380px, 80vw, 1000px);
+    max-width: 1040px;
+    width: 1040px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: clamp(20px, 2.5vw, 36px);
@@ -547,4 +555,28 @@
     min-width: 0;
   }
   .browser-col--list .browser-divider { margin-top: 0; }
+}
+
+/* ---- WIDE PC WINDOWS: SHOW MORE ROOMS (dec12, "the menu page isnt really filled" carried to JOIN ROOM) ----
+   At 1920 the two-column box was 1040 wide in the middle of an empty screen and its list showed ~3 rooms in a
+   scroller. From 1500px wide the box widens and the room list lays out TWO rooms per row, so the same fixed-height
+   list region shows twice as many rooms. 1366/1440 laptops and Chromebooks keep the layout above unchanged. */
+@media (min-width: 1500px) and (orientation: landscape) {
+  .browser-box {
+    max-width: 1440px;
+    width: 1440px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+  .browser-group-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+}
+
+/* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a
+   768x1024 tablet. It takes the tablet's width instead (useFitZoom still scales it to the window). */
+@media (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
+  .browser-box { max-width: min(86vw, 760px); }
 }

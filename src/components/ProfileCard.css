@@ -1,0 +1,309 @@
+/* ProfileCard.css — the leaderboard's tap-a-name card (ProfileCard.jsx). House sticker look: flat panel, thick ink,
+   hard offset shadow, Bungee numbers with a black stroke. Sized in px with a phone fallback; nothing scrolls. */
+.pc-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+.pc {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 18px 20px;
+  background: #1a0b2e;
+  border: 5px solid #000;
+  border-radius: 8px;
+  box-shadow: 8px 8px 0 #000;
+  color: #fff;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+}
+.pc.is-me { border-color: #FFE94A; }
+.pc-x {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: #FF4FA3;
+  border: 4px solid #000;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  color: #000;
+  font-family: var(--k-display);
+  font-size: var(--fs-k20);
+  cursor: pointer;
+}
+.pc-x:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.pc-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 24px; }
+.pc .pc-rank { flex: none; font-size: var(--fs-k24); color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.pc .pc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-k28); -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.pc-plate { flex: none; --krp-h: min(40px, calc(220px / var(--krp-aspect, 4))); }
+/* a phone card: the title plate drops to its own line under the name, so the name keeps the whole width (never clipped) */
+@media (max-width: 480px) { .pc-head { flex-wrap: wrap; row-gap: 6px; } .pc-head .pc-name { flex-basis: calc(100% - 64px); } .pc-plate { --krp-h: min(34px, calc(200px / var(--krp-aspect, 4))); } }
+.pc .pc-name.fit-box { overflow: clip; overflow-clip-margin: 8px; text-overflow: clip; } /* FitText scales the name to its box — no ellipsis (floor 0.47 ≈ 13px); past its floor (a wide fallback font) it is cut at the box, never drawn over the rank plate (the clip margin keeps the stroke + shadow) */
+.pc .pc-sub { display: flex; gap: 10px; }
+.pc-sub-c {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  background: #0d0618;
+  border: 3px solid #000;
+  border-radius: 8px;
+  font-size: var(--fs-k18);
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* the worn gear(s): the cog + glyph on a tier-colour plate, the name under it */
+.pc-gears { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pc-gear {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  background: var(--pc-fill, #0d0618);
+  border: 4px solid var(--pc-edge, #000);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+}
+.pc-gear.is-tap { font: inherit; color: inherit; cursor: pointer; min-height: 44px; transition: transform 160ms cubic-bezier(0.3, 0.7, 0.3, 1); }
+.pc-gear.is-tap:hover, .pc-gear.is-tap:focus-visible { transform: translate(-2px, -2px) rotate(-1deg); }
+.pc-gear.is-tap:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.pc-gear.is-empty { background: #0d0618; border: 4px dashed #4a3a6a; box-shadow: none; }
+.pc-gear-art { display: block; }
+/* THE UNLISTED worn: the negative print — cream ink on black, the off-register cyan plate (static) */
+.pc-gear.is-unlisted { border: 4px solid var(--pc-line); box-shadow: 4px 4px 0 #2EFFE0, 7px 7px 0 #000; }
+.pc-gear-img { width: 72px; height: 72px; object-fit: contain; }
+.pc-gear-hole { width: 72px; height: 72px; border-radius: 50%; border: 4px dashed #4a3a6a; box-sizing: border-box; display: grid; place-items: center; font-size: var(--fs-k38); color: #c9b8e8; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+.pc-gear-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-k18);
+  color: #fff;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+}
+.pc-gear-tier { font-size: var(--fs-k14); color: var(--pc-line, #c9b8e8); -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.pc-gear.is-empty .pc-gear-name, .pc-gear.is-empty .pc-gear-tier { color: #c9b8e8; }
+
+/* the four stat tiles: icon, the number BIG, what it is */
+.pc-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pc-tiles[data-loading] { opacity: 0.6; }
+.pc-tile {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 10px 10px;
+  background: #0d0618;
+  border: 4px solid #000;
+  border-bottom: 7px solid var(--pc-tone, #FFE94A);
+  border-radius: 8px;
+}
+.pc-tile-ico { grid-column: 1; grid-row: 1 / span 2; }
+.pc-tile-v {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-k26);
+  line-height: 1.05;
+  /* (dec12) Bungee's glyphs (the "?" most) rise past a 1.05 line and the ellipsis overflow cut their top: the box reaches
+     past the line by the padding, and the negative margin gives the space back, so the tile does not grow */
+  padding: 0.2em 0;
+  margin: -0.2em 0;
+  color: var(--pc-tone, #FFE94A);
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+  grid-column: 2;
+  grid-row: 1;
+}
+.pc-tile-k { grid-column: 2; grid-row: 2; min-width: 0; font-size: var(--fs-k14); line-height: 1.15; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; white-space: normal; overflow-wrap: anywhere; } /* wraps, never clips (Andy: nothing overflows) */
+
+/* ---- 046 PROFILE FLEX: the SIGNATURE WORD plate, the CHAIN pill, the BADGE ROW (all static; the card's one pop is the only motion) */
+.pc .pc-sub { flex-wrap: wrap; }
+.pc-sub-c.is-chain img { width: 26px; height: 26px; }
+.pc-badges { list-style: none; margin: 0; padding: 0 5px 5px 0; display: grid; grid-template-columns: repeat(8, minmax(0, 46px)); justify-content: center; gap: 6px; } /* one row of ≤ 8, any width */
+.pc-badge { position: relative; aspect-ratio: 1; }
+.pc-badge:nth-child(odd) { transform: rotate(-3deg); }
+.pc-badge:nth-child(even) { transform: rotate(2deg); }
+.pc-badge-plate {
+  position: absolute;
+  inset: 6%;
+  background: var(--tf);
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 3px var(--tc), 3px 3px 0 #000;
+  transform: rotate(-6deg);
+}
+.pc-badge-glyph { position: absolute; left: 50%; top: 50%; width: 78%; height: 78%; transform: translate(-50%, -50%); }
+.pc-badge-roman {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: 0 4px;
+  background: #000;
+  color: var(--tc);
+  font-size: var(--fs-k13);
+  line-height: 17px;
+}
+.pc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 420px) {
+  .pc { padding: 14px 12px 16px; gap: 10px; }
+  .pc-x { top: -12px; right: -8px; }
+  .pc .pc-name { font-size: var(--fs-k22); }
+  .pc-tile-v { font-size: var(--fs-k22); }
+  .pc-gear-name { font-size: var(--fs-k16); }
+  .pc-sub-c { font-size: var(--fs-k16); }
+}
+
+/* SHORT SCREENS (046: the flex sections made a 360×640 card 73px too tall): tighter gaps, smaller gear art, slimmer tiles — and the card scrolls inside itself as the last resort, never off-screen */
+@media (max-height: 720px) {
+  .pc { gap: 6px; padding-top: 12px; padding-bottom: 12px; overflow-y: auto; overflow-x: hidden; }
+  /* a scrolling card clips what hangs off it, so the ✕ comes INSIDE the corner (oct20 UI audit: at 1280x720 it was cut in
+     half and the card scrolled 18px sideways) */
+  .pc-x { top: 6px; right: 6px; width: 46px; height: 46px; }
+  .pc-head { padding-right: 52px; }
+  .pc-gear { gap: 2px; padding: 6px 6px 5px; }
+  .pc-gear-art, .pc-gear-hole { width: 48px; height: 48px; }
+  .pc-gear-hole { font-size: var(--fs-k24); }
+  .pc-tile { padding: 5px 8px 6px; }
+  .pc-tile-v { font-size: var(--fs-k22); }
+  .pc-sub-c { padding: 2px 8px 2px 4px; }
+  .pc-badges { gap: 4px; }
+}
+
+
+/* ===== 051 PROFILE DESCRIPTION ===== where the signature word was: a paper-ish quote slab, the player's own words */
+.pc-bio {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  background: #2a1450;
+  border: 4px solid #6b2fb8;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  transform: rotate(-0.6deg);
+}
+/* opened before its data landed (rare: the board reads every row's): the description's room is held, so nothing moves */
+.pc-bio.is-wait:not([data-loading]) { visibility: hidden; }
+.pc-bio-k { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-k13); letter-spacing: 0.08em; color: #2EFFE0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.pc-bio-n { font-family: 'Space Mono', monospace; font-weight: 700; color: #c9b8ff; -webkit-text-stroke: 0; }
+.pc-bio-t {
+  margin: 0;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  text-transform: none;
+  font-size: var(--fs-k18);
+  line-height: 1.35;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.pc-bio-t.is-empty { color: #c9b8ff; font-size: var(--fs-k16); }
+.pc-bio.is-mine:not(.is-editing) .pc-bio-btn { justify-self: end; } /* oct17: in flow under the text (it overlapped the
+   text when the button was absolute over a 96px gutter — Andy "write one is overlapping") */
+.pc-bio-in {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  padding: 8px 10px;
+  font: 700 16px/1.35 'Space Mono', monospace; /* ≥16px: no iOS zoom */
+  color: #0d0618;
+  background: #fff;
+  border: 4px solid #000;
+  border-radius: 8px;
+}
+.pc-bio-in:focus { outline: 3px solid #FFE94A; outline-offset: 1px; }
+.pc-bio-say { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-k14); color: #FF6B3D; }
+.pc-bio-row { display: flex; justify-content: flex-end; gap: 8px; }
+.pc-bio-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-k16);
+  color: #0d0618;
+  background: #2EFFE0;
+  border: 4px solid #1a9e8c;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.pc-bio-btn:hover { transform: translate(-1px, -1px); }
+.pc-bio-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.pc-bio-btn.is-ghost { background: #1a0b2e; color: #fff; border-color: #4a3a6a; }
+.pc-bio-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* BIGGER CARD (Andy oct15 "that popup needs to be bigger"): on a real desktop the card grows to 640px and its
+   contents step up with it — gear art, numbers, the name. Short/phone screens keep the compact rules above. */
+@media (min-width: 760px) and (min-height: 760px) {
+  .pc { width: min(640px, 100%); gap: 18px; padding: 24px 26px 26px; }
+  .pc .pc-name { font-size: var(--fs-k38); }
+  .pc .pc-rank { font-size: var(--fs-k30); }
+  .pc-plate { --krp-h: min(48px, calc(260px / var(--krp-aspect, 4))); }
+  .pc-sub-c { font-size: var(--fs-k20); }
+  .pc-gears { gap: 16px; }
+  .pc-gear-art, .pc-gear-hole { width: 104px; height: 104px; }
+  .pc-gear-name { font-size: var(--fs-k22); }
+  .pc-gear-tier { font-size: var(--fs-k16); }
+  .pc-tiles { gap: 14px; }
+  .pc-tile-v { font-size: var(--fs-k32); }
+  .pc-tile-k { font-size: var(--fs-k16); }
+  .pc-bio-t { font-size: var(--fs-k20); }
+  .pc-badges { grid-template-columns: repeat(8, minmax(0, 60px)); gap: 8px; }
+}
+
+/* SHORT SCREENS + the description (051): measured 69px too tall at 360×640 — the slab drops its label and steps its text
+   down, the R / LV / CHAIN chips keep one line. Nothing scrolls. */
+@media (max-height: 720px) {
+  .pc-bio { padding: 6px 10px 8px; gap: 2px; }
+  .pc-bio:not(.is-mine) .pc-bio-k { display: none; }
+  .pc-bio-t { font-size: var(--fs-k14); line-height: 1.3; }
+  .pc .pc-sub { flex-wrap: nowrap; gap: 6px; }
+  .pc-sub-c { font-size: var(--fs-k14); padding: 2px 6px 2px 3px; white-space: nowrap; }
+  .pc-sub-c svg, .pc-sub-c img, .pc-sub-c.is-chain img { width: 20px; height: 20px; }
+}
+
+/* the top-50 numbered seal in place of the #rank (RankSeal) */
+.pc-seal { --seal-k: 1.25; }
+
+/* dec12: the showcase read BROKE (offline / a 5xx) — one small status line where the description sits, so the "?" tiles
+   below read as "couldn't load", not "this player has nothing". Static; the house orange status ink. */
+.pc-failed {
+  margin: 0;
+  padding: 6px 10px;
+  justify-self: start;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k16);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #0d0618;
+  background: #FF6B3D;
+  border: 2px solid #A63C18;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+}

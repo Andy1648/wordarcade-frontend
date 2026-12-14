@@ -1,4 +1,5 @@
 import { menuReady } from './menu.js';
+import { PATCH_ID } from '../../src/components/patchNotes/patchSeen.js';
 // e2e/support/backendMock.js
 //
 // The app opens ONE hardcoded WebSocket to the live Render backend
@@ -122,7 +123,18 @@ export async function mirrorReduceMotion(page) {
  * }>}
  */
 export async function installBackendMock(page, opts = {}) {
-  const { autoConnect = true, openDelayMs = 0, newTutorials = false, seedReduceMotion = true } = opts;
+  const { autoConnect = true, openDelayMs = 0, newTutorials = false, seedReduceMotion = true, patchNotes = false, autoName = false, freshReveal = false, quests = false } = opts;
+
+  // QUESTS (nov13): off in the suite (playwright.config storageState 'taw.e2e.noQuests') — a date-seeded quest finishing
+  // mid-spec would add a QUEST DONE credit to a card being measured. A spec about quests opts in ({ quests: true }).
+  await page.addInitScript((on) => {
+    if (on) { try { localStorage.removeItem('taw.e2e.noQuests'); } catch { /* blocked */ } } else { window.__TAW_NO_QUESTS = true; }
+  }, quests);
+
+  // EVERY VISITOR GETS A NAME (Andy oct13): the menu claims a generated board name on the first key / tap. Every spec
+  // written before it expects an UNCLAIMED browser (the CLAIM prompt, "named: false" boards), so it is off unless a
+  // spec asks for it (opts.autoName).
+  if (!autoName) await page.addInitScript(() => { window.__TAW_NO_AUTONAME = true; });
 
   // Mirror the emulated prefers-reduced-motion into the in-game REDUCE MOTION toggle (see above).
   if (seedReduceMotion) await mirrorReduceMotion(page);
@@ -134,6 +146,44 @@ export async function installBackendMock(page, opts = {}) {
   // A spec that wipes storage in its OWN init script (`localStorage.clear()` before seeding — menu-no-free-wins,
   // claims-via-stats, wins-live …) runs AFTER this one and used to wipe these flags too: the GEMS spotlight then
   // covered the menu and swallowed the spec's first click. So the flags are re-applied after every clear().
+  // PATCH NOTES (Andy oct11): a returning player meets the release's popup once — it would cover every menu spec (and
+  // hold the moments queue a tutorial spec waits on), so this release's notes are marked seen unless a spec asks for
+  // them (opts.patchNotes) — independent of newTutorials, re-applied after every clear().
+  if (!patchNotes) {
+    await page.addInitScript(({ patchId }) => {
+      const seen = () => { try { localStorage.setItem('taw.seen.patch', patchId); } catch { /* storage blocked */ } };
+      seen();
+      try {
+        const clear = Storage.prototype.clear;
+        Storage.prototype.clear = function clearKeepPatchSeen() {
+          clear.call(this);
+          if (this === window.localStorage) seen();
+        };
+      } catch {
+        /* no Storage */
+      }
+    }, { patchId: PATCH_ID });
+  }
+  // FIRST-RUN REVEAL (src/progress/reveal.js): a brand-new season-2 save shows only the TITLE. The suite's specs are about
+  // the full menu, so the default visitor is a save PAST the reveal (taw.reveal = all — also in playwright.config's
+  // storageState, and re-applied after a clear). A spec about the first run passes { freshReveal: true }: the key is
+  // dropped once per test (the reveal then writes and grows its own record across reloads).
+  await page.addInitScript((fresh) => {
+    try {
+      if (fresh) {
+        if (!sessionStorage.getItem('e2e.freshReveal')) { sessionStorage.setItem('e2e.freshReveal', '1'); localStorage.removeItem('taw.reveal'); }
+        return;
+      }
+      if (localStorage.getItem('taw.reveal') == null) localStorage.setItem('taw.reveal', 'all');
+      const clear = Storage.prototype.clear;
+      Storage.prototype.clear = function clearKeepReveal() {
+        clear.call(this);
+        if (this === window.localStorage) { try { localStorage.setItem('taw.reveal', 'all'); } catch { /* blocked */ } }
+      };
+    } catch {
+      /* storage blocked */
+    }
+  }, freshReveal);
   if (!newTutorials) {
     await page.addInitScript(() => {
       const seen = () => {
@@ -141,6 +191,7 @@ export async function installBackendMock(page, opts = {}) {
           localStorage.setItem('taw.tut.pv10', '1');
           localStorage.setItem('taw.tut.keyTier', '1');
           localStorage.setItem('taw.tut.gems', '1');
+          localStorage.setItem('taw.season2.off', '1'); // season 1 by default (the flag is LIVE for visitors; ?season2=1 wins)
         } catch {
           /* storage blocked */
         }

@@ -1,0 +1,152 @@
+/* Customize — the ONE cosmetics menu (oct28). A tab strip of chunky house buttons over the picked tab's picker; the
+   pickers keep their own art + layout (HeroPicker cards, KitPicker try-on, the LOOKS cards). Lists scroll, the strip never. */
+.cz { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cz-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.cz-tab {
+  min-height: 48px; padding: 0 18px; cursor: pointer;
+  font: 400 var(--fs-k20) 'Bungee', sans-serif; text-transform: uppercase; color: #fff;
+  background: #2a1648; border: 4px solid #000; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  transition: transform 120ms;
+}
+@media (hover: hover) { .cz-tab:not(.is-on):hover { transform: translate(-2px, -2px); } }
+.cz-tab:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.cz-tab.is-on { color: #000; background: #FFE94A; border-color: #8a7a00; }
+.cz-tab:focus-visible { outline: 3px solid #2EFFE0; outline-offset: 2px; }
+.cz-body { min-width: 0; }
+.cz-looks { position: relative; }
+.cz-note { min-height: 22px; margin-top: 6px; font: 400 var(--fs-k16) 'Bungee', sans-serif; text-transform: uppercase; color: #FFE94A; }
+/* the phone: five tabs in two rows, every one a full 44px target */
+@media (max-width: 760px) {
+  .cz-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cz-tab { min-height: 44px; padding: 0 6px; font-size: var(--fs-k16); }
+}
+@media (prefers-reduced-motion: reduce) { .cz-tab { transition: none; } }
+@media (max-width: 760px) {
+  .cz-tab { white-space: nowrap; font-size: var(--fs-k14); }
+  .pf-back-w { display: none; } /* the phone header keeps the arrow; the title says where you are */
+}
+.cz .sp2-looks-h { display: none; } /* the tab already names the shelf */
+/* the card stays put — tabs and header fixed — and only the LIST under them scrolls (the hero grid, the pop styles, the
+   sound packs); the FRAME / WIN FX try-on fits without one (e2e/no-scroll.spec.js) */
+.pf.is-customize { display: flex; flex-direction: column; height: min(1240px, calc(100dvh - 32px)); overflow: hidden; } /* dec12: was 900 — a 1080 window used 83% */
+.pf.is-customize .cz { flex: 1 1 auto; min-height: 0; }
+.pf.is-customize .cz-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 10px 2px; }
+/* nov30 rework: HERO + FRAME share one SPLIT — the LookStage try-on (left / on top) beside the list (right / under).
+   The body never scrolls on these tabs; only the list column does, and FRAME's ten tiles fit without it on a laptop. */
+.cz.is-frame .cz-body, .cz.is-hero .cz-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 4px; }
+.cz-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
+.cz-stagecol { container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-width: 0; min-height: 0; }
+.cz-stagecol .lst { --st: min(clamp(170px, calc(100dvh - 420px), 440px), 76cqi); }
+.cz-split > .skp-list, .cz-split > .cz-list { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; }
+.cz-split > .skp-list { display: flex; flex-direction: column; justify-content: center; }
+.cz-cap { align-items: center; text-align: center; }
+.cz-cap .skp-name { width: 100%; }
+/* a hero's PREVIEW is a page of its own: the stage steps aside and the preview takes the whole body */
+/* a hero's PREVIEW is a page of its own (it has its BACK): the tab strip steps aside so it fits without a scroll */
+.cz:has(.hpv) .cz-tabs { display: none; }
+/* (the body goes back to the pre-rework box: its own padding, the preview fits it as before) */
+.cz.is-hero .cz-body:has(.hpv) { display: block; overflow-y: auto; padding: 4px 10px 10px 2px; }
+.cz-split:has(.hpv) { display: block; }
+.cz-split:has(.hpv) > .cz-stagecol { display: none; }
+.cz-split:has(.hpv) > .cz-list { overflow: visible; }
+.cz-split.is-hero .hp2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cz-split.is-hero:has(.hpv) .hp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .cz-split { display: flex; flex-direction: column; gap: 10px; }
+  .cz-stagecol { flex: none; gap: 8px; }
+  .cz-stagecol .lst { --st: min(clamp(120px, calc(100dvh - 640px), 190px), 70cqi); }
+  .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(110px, calc(100dvh - 700px), 150px), 70cqi); }
+  .cz-split > .skp-list, .cz-split > .cz-list { flex: 1 1 auto; }
+  .cz-split > .skp-list { justify-content: flex-start; }
+  .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cz-split.is-hero .skp-name { font-size: var(--fs-k24); }
+}
+/* the phone: looks two to a row (a 150px floor left SOUND at one giant card a row) */
+@media (max-width: 760px) {
+  .cz .sp2-looks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+/* nov2: the SAME menu inline on the shop's COSMETICS shelf (ShopCosmetics.jsx) — the shelf is its frame: the tab strip
+   stays put, the list under it scrolls (desktop); on a phone the shop page is the scroller */
+.sp2-shelf-cz { display: flex; flex-direction: column; overflow: hidden; }
+.sp2-shelf-cz .cz { flex: 1 1 auto; min-height: 0; }
+.sp2-shelf-cz .cz-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 10px 2px; }
+@media (max-width: 999px) {
+  .sp2-shelf-cz { overflow: visible; }
+  .sp2-shelf-cz .cz-body { overflow: visible; }
+}
+/* on the shop shelf the try-on gets the shelf's height, not the profile card's (the shop's stage is 1280×720 scaled, so
+   sizes are in its own px): the stage + the action fit with no scroll */
+@media (min-width: 1000px) {
+  .sp2-shelf-cz .cz-body { overflow: hidden; }
+  /* POP STYLE is a list (no-scroll.spec ALLOW): its later rows were cut off with no way to reach them (1366x768: GOLD…LEGEND) */
+  .sp2-shelf-cz .cz.is-pop .cz-body { overflow-y: auto; }
+  .sp2-shelf-cz .cz-stagecol .lst { --st: min(230px, 76cqi); }
+  .sp2-shelf-cz .skp-grid { gap: 8px; }
+  .sp2-shelf-cz .skp-name { font-size: var(--fs-k30); }
+}
+@media (min-width: 1000px) and (max-height: 640px) {
+  .sp2-stock:has(.sp2-shelf-cz) .sp2-shelf-sub { display: none; } /* the tabs say where you are; the try-on needs the row */
+  .sp2-shelf-cz .cz { gap: 8px; }
+  .sp2-shelf-cz .cz-tab { min-height: 44px; font-size: var(--fs-k16); }
+  .sp2-shelf-cz .cz-stagecol .lst { --st: min(170px, 76cqi); }
+  .sp2-shelf-cz .skp-info { gap: 2px; }
+}
+/* the shop shelf below 1000px: the shop page is the scroller — the split's own scrollers stand down */
+@media (max-width: 999px) {
+  .sp2-shelf-cz .cz.cz .cz-body { overflow: visible; }
+  .sp2-shelf-cz .cz-split > .skp-list, .sp2-shelf-cz .cz-split > .cz-list { overflow: visible; }
+}
+/* dec12 FILL THE PC WINDOW (mission control: "make them fill the PC window at 1920x743 and 1366x768"): the card was a
+   1240px island on a 1920 screen. It now takes the window (less the scrim's margin), and the hero list ADDS COLUMNS as it
+   widens instead of growing three giant cards — so a short wide window (1920x743) shows more heroes, not fewer.
+   e2e/customize-fill.spec.js measures the fill, overlaps and clipping at seven sizes with a new and a collector save. */
+.cz-split > .cz-list { container-type: inline-size; }
+@container (min-width: 760px) { .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 960px) { .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container (min-width: 1200px) { .cz-split.is-hero:has(.hpv) .hp2-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* the HERO tab's try-on has only a two-line caption under it (FRAME has the action too): it takes more of the height */
+@media (min-width: 761px) { .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(170px, calc(100dvh - 330px), 480px), 76cqi); } }
+/* SMALL LAPTOP (dec12, 1024x768 / 1366x768 at 125% = 1093x614): the 5:7 split left each hero card ~170px wide, so FitText
+   shrank an ELITE plate ("ROCKSTAR RIOT") to 11.7px and the GOLD 0/100 chip to 12px. In this band the stage gives the grid
+   a twelfth more (4:8) — the cards reach ~200px and every label stays ≥ 13px (e2e/small-laptop.spec.js). */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+}
+/* dec12 SHOP PASS: a hero's PREVIEW on the shop's COSMETICS shelf (PC). Its stage was sized by the WINDOW's height
+   (100dvh - 262px), but on the shelf it sits under the shop header + shelf tabs: at 1920x743 the stage ran off the
+   bottom and at 1366x625 the VERSIONS row did — the shelf scrolled. The shelf body is a size container now and the
+   preview is sized by IT: stage + panel fit, nothing scrolls (e2e/shop-pass.spec.js). */
+@media (min-width: 1000px) {
+  .sp2-shelf-cz .cz.is-hero .cz-body:has(.hpv) { container-type: size; overflow: hidden; padding-bottom: 2px; }
+  .sp2-shelf-cz .hpv { gap: 10px; }
+  .sp2-shelf-cz .hpv-stage { width: min(100%, calc((100cqh - 132px) / 0.92)); }
+  .sp2-shelf-cz .hpv-body { grid-template-columns: minmax(0, calc((100cqh - 132px) / 0.92)) minmax(0, 560px); gap: 40px; align-items: start; }
+  .sp2-shelf-cz .hpv-right { gap: 8px; }
+}
+@container (max-height: 480px) {
+  .sp2-shelf-cz .hpv-name { font-size: var(--fs-k38); -webkit-text-stroke-width: 5px; text-shadow: 3px 3px 0 #000; }
+  .sp2-shelf-cz .hpv-get { gap: 8px; margin-top: 0; }
+  .sp2-shelf-cz .hpv-vers { margin-top: 0; padding-top: 6px; gap: 4px; }
+  .sp2-shelf-cz .hpv-ver { width: 84px; }
+}
+/* dec12 SHOP PASS: on the shop shelf the split is narrower than PROFILE's card (the shop's POWER column sits beside it),
+   so at 1366 the frame tiles shrank LIGHTNING to 11.8px and the hero chips GOLD 0/100 to 11.7px. The shelf gives the
+   list the same twelfth the small-laptop band does (4:8) on every PC width. */
+@media (min-width: 1000px) {
+  .sp2-shelf-cz .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  /* FRAME's stage column holds the 280px HOLD TO BUY (+ its tilt): it never goes under 300px, the tiles take the rest */
+  .sp2-shelf-cz .skp.cz-split { grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); }
+}
+/* PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180, 1024x1366). Side by side, the try-on and a three-up grid split
+   a portrait width, so each hero card was ~150px and FitText drew GOLD 0/100 / ELITE at 8–10px. A portrait tablet has the
+   height to STACK (the phone's order — the try-on on top, the list full width under it, the list scrolls), so the cards get
+   the whole width: three up at 768/820, four at 1024 (never five — a fifth column shrinks them back under 13px). */
+@media (min-width: 761px) and (orientation: portrait) and (min-height: 900px) {
+  .cz-split { display: flex; flex-direction: column; gap: 14px; }
+  .cz-stagecol { flex: none; gap: 10px; }
+  .cz-split .cz-stagecol .lst,
+  .cz-split.is-hero .cz-stagecol .lst { --st: min(clamp(200px, calc(100dvh - 900px), 360px), 60cqi); }
+  .cz-split > .skp-list, .cz-split > .cz-list { flex: 1 1 auto; }
+  .cz-split > .skp-list { justify-content: flex-start; }
+  @container (min-width: 960px) { .cz .cz-split.is-hero .hp2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+}

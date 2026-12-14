@@ -10,6 +10,7 @@
 //                        loses a life, dead only at 0 lives). Serves the next fuse itself.
 //   getScore(engine)   → the run's score for the personal best
 //   rejectCtx(engine)  → { letter, fragment } to fill a reject message
+import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RED_ZONE_MS, rejectMessage, restartArmMs, getPB, setPB, submitSoloWord } from './shared.js';
 import { roundStarted as evRoundStarted, roundCompleted as evRoundCompleted } from '../lib/events.js';
@@ -20,6 +21,7 @@ import { noteLucky } from '../progress/records.js';
 // Sound only — XP is NOT credited in this hook any more (unified economy moved per-word XP into the
 // mode components), so feat/sound's xpPerInput/creditXp imports are intentionally dropped here.
 import { sndWordAccepted, sndWordRejected, sndLucky, sndRunOver } from '../audio/gameSounds.js';
+import { noteReject } from '../telemetry/rejectLog.js'; // nov4: anonymous 'not in list' words → accept-list evidence
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -50,6 +52,8 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
   // Optional "a word was accepted" hook, fired PER accepted word (see onSubmit). CHAIN/FUSE pass
   // progress/streak.touchStreak so playing either mode counts toward the daily streak — they never
   // route through wordCount.addWords. Kept in a ref so onSubmit's identity doesn't depend on it.
+  const ulModeRef = useRef(mode); // THE UNLISTED: which mode a find came from
+  ulModeRef.current = mode;
   const onAcceptRef = useRef(onAccept);
   onAcceptRef.current = onAccept;
   const firstRunFiredRef = useRef(false);
@@ -94,6 +98,11 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
   const [reason, setReason] = useState('');
   const [restartArmed, setRestartArmed] = useState(false);
   const [best, setBest] = useState(() => getPB(pbKey));
+  // JUICE P3 (BEST CHASE): the PB this run is chasing (frozen at run start — `best` moves at run end), and a key that
+  // bumps ONCE the run passes it (a finite NEW BEST moment). A first-ever run (PB 0) has nothing to chase.
+  const bestBeforeRef = useRef(best);
+  const bestPassKeyRef = useRef(0);
+  const bestPassedRef = useRef(false);
   // STEP 56: ms left on the clock when the last accepted word landed (FUSE's CLUTCH reads it).
   const lastLeftMsRef = useRef(null);
 
@@ -184,6 +193,7 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
     // submitSoloWord fires onAccept (streak touch) exactly once on an accepted word, mid-run.
     const r = submitSoloWord(engineRef.current, word, onAcceptRef.current);
     if (r.ok) {
+      noteAcceptedWord(word, { mode: ulModeRef.current }); // THE UNLISTED: an accepted word, in any mode (oct20)
       // Record how much of the clock was left when this word landed (share-card glyph).
       const budget = turnBudgetRef.current || 1;
       const leftMs = budget - (now() - turnStartRef.current);
@@ -191,6 +201,11 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
       lastLeftMsRef.current = armedRef.current ? Math.max(0, leftMs) : null;
       tierLogRef.current.push(tierForClockLeft(left));
       comboRef.current = comboAccept(comboRef.current); // grow the wins combo
+      const runScore = adapter.getScore(engineRef.current);
+      if (!bestPassedRef.current && bestBeforeRef.current > 0 && runScore > bestBeforeRef.current) {
+        bestPassedRef.current = true;
+        bestPassKeyRef.current += 1;
+      }
       sndWordAccepted(comboRef.current.streak); // Job 11: accept chime, pitch climbs with the combo
       // LUCKY check — AFTER acceptance only (never telegraphed). Record THIS word's factor
       // (×5 on a 1/40 hit, else ×1) for the per-word banking fold; on a hit, bank 5× the mode's
@@ -215,11 +230,12 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
       // Reject: the input is NEVER cleared and there is NO shake — the sill flashes and a
       // named reason prints, so the evidence of the attempt survives.
       comboRef.current = comboBreak(comboRef.current); // a reject resets the wins combo
+      if (r.reason === 'not_in_list') noteReject(word, mode); // anonymous: the word + the mode, batched (rejectLog.js)
       sndWordRejected(); // Job 11: soft downward reject (not a buzzer)
       setReason(rejectMessage(r.reason, adapter.rejectCtx(engineRef.current)));
       setSillKey((k) => k + 1);
     }
-  }, [phase, input, adapter, startTurnClock, rerender]);
+  }, [phase, input, adapter, startTurnClock, rerender, mode]);
 
   const restart = useCallback(() => {
     if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
@@ -232,6 +248,8 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
     luckyOracleRef.current = makeLuckyOracle(randomSeed());
     luckyLastMultRef.current = 1;
     luckyCountRef.current = 0;
+    bestBeforeRef.current = getPB(pbKey); // the new run chases the PB as it stands now
+    bestPassedRef.current = false;
     armedRef.current = false;
     turnBudgetRef.current = adapter.budgetMs(engineRef.current);
     setArmed(false);
@@ -242,7 +260,7 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
     setPhase('playing');
     onRunStartRef.current?.(); // count this new run (covers both button and Enter)
     evRoundStarted(mode); // analytics: a solo restart began a new round
-  }, [createEngine, adapter]);
+  }, [createEngine, adapter, pbKey]);
 
   // Enter restarts from the death card, but only once armed (guards the tutorial).
   useEffect(() => {
@@ -287,5 +305,8 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
     // per-word banking weight, plus `luckyKey` (the run's hit count) that re-fires the gold burst.
     luckyMult: luckyLastMultRef.current,
     luckyKey: luckyCountRef.current,
+    // BEST CHASE (live): the PB this run chases, and the once-per-run NEW BEST key (0 = not passed yet).
+    bestBefore: bestBeforeRef.current,
+    bestPassKey: bestPassKeyRef.current,
   };
 }

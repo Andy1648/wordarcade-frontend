@@ -3,7 +3,7 @@
    the `w` prop). Black ink, hard offset shadow, tier colour on the header bar + the cog (palette.js).
    DOCUMENTED EXCEPTION (rarity identity, src/lib/rarityStyle.js — Andy oct5): the EPIC+ glow behind the cog is a
    soft radial wash in the tier colour. It is STATIC (no blur filter, no pulse loop) — it pulses ONCE on a reveal.
-   MOTION — the mockup looped its cog spin, shine sweep, glow pulse and SECRET rainbow forever; here every one is a
+   MOTION — the mockup looped its cog spin, glow pulse and SECRET rainbow forever; here every one is a
    finite one-shot: on a reveal (.is-fx, mounted fresh) and again on hover / press of an interactive card. The
    rainbow is static teeth (MarkBadge). transform/opacity only; will-change only while hovered. Nothing loops. */
 
@@ -11,63 +11,73 @@
   position: relative;
   flex: none;
   width: var(--mc-w, 180px);
-  height: calc(var(--mc-w, 180px) * 1.4444);
+  height: calc(var(--mc-w, 180px) * 1.6667); /* gear card v4: 180×300 (frameLayout.CARD_RATIO) */
 }
+/* R4 FRAME SYSTEM: the face is a transparent 180×260 box; CardFrame (inline SVG) draws the frame, plates, rosette and
+   the hard shadow under it, and every text block sits at a fixed y over its plate (CardFrame.LAYOUT). No CSS border,
+   background or box-shadow draws any part of the card. A card with a perk chip shifts its lower plates up
+   (--mc-y-*). */
 .mc-face {
   position: absolute;
   left: 0;
   top: 0;
   width: 180px;
-  height: 260px;
+  height: 300px;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
   transform: scale(var(--mc-s, 1));
   transform-origin: 0 0;
-  background: var(--mc-fill, #262b38);
-  border: 5px solid #000;
-  border-radius: 10px;
-  box-shadow: 6px 6px 0 #000;
   font-family: 'Space Mono', monospace;
   font-weight: 700;
   color: #fff;
   text-align: center;
   text-transform: uppercase;
   --mc-u: 1px; /* ONE px of the 180x260 card drawing: every card text size is in these units (typeScale FIT-TO-SLOT) */
+  /* GEAR TILE v2: ONE layout for every card (frameLayout.LAYOUT — art centre 89 r45, name 138, hero 172, pips 232) */
+  /* GEAR CARD v4 (frameLayout.LAYOUT — art centre 86 r42, name 128, hero 164, subs 214) */
+  --mc-y-art: 44px; --mc-art: 84px;
+  --mc-y-name: 128px; --mc-y-hero: 164px; --mc-y-subs: 214px;
 }
+.mc-frame { position: absolute; left: 0; top: 0; width: 180px; height: 300px; display: block; pointer-events: none; }
+/* MYTHIC / SECRET frame variant (public/fx/frame-<tier>.svg, drawn on a 228×348 box round the 180×300 card) */
+.mc-frame-x { position: absolute; left: -24px; top: -24px; width: 228px; height: 348px; display: block; pointer-events: none; }
+.mc-bespoke-part { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; }
 
-/* header: RARITY · 1 IN X on the tier bar */
+/* RARITY on the rarity plate (y 9–37): the tier colour with an ink stroke */
 .mc-head {
-  flex: none;
-  width: 100%;
+  position: absolute;
+  left: 0;
+
+  top: 9px;
+  width: 180px;
   height: 28px;
-  box-sizing: border-box;
-  padding: 0 8px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  background: var(--mc-line);
-  border-bottom: 4px solid #000;
-  color: #000;
+  justify-content: center;
+  color: var(--mc-line);
   font-family: 'Bungee', sans-serif;
   text-transform: uppercase;
-  font-size: calc(var(--mc-u) * 13);
-  letter-spacing: 0.04em;
+  font-size: calc(var(--mc-u) * 19);
+  letter-spacing: 0.06em;
   line-height: 1;
   white-space: nowrap;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
 }
-.mc-odds { font-family: 'Space Mono', monospace; font-weight: 700; font-size: calc(var(--mc-u) * 13); letter-spacing: 0; }
-.mc-head.is-long { padding: 0 6px; font-size: calc(var(--mc-u) * 12); letter-spacing: 0.02em; }
-.mc-head.is-long .mc-odds { font-size: calc(var(--mc-u) * 11); letter-spacing: -0.02em; }
+/* the TIER BANNER ladder (CardFrame draws the plate): LEGENDARY+ plates are the full tier colour, so the word goes
+   white, bigger, ink-stroked — SECRET's sits on the rainbow */
+.mc:is(.is-legendary, .is-mythic, .is-secret) .mc-head { color: #fff; font-size: calc(var(--mc-u) * 20); }
+.mc.is-secret .mc-head { letter-spacing: 0.12em; }
+/* THE UNLISTED (an all-black card): white type on the charcoal plates, spaced like SECRET */
+.mc.is-unlisted .mc-head { color: #fff; letter-spacing: 0.12em; }
+.mc.is-unlisted .mc-hero, .mc.is-unlisted .mc-sub { color: #e8e8e8; }
 
-/* the art: the cog + glyph (MarkBadge), the EPIC+ glow behind it */
-.mc-art { position: relative; flex: none; width: 132px; height: 132px; margin-top: 6px; }
+/* the art: the cog + glyph (MarkBadge) over the frame's rosette, the EPIC+ glow behind it */
+.mc-art { position: absolute; top: var(--mc-y-art); left: calc(90px - var(--mc-art) / 2); width: var(--mc-art); height: var(--mc-art); }
 .mc-cog { position: absolute; inset: 0; display: block; }
-.mc-cog svg { display: block; }
-.mc-badge { position: relative; display: block; width: 132px; height: 132px; }
+.mc-cog-idle, .mc-cog-fast { position: absolute; inset: 0; display: block; }
+.mc-cog svg { display: block; transform: scale(1.3); } /* oct11: the cog a size up — the glyph sits INSIDE it, never over its teeth (Andy oct11 "the cog needs to be larger") */
+.mc-badge { position: relative; display: block; width: 100%; height: 100%; transform: scale(1.1); }
 .mc-badge.is-sil .mx-sil { filter: brightness(0) opacity(0.9); }
 .mc-glow {
   position: absolute;
@@ -77,98 +87,169 @@
   opacity: 0.6;
   pointer-events: none;
 }
-.mc-shiny { position: absolute; top: 2px; right: 0; width: 26px; height: 26px; pointer-events: none; transform: rotate(8deg); }
-
-.mc-name {
-  flex: none;
-  margin-top: 2px;
-  max-width: 166px;
+.mc-shiny { position: absolute; top: 2px; left: -14px; width: 26px; height: 26px; pointer-events: none; transform: rotate(-8deg); }
+/* a dupe: ×N, small, on the art's corner (white tag, ink outline — never a colour: colour is for rarity) */
+.mc-dupes {
+  position: absolute;
+  right: -26px;
+  left: auto;
+  top: 0;
+  padding: 1px 6px;
+  background: #fff;
+  border: 3px solid #000;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+  transform: rotate(6deg);
   font-family: 'Bungee', sans-serif;
   text-transform: uppercase;
-  font-size: calc(var(--mc-u) * 15);
-  line-height: 1.15;
-  letter-spacing: 0.02em;
+  font-size: calc(var(--mc-u) * 16);
+  line-height: 1.1;
+  color: #000;
+}
+
+/* the NAME on its ribbon (30px tall): white, ink-stroked, sized by its length so it fits one line */
+.mc-name {
+  position: absolute;
+  left: 0;
+
+  top: var(--mc-y-name);
+  width: 180px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: calc(var(--mc-u) * 24);
+  line-height: 1;
+  letter-spacing: 0;
   white-space: nowrap;
   color: #fff;
-  -webkit-text-stroke: 3px #000;
+  -webkit-text-stroke: 4px #000;
   paint-order: stroke fill;
 }
-.mc-stat {
-  flex: none;
+.mc-name.is-l { font-size: calc(var(--mc-u) * 21); }
+.mc-name.is-xl { font-size: calc(var(--mc-u) * 18.5); }
+.mc-name.is-xxl { font-size: calc(var(--mc-u) * 15); } /* gear card v4 renames: "GAME CARTRIDGE", "JUMPER CABLES" */
+/* the HERO on the ink band (54px tall): the MAIN STAT — value huge in Bungee, its label under it in Space Mono
+   (GEAR TILE v2, Andy oct9: numbers first, ≥18px values / ≥14px labels at every tile size the INDEX draws) */
+.mc-hero {
+  position: absolute;
+  top: var(--mc-y-hero);
+  left: 5px;
+  width: 170px;
+  height: 44px;
+  box-sizing: border-box;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-top: 2px;
-  max-width: 168px;
+  gap: 1px;
+  padding: 1px 6px 0;
   white-space: nowrap;
 }
 .mc-num {
   font-family: 'Bungee', sans-serif;
   text-transform: uppercase;
-  font-size: calc(var(--mc-u) * 30);
-  line-height: 1;
+  font-size: calc(var(--mc-u) * 28);
+  line-height: 0.92;
   color: #FFE94A;
-  -webkit-text-stroke: 5px #000;
+  -webkit-text-stroke: 4px #000;
   paint-order: stroke fill;
 }
-.mc-kind { font-family: 'Space Mono', monospace; font-weight: 700; font-size: calc(var(--mc-u) * 13); color: #fff; }
-.mc-stat.is-long .mc-num { font-size: calc(var(--mc-u) * 24); }
-.mc-stat.is-long .mc-kind { font-size: calc(var(--mc-u) * 11); letter-spacing: -0.02em; }
-.mc.is-locked .mc-num { color: #5d4a78; }
-.mc.is-locked .mc-kind { color: #9a8ab8; }
-.mc-perk {
-  flex: none;
-  margin-top: 4px;
-  max-width: 162px;
-  padding: 1px 6px;
-  box-sizing: border-box;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background: #000;
-  color: #2EFFE0;
-  font-size: calc(var(--mc-u) * 13);
-  line-height: 1.35;
+.mc-hero.is-l .mc-num { font-size: calc(var(--mc-u) * 24); }
+.mc-kind {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: calc(var(--mc-u) * 14);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 1.5px 1.5px 0 #000;
 }
-.mc-perk.is-long { font-size: calc(var(--mc-u) * 10.5); letter-spacing: -0.02em; }
-.mc.is-locked .mc-perk { color: #1d9e8c; }
-.mc-pips { position: absolute; left: 0; right: 0; bottom: 7px; --pip: 15px; }
-.mc.is-still .mark-pip.is-newest { animation: none; }
-
-/* the shine: a plain rectangle band (CSS may draw rectangles), swept ONCE */
-.mc-shine { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.mc-shine::after {
-  content: '';
+/* LOCKED: the hero is the ODDS — "1 IN" small, the number big, both in the tier colour (Sol's RNG: the odds are the
+   thing to want). An EARNED gear: a lock + ACHIEVEMENT. */
+.mc-hero.is-locked { flex-direction: row; gap: 7px; }
+.mc-odds { display: inline-flex; align-items: baseline; gap: 7px; color: var(--mc-line); }
+.mc-pre { font-size: calc(var(--mc-u) * 19); }
+.mc-hero.is-ach { color: var(--mc-line); }
+.mc-hero.is-ach .mc-kind { font-size: calc(var(--mc-u) * 17); }
+/* GEAR CARD v4: the SUBSTATS on the bottom plate (80px tall, 4 lines of 19): the substat lines in white Space Mono,
+   ink-stroked; "—" an unused line (quiet); "?" a locked card's hidden one */
+.mc-subs {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 34%;
-  background: rgba(255, 255, 255, 0.28);
-  transform: translateX(-160%) skewX(-20deg);
+  top: var(--mc-y-subs);
+  left: 5px;
+  width: 170px;
+  height: 80px;
+  margin: 0;
+  padding: 2px 8px;
+  box-sizing: border-box;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+.mc-sub {
+  height: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: calc(var(--mc-u) * 14);
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+}
+.mc-sub + .mc-sub { border-top: 1px solid #2a1a44; }
+.mc-sub.is-none { color: #4a3a6a; }
+.mc-sub.is-q { color: var(--mc-line); }
+
+/* ROLL REVEAL v2 sheen: a clip the size of the face; the band asset waits off its left edge until a WAAPI sweep */
+.mc-sheen { position: absolute; left: 2px; top: 2px; width: 176px; height: 296px; border-radius: 14px; overflow: hidden; pointer-events: none; }
+.mc-sheen-band { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; transform: translateX(-110%); }
 
 /* ---- one-shots: a REVEAL (.is-fx) and hover / press ---- */
 .mc.is-fx.is-hi .mc-cog { animation: mc-spin 1400ms cubic-bezier(0.2, 0.7, 0.3, 1) 1; }
-.mc.is-fx.is-hi .mc-shine::after { animation: mc-shine 1100ms ease-in-out 300ms 1 both; }
 .mc.is-fx.is-hi .mc-glow { animation: mc-glow 900ms ease-out 1; }
-:is(button, a):hover > .mc.is-hi .mc-cog,
-:is(button, a):active > .mc.is-hi .mc-cog { will-change: transform; animation: mc-spin-h 900ms cubic-bezier(0.2, 0.7, 0.3, 1) 1; }
-:is(button, a):hover > .mc.is-hi .mc-shine::after { animation: mc-shine-h 800ms ease-in-out 1 both; }
+
+/* GEAR TURN (Andy oct11 "the gears should rotate quicker when hovered upon … the icons … move a little … tilt but
+   just not as much as the cog"). An EXPLICIT exception to "nothing loops at rest" (infiniteAnimations.test history):
+   the cog turns once per 16 s; hovered / focused, a second nested layer adds ONE quick turn (Andy oct11 "a turn is
+   enough … doesnt need to constantly be turning"). The glyph bobs ±2° (hover v2 below supersedes the one-turn hover). Compositor transforms on HTML layers only. */
+.mc:not(.is-still) .mc-cog-idle { animation: mc-spin 16s linear infinite; }
+.mc:not(.is-still) .mc-badge { animation: mc-bob 2400ms ease-in-out infinite; }
+/* HOVER v2 (Andy oct11 "the cog should continue turning and the image should turn (but not turn back until I move my
+   cursor away)"): hovered, the fast layer KEEPS turning (stops the moment the pointer leaves — never at rest); the glyph
+   eases to a held tilt + enlarge and eases back on leave. Also on the roll screen's landed card (a bare .mc:hover). */
+.mc:not(.is-still) .mc-badge { transition: transform 260ms cubic-bezier(0.3, 0.7, 0.3, 1); }
+:is(:is(button, a):is(:hover, :focus-visible, :active) > .mc, .mc:hover):not(.is-still) .mc-cog-fast { animation: mc-spin 1100ms linear infinite; }
+:is(:is(button, a):is(:hover, :focus-visible, :active) > .mc, .mc:hover):not(.is-still) .mc-badge { animation: mc-tilt 380ms cubic-bezier(0.25, 0.8, 0.3, 1) forwards; }
+/* the hover tilt is a finite ANIMATION, not a transition (Andy oct11 "more smoother (not instant)"): swapping the idle bob
+   for a transform transition snapped in one frame (measured -1.6° → -12° in < 35 ms); an animation always plays its 380 ms */
+@keyframes mc-tilt { to { transform: scale(1.22) rotate(-12deg); } }
 
 @keyframes mc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes mc-spin-h { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes mc-shine { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(420%) skewX(-20deg); } }
-@keyframes mc-shine-h { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(420%) skewX(-20deg); } }
+@keyframes mc-bob {
+  0%, 100% { transform: scale(1.1) translateY(0) rotate(-2deg); }
+  50% { transform: scale(1.1) translateY(-3px) rotate(2deg); }
+}
 @keyframes mc-glow { 0% { opacity: 0.2; } 45% { opacity: 1; } 100% { opacity: 0.6; } }
 
 @media (prefers-reduced-motion: reduce) {
   .mc .mc-cog,
-  .mc .mc-shine::after,
+  .mc .mc-cog-idle,
+  .mc .mc-cog-fast,
+  .mc .mc-badge,
   .mc .mc-glow { animation: none !important; }
 }
 
-/* a card with a perk chip: the cog sits a little smaller so the chip clears the ★ row */
-.mc.has-perk .mc-art { width: 116px; height: 116px; margin-top: 4px; }
-.mc.has-perk .mc-badge { width: 116px; height: 116px; }
-.mc.has-perk .mc-pips { bottom: 5px; }
+/* a locked EARNED gear (Andy oct8): a lock + ACHIEVEMENT in the hero (it is not rolled — no odds) */
+.mc-lock { flex: none; color: var(--mc-line); }

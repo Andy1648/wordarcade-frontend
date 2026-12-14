@@ -2,6 +2,7 @@
 // and drives it through the shared clock hook + shell. All rules live in chain.js; this
 // file is glue + presentation.
 import { useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { contractEvent } from '../progress/contracts/bus.js';
 import { createChainEngine, DEAD_END_BELOW, FEW_LEFT_BELOW, heatMul } from './chain.js';
 import { loadSoloWords, loadSoloAcceptExt } from './words.js';
 import { exampleStartingWith } from '../progress/teachExample.js';
@@ -67,6 +68,11 @@ export default function ChainGame({ onExit, offerMenu = false }) {
     loadSoloWords()
       .then((d) => {
         if (live) setData(d);
+        // Andy oct8: solo takes the SAME dictionary as Word Bomb from the FIRST run — the big
+        // acceptance extension used to wait for the first run to END, so a fresh player's first
+        // game rejected ~185k real words Word Bomb accepts. Fetched once the base set is in (its
+        // merge is sliced, a few ms per slice, so a running game never hitches).
+        setTimeout(() => loadSoloAcceptExt(), 0);
       })
       .catch(() => {
         if (live) setLoadError(true);
@@ -192,6 +198,8 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
   // Lazy-load the acceptance extension on run-over (never on mount) — unrelated to wins.
   useEffect(() => {
     if (g.phase === 'over') loadSoloAcceptExt();
+    // QUESTS + CONTRACTS: a finished CHAIN run is a finished game (the quests settle their payout on it)
+    if (g.phase === 'over') contractEvent('game', { mode: 'chain', won: false, rivals: 0 });
   }, [g.phase]);
 
   // Live wins tally (item 2): what the run HAS BANKED so far — the same running total the end
@@ -420,6 +428,8 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
       comboBreaks={g.combo.breaks}
       comboStreak={g.combo.streak}
       luckyKey={g.luckyKey}
+      bestBefore={g.bestBefore}
+      bestPassKey={g.bestPassKey}
       slotMain={chainSlot.main}
       slotTags={chainSlot.labels}
       slotKey={s.k}

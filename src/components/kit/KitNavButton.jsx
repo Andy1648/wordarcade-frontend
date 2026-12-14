@@ -1,7 +1,9 @@
 // KitNavButton.jsx — the v2 02 ICON tile + 03 LEFT RAIL buttons (claude/mockups/v2/KitButtons.dc.html),
 // split from KitButton.jsx (which re-exports both) so a screen that needs only these — the menu — loads
 // only these and the shared button base (KitNavButton.css). Real <button>s, ≥ 44px, transform/opacity only.
+import LockChains from '../lockChains/LockChains.jsx';
 import { useEffect, useRef } from 'react';
+import FitText from './FitText.jsx';
 import KitIcon from './KitIcon.jsx';
 import { FX, fx } from './motion.js';
 import './tokens.css';
@@ -12,7 +14,7 @@ const cx = (...a) => a.filter(Boolean).join(' ');
 /**
  * 02 ICON tile. `tag` = rank sticker text (#4); `dot` = a count (or true) for a real to-do.
  */
-export function KitIconButton({ icon, tone = 'yellow', rot = 0, tag, tagTone, dot, ariaLabel, onClick, className, ...rest }) {
+export function KitIconButton({ icon, art, tone = 'yellow', rot = 0, tag, tagTone, dot, ariaLabel, onClick, className, ...rest }) {
   const dotRef = useRef(null);
   const tagRef = useRef(null);
   const hasDot = dot != null && dot !== false && dot !== 0;
@@ -42,7 +44,7 @@ export function KitIconButton({ icon, tone = 'yellow', rot = 0, tag, tagTone, do
       <span className="kb-lip" aria-hidden="true" />
       <span className="kb-iface">
         <span className="kb-ibar" aria-hidden="true" />
-        <KitIcon name={icon} size={44} shadow={2} extras={false} />
+        {art ? <span className="kb-art" aria-hidden="true"><img src={art} alt="" aria-hidden="true" draggable="false" /></span> : <KitIcon name={icon} size={44} shadow={2} extras={false} />}
       </span>
       {tag != null && (
         <span ref={tagRef} className={cx('kb-itag', `kb-tone-${tagTone || 'yellow'}`)}>
@@ -63,8 +65,10 @@ export function KitIconButton({ icon, tone = 'yellow', rot = 0, tag, tagTone, do
  * `value` = the live line under the label — a string, or { full, short } (a narrow slab shows `short`, e.g. "55" for "55 ROLLS") (Andy oct6 SEASON 2 #5: "1,250 WINS", "3 ROLLS", "IN 12 LV", "14/120").
  * `locked` = the gate it opens at ("R2", "LV10"): the face goes dark, the icon becomes the padlock, the value line
  * says the gate, and a tap SHAKES the face instead of opening (the button stays focusable — aria-disabled).
+ * `onLocked` = what a tap on the LOCKED tile opens after the shake (the GEARS teaser's preview, dec13: a locked tile that
+ * only shook was a dead click for a newcomer). A gate longer than a number ("75 GEMS") shrinks to the tile (FitText).
  */
-export function KitRailButton({ icon, label, tone = 'yellow', active = false, dot = false, value, locked, onClick, className, ...rest }) {
+export function KitRailButton({ icon, art, label, tone = 'yellow', active = false, dot = false, value, locked, onLocked, onClick, className, ...rest }) {
   const ptrRef = useRef(null);
   const dotRef = useRef(null);
   const faceRef = useRef(null);
@@ -78,6 +82,7 @@ export function KitRailButton({ icon, label, tone = 'yellow', active = false, do
   const click = locked
     ? () => {
         fx(faceRef.current, FX.shake);
+        if (onLocked) onLocked();
       }
     : onClick;
   const sub = locked ? locked : value;
@@ -94,7 +99,20 @@ export function KitRailButton({ icon, label, tone = 'yellow', active = false, do
         <span className="kb-shadow" aria-hidden="true" />
         <span ref={faceRef} className="kb-rface">
           <span className="kb-redge" aria-hidden="true" />
-          <KitIcon name={locked ? 'lock' : icon} size={28} shadow={2} extras={false} />
+          {locked ? <LockChains wide className="kb-chains" /> : null}
+          {/* .kb-rico: the icon's MOTION host (the menu's beat bounce + dot nudge animate it; hover/press animate the
+              svg inside), so the three never fight over one transform */}
+          <span className="kb-rico" aria-hidden="true">
+            {/* `art`: a painted image in the icon's place (the UPGRADES tile wears your POWER form) — the same .kit-icon box,
+                so every rail size / hover / beat rule sizes it like the icon it replaces */}
+            {art && !locked ? (
+              <svg className="kit-icon kit-icon--bare kb-rart" viewBox="0 0 100 100" width={28} height={28} aria-hidden="true" focusable="false" data-icon="art" style={{ '--ki-drop': '2px' }}>
+                <image href={art} x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet" />
+              </svg>
+            ) : (
+              <KitIcon name={icon} size={28} shadow={2} extras={false} />
+            )}
+          </span>
           <span className="kb-rtext">
             <span className="kb-rlabel">{label}</span>
             {sub != null && sub !== '' && (
@@ -103,7 +121,16 @@ export function KitRailButton({ icon, label, tone = 'yellow', active = false, do
                   <>
                     <span className="kb-rval-full">{sub.full}</span>
                     <span className="kb-rval-short">{sub.short}</span>
+                    {/* TILE (the 2-column desktop rail, feat/menu-rail-2col): the NUMBER big, its unit small under it */}
+                    {sub.big != null && (
+                      <span className="kb-rval-tile">
+                        <FitText className={cx('kb-rval-big', /[A-Z]{4,}/.test(String(sub.big)) && 'is-word')}>{sub.big}</FitText>
+                        <span className="kb-rval-unit">{sub.unit}</span>
+                      </span>
+                    )}
                   </>
+                ) : locked ? (
+                  <FitText className="kb-rval-lockfit fit-center">{sub}</FitText>
                 ) : (
                   sub
                 )}

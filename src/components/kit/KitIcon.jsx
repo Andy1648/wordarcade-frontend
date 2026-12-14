@@ -9,6 +9,24 @@ import { KIT_ICONS } from './kitIconsCore.js'; // the full set once kitIconData.
 import './tokens.css';
 import './KitIcon.css';
 
+// PAINTED ICONS (ART PIPELINE, Andy oct11): an icon with a painted webp in /public/icons draws that instead of its vector
+// body — same <svg> box, size, data-icon and hard drop, so every host and animation keeps working. The art is already
+// tilted and its extras are painted in, so `rot` and the extras switch don't apply.
+export const ICON_ART = Object.freeze({
+  shop: '/icons/upgrades.webp',
+  wins: '/icons/wins.webp',
+  stats: '/icons/stats.webp',
+  rebirth: '/icons/rebirth.webp',
+  gears: '/icons/gears-v2-160.webp', // nov2: the badass painted cog (ChatGPT Plus, best of 8); dec13: a 160px cut (drawn <= 68px; the 256 was ~1.9x)
+  gems: '/icons/gems.webp',
+  leaderboard: '/icons/leaderboard.webp',
+  achievements: '/icons/achievements.webp',
+  settings: '/icons/settings.webp',
+  lock: '/icons/lock.webp',
+  news: '/icons/news-128.webp', // dec13: the 128px cut like its siblings (the 256 was 3x its drawn size)
+  roll: '/rolls/vessel-icon.webp', // the COG-LOCKED GEAR CANISTER (Andy oct24: no dice) — the painted epic parts, pre-composed (claude/rolls-art/compose-icon.py)
+});
+
 export function dropFor(size) {
   return size >= 72 ? 4 : size >= 36 ? 3 : 2;
 }
@@ -31,14 +49,14 @@ export default function KitIcon({ name, size = 48, extras, shadow, title, classN
       data-icon={name}
       style={{ '--ki-drop': `${drop}px`, ...style }}
     >
-      <g
+      {ICON_ART[name] ? <image href={ICON_ART[name]} x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet" /> : <g
         transform={`rotate(${d.rot} 50 50)`}
         stroke="#0d0618"
         strokeWidth="6"
         strokeLinejoin="round"
         strokeLinecap="round"
         dangerouslySetInnerHTML={{ __html: d.body }}
-      />
+      />}
     </svg>
   );
 }

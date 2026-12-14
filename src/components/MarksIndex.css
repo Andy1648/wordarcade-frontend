@@ -16,15 +16,18 @@
   font-weight: 700;
 }
 .mx-panel {
-  width: min(100%, 1184px);
+  width: min(100%, 1600px); /* nov4: wider on a big screen — the cards now keep BORDER ROOM (below), so 6 a row at 1920 */
   height: 100%;
   box-sizing: border-box;
-  padding: 28px 48px 0;
+  --mx-pad-x: 48px;
+  padding: 28px var(--mx-pad-x) 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 22px;
-  --mc-w: 156px;
-  --mc-s: 0.8667;
+  gap: 0; /* the head → grid space is the grid's own top padding (AURA ROOM) */
+  /* R2 oct8 #5: the card at its drawn size (180×260) — every name is ≥ 18px rendered (the long-name step is 18.5),
+     the ×N dupe tag 16, the stat kind 15; the panel widens to 1366 so six still sit in a row on a laptop */
+  --mc-w: 180px;
+  --mc-s: 1;
 }
 
 /* ---- head: ← ROLL · INDEX n/N · rarity chips ---- */
@@ -32,12 +35,15 @@
 .mx-back {
   min-height: 56px;
   padding: 0 20px;
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-body);
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  font-size: var(--fs-k20);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
   background: #1a0b2e;
   border: 4px solid #5c0fa3;
   box-shadow: 6px 6px 0 #000;
@@ -58,36 +64,73 @@
 }
 .mx-count { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-h2); color: #FFE94A; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
 .mx-tiers { display: flex; gap: 8px; }
+/* GEAR POOL v2: the one-time COMMON refund line (shown on the visit after the refund, then forgotten) */
+.mx-note { flex-basis: 100%; margin: 0; font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #fff; letter-spacing: 0.04em; text-shadow: 2px 2px 0 #000; }
+.mx-note b { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-weight: 400; font-size: var(--fs-k20); color: #2EFFE0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
 .mx-tierchip {
-  width: 64px;
+  position: relative;
+  min-width: 84px;
   height: 56px;
+  padding: 8px 10px 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   background: var(--mx-fill);
-  border: 4px solid #000;
+  border: 4px solid var(--mx-line); /* the tier's colour as the chip's thick outline */
   box-shadow: 4px 4px 0 #000;
+  overflow: hidden;
 }
-.mx-tierchip-bar { width: 22px; height: 6px; background: var(--mx-line); border: 2px solid #000; }
-.mx-tierchip-num { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); color: #fff; }
-.mx-tierchip.is-complete { background: var(--mx-line); }
-.mx-tierchip.is-complete .mx-tierchip-num { color: #000; }
+/* the tier's colour as a band across the chip's top (the rarity reads before the number) */
+.mx-tierchip-bar { position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--mx-line); border-bottom: 3px solid #000; }
+/* the COUNT (Andy oct9 "index … counters so boring and tiny"): Bungee in the tier colour, black-stroked, hard shadow */
+.mx-tierchip-num {
+  width: 100%;
+  max-width: 100%;
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: var(--fs-k24);
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+}
+.mx-tierchip.is-complete { background: var(--mx-line); border-color: #000; }
 
 /* ---- the grid: every mark as its card; it scrolls, the head stays ---- */
+/* AURA ROOM (Andy oct16: "I don't want the aura for the cards to be cut off by the borders"). The scroller clips at its
+   padding box, so its padding IS the room an edge card's GearFx glow has. The biggest glow is MYTHIC/SECRET at
+   --gfx-out 42 × 0.9 = 38px, and on hover the aura box swells ×1.2 (GearFx.css): +10% of a 256×376 box = 26px sideways,
+   38px up/down. So the grid bleeds out to the panel's own edges (no extra clip line inside the panel) and pads
+   --mx-room-x / --mx-room-y — enough for the hovered mythic. The panel's head→grid gap is 0: the gap sits OUTSIDE the
+   scroller (it gives a glow no room), so the grid's own top padding is the whole space under the head. */
 .mx-grid {
+  --mx-room-x: 68px;
+  --mx-room-y: 80px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--mc-w) + 12px), 1fr));
-  row-gap: 32px;
-  column-gap: 8px;
+  /* BORDER ROOM (Andy nov4 "borders cutting each other off … a rookie mistake"): a MYTHIC / SECRET card's frame
+     variant (.mc-frame-x — horns, brackets) hangs 24 card-px outside it on every side, so two of them side by side need
+     ≥ 48px between the cards or one frame is drawn into the other; and a neighbour's aura (indexGlow: 42 × 0.55 = 23px)
+     must stop short of that frame. Cards sit ≥ 52px apart across (12 + 40) and ≥ 56px down. e2e/gear-borders.spec.js */
+  row-gap: 56px;
+  column-gap: 40px;
   justify-items: center;
   align-content: start;
   min-height: 0;
   overflow-y: auto;
+  /* never a SIDEWAYS scroll: a SECRET / MYTHIC mote drifting a px past the edge made the grid scrollable sideways and
+     flashed a horizontal scrollbar under the cards. overflow-y:auto already clips sideways here (at the edge the AURA
+     ROOM keeps clear) — this only stops the scrollbar */
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 12px 6px 40px;
+  isolation: isolate; /* the owned EPIC+ tiles' GearFx glows sit behind EVERY card (a neighbour's glow never paints over a card) */
+  margin: 0 calc(-1 * var(--mx-pad-x));
+  padding: var(--mx-room-y) var(--mx-room-x);
 }
 .mx-cell { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; }
 .mx-tile {
@@ -104,9 +147,11 @@
 .mx-tile:hover { transform: translate(-2px, -2px); }
 .mx-tile:active { transform: translate(3px, 3px); }
 .mx-tile:focus-visible { outline: 4px solid #FFE94A; outline-offset: 4px; }
+/* EQUIPPED rides the card's FOOT (audit oct25: at the top-right it sat on the tier banner — "LEGENDARY" read "LEGEND…"
+   on every screen size; the foot is the empty perk line) */
 .mx-tile-main {
   position: absolute;
-  top: -12px;
+  bottom: -12px;
   right: -10px;
   padding: 2px 8px;
   background: #FFE94A;
@@ -119,113 +164,62 @@
   color: #000;
   transform: rotate(6deg);
 }
-.mx-tile-next { font-size: var(--fs-label); color: #c9b8e8; white-space: nowrap; }
 
-/* ---- the detail sheet: a layer of THIS overlay (not its own fixed element) ---- */
-.mx-sheet-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(5, 2, 10, 0.82);
-}
-.mx-sheet {
-  position: relative;
-  width: min(100%, 620px);
-  max-height: calc(100% - 8px);
-  overflow-y: auto;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  padding: 26px 24px;
-  background: #1a0b2e;
-  border: 5px solid #000;
-  box-shadow: 8px 8px 0 #000;
-  --mc-w: 216px;
-  --mc-s: 1.2;
-  animation: mx-sheet-in 280ms cubic-bezier(.2, .9, .3, 1.3) 1 both;
-}
-.mx-sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: var(--mx-tier, #5c0fa3); }
-.mx-sheet-close {
-  position: absolute;
-  top: 14px;
-  right: 10px;
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  font-size: var(--fs-body);
-  color: #fff;
-  background: #0d0618;
-  border: 3px solid #5c0fa3;
-  box-shadow: 3px 3px 0 #000;
-  cursor: pointer;
-}
-.mx-sheet-body { display: grid; gap: 10px; min-width: 0; padding-right: 36px; }
-.mx-pips-text { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-panel); color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
-.mx-sheet-perk { display: inline-block; justify-self: start; padding: 2px 8px; background: #000; color: #2EFFE0; font-size: var(--fs-body); }
-.mx-sheet-flavour { font-size: var(--fs-body); color: #fff; line-height: 1.35; }
-.mx-sheet-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-label); letter-spacing: 0.08em; color: #c9b8e8; }
-.mx-sheet-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.mx-set {
-  min-height: 48px;
-  padding: 0 18px;
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-body);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #000;
-  background: #FFE94A;
-  border: 4px solid #000;
-  box-shadow: 5px 5px 0 #000;
-  cursor: pointer;
-  transition: transform 80ms;
-}
-.mx-set.is-on { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #fff; background: #0d0618; }
-.mx-set:active { transform: translate(3px, 3px); }
-.mx-howto { font-size: var(--fs-body); color: #FF6B3D; }
-
-@keyframes mx-sheet-in {
-  from { transform: scale(0.86) rotate(-2deg); opacity: 0; }
-  to { transform: scale(1) rotate(0deg); opacity: 1; }
-}
 
 @media (max-width: 1100px) {
-  .mx-panel { padding: 20px 24px 0; }
+  .mx-panel { --mx-pad-x: 24px; padding: 20px var(--mx-pad-x) 0; }
   .mx-head { justify-content: flex-start; }
   .mx-tiers { width: 100%; }
 }
 @media (max-height: 640px) {
-  .mx-panel { padding-top: 14px; gap: 12px; }
+  .mx-panel { padding-top: 14px; }
   .mx-title { font-size: var(--fs-h2); }
   .mx-count { font-size: var(--fs-panel); }
   .mx-back { min-height: 48px; }
   .mx-tierchip { height: 48px; }
 }
-/* phones: two cards a row */
+/* phones: ONE card a row, at a size whose stat lines READ (overlap audit oct29). Two-up, a 164px card scaled its face to
+   0.91, so the substats and the stat kind ("+25% CRIT POWER", "WINS IN WORD BOMB") — the card's actual information —
+   rendered at 12.5–12.8px, under the phone's 16px floor. A 216px card (the gear sheet's own ×1.2) puts them at 16.8px.
+   The index is a real list, so it scrolls; nothing on the card is hidden or re-typeset. */
 @media (max-width: 560px) {
-  .mx-panel { padding: 12px 12px 0; gap: 12px; --mc-w: 148px; --mc-s: 0.8222; }
+  /* two cards a row at 390: 164 + 8 + 164 = 336, which leaves 27px each side for the glow (indexGlow.js scales the
+     aura to 0.5 here, so MYTHIC's is 21px — it fits even when a desktop window's 10px scrollbar lane takes 5px a side) */
+  .mx-panel { --mx-pad-x: 12px; padding: 12px var(--mx-pad-x) 0; gap: 12px; --mc-w: 216px; --mc-s: 1.2; }
   .mx-head { gap: 10px; }
-  .mx-back { min-height: 44px; padding: 0 12px; font-size: var(--fs-label); border-width: 3px; box-shadow: 4px 4px 0 #000; }
+  .mx-back { min-height: 44px; padding: 0 12px; font-size: var(--fs-k20); border-width: 3px; box-shadow: 4px 4px 0 #000; }
   .mx-count { -webkit-text-stroke: 4px #000; }
   .mx-titlewrap { gap: 10px; }
-  .mx-tiers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-  .mx-tierchip { width: auto; height: 44px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
-  .mx-tierchip-num { font-size: var(--fs-micro); }
-  .mx-grid { column-gap: 8px; row-gap: 28px; padding: 10px 2px 32px; }
-  .mx-sheet { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 22px 14px 18px; gap: 14px; --mc-w: 180px; --mc-s: 1; }
-  .mx-sheet-body { padding-right: 0; justify-items: center; }
-  .mx-sheet-perk { justify-self: center; }
-  .mx-sheet-facts, .mx-sheet-actions { justify-content: center; }
+  .mx-tiers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .mx-tierchip { min-width: 0; width: auto; height: 46px; padding: 7px 3px 0; border-width: 3px; box-shadow: 3px 3px 0 #000; }
+  .mx-tierchip-bar { height: 6px; border-bottom-width: 3px; }
+  .mx-tierchip-num { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; text-shadow: 2px 2px 0 #000; }
+  /* fixed columns, centred: the slack goes to the two outer edges (where the glow needs it), not inside the cells */
+  /* BORDER ROOM down the column: the 216px card's frame variant hangs 29px (24 × 1.2) top and bottom, so ≥ 58px between
+     two cards. The EQUIP picker is one-up too now (nov4): two-up at 164px put the MYTHIC horns into the next card. */
+  .mx-grid { grid-template-columns: var(--mc-w); justify-content: center; column-gap: 8px; row-gap: 64px; padding: 40px 0 48px; }
+  .mx-tile-main { font-size: var(--fs-body); } /* EQUIPPED is information: the 16px floor */
 }
-@media (max-width: 340px) {
-  .mx-panel { --mc-w: 132px; --mc-s: 0.7333; }
-}
+/* (360 / 320 wide keep the one 216px INDEX card: 336 / 296px of row leaves 60 / 40px each side — more room than
+   indexGlow.js's phone aura needs; the EQUIP picker's two-up cards step down as before) */
 @media (prefers-reduced-motion: reduce) {
-  .mx-sheet { animation: none; }
-  .mx-tile, .mx-set, .mx-back { transition: none; }
+  .mx-tile, .mx-back { transition: none; }
+}
+
+/* NO SIDEWAYS SCROLL (oct21 no-scroll sweep): at 360x640 a tile's glow/shadow reached 3px past the grid, so the INDEX
+   swiped sideways as well as down. It scrolls DOWN only (a real list). */
+.mx-grid { overflow-x: hidden; }
+
+/* HOUSE-STYLE BACK BUTTON (design audit nov2 #9): ← ROLL / ← MENU were a dark face in a purple hairline — now the solid
+   kit button the ROLL screen's ← MENU wears: a purple face, a thick darker-purple outline, 8px corners, the hard offset */
+.mx-back { background: #9A1AFF; border: 5px solid #5c0fa3; border-radius: 8px; }
+.mx-back:active { box-shadow: 0 0 0 #000; transform: translate(6px, 6px); }
+@media (max-width: 560px) { .mx-back { border-width: 4px; } }
+
+/* PC FILL (Andy dec12 "fill the screen on PC"): on a big screen the grid ran six 180px cards down a 1600px column with
+   ~240px empty a side. The panel spans the window and the cards take the gear sheet's own ×1.2 (216px). BORDER ROOM
+   scales with them: a frame variant hangs 29px (24 × 1.2), so ≥ 60px across (12 + 48) and ≥ 64px down. */
+@media (min-width: 1500px) {
+  .mx-panel { width: min(100%, 1880px); --mc-w: 216px; --mc-s: 1.2; }
+  .mx-grid { column-gap: 48px; row-gap: 64px; }
 }

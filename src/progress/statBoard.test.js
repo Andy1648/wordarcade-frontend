@@ -32,11 +32,13 @@ function withStorage(seed, fn) {
 
 const MARK_IDS = [
   null, // nothing worn
-  'mk-bomber', // COMMON +% WINS (legacy id)
-  'mk-sprinter', // COMMON +% XP
-  'mk-sparky', // COMMON +BASE WINS
-  'mk-dasher', // COMMON +BASE XP
-  'mk-inkwell', // luck — touches neither stack
+  'mk-smith', // RARE +% WINS (legacy id) — GEAR POOL v2: RARE is the floor (no COMMON)
+  'mk-scholar', // RARE +% XP
+  'mk-cyclone', // RARE +BASE WINS
+  'mk-ouroboros', // RARE +BASE XP
+  'mk-slipstream', // luck — touches neither stack
+  'mk-detonator', // RARE ×1.5 WINS IN WORD BOMB — only in its mode
+  'mk-phoenix', // RARE +25% CRIT RATE — touches neither stack
   'mk-tinder', // OVERDRIVE length — touches neither stack
   'mk-nova', // EPIC +% WINS
   'mk-golem', // EPIC +BASE XP
@@ -104,13 +106,13 @@ test('the lines are Andy\'s: wins = REBIRTH · MARK · BOOST; XP = KEY · REBIRT
 test('+N BASE stats land in BASE (before every multiplier), not in a line', () => {
   withStorage(save({ mark: 'mk-singularity', rc: 1 }), () => {
     const b = statBoard();
-    assert.equal(b.wins.base, 100);
+    assert.equal(b.wins.base, 190); // 10 + MYTHIC +180 (Andy oct11 ×2); its own substats carry no BASE WINS (GEAR VARIETY)
     assert.equal(b.xp.base, 10);
   });
   withStorage(save({ mark: 'mk-kraken' }), () => {
     const b = statBoard();
     assert.equal(b.xp.base, 100);
-    assert.equal(b.wins.base, 10);
+    assert.equal(b.wins.base, 40); // KRAKEN's own substat +30 BASE WINS
   });
 });
 

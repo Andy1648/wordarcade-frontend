@@ -6,6 +6,7 @@
 import { getWins, saveWins } from './wins.js';
 import { getKeyTier, saveKeyTier, keyTierCost } from './xp.js';
 import { forgeBuys, forgeCost, forgeOne, markForgePop } from './forge.js';
+import { flagOn } from '../lib/featureFlags.js';
 // PROGRESSION v3 (SEASON2, default OFF): WINS BUY ONLY POWER — cosmetics cost GEMS (v3/econ cosmeticGemPrice), and
 // the best POWER feeds the ACHIEVEMENTS counter. OFF = every price and balance exactly as before.
 
@@ -110,20 +111,54 @@ export function getEquipped() {
   }
   return { popStyle, soundPack };
 }
+/** Fired on window when the equipped look / sound changes — the menu re-reads its LOOK (popLooks.js). */
+export const EQUIP_CHANGE = 'taw:equip-change';
 export function saveEquipped(eq) {
+  sessionPop = null; // a real equip ends the owner's session-only wear (below)
   try {
     localStorage.setItem(EQUIPPED_KEY, JSON.stringify(eq));
   } catch {
     /* storage blocked */
   }
+  // the menu's pops re-dress on an equip (popLooks.js — the LOOK is read once per menu session, and again on this)
+  try {
+    window.dispatchEvent(new Event(EQUIP_CHANGE));
+  } catch {
+    /* no window (node) */
+  }
+}
+
+// OWNER TRY-LOOKS (Andy oct26 "i want to playtest all the key looks"): with `?trylooks=1` any pop style can be worn for
+// THIS PAGE LOAD — module memory only: never written to taw.equipped, so never saved, backed up or synced to the cloud,
+// and the XP multiplier still reads the REAL equip (equippedPopMult). Without the flag it is a no-op.
+export const TRY_LOOKS_FLAG = 'trylooks';
+let sessionPop = null;
+export function tryLooksOn() {
+  return flagOn(TRY_LOOKS_FLAG);
+}
+/** Wear a pop style for the session (owner flag only); null takes it off. Returns whether it applied. */
+export function wearForSession(id) {
+  if (!tryLooksOn()) return false;
+  sessionPop = id && POP_IDS.has(id) ? id : null;
+  try {
+    window.dispatchEvent(new Event(EQUIP_CHANGE));
+  } catch {
+    /* no window (node) */
+  }
+  return true;
+}
+/** The pop style the menu's pops wear: the owner's session pick, else the saved equip. */
+export function wornPopStyle() {
+  return sessionPop || getEquipped().popStyle;
 }
 
 export function getEquippedSoundPack() {
   return getEquipped().soundPack;
 }
 
-// The legacy XP multiplier carried by an item id (1.0 if unknown / has none). v11: NOT applied to any XP
-// (cosmetics are looks only). Pure lookups over the catalog above.
+// The XP multiplier carried by an item id (1.0 if unknown / has none). POP STYLES PAY AGAIN (oct24, Andy: "each gives
+// an XP MULTIPLIER (like v1)"): the equipped pop style's xpMult rides every XP-per-key read (letterXp.letterXpNow and
+// the menu's readGain), cached per equip (EQUIP_CHANGE) so no key reads storage. Sound packs stay looks only.
 export function xpMultOf(id) {
   const it = itemById(id);
   return it && Number.isFinite(it.xpMult) && it.xpMult > 0 ? it.xpMult : 1;

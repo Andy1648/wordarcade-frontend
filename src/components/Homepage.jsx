@@ -1,30 +1,43 @@
 // Homepage.jsx
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
+import OverlaySkeleton from './OverlaySkeleton';
 import { rollsEnabled } from '../progress/rollsFlag';
-import { GAMES } from '../gameData';
+import { GAMES, ALWAYS_SHOWN } from '../gameData';
+import { pickMenuModes, readMenuPicks, bumpMenuPick, MENU_CARD_MAX } from '../progress/menuModes.js';
+import { masteryWords } from '../progress/mastery.js';
 import { useSound } from '../contexts/SoundContext';
+import { playWipe } from '../lib/navWipe';
 import { sfx, setMuted as setJuiceMuted } from '../juice';
 import GameCard from './GameCard';
 import { MenuXpFx } from './MenuXp';
 import { KitXpBar } from './kit/KitXpBar.jsx';
-import { MenuIcons, MenuRail, MenuMarkChip, focusNav } from './MenuNav';
+import { useMenuRoomsPoll } from './menuRoomsPoll.js';
+// OPEN ROOMS (nov2): the panel / chip are a lazy chunk (payload ratchet), mounted once the first public_rooms reply lands
+const MenuRooms = lazyWithReload(() => import('./MenuRooms.jsx'), 'MenuRooms');
+import { MenuIcons, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
 import { useXpCapture } from '../progress/useXpCapture';
 import { letterXpNow } from '../progress/letterXp';
+import { nextLevelChest, climbPeak } from '../progress/v3/levelChest.js';
 import { useWinsBalance } from '../progress/useWinsBalance';
 import { consumePendingWinsStamp, hasSeenWinsHint, markWinsHintSeen } from '../progress/wins';
-import { consumePendingRebirth, getRebirths, rebirthThreshold, needAt, loadProgress, getKeyTier, keyTierCost } from '../progress/xp';
-import { peekRebirthNow, takeRebirthNow, isRebirthReadyNow } from '../progress/rebirthNow';
-import RebirthReadyButton from './RebirthReadyButton';
-import BoostPill from '../frenzy/BoostPill';
+import { consumePendingRebirth, getRebirths, rebirthThreshold, needAt, loadProgress, getKeyTier, tableRebirthThreshold } from '../progress/xp';
+import { careerLevel } from '../progress/popGrowth';
+import { powerForm } from '../progress/powerArt.js';
+import { peekRebirthNow, takeRebirthNow, isRebirthReadyNow, nextRebirthStep } from '../progress/rebirthNow';
+import { rebirthWordsShort, lifetimeGameWords } from '../progress/rebirthWords';
 import { setStatsTab } from '../lib/statsTab';
-import { rebirthRushNotice, clearRebirthRushNotice } from '../progress/econMigrate';
 import { getStreak } from '../progress/streak';
 import { modeOpened as evModeOpened, lockedModeClicked as evLockedModeClicked, firstWinsEarned as evFirstWinsEarned, streakDay as evStreakDay, refreshSessionProps } from '../lib/events.js';
-import { canAffordAny, buyKeyPower } from '../progress/shop';
+import { canAffordAny, buyKeyPower, wornPopStyle, EQUIP_CHANGE } from '../progress/shop';
+// THE KIT's BAR (oct27): a worn POP STYLE dresses the whole XP bar. kitArt.js (+ its kitBar.css) is a LAZY chunk,
+// imported only while a paid look is worn — CLASSIC never fetches it, so it never weighs on the first paint.
 import { runAutomation } from '../progress/stars';
 import { isModeLocked } from '../progress/modeAccess';
 import { peakLevel } from '../progress/peakLevel';
+import { liveReveal } from '../progress/reveal';
+import { gearsGate } from '../progress/gearsGate'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
+import TitlePlay from './TitlePlay.jsx'; // the fresh menu's TITLE (hero + PLAY) — stage 0 of the reveal
 // unlock-ladder: FRAME cosmetics + the NEXT-unlock teaser. The ladder's THEME half was dropped
 // on merge — main's themes system (syncThemeUnlocks above) supersedes it — so this only supplies
 // LV-badge frames now (see unlockLadder.js LADDER, frames-only).
@@ -43,7 +56,7 @@ const MarksIndex = ROLLS
   ? lazyWithReload(() => import('./rollScreen/RollScreen'), 'RollScreen')
   : lazyWithReload(() => import('./MarksIndexLegacy'), 'MarksIndexLegacy');
 import { markById, unlockedMarks, getEquippedMark, hasUnseenMarks, markMarksSeen, takeMarkRankUp, MARK_RANK_NAMES, markBlurbAt, marksRevealed, equipMark, MARKS_UNLOCK_LEVEL } from '../progress/marks';
-import { wornMarkId, markEntry, loadRollState, collection, ROLL_MARKS } from '../progress/markRollsCore'; // the menu chip only — the roll system is lazy with MARKS
+import { wornMarkId, markEntry, loadRollState } from '../progress/markRollsCore'; // the menu chip only — the roll system is lazy with MARKS
 import { useGems } from './gems/GemChip';
 import { canAffordRoll, ROLL_PRICE_GEMS } from '../progress/gemsCore';
 import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
@@ -52,26 +65,39 @@ import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
 // than showing a silhouette, because a mark you cannot have is only interesting if it is a goal.
 const ACH_NAME = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.secret ? 'A SECRET' : a.name]));
 import Spotlight from './Spotlight';
-import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen } from '../progress/onboarding';
+import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen, isGamesTourDue, setGamesTourDue } from '../progress/onboarding';
+
+// FIRST-RUN TOUR timing: wait out the intro (the READY? sweep + knife-split, as PatchNotesHost's SLICE_WAIT_MS), a beat
+// between the steps, and a short hold on step 2 so a tap still in flight from step 1 cannot dismiss it
+const TOUR_WAIT_MS = 2600;
+const TOUR_GAP_MS = 1200;
+const TOUR_HOLD_MS = 700;
+const TOUR_READ_MS = 1800; // step 2: a LETTER closes it only after this long up (a tap / Enter / Esc / Space after the hold)
+let tourWaited = false; // the intro plays on the first menu of a page load only
+import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
 import MobileMenu from './MobileMenu';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
+import { patchSeen } from './patchNotes/patchSeen.js';
+import { mainFaceSrc, titleHeroSrc } from '../cast/mainFace.js';
+import { wornAvatarFrame, KIT_CHANGE } from '../cast/avatarFrame.js';
+const AvatarFrame = lazyWithReload(() => import('../cast/AvatarFrame.jsx'), 'AvatarFrame'); // only when a frame is worn (payload ratchet)
 import { useClaims } from '../claims/useClaims.js';
 import { queueClaim, trimClaimInbox } from '../progress/claims.js';
 import { moments } from '../lib/moments';
 import { momentOpts, MENU_MOMENTS, CARD_MS, WALL_SETTLE_MS } from '../lib/menuMoments';
 import { useMomentHold } from '../lib/useMomentSlot';
-import { LEADERBOARD_ENABLED, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
+import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
 // Rare one-shot moments ride their own lazy chunks: they render on a tiny fraction of menu visits,
 // so they stay out of the homepage's initial payload (e2e/payload-budget ratchet).
-// CARD PAGES controls (arrows, dots, keys, swipe): only a short-wide desktop ever fetches these.
-const CardPager = lazyWithReload(() => import('./CardPager.jsx'), 'CardPager');
+const ProfilePopup = lazyWithReload(() => import('./profile/ProfilePopup.jsx'), 'ProfilePopup');
 const RankUpMoment = lazyWithReload(() => import('../leaderboard/RankUpMoment.jsx'), 'RankUpMoment');
 const DevResetNotice = lazyWithReload(() => import('../leaderboard/DevResetNotice.jsx'), 'DevResetNotice');
 // T (Andy oct2): the unlock tutorials — lazy, mounted only on a settled menu past LV1 (see below)
 // Overlays that only render when opened load on first open (payload ratchet; H2 batch offset).
 const LockedPreviewDialog = lazyWithReload(() => import('./LockedPreviewDialog'), 'LockedPreviewDialog');
+const GearsLockedPreview = lazyWithReload(() => import('./gearsPreview/GearsLockedPreview'), 'GearsLockedPreview');
 // PROGRESSION v3 (SEASON2, default OFF): no menu claim notifications (claims.js is empty in season 2); every claim
 // lives in ACHIEVEMENTS (gems) — V3.Trophy takes the ACHIEVEMENTS tile's place in the top-right cluster. OFF = unchanged.
 // The REWARDS panel loads on first open (H4 payload offset): only the small ClaimPopup is on the menu at rest.
@@ -89,30 +115,56 @@ const warmModeDialog = () => {
 // The NEW SYSTEM / NEW MARK reveal sticker loads when a claim reveals (payload ratchet).
 const ClaimReveal = lazyWithReload(() => import('../claims/ClaimReveal.jsx'), 'ClaimReveal');
 const TutorialHost = lazyWithReload(() => import('../tutorials/TutorialHost.jsx'), 'TutorialHost');
+const PatchNotesHost = lazyWithReload(() => import('./patchNotes/PatchNotesHost.jsx'), 'PatchNotesHost');
+const PatchNotesReplay = lazyWithReload(() => import('./patchNotes/PatchNotes.jsx'), 'PatchNotes');
+// SIGN IN WITH GOOGLE (085): a restore still waiting on the player's OK (the popup's own landing mounts itself: mountLanding.jsx)
+import { GOOGLE_ON } from '../leaderboard/googleFlag.js';
+const AuthLanding = lazyWithReload(() => import('./account/AuthLanding.jsx'), 'AuthLanding');
+const authLanding = () => {
+  if (!GOOGLE_ON) return false; // VITE_GOOGLE_ON off: no landing, ever (googleFlag.js)
+  try { return !!localStorage.getItem('taw.auth.pending'); } catch { return false; }
+};
+// the paid gems' flight (KitFly) — lazy: it mounts only when a purchase owes the GEMS pill a flight, never on boot
+const GemFly = lazyWithReload(() => import('./kit/KitFly.jsx').then((m) => ({ default: m.KitFlyLayer })), 'GemFly');
+// YOUR GEAR → the worn gear's sheet (Andy oct9): the INDEX's GEAR SHEET, loaded on the tap (payload ratchet)
+const EquipScreen = lazyWithReload(() => import('./EquipScreen.jsx'), 'EquipScreen');
 import LiveTicker from '../leaderboard/LiveTicker.jsx';
 import { announceTick, isLevelMilestone } from '../leaderboard/live.js';
 import useMediaQuery from '../lib/useMediaQuery';
-import { formatNum } from '../format';
+import { formatNum, formatShort } from '../format';
 import { hasPlayedBefore } from '../visitHistory';
 import { V3, SEASON2 } from '../progress/season';
-import { rankTitle } from '../progress/rank'; // v3 (SEASON2): V3.Trophy — the ACHIEVEMENTS trophy, installed with the v3 chunk
+import { leagueOf, leagueMove, LEAGUE_ART } from '../leaderboard/leagues.js';
+import { takeRefundNote } from '../progress/cosmeticsRetire';
+import DailyTile from './contracts/DailyTile.jsx'; // DAILY CONTRACTS + the streak flame (joins the rail)
+import { PAYMENTS_ON } from '../payments/flag.js';
+import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (default OFF): the lazy pick-up below
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
+import { preloadMode } from '../lib/modePreload';
 
 // PHONE FIRST SCREEN (feat/mobile-first-screen). At or below this width the menu renders as
 // three full-width typographic rows instead of the card grid — see MobileMenu.jsx. This is a
 // RENDER branch, not a CSS one, because the win is the ~390 card nodes never mounting.
 const PHONE_MENU_QUERY = '(max-width: 480px)';
 
-// CHROMEBOOK PAGES (feat/chromebook-card-pages, Andy oct5: "game cards are flattened and look
-// horrendous" at 1366x657 / 1280x551). A short-wide desktop cannot give six cards a 3:4 box at a
-// readable width — the fit-math fell back to SQUAT cards. On these viewports the menu shows
-// CARDS_PER_PAGE cards at the full 3:4 ratio and flips between pages (arrows, swipe, ←/→ keys) with
-// a two-dot indicator. Tall screens (> 700px) and anything ≤ 760px wide keep their layout exactly.
-const PAGED_MENU_QUERY = '(min-width: 761px) and (max-height: 700px)';
-const CARDS_PER_PAGE = 3;
-const CARD_PAGES = Math.ceil(GAMES.length / CARDS_PER_PAGE);
+// SHORT-WIDE DESKTOP (the old CHROMEBOOK PAGES query). The menu used to page three cards at a time here
+// behind ← / → arrows; since feat/menu-six-grid the cards are one 3-across grid with no arrows: the six modes
+// you open most fill the first screen (progress/menuModes.js), the next row peeks in under them, and the cards
+// area scrolls down to the rest (Andy nov25). The query picks the stage's centre-column arrangement (data-paged).
+const PAGED_MENU_QUERY = '(min-width: 761px) and (min-aspect-ratio: 5/4)';
+// the right-column PROFILE layout on the wide paged menu: 'chip' (default) | 'slab' (?menu=slab — for comparing)
+const MENU_VARIANT = (() => { try { return new URLSearchParams(window.location.search).get('menu') === 'slab' ? 'slab' : 'chip'; } catch { return 'chip'; } })();
+const PAGED_CARD_MAX_W = 560;
+// the scrolling grid (short-wide stage): rows on the first screen, and how much of the next row peeks in under them
+const MENU_VIS_ROWS = 2;
+// the filled grid's narrowest card: its pay line steps down to 13px there and wraps whole at "/ WORD" (GameCard.css)
+const FILL_CARD_MIN_W = 130;
+// the third row's visible strip: ~6% of the cards area, 24-44px — plainly "there's more"; on a short Chromebook
+// (1366x657) as little height as the cards can spare (two full rows there already use every pixel at 3:4), and under
+// a 400px cards area (1280x551, 1163x501) a 12px sliver, so the squat cards keep room for their names
+const menuPeekPx = (regionH) => (regionH < 400 ? 12 : Math.min(44, Math.max(24, Math.round(regionH * 0.06))));
 
 // How long a queued connect attempt shows the plain CONNECTING… state before we
 // assume a COLD START (the Render free tier sleeps when idle and takes ~30-60s to
@@ -121,6 +173,21 @@ const CARD_PAGES = Math.ceil(GAMES.length / CARDS_PER_PAGE);
 // dev/test override (?coldstart=<ms>, 0-60000) lets E2E trip the phase-2 copy
 // without a real 4s wait. The connect/auto-fire flow itself is untouched.
 const COLD_START_HINT_MS = 4000;
+// GIVE UP on a connect after 75 s: past the 30–60 s Render cold start, so a real wake-up still lands.
+// ?giveup=<ms> (0-120000) is the same kind of test seam as ?coldstart=.
+const CONNECT_GIVE_UP_MS = 75000;
+function connectGiveUpMs() {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('giveup');
+    if (raw != null) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 0 && n <= 120000) return n;
+    }
+  } catch {
+    /* location unavailable */
+  }
+  return CONNECT_GIVE_UP_MS;
+}
 function coldStartHintMs() {
   try {
     const raw = new URLSearchParams(window.location.search).get('coldstart');
@@ -145,7 +212,12 @@ const barSeen = { level: null, frac: 0 };
 // One cloud check per PAGE LOAD (restore + the dev's reset flag) — see the effect below.
 let cloudBootChecked = false;
 
-export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic }) {
+// the word the nav wipe flashes as each menu sheet opens = that sheet's own title (closing wipes back with no word)
+const SHEET_WIPE_WORDS = { roll: 'ROLL', index: 'INDEX', gear: 'YOUR GEAR', gear2: '2ND GEAR', claims: 'REWARDS', profile: 'PROFILE' };
+
+let paidAsked = false; // PAID GEMS: the pick-up runs once a page load
+
+export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, onOddball, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic, rooms = null, onRefreshRooms = null, onJoinPublicRoom = null, onWatchPublicRoom = null, onCreatePublic = null, playerName = '' }) {
   // Once any navigation action fires we're about to transition away; lock the
   // buttons so a rapid second click can't double-fire. State resets naturally
   // because the component unmounts on the screen change.
@@ -154,7 +226,19 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const isPhoneMenu = useMediaQuery(PHONE_MENU_QUERY);
   // Short-wide desktop (Chromebook / 125%-scaled laptop): the card row pages, 3 full-ratio cards a page.
   const isPagedMenu = useMediaQuery(PAGED_MENU_QUERY) && !isPhoneMenu;
-  const [cardPage, setCardPage] = useState(0);
+  // the paged desktop's right column (≥ 1200px, Homepage.css .hp-main) carries the DAILY chip; the icon cluster's
+  // flame is only RENDERED where that column isn't — a CSS-hidden twin kept its dot in the DOM under nothing (oct19-ui)
+  const hasMainColumn = useMediaQuery('(min-width: 1200px)') && isPagedMenu;
+  // THE SIX CARDS (progress/menuModes.js): the six modes this browser opens most (featured pinned), the rest
+  // under MORE GAMES. Read ONCE per menu mount, so a card never swaps seats while the menu is up.
+  const [menuModes] = useState(() => {
+    const words = {};
+    for (const g of GAMES) { try { words[g.id] = masteryWords(g.id); } catch { words[g.id] = 0; } }
+    return pickMenuModes({ games: GAMES, picks: readMenuPicks(), words, pinned: ALWAYS_SHOWN, max: MENU_CARD_MAX });
+  });
+  // every mode is on the grid: the six most-opened first (they fill the first screen), the rest in the rows below —
+  // the cards area scrolls down to them (Andy nov25 "make it scrollable downwards")
+  const menuGames = useMemo(() => [...menuModes.shown, ...menuModes.more], [menuModes]);
   // The phone menu's TYPE A WORD hook (WordHook.jsx) is for visitors who have never started a
   // game. Read once per mount: starting a round navigates away, so it is gone on the way back.
   const [firstTimer] = useState(() => !hasPlayedBefore());
@@ -166,6 +250,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // the socket is already open this path is byte-identical to firing immediately.
   const [connecting, setConnecting] = useState(null); // 'create' | 'join' | null
   const pendingActionRef = useRef(null);
+  // GIVE UP (dec12): a server that never answers used to leave CREATE / JOIN on WAKING THE SERVER… forever — and the
+  // whole menu disabled (`navigating` never came back). The wait now ends: at CONNECT_GIVE_UP_MS (a Render cold start
+  // is 30–60 s, so this stays honest about the wake-up) or at once with no internet. Then the dialog shows SERVER
+  // ASLEEP with TRY AGAIN (the same intent, re-armed) and PLAY SOLO (a precached mode). Presentation + this timer only:
+  // the socket, its reconnect loop and every message handler are untouched — the socket keeps retrying underneath.
+  const intentRef = useRef(null); // { controlId, action } — the last connect intent, for TRY AGAIN
+  const connectStartRef = useRef(0); // when the current wait began (the socket's backoff flips wsStatus; the clock must not restart)
+  const [gaveUp, setGaveUp] = useState(null); // null | { controlId, offline }
 
   // Run a connect-dependent action now if the socket is open; otherwise record
   // the intent (and which control to show "CONNECTING…" on) for auto-fire.
@@ -178,6 +270,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // synchronously, this commits in the same batch as the view swap and never
     // paints, so the warm path stays instant.) The pending state is cleared on the
     // serverEventId bump (see the effect below), not here.
+    intentRef.current = { controlId, action };
+    connectStartRef.current = Date.now();
+    setGaveUp(null);
     setConnecting(controlId);
     if (wsStatus === 'open') {
       action();
@@ -191,6 +286,23 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // do NOT clear `connecting` here: the socket opening is only the FIRST half of
   // the wait — quickplay/daily then round-trip create+start before the view flips
   // on game_started. The pending state is cleared on the serverEventId bump below.
+  // EVERY VISITOR GETS A NAME (Andy oct13): on the first key / tap, a browser with no board name claims a generated
+  // one (leaderboard/autoName.js — lazy, once per load, never in the way). No sign-up step in front of the board.
+  useEffect(() => {
+    if (!LEADERBOARD_ENABLED) return undefined;
+    const go = () => {
+      window.removeEventListener('keydown', go, true);
+      window.removeEventListener('pointerdown', go, true);
+      import('../leaderboard/autoName.js').then((m) => m.autoName()).catch(() => {});
+    };
+    window.addEventListener('keydown', go, true);
+    window.addEventListener('pointerdown', go, true);
+    return () => {
+      window.removeEventListener('keydown', go, true);
+      window.removeEventListener('pointerdown', go, true);
+    };
+  }, []);
+
   useEffect(() => {
     if (wsStatus === 'open' && pendingActionRef.current) {
       const action = pendingActionRef.current;
@@ -210,6 +322,40 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     setConnecting(null);
     pendingActionRef.current = null;
   }, [serverEventId]);
+
+  // Stop waiting: drop the queued intent and hand the menu back (nothing fires if the socket opens later).
+  const cancelConnect = useCallback(() => {
+    pendingActionRef.current = null;
+    setConnecting(null);
+    setNavigating(false);
+  }, []);
+  useEffect(() => {
+    if (!connecting || wsStatus === 'open') return undefined;
+    const giveUp = () => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      cancelConnect();
+      setGaveUp({ controlId: connecting, offline });
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      giveUp();
+      return undefined;
+    }
+    const left = Math.max(0, connectStartRef.current + connectGiveUpMs() - Date.now());
+    const t = setTimeout(giveUp, left);
+    window.addEventListener('offline', giveUp);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('offline', giveUp);
+    };
+  }, [connecting, wsStatus, cancelConnect]);
+  // TRY AGAIN: the same intent, re-armed (fires the instant the still-retrying socket opens).
+  function retryConnect() {
+    const it = intentRef.current;
+    if (!it) return;
+    sound.click();
+    setNavigating(true);
+    runWhenConnected(it.controlId, it.action);
+  }
 
   // COLD-START HINT (presentation only): while a connect attempt is pending and
   // the socket still isn't open, arm a per-attempt timer; when it fires we flip
@@ -232,6 +378,12 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // and after an equip — the earned-achievement set only changes on a grant, which re-renders the
   // menu anyway.
   const [showMarks, setShowMarks] = useState(false);
+  // a gear sheet's "SEE ACHIEVEMENT" (lib/openAchievement.js): the gear layer closes so the ACHIEVEMENTS screen is on top
+  useEffect(() => {
+    const close = () => setShowMarks(false);
+    window.addEventListener('taw:open-achievement', close);
+    return () => window.removeEventListener('taw:open-achievement', close);
+  }, []);
   // REWARDS (Andy oct2): non-game rewards wait here until claimed; the button + its count only
   // exist while something is pending (the badge IS the notification).
   const claims = useClaims();
@@ -251,14 +403,48 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   useEffect(() => {
     if (hasUnseenMarks(markIdsKey ? markIdsKey.split(',') : [])) setMarksNew(true);
   }, [markIdsKey, claims]);
-  // First-run MENU spotlight: shown once ever, dismissed by the first key/click (which still
-  // counts). Init from the persisted flag so it never flashes for a returning player.
-  const [showMenuSpot, setShowMenuSpot] = useState(() => !hasSeenMenuSpotlight());
+  // FIRST-RUN TOUR (Andy oct14 "people dk how to play … type for xp, games for wins … should instantly show for new
+  // accts"): TWO spotlights, phone and desktop — 1 TYPE = XP (the level bar), then 2 GAMES = WINS (the Word Bomb
+  // card / row; wins buy POWER, the multiplier). Step 1 is the old once-ever menu spotlight (same seen flag), so a
+  // returning player never sees either. It waits for the intro (the READY? sweep + knife-split): mounted behind it,
+  // the key/tap that skipped the intro used to dismiss it unseen. 0 = none · 1 = TYPE · 2 = GAMES.
+  const [tourStep, setTourStep] = useState(() => (!hasSeenMenuSpotlight() ? 1 : isGamesTourDue() ? 2 : 0));
+  const [tourReady, setTourReady] = useState(tourWaited);
+  useEffect(() => {
+    if (tourReady || !tourStep) return undefined;
+    const t = setTimeout(() => { tourWaited = true; setTourReady(true); }, TOUR_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [tourReady, tourStep]);
+  const showMenuSpot = tourStep !== 0; // blocks the tutorials / patch notes for the whole tour, gap included
+  // PATCH NOTES: returning = had already seen the menu spotlight when this menu mounted (fixed for the mount)
+  // ALL RANKS popup (Andy oct11): the RANK plate opens it
+  // Andy oct12 "make sure it does show up on everyone's screen": EVERY player with this release unseen gets it after
+  // the knife-split — a first-timer too, once the menu spotlight is done (it blocks the host until then)
+  const [patchDue] = useState(() => !patchSeen());
+  // the UPDATE LOG tile (top-right cluster) re-opens the notes any time; the gift still pays only once
+  const [showPatch, setShowPatch] = useState(false);
+  // PROFILE (oct17): your hero + stats + description, a popup off the right column (paged) or the icon cluster (else)
+  const [showProfile, setShowProfile] = useState(false);
+  const [mainId, setMainId] = useState(null); // null = read from storage (mainFaceSrc); the popup reports a change
+  const openProfile = useCallback(() => setShowProfile(true), []);
   // T: unlock tutorials mount once the menu has settled (the arrival wipe) and the mount-time moments — a
   // rank-up waits on the network — have announced themselves; from there the queue orders them (H5)
   const [tutReady, setTutReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setTutReady(true), 4500); return () => clearTimeout(t); }, []);
-  const dismissMenuSpot = () => { markMenuSpotlightSeen(); setShowMenuSpot(false); };
+  const tourNextRef = useRef(0);
+  useEffect(() => () => clearTimeout(tourNextRef.current), []);
+  // step 1 → (a beat, so the first XP lands where they are looking) → step 2 → done
+  const dismissMenuSpot = useCallback(() => {
+    if (tourStep === 1) {
+      markMenuSpotlightSeen();
+      setGamesTourDue(true);
+      setTourStep(-1); // between steps: nothing drawn, the tutorials / patch notes still wait
+      tourNextRef.current = setTimeout(() => setTourStep(2), TOUR_GAP_MS);
+    } else {
+      setGamesTourDue(false);
+      setTourStep(0);
+    }
+  }, [tourStep]);
   // "This browser has seen the menu" — recorded on MOUNT (not on any interaction), because the
   // only reader is the solo run-over offer, which exists to pitch the rest of the game to a
   // stranger who has never been here. Seeing the menu at all disqualifies you from that pitch.
@@ -270,6 +456,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // a level-gated CHAIN/FUSE card; closes on scrim/Escape/✕. No play button.
   const [lockedPreview, setLockedPreview] = useState(null);
   const { sound, muted } = useSound();
+  const news = useMemo(() => ({ onClick: () => { sound.click(); setShowPatch(true); } }), [sound]);
 
 
   // ---- Cards peek-scroll region (presentational) -------------------------------
@@ -292,6 +479,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // at that width. Bailing here also keeps the resize handler's layout reads off phones.
     if (isPhoneMenu) return undefined;
     let raf = 0;
+    let lastRegionH = 0; // the cards region's height as the last fit left it (the ResizeObserver below compares against it)
     // ---- CARD FIT (fix/card-fit-height) ------------------------------------------------------
     // The cards used to be the largest 3:4 box the region's HEIGHT allowed, so a short laptop got
     // a 171px card and its payout line ran 56-126px off the edge. Now a card has a MINIMUM width —
@@ -333,8 +521,10 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         // narrow or short card (then it measures 0), so it never sets the minimum card width; the
         // slot is sized to the WIDER of the two lines, not their sum.
         const tail = textEm(el.querySelector('.game-card-perk-tail'));
-        whole = Math.max(whole, all - tail, tail);
-        chunk = Math.max(chunk, all - per - mult - tail, perMax, mult);
+        // the WINS icon (Andy oct10) is no text — its box + gap, in em of the line (KitIcon 22px at the line's size)
+        const ico = el.querySelector('.game-card-payout-ico') ? 1.85 : 0;
+        whole = Math.max(whole, all - tail + ico, tail);
+        chunk = Math.max(chunk, all - per - mult - tail + ico, perMax, mult);
       }
       return { whole, chunk };
     };
@@ -400,6 +590,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     };
 
     const compute = () => {
+      // e2e/menu-fit-once.spec.js counts fit runs (each is several forced layouts of the whole menu: ~100-200 ms at 4x CPU)
+      try { window.__tawMenuFits = (window.__tawMenuFits || 0) + 1; } catch { /* no window */ }
       // Reset to the natural (unscaled) size for a clean, non-compounding measurement.
       stage.style.setProperty('--menu-scale', '1');
       stage.style.height = '';
@@ -407,16 +599,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       const grid = stage.querySelector('.homepage-cards-grid');
       const scroll = stage.querySelector('.homepage-cards-scroll');
       if (!region || !grid || !scroll) return;
-      // PAGED: every page is shown while measuring (data-measuring lifts the off-page hide), so the
-      // minimum width and each card's --bar-text-h come from ALL six cards — flipping never re-fits.
-      // The region's height is the stage's leftover either way (flex-grown, min-height 0), so the
-      // extra row this costs for the length of this synchronous pass changes nothing it reads.
-      if (isPagedMenu) grid.setAttribute('data-measuring', '');
-      try {
-        fit(region, grid, scroll);
-      } finally {
-        grid.removeAttribute('data-measuring');
-      }
+      fit(region, grid, scroll);
+      // the fit's OWN change to the region is not an input: remember it, so the observer below does not fit again for it
+      lastRegionH = region.clientHeight;
     };
     const fit = (region, grid, scroll) => {
       const minW = measureMinW(grid);
@@ -438,50 +623,72 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           const scale = Math.max(0.4, Math.min(1, cur * (1 - deficit / logoH)));
           stage.style.setProperty('--menu-scale', scale.toFixed(4));
         }
+        // The region shares an AUTO grid row (the foot), so two rows of tall cards can stretch it past the
+        // stage: read its height with the cards collapsed (mount / resize only — the real size is set below).
+        grid.style.setProperty('--card-h', '0px');
         let regionH = region.clientHeight;
         // Available WIDTH from the REGION (full, stable) minus the scroll's gutter — never from the
         // shrink-to-content grid, which would feed its own card width back in.
         const scs = getComputedStyle(scroll);
         const gutter = (parseFloat(scs.paddingLeft) || 0) + (parseFloat(scs.paddingRight) || 0);
         let availW = region.clientWidth - gutter;
-        // PAGED: the pager row (← • • →) sits UNDER the cards, in flow — paid for here so the 3:4 cards
-        // never overlap or clip it. The arrows are not beside the cards any more (Andy oct6 SEASON 2 #5:
-        // the cards sit on the page's centre line, under the wordmark — the region is the centre column).
+        // The scrolling cards area (short-wide stage): its own padding (room for the cards' hard shadow + hover
+        // lean inside the scrollport) comes off the height, and a stable scrollbar gutter off the width.
         if (isPagedMenu) {
-          const nav = region.querySelector('.homepage-cards-nav');
-          if (nav) regionH -= nav.offsetHeight + (parseFloat(getComputedStyle(nav).marginTop) || 0);
+          regionH -= (parseFloat(scs.paddingTop) || 0) + (parseFloat(scs.paddingBottom) || 0);
+          availW -= Math.max(0, scroll.offsetWidth - scroll.clientWidth);
         }
-        if (regionH <= 0 || availW <= 0) return null;
         const gcs = getComputedStyle(grid);
         const colGap = parseFloat(gcs.columnGap) || 14;
+        if (regionH <= 0 || availW <= 0) { grid.style.removeProperty('--card-h'); return null; }
         const rGap = parseFloat(gcs.rowGap) || colGap;
         const count = grid.querySelectorAll('.game-card-magnet').length || 5;
         // NEVER THREE ACROSS ON A <360px SCREEN (exactly two columns there; the region scrolls).
-        // PAGED: one row of CARDS_PER_PAGE, the other cards are a flip away.
+        // SCROLLING GRID (feat/menu-six-grid, Andy nov25): on the short-wide stage the cards are three across; the
+        // first TWO rows (six cards) fill the first screen and the third row PEEKS in under them (menuPeekPx), so
+        // the scroll down to the rest is obvious. Elsewhere (a portrait window) every card fits, no scroll.
+        // FILLED (dec10, Andy: "theres so much extra space for the game cards to be bigger"): with seven modes the desktop
+        // shows EVERY card in two rows that take the whole area, four over three wider ones (Homepage.css [data-fill]).
+        // No scroll, no empty band beside the cards.
+        const fill = isPagedMenu && count >= 7 && count <= 8 && (availW - 3 * colGap) / 4 >= FILL_CARD_MIN_W;
+        if (fill) {
+          const w = (availW - 3 * colGap) / 4;
+          const h = (regionH - rGap) / 2;
+          grid.setAttribute('data-fill', '');
+          grid.setAttribute('data-cols', '4');
+          grid.style.setProperty('--cards-cols', '4');
+          grid.style.setProperty('--card-w', `${Math.floor(w)}px`);
+          grid.style.setProperty('--card-h', `${Math.floor(h)}px`);
+          return { ...cardShortfall(grid), rows: 2 };
+        }
+        grid.removeAttribute('data-fill');
         const LAYOUTS = isPagedMenu
-          ? [[Math.min(CARDS_PER_PAGE, count), 1]]
-          : narrow ? [[2, 3]] : [[count, 1], [3, 2], [2, 3], [1, count]];
+          ? [[Math.min(3, count), Math.ceil(count / Math.min(3, count))]]
+          : (narrow ? [2] : [count, 4, 3, 2, 1]).map((c) => [c, Math.ceil(count / c)]);
         let best = null;
-        let owed = 0;
         for (const [cols, rows] of LAYOUTS) {
           if (!isPagedMenu && cols * rows < count) continue; // must hold all five
           const colW = (availW - (cols - 1) * colGap) / cols;
-          const rowH = (regionH - (rows - 1) * rGap) / rows;
+          // paged: size against the rows ON SCREEN — two, plus a peek of the third when there is one
+          const vis = isPagedMenu ? Math.min(rows, MENU_VIS_ROWS) : rows;
+          const peek = isPagedMenu && rows > vis ? menuPeekPx(regionH) + rGap : 0;
+          const rowH = (regionH - (vis - 1) * rGap - peek) / vis;
           let f = null;
           if (narrow) {
             f = { w: colW, h: (colW * 4) / 3, cols, rows, aspect: true };
           } else if (isPagedMenu) {
-            // ALWAYS 3:4 — the whole point of paging. Under the text minimum the card keeps the
-            // minimum (3:4 still) and the height it owes goes to the short arrangement + the
-            // wordmark shrink below, exactly like a six-up row's shortfall.
-            let w = Math.min(colW, (rowH * 3) / 4);
+            // ALWAYS 3:4 (Andy oct5: squat cards "look horrendous"). Under the text minimum the card keeps
+            // the minimum (3:4 still) and the height it owes goes to the short arrangement + the
+            // wordmark shrink below.
+            // PAGED_CARD_MAX_W: a card past ~560px is a poster, and its payout line clips by a sub-pixel on an
+            // ultrawide (card-fit 3440x1440) — the row never needs to be that big.
+            let w = Math.min(colW, (rowH * 3) / 4, PAGED_CARD_MAX_W);
             if (w < minW) w = Math.min(colW, minW);
-            f = { w, h: (w * 4) / 3, cols, rows, aspect: true };
-            // LAST RESORT (only once the short arrangement and the 0.4 wordmark are both spent, e.g.
-            // 1163x501): the card stops at the row's height rather than run into the dots and the
-            // CREDITS row under it. Never reached at 1366x657 / 1280x551.
+            f = { w, h: (w * 4) / 3, cols, rows: vis, aspect: true };
+            // LAST RESORT (only once the short arrangement and the 0.4 wordmark are both spent): the card
+            // stops at the row's height, so two rows + the peek still fit the first screen.
             if (clampPaged && f.h > rowH) f = { ...f, h: rowH, aspect: false };
-            owed = Math.max(0, f.h - rowH);
+            f.owed = Math.max(0, f.h - rowH);
           } else {
             const w0 = Math.min(colW, (rowH * 3) / 4);
             if (w0 >= minW) f = { w: w0, h: (w0 * 4) / 3, cols, rows, aspect: true };
@@ -496,7 +703,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             || (f.aspect === best.aspect && (f.aspect ? f.w > best.w + 0.5 : f.h > best.h + 0.5));
           if (better) best = f;
         }
-        if (!best) return { wide: minW, tall: 0, rows: 1 };
+        if (!best) { grid.style.removeProperty('--card-h'); return { wide: minW, tall: 0, rows: 1 }; }
         grid.style.setProperty('--cards-cols', String(best.cols));
         grid.style.setProperty('--card-w', `${Math.floor(best.w)}px`);
         grid.style.setProperty('--card-h', `${Math.floor(best.h)}px`);
@@ -506,15 +713,18 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         // the row scrolls sideways, so width is never owed — but a full 3:4 height still is (the short
         // arrangement + the wordmark shrink below pay it as far as they can)
         const sf = cardShortfall(grid);
-        return { ...sf, tall: Math.max(sf.tall, owed), rows: best.rows };
+        // the height owed is the CHOSEN layout's (each candidate carries its own — a 3x2 grid and a row of six differ)
+        return { ...sf, tall: Math.max(sf.tall, best.owed || 0), rows: best.rows };
       };
 
       // WHERE THE LEFTOVER GOES on a wide screen: the 3:4 cards are width-bound and the region
       // hugs its TOP, so the surplus sits below the cards (see .homepage-cards-region).
       let clampPaged = false;
       let r = pass('normal', 0);
-      if (!r || narrow) return;
-      if (r.wide > 0.5 || r.tall > 0.5) r = pass('short', 0);
+      if (narrow) return;
+      // no room at all in the normal arrangement (a short screen, measured with the cards collapsed): go short
+      if (!r || r.wide > 0.5 || r.tall > 0.5) r = pass('short', 0);
+      if (!r) return;
       // Still short of height: take it out of the wordmark, a row's worth per row of cards.
       for (let i = 0; r && r.tall > 0.5 && i < 2; i += 1) r = pass('short', Math.ceil(r.tall * r.rows) + 2);
       if (r && isPagedMenu && r.tall > 0.5) {
@@ -526,17 +736,24 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(compute);
     };
+    // FIT ONCE (dec12, cold load): one fit on mount, then only when an INPUT changes — a resize, the region's own
+    // size (below), or a webfont landing. This used to fit three times on every mount: here, again in an
+    // unconditional rAF "second pass", and again on fonts.ready (which resolves on every mount, fonts or not), each
+    // fit several forced layouts of the whole menu (~1.8 s at 4x CPU on a return visit). e2e/menu-fit-once.spec.js.
     compute();
-    raf = requestAnimationFrame(compute); // second pass after fonts/layout settle
-    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so
-    // re-fit once the webfonts are in.
+    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so re-fit when a
+    // webfont finishes loading — 'loadingdone' fires only then (and for a face that starts loading later, e.g. the
+    // Google stylesheet arriving after mount), never for fonts that were already in when the fit above ran.
     let live = true;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) onResize(); });
+    const fonts = document.fonts;
+    // faces land in batches (Bungee, then Space Mono 400 / 700, …): one re-fit when the LAST batch is in, not one per batch
+    const onFonts = () => { if (live && fonts.status !== 'loading') onResize(); };
+    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', onFonts);
     window.addEventListener('resize', onResize);
     // The cards' region changes size when an in-flow item above it comes or goes (the REWARDS popup, REBIRTH
     // READY): re-fit then too. Observed, never read per frame — the fit runs once per change, in a rAF.
     const regionEl = stage.querySelector('.homepage-cards-region');
-    let lastRegionH = regionEl ? regionEl.clientHeight : 0;
+    if (regionEl) lastRegionH = regionEl.clientHeight;
     const ro = typeof ResizeObserver === 'function' && regionEl
       ? new ResizeObserver((entries) => {
         const h = Math.round(entries[0].contentRect.height);
@@ -547,27 +764,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     return () => {
       live = false;
       cancelAnimationFrame(raf);
+      if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', onFonts);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
     };
   }, [isPhoneMenu, isPagedMenu]);
 
-  // ---- CARD PAGES (short-wide desktop only) -----------------------------------------------------
-  // Homepage owns the page and the fit; the arrows, dots, keys, swipe and the flip slide are the lazy
-  // CardPager (only a paged viewport ever fetches it). A pager that stops matching shows everything.
   const cardsGridRef = useRef(null);
   const cardsRowRef = useRef(null);
-  const pageCount = isPagedMenu ? CARD_PAGES : 1;
-  const shownPage = isPagedMenu ? Math.min(cardPage, pageCount - 1) : 0;
-  const flipCards = (to) => setCardPage(Math.max(0, Math.min(pageCount - 1, to)));
-  // the keys never flip under an open dialog / panel
-  const pagerBlockedRef = useRef(false);
-  pagerBlockedRef.current = !!(dialog || lockedPreview || showClaims || showMarks || claimReveal || navigating);
-  const pager = (slot) => (
-    <Suspense fallback={null}>
-      <CardPager slot={slot} page={shownPage} pageCount={pageCount} onFlip={flipCards} gridRef={cardsGridRef} rowRef={cardsRowRef} blockedRef={pagerBlockedRef} />
-    </Suspense>
-  );
 
   // NOTE (fix/logic-and-onboarding): the old peek-scroll + "N MORE" pager machinery was
   // REMOVED here. The card-sizing effect above sizes all five cards to fit ONE screen and
@@ -596,7 +800,6 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const starterWaiting = useMemo(() => { const st = loadRollState(); return !(st && st.starter); }, [gems, showMarks]); // eslint-disable-line react-hooks/exhaustive-deps
   // The INDEX rail's OWNED/TOTAL (SEASON 2 #5): read with the roll store, on the same cheap triggers (a roll only
   // lands inside the ROLL screen, so MARKS closing re-reads it) — never per keystroke.
-  const indexCount = useMemo(() => { const st = loadRollState(); return st ? collection(st) : { base: 0, total: ROLL_MARKS.length }; }, [gems, showMarks]); // eslint-disable-line react-hooks/exhaustive-deps
   const rollDot = canAffordRoll(gems) || starterWaiting;
   // Rebirth count (read once on mount) — keys the XP-bar fill colour. Equipping/rebirth
   // happen on other screens, which remount this component, so a snapshot is correct.
@@ -605,9 +808,36 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // alongside the balance so earning enough on the menu lights the dot immediately.
   const [winsAffordable, setWinsAffordable] = useState(() => canAffordAny());
   useEffect(() => { setWinsAffordable(canAffordAny(wins)); }, [wins]);
-  // The UPGRADES rail's live value (SEASON 2 #5): the cheapest POWER (KEY tier) price — the one wins buy in both
-  // seasons (v3 swaps keyTierCostAt). Re-read when the balance moves (a purchase spends it), never per keystroke.
-  const nextPowerCost = useMemo(() => keyTierCost(getKeyTier()), [wins]); // eslint-disable-line react-hooks/exhaustive-deps
+  // THE SHOP's NEW-THING DOTS (oct28, v3/shopDots.js): a newly affordable look also lights UPGRADES (the shelf tabs read the same)
+  const [shopNew, setShopNew] = useState(false);
+  useEffect(() => (SEASON2 && V3.dots ? V3.dots.watchShopNew(gems, setShopNew) : undefined), [gems]);
+  // THE DAILY WHEEL (season 2, oct24): its tile's dot = today's free spin not spun yet (local; the panel asks the server)
+  const [authLand, setAuthLand] = useState(authLanding);
+  // PAID GEMS FLY HOME: the pill holds a purchase (gemsInFlight) until the lazy fly layer lands it
+  const [gemsInFlight, setGemsInFlight] = useState(0);
+  const [gemFly, setGemFly] = useState(null); // { from, amounts } while the lazy fly layer is up
+  // safety: the pill is never left holding gems (a fly chunk that fails to load, a hidden tab) — release after 3 s
+  useEffect(() => {
+    if (!gemFly) return undefined;
+    const t = setTimeout(() => { setGemsInFlight(0); setGemFly(null); }, 3000);
+    return () => clearTimeout(t);
+  }, [gemFly]);
+  // PAID GEMS (payments flag, default OFF; migration 082): once a page load the menu picks up paid-gem ledger rows —
+  // polling when back from Stripe (?paid=1) — and flies them into the pill (payments/payReturn.js; zero bytes when off)
+  useEffect(() => {
+    if (!PAYMENTS_ON || paidAsked) return;
+    paidAsked = true;
+    // the fly waits while PAYMENT RECEIVED is on screen (linkArrival/arrivalHold.js): its COLLECT sends the gems in
+    const flyWhenSeen = (v) => whenArrivalClosed(() => setGemFly(v), v && Array.isArray(v.amounts) ? v.amounts.reduce((a, b) => a + b, 0) : 0);
+    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, flyWhenSeen)).catch(() => {});
+  }, []);
+  const shownGems = Math.max(0, gems - gemsInFlight);
+  // the lazy fly layer's ref: called once it has mounted — fly, then unmount it when every gem has landed
+  const gemFlyMounted = useCallback((api) => {
+    if (!api || !gemFly || gemFly.flown) return;
+    gemFly.flown = true;
+    api.fly({ from: gemFly.from, amounts: gemFly.amounts, onLand: (a) => setGemsInFlight((n) => Math.max(0, n - a)), onDone: () => { setGemsInFlight(0); setGemFly(null); } });
+  }, [gemFly]);
   const { progress: xpProgress, refresh: refreshXp } = useXpCapture({
     fxRef: xpFxRef,
     isBlocked: () => dialogOpenRef.current,
@@ -621,10 +851,11 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   useEffect(() => {
     if (!SEASON2 || !V3.hooks || !V3.hooks.autoRebirthOn() || autoRbRef.current) return;
     if (xpProgress.level < rebirthThreshold(getRebirths())) return;
+    if (rebirthWordsShort() > 0) return; // 035: the next rebirth needs game words first (menu keys never count)
     autoRbRef.current = true;
     import('../leaderboard/serverRebirth.js')
       .then(async (m) => {
-        for (let i = 0; i < 12 && loadProgress().level >= rebirthThreshold(getRebirths()); i++) {
+        for (let i = 0; i < 12 && loadProgress().level >= rebirthThreshold(getRebirths()) && rebirthWordsShort() === 0; i++) {
           const r = await m.performRebirth();
           if (!r || !r.ok) break;
         }
@@ -821,6 +1052,15 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       /* blocked */
     }
   }, []);
+  // WIN FX + SOUND PACKS retired (nov2, cosmeticsRetire.js runs at boot): the gems refunded for paid ones are said ONCE,
+  // as one small edge toast on a settled menu — never a silent change to the balance
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const n = takeRefundNote();
+      if (n > 0 && typeof V3.toast === 'function') V3.toast({ head: `+${formatNum(n)} GEMS BACK`, label: 'WIN FX + SOUND PACKS RETIRED', icon: 'gems', tile: '#9A1AFF' });
+    }, 900);
+    return () => clearTimeout(t);
+  }, []);
   // A11y: when an overlay (Shop/Stats) closes, App passes which control opened it so we
   // restore focus to that footer link on this remount, then clear the flag.
   useEffect(() => {
@@ -855,21 +1095,6 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       if (!xpFxRef.current || !xpFxRef.current.announce) { done(); return; }
       // H6 audit M7: RANK names the level titles only — a mark levels up as "SMITH IV · MARK UPGRADED"
       xpFxRef.current.announce(`${m.name} ${MARK_RANK_NAMES[r - 1]}`, 'MARK UPGRADED', markBlurbAt(m, r).toUpperCase());
-      setTimeout(done, CARD_MS);
-    });
-    return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  // Rebirth Rush one-time conversion (econMigrate): an old save whose levels passed the new gates was turned
-  // into rebirths — say so ONCE, as a LEVEL card on the queue. Cleared when it PLAYS (not when queued), so a
-  // menu left before its turn still shows it next visit.
-  useEffect(() => {
-    const added = rebirthRushNotice();
-    if (!added) return undefined;
-    announceMenu('rebirth-rush', (done) => {
-      if (!xpFxRef.current || !xpFxRef.current.rebirthRush) { done(); return; }
-      clearRebirthRushNotice();
-      xpFxRef.current.rebirthRush(added, getRebirths());
       setTimeout(done, CARD_MS);
     });
     return undefined;
@@ -934,17 +1159,21 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     const game = GAMES.find((g) => g.id === gameId);
     if (!game || !game.enabled) return;
     sound.click();
-    // SAT RUSH is solo — there is no room to CREATE/JOIN, so it skips the mode
-    // dialog and navigates straight in (same pattern as Daily / Quick Play).
-    if (gameId === 'sat-rush') {
-      setNavigating(true);
-      if (onSatRush) onSatRush();
-      return;
-    }
+    // SAT RUSH opens the same mode dialog as CHAIN / FUSE (Andy oct8: "should be a popup as well"); its two
+    // buttons are the mode pick (BRIEFING / LINEUP) and go straight into that run.
     // CHAIN / FUSE are solo, but (unlocked) they now open the SAME mode dialog as
     // Word Bomb / Blitz — a solo variant with one PLAY button — so entering a mode
     // reads consistent across the menu. The PLAY button calls onChain/onFuse.
+    preloadMode(game.id); // its screen + first-round data start loading while the dialog is read (dec13 cold path)
     evModeOpened(game.id); // analytics: a mode dialog opened
+    bumpMenuPick(game.id); // the menu's first screen keeps the six modes you open most (progress/menuModes.js)
+    // ODDBALL (dec6): INSTANT START — no dialog, the card drops you straight into today's first prompt
+    // (a client-side solo mode: no room, no socket, nothing to choose).
+    if (game.id === 'oddball' && onOddball) {
+      setNavigating(true);
+      onOddball();
+      return;
+    }
     setDialog({ game, el });
   }
 
@@ -959,33 +1188,13 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     runWhenConnected('create', () => onSelectGame && onSelectGame(gameId));
   }
 
-  // Dialog PLAY SOLO (Word Bomb): straight into a round vs a medium bot - App's handlePlaySolo sends
-  // the create/add_bot frames and starts once the bot is seated. Through runWhenConnected like
-  // CREATE, so a cold socket shows WAKING THE SERVER… on the button and fires on open.
-  function handleDialogSolo() {
-    if (navigating || !dialog) return;
-    sound.click();
-    setNavigating(true);
-    runWhenConnected('solo', () => onPlaySolo && onPlaySolo());
-  }
-
   // Phone hook PLAY SOLO: the first-timer typed a word on the menu and took the one-tap offer.
-  // The same path as the dialog's PLAY SOLO, without a dialog to open first.
+  // Straight into a round vs a medium bot (App's handlePlaySolo), no dialog.
   function handleHookSolo() {
     if (navigating) return;
     sound.click();
     setNavigating(true);
     runWhenConnected('solo', () => onPlaySolo && onPlaySolo());
-  }
-
-  // Dialog QUICK MATCH (WORD RACE): straight into the race queue - App sends race_quick_match and
-  // the server seats us in the fullest waiting race (or opens one; bots fill after 10s). Same
-  // runWhenConnected path as PLAY SOLO, so a cold socket shows WAKING THE SERVER… on the button.
-  function handleDialogQuickMatch() {
-    if (navigating || !dialog) return;
-    sound.click();
-    setNavigating(true);
-    runWhenConnected('solo', () => onRaceQuickMatch && onRaceQuickMatch());
   }
 
   // Dialog JOIN ROOM: the existing unified join-by-code / public-rooms screen
@@ -1000,13 +1209,25 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // Dialog PLAY (solo CHAIN / FUSE): local modes, no socket round-trip — navigate
   // straight into the mode via the matching handler. The dialog unmounts with the
   // screen change, so no reverse-morph is needed.
-  function handleDialogPlay() {
+  function handleDialogPlay(choice) {
     if (navigating || !dialog) return;
     sound.click();
     setNavigating(true);
     const id = dialog.game.id;
     if (id === 'chain' && onChain) onChain();
     else if (id === 'fuse' && onFuse) onFuse();
+    else if (id === 'sat-rush' && onSatRush) onSatRush(choice);
+  }
+
+  // PLAY SOLO from SERVER ASLEEP: a mode that needs no server (precached) — CHAIN once it is unlocked, else SAT RUSH.
+  function playOfflineSolo() {
+    if (navigating) return;
+    sound.click();
+    setGaveUp(null);
+    setNavigating(true);
+    const chain = GAMES.find((g) => g.id === 'chain');
+    if (chain && onChain && !isModeLocked(chain, xpProgress.level)) onChain();
+    else if (onSatRush) onSatRush();
   }
 
   function handleStats() {
@@ -1088,6 +1309,15 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       .catch(() => {});
     return undefined;
   }, []);
+  // WEEKLY TOP 10 (Andy oct12, migration 034): once a page load, after the arrival settles, ask whether a finished week
+  // owes this player a prize — it lands in the claims inbox (lazy: the menu chunk carries none of it)
+  useEffect(() => {
+    if (!SEASON2 || !LEADERBOARD_ENABLED) return undefined;
+    const t = setTimeout(() => {
+      import('../leaderboard/weeklyPrize.js').then((m) => m.claimWeekPrizes()).catch(() => {});
+    }, 3000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     let live = true;
     // H2a: the epoch is taken NOW, before the push — if the board is opened while this chain is in
@@ -1157,17 +1387,6 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     sound.click();
     if (onRebirth) onRebirth();
   }
-  // REBIRTH READY → ×5 FOREVER (Andy oct3): the CTA has already armed the intent; open the REBIRTH
-  // view, which runs the rebirth + ceremony at once. A blocked tap disarms it so it can't fire later.
-  function handleRebirthNow() {
-    if (navigating || !onRebirth) {
-      takeRebirthNow();
-      return;
-    }
-    sound.click();
-    onRebirth();
-  }
-
   function handleCredits() {
     if (navigating) return;
     sound.click();
@@ -1188,16 +1407,32 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   }
 
   // v3 (SEASON2 only): the ACHIEVEMENTS trophy — installed with the v3 chunk, joins whichever nav cluster renders
-  const trophy = V3.Trophy && <V3.Trophy variant={isPhoneMenu ? 'phone' : 'desk'} disabled={navigating} />;
+  // SETTINGS (Andy oct9: "top right placement instead"): the cog is the top-right cluster's last tile, both trees
   // Andy oct6 SEASON 2 #5: the four rail buttons show FROM THE START (a gated one is LOCKED with its gate) — REBIRTH
   // included: at LV1 it says how many levels to go, which is what a newcomer needs to know about it.
   const rebirthGate = useMemo(() => rebirthThreshold(rebirths), [rebirths]);
   // STEP 21: REBIRTH badges itself the moment it's available — it IS an upgrade, the biggest one.
-  const rebirthReady = xpProgress.level >= rebirthGate;
+  // 035: game words since the last rebirth — they only move in a game, so read once per mount / rebirth, never per key
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read when a rebirth lands (the mark moves), not per key
+  const wordsShort = useMemo(() => rebirthWordsShort(), [rebirths]);
+  const rebirthReady = xpProgress.level >= rebirthGate && wordsShort === 0;
 
   // H5: an open panel / overlay holds the moments queue — nothing new starts under it (a moment already
   // playing finishes). Stats, shop and the board are their own screens (they hold it themselves).
   useMomentHold(!!(dialog || lockedPreview || showClaims || showMarks || claimReveal));
+
+  // NAV WIPE for the menu's own full-screen sheets (Andy oct24 "transition screens for all buttons (or at least
+  // major ones)"): GEARS / INDEX / YOUR GEAR, REWARDS and PROFILE open + close under the SAME pooled wipe as a view
+  // change. Fired from an effect, i.e. AFTER the sheet has already committed — purely cosmetic, never gating.
+  const sheetKey = showMarks || (showClaims ? 'claims' : showProfile ? 'profile' : null);
+  const lastSheetRef = useRef(sheetKey);
+  useEffect(() => {
+    const prev = lastSheetRef.current;
+    lastSheetRef.current = sheetKey;
+    if (prev === sheetKey) return;
+    const word = sheetKey ? SHEET_WIPE_WORDS[sheetKey] || '' : '';
+    if (playWipe(word, sheetKey ? 'forward' : 'back')) sound.whoosh();
+  }, [sheetKey]); // eslint-disable-line react-hooks/exhaustive-deps -- sound is a stable context value
 
   // ---- v2 MENU chrome (claude/mockups/v2/Menu.dc.html) — one set of props, both trees -------------
   // ROLL + INDEX: the REAL gate per season. Season 1: the MARKS layer reveals at LV10 (or any rebirth / an owned mark).
@@ -1212,7 +1447,34 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const rollLock = markShown ? null : s2Unlocks ? `R${rollGateAt}` : `LV${MARKS_UNLOCK_LEVEL}`;
   // REBIRTH (season 2): LOCKED until it is first reachable — padlock + the gate level ("LV26") while this climb has
   // never rebirthed (R0, ★0) and the level is under the gate. Season 1 keeps it open with its "IN N LV" line.
-  const rebirthLock = s2Unlocks && !(s2State.rebirths > 0) && !(s2State.stars > 0) && !rebirthReady ? `LV${formatNum(rebirthGate)}` : null;
+  // the lock is the LEVEL gate only — at the gate it opens and says "PLAY N WORDS" if game words are short (035)
+  // read once per change of the owned list / the worn gear / the overlay (never per keystroke)
+  const ownedGear = useMemo(() => {
+    const st = loadRollState();
+    return new Set([...markIdList, ...(st && st.marks ? Object.keys(st.marks) : []), ...(equippedMark ? [equippedMark] : [])]).size;
+  }, [equippedMark, markIdList, showMarks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ownsAnyGear = ownedGear > 0;
+  // FIRST-RUN PROGRESSIVE REVEAL (progress/reveal.js): a newcomer's menu opens a step at a time — the TITLE (hero +
+  // PLAY), then the core (wins / upgrades / stats / contracts / board / achievements) after a first game or LV3, then
+  // gears + gems, then rebirth when near. Existing saves are grandfathered to ALL. Keyed on the signals only (cheap,
+  // a storage read — never per keystroke: the level moves a few times a minute at most).
+  const playedGame = firstTimer === false || wins > 0;
+  const canRoll = canAffordRoll(gems);
+  const gearsTeaser = gearsGate({ level: xpProgress.level, peak: peakLevel(), gems, price: ROLL_PRICE_GEMS });
+  const reveal = useMemo(
+    () => liveReveal({ level: xpProgress.level, peak: peakLevel(), rebirths: s2State ? s2State.rebirths : rebirths, stars: s2State ? s2State.stars : 0, playedGame, canRoll, ownsGear: ownsAnyGear, rebirthGate, wins, gems }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- wins/gems only matter as "any" (first-run grandfathering)
+    [xpProgress.level, rebirths, playedGame, canRoll, ownsAnyGear, rebirthGate, wins > 0, gems > 0],
+  );
+  // THE DAILY WHEEL (Andy oct24) takes the top-right slot once the core menu is revealed; NEWS + SETTINGS then move to
+  // the top-right icons (NEWS) and the rail (SETTINGS) and CREDITS moves inside SETTINGS. Before that (the first-run title, season 1)
+  // the corners are exactly as they were.
+  const railLayout = !!(SEASON2 && reveal.core); // season 2's rail: SETTINGS + NEWS in the left rail's utility row
+  const settingsSlot = <AudioControls variant="kit" accent="#2EFFE0" musicMuted={musicMuted} onToggleMusic={onToggleMusic} onCredits={railLayout ? handleCredits : null} />;
+  // oct28 (Andy "tf why is it at the corner"): once the rail is up, the desktop's SETTINGS is a NAMED button in it, not a cog
+  // in the bottom-right corner; NEWS keeps that corner
+  const settingsRail = railLayout ? <AudioControls variant="rail" accent="#2EFFE0" musicMuted={musicMuted} onToggleMusic={onToggleMusic} onCredits={handleCredits} /> : null;
+  const rebirthLock = s2Unlocks && !(s2State.rebirths > 0) && !(s2State.stars > 0) && xpProgress.level < rebirthGate ? `LV${formatNum(rebirthGate)}` : null;
   const openMarks = (view) => {
     if (navigating) return;
     sound.click();
@@ -1221,36 +1483,216 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     setShowMarks(view);
   };
   const hover = () => sfx('hover');
-  // SEASON 2 #5 — every rail button carries a LIVE value, read from state the menu already holds (no per-keystroke
-  // reads: the price follows `wins`, the rolls `gems`, the index the roll store, the rebirth line the LEVEL). REBIRTH reads "IN 21 LV" (fits the phone slab).
-  const rollsAfford = Math.floor((Number(gems) || 0) / (ROLL_PRICE_GEMS > 0 ? ROLL_PRICE_GEMS : 1));
-  const rollValue = rollsAfford > 0 ? `${formatNum(rollsAfford)} ${rollsAfford === 1 ? 'ROLL' : 'ROLLS'}` : starterWaiting ? 'FREE ROLL' : '0 ROLLS';
-  const rollShort = rollsAfford > 0 ? formatNum(rollsAfford) : starterWaiting ? 'FREE' : '0';
+  // SEASON 2 #5 — REBIRTH and STATS carry a LIVE status line, read from state the menu already holds (no per-keystroke
+  // reads: the rebirth line follows the LEVEL). REBIRTH reads "IN 21 LV" (fits the phone slab). UPGRADES / GEARS: no count (below).
+  // tile figures are ALWAYS abbreviated (formatShort — NIGHT oct8 #1a: "1,185,…" clipped in the FULL style)
   const toRebirth = Math.max(0, rebirthGate - xpProgress.level);
-  const rebirthValue = toRebirth > 0 ? `IN ${formatNum(toRebirth)} LV` : 'READY';
-  const rebirthShort = toRebirth > 0 ? `${formatNum(toRebirth)} LV` : 'READY';
+  const needWords = toRebirth === 0 && wordsShort > 0; // the level is there; the game words are not (035)
+  const rebirthValue = toRebirth > 0 ? `IN ${formatShort(toRebirth)} LV` : needWords ? `PLAY ${formatShort(wordsShort)} WORDS` : 'READY';
+  const rebirthShort = toRebirth > 0 ? `${formatShort(toRebirth)} LV` : needWords ? `${formatShort(wordsShort)} WORDS` : 'READY';
+  const statsMult = letterXpNow(); // read on render only (the menu re-renders on its own state), never per key
   const railItems = {
-    shop: { onClick: handleShop, dot: winsAffordable, onHover: hover, value: { full: `${formatNum(nextPowerCost)} WINS`, short: formatNum(nextPowerCost) }, valueSays: `next power ${formatNum(nextPowerCost)} wins` },
-    roll: { onClick: () => openMarks('roll'), dot: rollDot, onHover: hover, value: { full: rollValue, short: rollShort }, valueSays: rollValue.toLowerCase(), locked: rollLock },
-    index: { onClick: () => openMarks('index'), dot: marksNew, onHover: hover, value: `${formatNum(indexCount.base)}/${formatNum(indexCount.total)}`, valueSays: `${formatNum(indexCount.base)} of ${formatNum(indexCount.total)} marks`, locked: rollLock },
-    rebirth: { onClick: handleRebirth, dot: rebirthReady, onHover: hover, value: { full: rebirthValue, short: rebirthShort }, valueSays: toRebirth > 0 ? `in ${formatNum(toRebirth)} levels` : 'ready', locked: rebirthLock },
+    // TILE values (feat/menu-rail-2col, the 2-column desktop rail): the NUMBER big, the unit small — numbers first.
+    // NO COUNTS (Andy oct9: "get rid of the number on the main menu … like on the upgrade icon as well"): UPGRADES and
+    // GEARS are icon + label only; the DOT is the whole signal — on while something is actionable (an upgrade or a roll
+    // affordable, a free roll, a new gear), off once it is not. REBIRTH's READY / gate and STATS' multiplier stay: those
+    // are STATUS (where you stand), not a tally of things to buy.
+    // THE POWER FORM (Andy oct26): the tile wears the painted form your POWER has reached (powerArt.js), not a stock bolt
+    shop: reveal.core ? { onClick: handleShop, dot: winsAffordable || shopNew, onHover: hover, value: null, art: SEASON2 ? powerForm(getKeyTier()).src : null } : null,
+    // GEARS (NIGHT oct8 #2) = ROLL + INDEX: opens the ROLL screen (its INDEX button is the index's door); the dot
+    // says a roll is ready OR a new gear landed in the index
+    // the reveal's ONE teaser: the next step shows padlocked with its level ("LV6"), the rest are hidden
+    gears: reveal.gears ? { onClick: () => openMarks('roll'), dot: rollDot || marksNew, onHover: hover, value: null, locked: rollLock }
+      // the teaser names the gate the player is CLOSER to (a roll's worth of gems OR the level — reveal.js gearsGate),
+      // and a tap opens the GEARS preview (dec13: the tile only shook — a dead click)
+      : reveal.teaser === 'gears' ? { onClick: () => {}, onLocked: () => { if (navigating) return; sound.click(); setLockedPreview({ kind: 'gears' }); }, dot: false, value: null, locked: gearsTeaser.label } : null,
+    rebirth: !reveal.rebirth && reveal.teaser !== 'rebirth' ? null : { onClick: handleRebirth, dot: rebirthReady, onHover: hover, value: { full: rebirthValue, short: rebirthShort, big: toRebirth > 0 ? formatShort(toRebirth) : needWords ? `${formatShort(wordsShort)} WORDS` : 'READY', /* Andy oct14: the tile SAYS words when they are all that is left (the desktop tile hides its unit line) */ unit: toRebirth > 0 ? 'LEVELS TO GO' : needWords ? 'GAME WORDS TO GO' : `×${nextRebirthStep(rebirths)} XP · ×${nextRebirthStep(rebirths)} WINS` }, valueSays: toRebirth > 0 ? `in ${formatNum(toRebirth)} levels` : needWords ? `play ${formatNum(wordsShort)} more words in a game` : 'ready', locked: reveal.rebirth ? rebirthLock : `LV${formatNum(rebirthGate)}` },
+    // STATS (moved down from the top-right): its number is the TOTAL multiplier on a key (v4: BASE 1 XP, so the rate IS it)
+    stats: !reveal.core ? null : { onClick: handleStats, onHover: hover, value: !SEASON2 ? null : { full: `×${formatShort(statsMult)} XP`, short: `×${formatShort(statsMult)}`, big: `×${formatShort(statsMult)}`, unit: 'TOTAL MULTIPLIER' }, valueSays: SEASON2 ? `total multiplier ${formatNum(statsMult)}` : '' },
   };
-  const board = LEADERBOARD_ENABLED && onLeaderboard ? { rank: boardShown, myRank: boardRank, news: boardNews, onClick: handleLeaderboard } : null;
-  const ach = { count: claims.length, onClick: handleAchievements };
-  const markChip = markShown ? <MenuMarkChip mark={markEntry(equippedMark)} onClick={() => openMarks('roll')} /> : null;
-  const perLetter = (
-    <span className="hp-per">
-      +{formatNum(letterXpNow())} XP<span className="hp-per-u"> / LETTER</span>
-    </span>
+  // the first-run tour never draws over a screen that covers the menu (overlap audit oct29 — see its render below)
+  const tourCovered = !!(dialog || showMarks || showClaims || claimReveal || lockedPreview || showProfile || showPatch);
+  const trophy = V3.Trophy && reveal.core && <V3.Trophy variant={isPhoneMenu ? 'phone' : 'desk'} disabled={navigating} />;
+  const board = reveal.core && LEADERBOARD_ENABLED && onLeaderboard ? { rank: boardShown, myRank: boardRank, news: boardNews, onClick: handleLeaderboard } : null;
+  const ach = reveal.core ? { count: claims.length, onClick: handleAchievements } : null;
+  // STAGE 0 (reveal.title): the TITLE — your hero + ONE PLAY + the open modes as a quiet row — in the cards' place
+  const titlePlay = reveal.title ? (
+    <TitlePlay
+      variant={isPhoneMenu ? 'phone' : 'desk'}
+      heroSrc={titleHeroSrc(mainId)}
+      games={GAMES.filter((g) => !isModeLocked(g, xpProgress.level))}
+      onPlay={onPlaySolo ? handleHookSolo : null}
+      onPick={handleOpenDialog}
+      connecting={connecting === 'solo' && !dialog}
+      coldStart={coldStart}
+      navigating={navigating}
+    />
+  ) : null;
+  // YOUR GEAR (Andy oct9 22:56: "the equip gear page will be separate in the 'your gear' icon"): the EQUIP screen —
+  // the OWNED gears, the equipped one first, EQUIP / UNEQUIP on a tap (EquipScreen, lazy, the MARKS overlay slot, view
+  // 'gear'). A save that owns no gear yet has nothing to equip: ROLL, as before.
+  const wornGear = markShown && reveal.gears ? markEntry(equippedMark) : null;
+  const openGear = () => {
+    if (navigating) return;
+    if (!ownsAnyGear) { openMarks('roll'); return; }
+    sound.click();
+    setShowMarks('gear');
+  };
+  const closeGear = () => {
+    setShowMarks(false);
+    requestAnimationFrame(() => focusNav(navRootRef.current, 'gear'));
+  };
+  // 2ND GEAR (Andy oct10): season 2's R5 slot, under YOUR GEAR — padlock + R5 below it (a tap opens REBIRTH, where the
+  // unlock lives), else the worn 2nd gear / EQUIP ONE; a tap opens the EQUIP screen in slot-2 mode ('gear2').
+  const gear2Gate = s2Unlocks ? s2Unlocks.unlockAt('mark2') : null;
+  const gear2Lock = s2Unlocks && gear2Gate != null && !s2Unlocks.unlocked('mark2', s2State) ? `R${gear2Gate}` : null;
+  const [gear2Id, setGear2Id] = useState(() => (SEASON2 && V3.store && V3.store.mark2Id ? V3.store.mark2Id() : null));
+  const wornGear2 = markShown && !gear2Lock && gear2Id && gear2Id !== equippedMark ? markEntry(gear2Id) : null;
+  // nov3 HONEST DOTS (design move 16): an empty gear slot's dot only when the visit pays — slot 1: a gear to EQUIP or a
+  // roll you can take; slot 2: a SECOND gear to put in it. Never "the slot is empty" alone.
+  const gearDot = !wornGear && (ownsAnyGear || rollDot);
+  const gear2Dot = !wornGear2 && ownedGear >= 2;
+  const openGear2 = () => {
+    if (navigating) return;
+    if (gear2Lock) { handleRebirth(); return; }
+    if (!ownsAnyGear) { openMarks('roll'); return; }
+    sound.click();
+    setShowMarks('gear2');
+  };
+  const closeGear2 = () => {
+    setShowMarks(false);
+    requestAnimationFrame(() => focusNav(navRootRef.current, 'gear2'));
+  };
+  const showGear2 = SEASON2 && markShown && gear2Gate != null && reveal.gear2;
+  const markChip = markShown && reveal.gears ? (
+    showGear2 ? (
+      <>
+        <MenuMarkChip mark={wornGear} owns={ownsAnyGear} onClick={openGear} dot={gearDot} />
+        <MenuGear2Chip mark={wornGear2} locked={gear2Lock} onClick={openGear2} dot={gear2Dot} />
+      </>
+    ) : <MenuMarkChip mark={wornGear} owns={ownsAnyGear} onClick={openGear} dot={gearDot} />
+  ) : null;
+  // NO RATE LINE (Andy oct9: "no need to write how much xp/key below the progression bar bc thats not always the
+  // case" — crits, boosts and gear make a key's pay vary). The rate lives on STATS (the rail tile's ×N) and UPGRADES.
+  // YOUR GEAR is the 2-column (paged) rail's foot; the narrower desktop rail keeps the chip in the row
+  // DAILY CONTRACTS (Andy oct21 "put the dailies on right side where profile is"): the right column's chip (paged ≥1200)
+  // and the icon cluster's first tile everywhere else
+  // (DAILY BLITZ was retired for MINER, Andy oct26 — its chip/icon/row left this cluster; MINER is a game card.)
+  // the worn look's bar kit (set by the effect further down); declared here so the DAILY chip's track can wear it too
+  const [barSkin, setBarSkin] = useState(null);
+  const dailyTile = reveal.core ? <DailyTile kit={barSkin} onPlay={handleOpenDialog} navigating={navigating} /> : null;
+  const dailyIcon = reveal.core ? <DailyTile variant="icon" onPlay={handleOpenDialog} navigating={navigating} /> : null;
+  const gearSlot = markShown && reveal.gears && isPagedMenu ? (
+    <>
+      <MenuGearSlot mark={wornGear} owns={ownsAnyGear} onClick={openGear} disabled={navigating} dot={gearDot} />
+      {showGear2 ? <MenuGearSlot2 mark={wornGear2} locked={gear2Lock} onClick={openGear2} disabled={navigating} dot={gear2Dot} /> : null}
+    </>
+  ) : null;
+  // NIGHT oct8 #1b (SEASON2): the LV numeral moves INSIDE the bar (its own plate at the left edge) and the old LV
+  // slot becomes the RANK plate — the name big, a small RANK caption (labelled: Andy oct6, nobody may be confused)
+  // PROFILE PLATE (Andy oct21 "switch profile to where title is … include title popup in the profile"): the XP bar's
+  // lead plate is your PROFILE — your hero's face, PROFILE, and the title you wear. It opens the profile popup, whose
+  // TITLE row opens ALL TITLES. (The dailies took the profile's old spots: the right column + the icon cluster.)
+  // nov2 (Andy: titles out → RANK LEAGUES): the plate names your board league (leagues.js), UNRANKED with no board place
+  const myLeague = leagueOf(boardRank);
+  const titleName = myLeague ? myLeague.name : 'UNRANKED';
+  // nov12 (Andy "have the profile button on menu design correspond with league ranking"): the plate wears its league's trim,
+  // and the first menu after a PROMOTION powers its badge up once (a finite transform/opacity one-shot; never on a first look
+  // or a drop). The last rank the plate showed is the one storage key it reads.
+  const plateLeagueRef = useRef(null);
+  useEffect(() => {
+    if (!(Number(boardRank) >= 1)) return;
+    let prev = null;
+    try { prev = Number(localStorage.getItem('taw.plateRank')) || null; localStorage.setItem('taw.plateRank', `${Math.floor(Number(boardRank))}`); } catch { /* blocked */ }
+    const m = leagueMove(prev, boardRank);
+    const el = plateLeagueRef.current;
+    if (!m || m.dir !== 'up' || !el || typeof el.animate !== 'function') return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.style.willChange = 'transform, opacity';
+    const a = el.animate([
+      { transform: 'scale(.35) rotate(-14deg)', opacity: 0 },
+      { transform: 'scale(1.5) rotate(6deg)', opacity: 1, offset: 0.48 },
+      { transform: 'scale(.92) rotate(-2deg)', opacity: 1, offset: 0.74 },
+      { transform: 'scale(1) rotate(0)', opacity: 1 },
+    ], { duration: 640, delay: 700, easing: 'cubic-bezier(.25,1.2,.4,1)', fill: 'backwards' });
+    const off = () => { el.style.willChange = ''; };
+    a.finished.then(off, off);
+  }, [boardRank]);
+  // NEW HERO! (oct18, was the profile chip's line): heroes earned since your last look wait in the profile. The check
+  // reads the cast data, so it loads after paint (its own chunk, as the chip was) and re-checks when the popup closes.
+  const [heroNews, setHeroNews] = useState(false);
+  useEffect(() => {
+    if (showProfile) return undefined;
+    let live = true;
+    import('../cast/heroSeen.js').then((m) => { if (live) setHeroNews(m.peekUnseen().length > 0); }, () => {});
+    return () => { live = false; };
+  }, [showProfile]);
+  // oct26 AVATAR FRAMES: the worn round frame (storage read, no kit data); equipping fires KIT_CHANGE
+  const [avFrame, setAvFrame] = useState(wornAvatarFrame);
+  useEffect(() => {
+    const on = () => setAvFrame(wornAvatarFrame());
+    window.addEventListener(KIT_CHANGE, on);
+    return () => window.removeEventListener(KIT_CHANGE, on);
+  }, []);
+  const face = <img className="hp-profplate-face" src={mainFaceSrc(mainId)} alt="" aria-hidden="true" draggable="false" />;
+  const rankPlate = (
+    <button type="button" className="menu-xp-rank hp-rankplate hp-profplate" data-league={myLeague ? myLeague.key : 'unranked'} onClick={openProfile} disabled={navigating} aria-label={`Open your profile — ${titleName}${myLeague ? ' league' : ''}`} data-nav="profile" data-testid="profile-plate">
+      {/* oct26 AVATAR FRAMES: the round frame you wear goes round your face (none worn = the plain tile, as before) */}
+      {avFrame
+        ? <Suspense fallback={face}><AvatarFrame src={mainFaceSrc(mainId)} className="hp-profplate-face">{face}</AvatarFrame></Suspense>
+        : face}
+      <span className="hp-profplate-t">
+        <span className={`hp-rankplate-k${heroNews ? ' is-new' : ''}`}>{heroNews ? 'NEW HERO!' : 'PROFILE'}</span>
+        <span className="hp-rankplate-n" data-league={myLeague ? myLeague.key : 'unranked'}>
+          {myLeague ? <img ref={plateLeagueRef} className="hp-plate-league" src={LEAGUE_ART[myLeague.key]} width="320" height="320" alt="" aria-hidden="true" draggable="false" /> : null}
+          {titleName}
+        </span>
+      </span>
+    </button>
   );
+  // JUICE P1: the bar's right end shows the next reward — the next level (never the REBIRTH icon — Andy oct21)
+  const barLevel = barLive ? xpProgress.level : barFrom.level;
+  // LEVEL CHESTS (oct22): the plate shows the gem chest when the next level pays one (every 5th, first time this climb, daily cap)
+  const nextChest = SEASON2 ? nextLevelChest(barLevel + 1, climbPeak(rebirths)) : 0;
+  const xpGoal = useMemo(() => (SEASON2 ? { lv: barLevel + 1, chest: nextChest } : null), [barLevel, nextChest]);
+  useEffect(() => {
+    let live = true;
+    const on = () => (wornPopStyle() === 'classic' ? setBarSkin(null) : import('../progress/kitArt.js').then((m) => live && setBarSkin(m.kitOf(wornPopStyle())), () => {}));
+    on();
+    window.addEventListener(EQUIP_CHANGE, on);
+    return () => { live = false; window.removeEventListener(EQUIP_CHANGE, on); };
+  }, []);
+  // NO KEYS-LEFT LINE (Andy oct24 "remove how many keys to next lvl… bc there's crit and stuff"): crits, boosts and gear
+  // make a key's pay vary, so any countdown lies. The bar's fill and the next level's plate carry the pull.
   const xpBar = (
     <KitXpBar
       className="menu-xp-bar"
-      level={barLive ? xpProgress.level : barFrom.level}
+      level={barLevel}
       frac={barLive ? xpProgress.frac : barFrom.frac}
       need={barLive ? xpProgress.cost : needAt(barFrom.level)}
+      lvInside={SEASON2}
+      lead={rankPlate}
+      goal={xpGoal}
+      kit={barSkin}
     />
   );
+
+  // OPEN ROOMS (Andy nov2): the live public-room list. The PANEL owns the paged desktop's right column (≥1200, under
+  // CONTRACTS); everywhere else an "N OPEN" CHIP joins an existing cluster (phone LV row / desktop footer links). Data is
+  // App's existing publicRooms + list_public_rooms on the one socket, polled only while this menu shows it (menuRoomsPoll.js); the panel itself is the lazy MenuRooms chunk.
+  const roomsOn = !!(rooms && onRefreshRooms && reveal.core && !titlePlay);
+  const roomsPanel = roomsOn && hasMainColumn && MENU_VARIANT !== 'slab';
+  useMenuRoomsPoll(onRefreshRooms, roomsOn && wsStatus === 'open' && !tourCovered && !navigating);
+  // "heard": the first public_rooms reply since mount (App rebuilds the array per reply; the mount run is a stale copy)
+  const [roomsHeard, setRoomsHeard] = useState(false);
+  const roomsFirstRef = useRef(true);
+  useEffect(() => {
+    if (roomsFirstRef.current) { roomsFirstRef.current = false; return; }
+    setRoomsHeard(true);
+  }, [rooms]);
+  const roomsChip = roomsOn && !roomsPanel && roomsHeard ? (
+    <Suspense fallback={null}><MenuRooms variant="chip" rooms={rooms} heard={roomsHeard} onOpenAll={handleDialogJoin} navigating={navigating} className={isPhoneMenu ? 'hp-m-rooms' : 'hp-rooms-chip'} /></Suspense>
+  ) : null;
 
   return (
     <div ref={navRootRef} className="homepage-wrap" onPointerOver={warmModeDialog} onFocusCapture={warmModeDialog} onTouchStart={warmModeDialog}>
@@ -1260,8 +1702,13 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         data-menu-frame={menuFrame || undefined}
         data-menu-tier={tier}
         data-paged={isPagedMenu ? '' : undefined}
+        data-menu={MENU_VARIANT}
+        data-first={reveal.title ? '' : undefined}
       >
         <MenuFrame tier={tier} rebirths={rebirths} fresh={frameFresh} punchKey={framePunch} />
+        {/* the season-2 EDGE toast layer normally rides the ACHIEVEMENTS trophy; the TITLE hides the trophy, so it mounts
+            here instead — the first look notes what is ready (silently) and a tier reached in the first game is said */}
+        {!reveal.core && V3.Notify && <V3.Notify check={!navigating} />}
         {/* BEAT GLOW: the menu's one ambient pulse (MENU MOTION LAW) — opacity-only, under the content. */}
         <div className="homepage-beat-glow" aria-hidden="true" />
         {devReset && <Suspense fallback={null}><DevResetNotice onDone={() => setDevReset(false)} /></Suspense>}
@@ -1276,31 +1723,33 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             onOpen={handleOpenDialog}
             onHookPlay={firstTimer && onPlaySolo ? handleHookSolo : null}
             hookPlayLabel={connecting === 'solo' && !dialog ? <ConnectingContent cold={coldStart} /> : null}
+            title={titlePlay}
             navigating={navigating}
             musicMuted={musicMuted}
             onToggleMusic={onToggleMusic}
             lockedIds={GAMES.filter((g) => isModeLocked(g, xpProgress.level)).map((g) => g.id)}
             onLockedSelect={handleLockedSelect}
-            onStats={handleStats}
             onCredits={handleCredits}
             board={board}
             ach={ach}
             achSlot={trophy}
+            news={reveal.gears ? news : null}
+            railLayout={railLayout}
+            daily={reveal.core ? <DailyTile variant="icon" onPlay={handleOpenDialog} navigating={navigating} /> : null}
             railItems={railItems}
-            rebirthReadySlot={rebirthReady ? <RebirthReadyButton ready onGo={handleRebirthNow} className="is-compact hp-m-rr-ready" /> : null}
             claimSlot={!showClaims && !claimReveal && !showMarks && !dialog && !lockedPreview
               ? <ClaimPopup inline onOpenPanel={() => setShowClaims(true)} onReveal={setClaimReveal} />
               : null}
             xpBar={xpBar}
-            perLetter={perLetter}
             markChip={markChip}
+            roomsChip={roomsChip}
             wins={wins}
-            gems={markShown ? gems : null}
+            gems={markShown && reveal.gears ? shownGems : null}
           />
         ) : (
         <>
         {/* LEFT: the WINS / GEMS pills over the UPGRADES · ROLL · INDEX · REBIRTH rail. */}
-        <MenuRail items={railItems} wins={wins} gems={markShown ? gems : null} navigating={navigating} />
+        {reveal.core && <MenuRail items={railItems} wins={wins} gems={markShown && reveal.gears ? shownGems : null} navigating={navigating} settings={settingsRail} foot={gearSlot} />}
 
         {/* TOP CENTRE: the wordmark — the mockup's three stacked Bungee faces. */}
         <div className="homepage-logo-wrap">
@@ -1311,50 +1760,70 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           </div>
         </div>
 
-        {/* TOP RIGHT: leaderboard / stats / achievements. */}
-        <MenuIcons board={board} onStats={handleStats} ach={ach} achSlot={trophy} navigating={navigating} />
+        {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}
+        <MenuIcons board={board} ach={ach} achSlot={trophy} news={reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
 
-        {/* RIGHT, under the icons: sound + CREDITS + the live room. They JOIN this cluster (no orphan
-            fixed UI) — the mockup has no slot for them. */}
-        <div className="homepage-footer-links hp-extras">
-          <AudioControls variant="inline" accent="#2EFFE0" musicMuted={musicMuted} onToggleMusic={onToggleMusic} />
-          <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
-            CREDITS
-          </button>
-          {LEADERBOARD_ENABLED && <LiveTicker className="homepage-live" />}
-        </div>
+        {/* BOTTOM RIGHT (Andy oct8 "a timer at the bottom right … like bee swarm sim"): the paged desktop's empty right
+            column, below the icons — a grid cell, not a fixed orphan. */}
+        <div className="hp-dock hp-dock--grid"><BoostDock /></div>
 
-        {/* CENTRE: LV + the XP bar, the per-letter line + the worn mark. No typed-text box (Andy oct6): what you
+        {/* YOUR MAIN (oct16, Andy "the customizable section … on the right side of the screen (with the empty space there)"):
+            the paged desktop's right column, under the icons — a grid cell, lazy (its own chunk, off the first paint). */}
+        {/* PROFILE ≥ 1200 (oct17 night, Andy "still dont like the menu … the profile thing there (also off center)"): a CORNER CHIP
+            under the icons sharing their right edge (Brawl Stars / Clash Royale); ?menu=slab = the framed right-column slab
+            instead (research: claude notes menu-profile-layout-research.md). Under 1200 the face sits in the icon cluster. */}
+        {isPagedMenu && dailyTile && <div className={`hp-main is-${MENU_VARIANT}`}>{dailyTile}</div>}
+
+        {/* OPEN ROOMS (Andy nov2): the paged desktop's right column under CONTRACTS — a grid cell (Homepage.css .hp-rooms),
+            never a fixed orphan. Under 1200 / on a phone the "N OPEN" chip joins the footer links / the LV row instead. */}
+        {roomsPanel && (
+          <div className="hp-rooms">
+            {/* the grid slot is eager; the panel chunk loads on the first list reply (until then the slot is empty) */}
+            {roomsHeard && <Suspense fallback={null}><MenuRooms
+              variant="panel"
+              rooms={rooms}
+              heard={roomsHeard}
+              name={playerName}
+              onJoin={onJoinPublicRoom}
+              onWatch={onWatchPublicRoom}
+              onCreate={onCreatePublic}
+              onNavigate={() => setNavigating(true)}
+              onOpenAll={handleDialogJoin}
+              navigating={navigating}
+              online={wsStatus === 'open'}
+            /></Suspense>}
+          </div>
+        )}
+
+        {/* CENTRE: LV + the XP bar + the worn mark. No typed-text box (Andy oct6): what you
             type shows only as the pre-v2 letter pops (MenuXpFx below, fed by useXpCapture). */}
         <div className="menu-xp-cluster">
           {xpBar}
-          <div className="hp-perrow">
-            {perLetter}
-            {markChip}
-            {/* v3 (SEASON2): the rank (KEYMASH … by rebirths, then stars) is a season-2 headline — it rides this row */}
-            {SEASON2 && <span className="menu-xp-rank hp-rank">{rankTitle(xpProgress.level)}</span>}
-            <BoostPill className="menu-boost-pill" />
-          </div>
-          {/* REBIRTH READY → ×5 FOREVER (Andy oct3): in flow under the bar it is about (nothing until ready). */}
-          <RebirthReadyButton ready={rebirthReady} onGo={handleRebirthNow} className="is-menu" />
+          {/* the worn mark lives in the rail's YOUR GEAR slot on the paged (2-column) menu (feat/menu-perrow); the
+              narrower desktop rail keeps the chip under the bar. Boost timers live in the BOTTOM-RIGHT dock (Andy oct8). */}
+          {!isPagedMenu && markChip && <div className="hp-perrow">{markChip}</div>}
+          {/* NIGHT oct8 #1c: no in-flow REBIRTH READY CTA on the menu — readiness is the REBIRTH tile's dot + READY. */}
         </div>
 
+        {titlePlay || (
         <div className="homepage-cards-region">
-          {/* CARD PAGES: on a short-wide desktop (PAGED_MENU_QUERY) the row is the three cards on the page's
-              centre line, with ONE pager row under them (← • • →), all in flow inside the region (no fixed
-              UI). Elsewhere the row is display:contents. */}
+          {/* SIX CARDS (feat/menu-six-grid): every desktop shows six cards at once — a 3x2 grid or one row
+              of six, sized by the fit above — with no arrows. The modes past six sit behind MORE GAMES,
+              in flow under the grid (no fixed UI). On the short-wide (data-paged) stage the row is the
+              page's centre line; elsewhere it is display:contents. */}
           <div className="homepage-cards-pagerow" ref={cardsRowRef}>
-            <div className="homepage-cards-scroll" data-count={GAMES.length}>
+            <div className="homepage-cards-scroll" data-count={menuGames.length}>
               <div
                 ref={cardsGridRef}
                 className="homepage-cards-grid"
-                style={{ '--card-count': GAMES.length }}
-                data-page={isPagedMenu ? shownPage : undefined}
+                style={{ '--card-count': menuGames.length }}
               >
-                {GAMES.map((game) => (
+                {menuGames.map((game, i) => (
                   <GameCard
                     key={game.id}
                     game={game}
+                    // the first screen's six load first and show together (Andy nov4); the rows below wait (lazy)
+                    priority={i < MENU_CARD_MAX}
                     onSelect={handleOpenDialog}
                     onLockedSelect={handleLockedSelect}
                     onHover={handleHover}
@@ -1367,14 +1836,22 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
               </div>
             </div>
           </div>
-          {isPagedMenu && (
-            <div className="homepage-cards-nav">
-              {pager('prev')}
-              {pager('dots')}
-              {pager('next')}
-            </div>
+        </div>
+        )}
+        {/* RIGHT, under the icons: CREDITS + the live room. LAST IN THE DOM (dec12, a11y): it is placed by grid-area, so the
+            order only decides the Tab order — the game cards come before CREDITS. They JOIN this cluster (no orphan
+            fixed UI) — the mockup has no slot for them. */}
+        <div className="homepage-footer-links hp-extras">
+          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
+          {railLayout ? null : (
+            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
+              CREDITS
+            </button>
           )}
-          {isPagedMenu && pager('ctl')}
+          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
+          {roomsChip}
+          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
+          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
         </div>
         </>
         )}
@@ -1382,7 +1859,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
 
       {/* XP feedback layer — a SIBLING of the panel, filling the outer backdrop margin so
           the "+N" popups spawn outside the panel border and never overlap its content. */}
-      <MenuXpFx ref={xpFxRef} menuTier={tier} />
+      <MenuXpFx ref={xpFxRef} menuTier={tier} career={careerLevel(xpProgress.level, rebirths, tableRebirthThreshold)} />
 
       {/* The card->dialog expand. Portals to <body> so the stage's overflow:hidden
           and the app zoom never clip it; closes back into the source card. */}
@@ -1390,40 +1867,58 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           shows the inline panel + closes cleanly (GO BACK), never blanking the live menu behind it. */}
       {dialog && (
         <ScreenBoundary name="mode-dialog" onBack={() => setDialog(null)}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<OverlaySkeleton title="LOADING" />}>
           <ModeDialog
             game={dialog.game}
             sourceEl={dialog.el}
-            onClose={() => setDialog(null)}
+            // ✕ during a wait cancels it (it used to leave the whole menu disabled behind the closed dialog)
+            onClose={() => { if (connecting) cancelConnect(); setGaveUp(null); setDialog(null); }}
             onCreate={handleDialogCreate}
             onJoin={handleDialogJoin}
-            onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' ? handleDialogPlay : undefined}
-            onPlaySolo={
-              dialog.game.id === 'word-bomb' && onPlaySolo
-                ? handleDialogSolo
-                : dialog.game.id === 'word-race' && onRaceQuickMatch
-                  ? handleDialogQuickMatch
-                  : undefined
-            }
+            onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' ? handleDialogPlay : undefined}
+            // Andy oct10: "for all game modes besides sat rush, just 2 buttons - create room and join" — no SOLO /
+            // QUICK MATCH lead (a room adds bots on the room screen).
             connecting={connecting}
             coldStart={coldStart}
+            gaveUp={gaveUp}
+            onRetry={retryConnect}
+            onPlayOffline={playOfflineSolo}
             blitzPacks={blitzPacks}
             onToggleBlitzPack={onToggleBlitzPack}
             onSetAllBlitzPacks={onSetAllBlitzPacks}
+            blitzRounds={blitzRounds}
+            onSetBlitzRounds={onSetBlitzRounds}
           />
           </Suspense>
         </ScreenBoundary>
       )}
 
-      {/* Locked-mode preview (level-gated CHAIN/FUSE). Read-only teaser — no play button. */}
+      {/* a purchase's gems fly into the GEMS pill (a pooled fly layer — never its own fixed UI
+          position: it is a full-screen, pointer-events:none overlay with no layout of its own) */}
+      {gemFly ? (
+        <Suspense fallback={null}>
+          <GemFly ref={gemFlyMounted} target={() => [...document.querySelectorAll('.menu-gems-chip .kp-icon')].find((el) => el.getClientRects().length)} icon="gems" />
+        </Suspense>
+      ) : null}
+      {authLand ? (
+        <Suspense fallback={null}>
+          <AuthLanding resume onDone={() => setAuthLand(false)} />
+        </Suspense>
+      ) : null}
+
+      {/* Locked preview: a level-gated mode (CHAIN/FUSE), or the padlocked GEARS teaser ({ kind: 'gears' }). Read-only. */}
       {lockedPreview && (
         <ScreenBoundary name="locked-preview" onBack={() => setLockedPreview(null)}>
           <Suspense fallback={null}>
-            <LockedPreviewDialog
-              game={lockedPreview.game}
-              level={xpProgress.level}
-              onClose={() => setLockedPreview(null)}
-            />
+            {lockedPreview.kind === 'gears' ? (
+              <GearsLockedPreview gate={gearsTeaser} onClose={() => setLockedPreview(null)} />
+            ) : (
+              <LockedPreviewDialog
+                game={lockedPreview.game}
+                level={xpProgress.level}
+                onClose={() => setLockedPreview(null)}
+              />
+            )}
           </Suspense>
         </ScreenBoundary>
       )}
@@ -1436,7 +1931,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       )}
       {showClaims && (
         <ScreenBoundary name="rewards" onBack={() => setShowClaims(false)}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<OverlaySkeleton title="REWARDS" />}>
             <ClaimsPanel
               onClose={() => setShowClaims(false)}
               onReveal={(c) => { setShowClaims(false); setClaimReveal(c); }}
@@ -1445,18 +1940,56 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           </Suspense>
         </ScreenBoundary>
       )}
+      {patchDue && reveal.gears && !showPatch && <Suspense fallback={null}><PatchNotesHost blocked={!!(dialog || showMarks || showClaims || claimReveal || lockedPreview || showProfile || showMenuSpot)} /></Suspense>}
+      {showPatch && <Suspense fallback={null}><PatchNotesReplay onClose={() => setShowPatch(false)} /></Suspense>}
+      {showProfile && <Suspense fallback={<OverlaySkeleton title="PROFILE" />}><ProfilePopup onClose={() => setShowProfile(false)} onMainChange={setMainId} /></Suspense>}
       {tutReady && !dialog && !showMarks && !showClaims && !claimReveal && !showMenuSpot && (xpProgress.level > 1 || rebirths > 0) && (
         <Suspense fallback={null}>
-          <TutorialHost level={xpProgress.level} rebirths={rebirths} />
+          <TutorialHost
+            level={xpProgress.level}
+            rebirths={rebirths}
+            powerReady={reveal.core && winsAffordable && (getKeyTier() || 0) === 0}
+            gearsReady={reveal.gears && !rollLock && starterWaiting}
+            onBoard={!!getMyProfile()}
+            rebirthReady={rebirthReady}
+          />
         </Suspense>
       )}
       {claimReveal && <Suspense fallback={null}><ClaimReveal claim={claimReveal} onDone={() => { const wasMark = claimReveal.kind === 'mark'; setClaimReveal(null); if (wasMark) setShowMarks('roll'); }} /></Suspense>}
 
       {/* MARKS overlay — one slot: the ROLL screen (its INDEX button opens the MARKS INDEX in the same slot); the
           rail's INDEX opens the INDEX straight away (its ✕ comes back to the menu). */}
-      {showMarks && (
+      {showMarks === 'gear' && (
+        <ScreenBoundary name="equip" onBack={closeGear}>
+          <Suspense fallback={<OverlaySkeleton title="YOUR GEAR" />}>
+            <EquipScreen
+              equippedId={equippedMark}
+              unlockedIds={markIdList}
+              earned={earnedAch}
+              onEquip={(id) => setEquippedMark(ROLLS ? id : equipMark(id, earnedAch))}
+              onClose={closeGear}
+            />
+          </Suspense>
+        </ScreenBoundary>
+      )}
+      {showMarks === 'gear2' && (
+        <ScreenBoundary name="equip2" onBack={closeGear2}>
+          <Suspense fallback={<OverlaySkeleton title="2ND GEAR" />}>
+            <EquipScreen
+              slot={2}
+              equippedId={gear2Id}
+              mainId={equippedMark}
+              unlockedIds={markIdList}
+              earned={earnedAch}
+              onEquip={(id) => setGear2Id(id)}
+              onClose={closeGear2}
+            />
+          </Suspense>
+        </ScreenBoundary>
+      )}
+      {showMarks && showMarks !== 'gear' && showMarks !== 'gear2' && (
         <ScreenBoundary name="marks" onBack={() => setShowMarks(false)}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<OverlaySkeleton title="GEARS" />}>
             <MarksIndex
               unlockedIds={markIdList}
               equippedId={equippedMark}
@@ -1473,20 +2006,44 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
 
       {/* FIRST-RUN spotlight (once ever): dim the menu, ring the XP bar, tell the player it
           responds to typing/clicks. pointer-events:none — the dismissing key/click still counts. */}
-      {/* The spotlight rings the XP bar, which the phone branch does not render — with no
-          target it would dim the menu and point at nothing, so it is desktop/tablet only. */}
-      {showMenuSpot && !isPhoneMenu && (
+      {/* OVERLAP AUDIT (oct29): the tour waits while a screen covers the menu. It used to stay drawn UNDER the ROLL screen
+          (a fresh visitor's first roll): its ring framed a menu card through the roll screen and "PLAY GAMES = WINS" bled
+          over the ROLL highlight, stacked with the roll screen's own TAP ROLL spotlight. It comes back on close. */}
+      {tourStep === 2 && tourReady && !tourCovered && (
         <Spotlight
+          key="tour-games"
+          targetSelector={reveal.title ? '.tp-play' : isPhoneMenu ? '.hp-m-row--word-bomb' : '.game-card-magnet[data-game="word-bomb"]'}
+          caption="PLAY GAMES = WINS"
+          sub={reveal.title ? 'YOUR FIRST GAME OPENS UP THE MENU' : 'WINS BUY POWER — YOUR MULTIPLIER'}
+          avoidTextIn=".homepage-stage"
+          plateWhenCrowded
+          // dec12: and never across the level bar (1920x743 printed it on the bar, the one row above the card)
+          avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons, .menu-xp-bar"
+          dim
+          holdMs={TOUR_HOLD_MS}
+          // dec13: typing closes it too (step 1 just said TYPE ANYTHING), once it has been up long enough to read —
+          // the dismissing key is never swallowed (Spotlight's listener is passive), so it still credits XP
+          letterHoldMs={TOUR_READ_MS}
+          // Andy oct15: room for the card's hover tilt + magnetic lean (it no longer lifts or grows)
+          pad={isPhoneMenu ? 8 : 16}
+          onDismiss={dismissMenuSpot}
+        />
+      )}
+      {tourStep === 1 && tourReady && !tourCovered && (
+        <Spotlight
+          key="tour-type"
           targetSelector=".menu-xp-bar"
-          caption="TYPE OR CLICK ANYWHERE"
-          sub="IT FILLS YOUR LEVEL BAR"
+          caption="TYPE ANYTHING = XP"
+          sub="EVERY KEY OR TAP FILLS YOUR LEVEL BAR"
           // Never over the wordmark or a card title (fine-tune oct2, loop C): the caption picks a
           // clear slot, drops to its compact headline, or hides and lets the ring teach.
           avoidTextIn=".homepage-stage"
+          plateWhenCrowded
           avoidSelector=".homepage-logo-wrap, .homepage-cards-region, .homepage-corner-nav, .hp-icons"
           // No wash (fine-tune oct2): a first-time player's first screen was ~70% dimmed behind a
           // ring; the ring + the bar's own TYPE ANYWHERE line teach without hiding the modes.
-          dim={false}
+          // Andy oct14 "the tutorial darkenings are gone": the wash is back (oct2 had dropped it)
+          dim
           onDismiss={dismissMenuSpot}
         />
       )}

@@ -16,7 +16,7 @@
 // mode dialog), and markup explicitly tagged data-decor (PlayerDot's tier numeral, a superscript). The last test proves the detector bites.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
-import { menuReady, navControl } from './support/menu.js';
+import { menuReady, navControl, revealMode, satSetupGo } from './support/menu.js';
 import { SCREENS, bootMenu, bootRoom, screenProfile, card } from './support/screens.js';
 
 const VIEWPORTS = [
@@ -66,9 +66,8 @@ const EXTRA = [
       await installBackendMock(page);
       await page.goto('/?satRush=1&portal=1');
       await menuReady(page);
-      await card(page, 'sat-rush').click();
-      await page.getByRole('button', { name: 'Play' }).click();
-      await page.getByRole('button', { name: /LINEUP/ }).click();
+      await (await revealMode(page, 'sat-rush')).click();
+      await page.getByRole('button', { name: /LINEUP/ }).click(); await satSetupGo(page);
       await page.locator('.sr-lineup').waitFor({ state: 'visible', timeout: 20000 });
       await page.waitForTimeout(400);
     },
@@ -79,9 +78,8 @@ const EXTRA = [
       await installBackendMock(page);
       await page.goto('/?satRush=1&portal=1');
       await menuReady(page);
-      await card(page, 'sat-rush').click();
-      await page.getByRole('button', { name: 'Play' }).click();
-      await page.getByRole('button', { name: /LINEUP/ }).click();
+      await (await revealMode(page, 'sat-rush')).click();
+      await page.getByRole('button', { name: /LINEUP/ }).click(); await satSetupGo(page);
       await page.locator('.sr-lineup').waitFor({ state: 'visible', timeout: 20000 });
       await expect
         .poll(async () => {
@@ -151,6 +149,14 @@ function findSmallText(min) {
     // The one sanctioned --fs-micro use: a digit superscript INSIDE a 14px identity dot (PlayerDot's
     // duplicate-hue group number). Marked in the markup, never inferred, so nothing else slips by.
     if (el.closest('[data-decor]')) continue;
+    // scrolled out of a scrolling area (the menu's cards area keeps its third row below the fold): not on screen
+    let scrolledOut = false;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (!/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)) continue;
+      const ar = a.getBoundingClientRect();
+      if (r.top >= ar.bottom - 0.5 || r.bottom <= ar.top + 0.5) { scrolledOut = true; break; }
+    }
+    if (scrolledOut) continue;
     let px = parseFloat(getComputedStyle(el).fontSize) * (el.currentCSSZoom || 1);
     // Every ancestor scale() shrinks the paint without touching font-size. Read the real scale off
     // each transform matrix (hypot of a,b) — a rotation alone is scale 1, not a bbox ratio.

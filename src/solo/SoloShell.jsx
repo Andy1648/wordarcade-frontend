@@ -7,7 +7,9 @@
 // stay within transform/opacity-only animation). There is no idle animation anywhere — the
 // only motion is EVENT-driven (reject sill, lucky burst, travel FX) or BEAT-driven (the
 // one-shot pops in Solo.css, fired by html[data-beat] from useBeatSync).
-import { useEffect, useRef, useState } from 'react';
+import BestPass from '../juice/BestPass.jsx';
+import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import '../components/wall-system.css'; // .solo-root adopts .wall-surface (token overrides in Solo.css)
 import './Solo.css';
 import { WinsHudPill, WinsEarnedTotal } from '../components/WinsHud';
@@ -23,10 +25,15 @@ import SoloExit from './SoloExit.jsx';
 import RebirthReadyButton from '../components/RebirthReadyButton.jsx';
 import { MORE_MODES } from '../gameData';
 import { heatTier } from '../juice/ladder';
-import { TierSlam, SlotTags, LevelUpChip } from '../components/FeelLadder';
-import { ComboShatter } from '../components/ComboMeter';
+import { TierSlam, SlotTags } from '../components/FeelLadder';
+import ComboMeter, { ComboShatter } from '../components/ComboMeter';
+import { recordBestStreak } from './bestStreak.js';
 import { noteTypedLetters } from '../progress/letterXp.js';
 import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems';
+import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
+import { XpEarnedLine, useGameXpRunMark } from '../components/xp/XpEarned';
+import { usePlayClock } from '../progress/playClock.js';
+import useFitCard from '../hooks/useFitCard.js';
 
 // THE HERO RING. The countdown and the letter are ONE object, not a ring plus a separate
 // tile elsewhere on the card. Progress is driven by React state every frame (not a CSS
@@ -35,6 +42,13 @@ import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems'
 // Ring geometry (viewBox 120): r=44, a 15px BLACK outline circle under a #241536 track under
 // the 9px accent arc. The `state` ring (r=53.5, dashed) is the OUT tile's old FEW LEFT /
 // DEAD END signal, re-homed onto the hero's rim.
+// the streak meter beside the hero never plays its own break (SoloShell shows the shatter once, for T2+)
+const NO_BREAK = Object.freeze({ key: 0, count: 0 });
+
+// THE PROGRESS PARADE on the run-over card (nov14: every mode's end screen; results/ResultsParade.jsx) — its own lazy chunk
+const ResultsParade = lazy(() => import('../components/results/ResultsParade.jsx').catch(() => ({ default: () => null }))); // optional: no parade when the chunk cannot load (offline)
+const NARROW = () => typeof window !== 'undefined' && window.innerWidth < 700;
+
 function HeroRing({ remaining, tMax, redZone, armed }) {
   const R = 44;
   const C = 2 * Math.PI * R;
@@ -66,8 +80,10 @@ function HeroRing({ remaining, tMax, redZone, armed }) {
 // string grew. A single CHAIN glyph hid it; a FUSE fragment was already drifting. Only the SIZE
 // and the mode colour live here now (.solo-cl in Solo.css).
 function HeroLetter({ text }) {
+  // data-len: a 3-letter FUSE fragment is ~1.5× the width of a 2-letter one and was crossing the
+  // ring stroke on both sides (R3 oct8: NTS at 1366, ERA at 390). Solo.css steps it down by length.
   return (
-    <div className="solo-center" aria-hidden="true">
+    <div className="solo-center" aria-hidden="true" data-len={text ? text.length : 0}>
       <LayeredWord className="solo-cl" text={text} />
     </div>
   );
@@ -103,6 +119,9 @@ export default function SoloShell({
   winsTally = 0, // live "+N WINS" pill amount (0 until the 3-word gate)
   winsWords = 0, // my accepted-word count, so the pill can show the pre-gate "3 WORDS TO EARN"
   luckyKey = 0, // bumps on each lucky word → re-fires the finite gold burst
+  // JUICE P3 (BEST CHASE): the PB this run chases (0 = a first run, nothing to chase) and the once-per-run NEW BEST key
+  bestBefore = 0,
+  bestPassKey = 0,
   // ESCALATION LADDER (juice/ladder.js) — the live combo streak drives the tier slam + edge frame;
   // the per-word LIGHT SLOT decision (juice/effectSlot.js) is made by the mode, which knows what a
   // clutch / lucky / rare word is: `slotMain` is the winning effect, `slotTags` the outranked ones
@@ -119,6 +138,9 @@ export default function SoloShell({
   // below. Everyone who arrived via the menu gets the card exactly as before.
   offerMenu = false,
 }) {
+  usePlayClock(); // TIME PLAYED on the profile (visible time on a game screen only)
+  const deathCardRef = useRef(null);
+  useFitCard(deathCardRef, phase === 'over'); // oct22: the run-over card never runs off a short phone
   const inputRef = useRef(null);
 
   // LONG WORDS WRAP (fix/famous-long-words). The input shrinks its type to fit a long word on one
@@ -147,6 +169,7 @@ export default function SoloShell({
   const wrapLong = input.length > capacity;
   // GEMS: the ledger mark for this run (taken each time a run starts playing) — the death card's "+N GEMS" line.
   const gemsSince = useGemsRunMark(phase === 'playing');
+  const xpSince = useGameXpRunMark(phase === 'playing'); // GAME XP (oct21): this run's words, under the wins
 
   // Keep focus on the field while playing so typing always lands (the field is never
   // cleared on reject, so focus + caret position are the player's evidence).
@@ -186,6 +209,13 @@ export default function SoloShell({
   // COMBO BREAK at T2+ (4+ in a row): the same shatter Word Bomb's meter plays, so a lost streak is
   // never silent here either. `comboBreaks` bumps on every break; the streak it ended is the one we
   // saw on the render before.
+  // BEST STREAK (nov12, Andy: "they need to feel benefits of playing"): this run's peak, kept per render (no effect, no
+  // state), reset when a new run starts; the death card names it and whether it beat the mode's all-time best.
+  const peakRef = useRef(0);
+  if (phase === 'playing' && comboStreak > peakRef.current) peakRef.current = comboStreak;
+  useEffect(() => { if (phase === 'playing') peakRef.current = comboStreak; }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [peak, setPeak] = useState(null);
+  useEffect(() => { setPeak(phase === 'over' ? recordBestStreak(mode, peakRef.current) : null); }, [phase, mode]);
   const lastStreakRef = useRef(comboStreak);
   const lastBreaksRef = useRef(comboBreaks);
   const [shatter, setShatter] = useState(null); // { key, count }
@@ -217,6 +247,7 @@ export default function SoloShell({
       <div className="solo-structure" aria-hidden="true">
         <div className="solo-band" />
         <div className="solo-facet" />
+        <div className="solo-heat" />
         <div className="solo-bandrule" />
         <div className="solo-bandedge" />
       </div>
@@ -271,6 +302,9 @@ export default function SoloShell({
           <div className={`solo-hero${outState ? ` is-${outState}` : ''}`}>
             <HeroRing {...clock} />
             <HeroLetter text={center} />
+            {/* THE STREAK rides the hero, where the eye already is, and grows with the tier (nov12, the Word Bomb pass). The
+                break says itself through the shatter below, so the meter gets no break of its own. */}
+            <div className="solo-streak"><ComboMeter count={comboStreak} brk={NO_BREAK} /></div>
             <div
               className={`solo-hero-heat${outHeat >= 0.36 ? ' is-hot' : ''}`}
               style={{ transform: `scaleX(${outHeat})`, opacity: outHeat > 0 ? 1 : 0 }}
@@ -289,6 +323,7 @@ export default function SoloShell({
       <div className="solo-secondary">
       {phase === 'playing' ? (
         <form className="solo-inputwrap" onSubmit={submit} data-wrap={wrapLong ? '1' : undefined}>
+          <UnlistedSlot />
           <input
             ref={inputRef}
             className="solo-input"
@@ -368,12 +403,18 @@ export default function SoloShell({
 
       {phase === 'over' ? (
         <div className="solo-over">
-          <div className="solo-deathcard">
+          <div className={`solo-deathcard${over.bare ? ' is-bare' : ''}`} ref={deathCardRef}>
+            {/* TWO HALVES (s2 fit, oct21): the STORY (way out, face, result, links, the missed word) and
+                the REWARD (wins, XP + gems, score, REBIRTH READY, RESTART). Stacked on a phone; side by
+                side on a desktop, where the season-2 gate card stacked ran ~320px past a 768 screen. */}
+            <div className="solo-death-story">
             <SoloExit onExit={onExit} />
             {/* Mascot reaction, like Blitz / Word Bomb game-over (fix/gameover-pass) — gives the
                 solo death card a face + a first read above the copy. */}
             <Mascot pose="panic" emote="slump" size={104} className="solo-death-mascot" />
             {over.card}
+            </div>
+            <div className="solo-death-reward">
             {/* Run's total wins earned, large (item 2) — shared component with every mode. */}
             {/* The lines prop (Batch G): bonus credits earned during THIS run — a collection milestone
                 is the reachable one — so the card names them instead of the total quietly
@@ -381,25 +422,49 @@ export default function SoloShell({
             {/* Rendered on the tutorial card too (H6): WinsEarnedTotal returns null when the run
                 banked nothing, so a run that DID bank (a mid-run bonus) always names it. */}
             <WinsEarnedTotal amount={over.winsEarned} lines={over.winsBonusLines || []} />
-            {/* GEMS earned this run — always its own line, never hidden (Andy oct5) */}
-            <GemsEarnedLine since={gemsSince} />
+            {/* GEMS earned this run — its own line; a ZERO pill is hidden (design audit nov2 #5, Solo.css) */}
+            {/* GAME XP (oct21) + GEMS share ONE row under the wins (side by side — the card's height is the fit gate's) */}
+            <div className="solo-earned-row">
+              <XpEarnedLine since={xpSince} />
+              <GemsEarnedLine since={gemsSince} />
+              {/* oct22: the CONTRACT DONE chip rides the same compact row (its own line ran a 360x640 card off-screen) */}
+              <ContractDoneLine since={gemsSince} />
+            </div>
+            {/* THE PROGRESS PARADE: the quests / contract / league rows this run moved, in the reward column's flow */}
+            {over.bare ? null : <Suspense fallback={null}><ResultsParade cardRef={deathCardRef} inFlow narrow={NARROW()} clearBottom={72} gemsSince={gemsSince} /></Suspense>}
             {/* First-run tutorial card (over.bare) shows NO score/BEST line. */}
             {over.bare ? null : (
               <div className="solo-scoreline">
                 <span>SCORE {formatNum(over.score)}</span>
                 <span>BEST {formatNum(over.best)}</span>
+                {peak && peak.run >= 2 ? (
+                  <span className="solo-peak" data-heat={heatTier(peak.run)} data-testid="solo-peak">
+                    <b>{formatNum(peak.run)}</b> BEST STREAK{peak.isNew ? <>{' '}<i>· NEW RECORD</i></> : peak.best > peak.run ? <>{' '}<i>{`· RECORD ${formatNum(peak.best)}`}</i></> : null}
+                  </span>
+                ) : null}
+                {/* the NEAR MISS: a run that ends within a quarter of the PB says exactly how close it came */}
+                {bestBefore > 0 && over.score > bestBefore ? (
+                  <span className="solo-pbline is-new" data-testid="solo-pbline">NEW BEST · +{formatNum(over.score - bestBefore)}</span>
+                ) : bestBefore > 0 && over.score >= bestBefore * 0.75 ? (
+                  <span className="solo-pbline is-near" data-testid="solo-pbline">{over.score === bestBefore ? 'TIED YOUR BEST' : `JUST ${formatNum(bestBefore - over.score)} SHORT OF YOUR BEST`}</span>
+                ) : null}
               </div>
             )}
             {/* REBIRTH READY → ×5 FOREVER (Andy oct3): the gate reached mid-run makes THIS the first
                 action — above RESTART. One tap arms the rebirth and leaves through onExit; the menu
                 runs the rebirth + ceremony. Shown on the tutorial card too — never miss the gate. */}
             <RebirthReadyButton onGo={onExit} className="solo-rr-ready" />
+            {/* RESTART + the TRY <MODE> ghost share one row when they fit (s2 fit); the claim / near-miss
+                rows the tryRow may carry take full lines under it. */}
+            <div className="solo-death-actions">
             <button
               type="button"
               className={`solo-restart${over.restartArmed ? ' is-armed' : ''}`}
+              data-parade-again
               onClick={over.restart}
             >
-              {`${over.restartLabel || 'RESTART'}${over.restartArmed ? ' · ENTER' : ''}`}
+              {over.restartLabel || 'RESTART'}
+              {over.restartArmed ? <span className="solo-restart-key"> · ENTER</span> : null}
             </button>
             {/* SECOND ROW — one of two, never both, because they answer the same question
                 ("what now?") for different people.
@@ -420,6 +485,8 @@ export default function SoloShell({
             ) : over.bare ? null : (
               over.tryRow
             )}
+            </div>{/* .solo-death-actions */}
+            </div>{/* .solo-death-reward */}
           </div>
         </div>
       ) : null}
@@ -439,9 +506,13 @@ export default function SoloShell({
               <ComboShatter key={shatter.key} count={shatter.count} />
             </div>
           )}
-          <div className="solo-lv">
-            <LevelUpChip />
-          </div>
+        </div>
+      )}
+
+      {/* BEST CHASE: the run just passed your PB — the painted trophy drops in the corner, once per run */}
+      {phase === 'playing' && bestPassKey > 0 && (
+        <div className="solo-bestpass">
+          <BestPass key={bestPassKey} sub={`OLD ${formatNum(bestBefore)}`} />
         </div>
       )}
 

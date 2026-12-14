@@ -76,6 +76,19 @@
   gap: 6px;
   white-space: nowrap;
 }
+/* the worn POP STYLE's painted burst (popLooks art): centred behind the number, under the text, hidden by default */
+.menu-xp-pop-art { position: absolute; left: 50%; top: 50%; z-index: -1; width: 130px; height: 130px; object-fit: contain; display: none; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); }
+.menu-xp-pop { isolation: isolate; }
+/* KEY GROWTH (MenuXp dressGrowth): the burst RING behind a CLASSIC +N — the painted ring asset as a MASK, tinted the
+   pop's flat colour per spawn — and a SPARKLE on its corner. Both sit under the text, invisible at rest (opacity 0, no
+   will-change); one pooled WAAPI each plays transform / opacity only. */
+.menu-xp-pop-ring { position: absolute; left: 50%; top: 50%; z-index: -1; width: 80px; height: 80px; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); }
+/* the mask is only attached once a grown pop has played (MenuXp adds .is-grown) — never fetched on the first paint */
+.menu-xp-fx.is-grown .menu-xp-pop-ring { -webkit-mask: url('/fx/burst-ring.svg') center / contain no-repeat; mask: url('/fx/burst-ring.svg') center / contain no-repeat; }
+.menu-xp-pop-spark { position: absolute; left: 100%; top: 0; width: 30px; height: 30px; opacity: 0; pointer-events: none; transform: translate(-50%, -50%); }
+.menu-xp-fx .menu-xp-pop-ring { width: min(80px, 20vw); height: min(80px, 20vw); }
+.menu-xp-pop.is-crit .menu-xp-pop-ring, .menu-xp-pop.is-crit .menu-xp-pop-spark { display: none; }
+.menu-xp-pop.is-crit .menu-xp-pop-art { width: 260px; height: 260px; top: 32%; }
 .menu-xp-pop-letter {
   font-family: 'Bungee', cursive;
   text-transform: uppercase;
@@ -98,14 +111,62 @@
   paint-order: stroke fill;
 }
 
+/* KEY pop (nov2, Andy "we still need the letters"): the typed key BIG in the tier / look colour, "+N XP" beside it in
+   Bungee at the panel size — the key slams in on its own WAAPI (inline-block so it can scale), the +N only fades. */
+.menu-xp-pop-letter { display: inline-block; }
+.menu-xp-pop.is-key { gap: 8px; align-items: center; }
+.menu-xp-pop.is-key .menu-xp-pop-letter {
+  font-size: var(--fs-h1); /* the CRIT's key is the bigger --fs-hero */
+  -webkit-text-stroke: 5px #000;
+}
+.menu-xp-pop.is-key .menu-xp-pop-plus {
+  font-family: 'Bungee', cursive;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  font-size: var(--fs-panel);
+  -webkit-text-stroke: 3px #000;
+}
+
 /* Tap pop (touch): no letter, so the "+N" stands alone at the LETTER's size, tier-coloured
    (colour set inline). */
 .menu-xp-pop.is-tap .menu-xp-pop-letter {
   display: none;
 }
 .menu-xp-pop.is-tap .menu-xp-pop-plus {
+  font-family: 'Bungee', cursive; /* "+1 XP" (Andy oct10): one display word, not spaced mono */
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0;
   font-size: var(--fs-panel);
   -webkit-text-stroke: 3px #000;
+}
+
+/* CRIT KEY (Andy oct8 "A + B"): the same pooled pop in its crit dress — the key in CRIT YELLOW outlined in its
+   darker yellow (+ a hard black offset, the house shadow), and "CRIT +N" BIG in Bungee with a black stroke. Static
+   styles only; the punch / float is the pop's own WAAPI transform + opacity (MenuXp.jsx critPop). */
+.menu-xp-pop.is-crit {
+  flex-direction: column; /* the key on top, CRIT +N under it — the burst sits behind the KEY (JS lifts it) */
+  align-items: center;
+  gap: 4px;
+}
+/* Andy oct9 "C · RGB IMPACT": no background behind the key — the key itself is the hit: big CRIT YELLOW, thick black
+   stroke, the house hard offset shadow. */
+.menu-xp-pop.is-crit .menu-xp-pop-letter {
+  font-size: var(--fs-hero); /* nov2: a step above the default key pop (--fs-h1), so a crit always reads bigger */
+  color: #FF6B3D; /* Andy oct17: the crit KEY wears CRIT ORANGE (the bar's crit gain matches), not just a bigger yellow */
+  -webkit-text-stroke: 5px #000;
+  text-shadow: 5px 5px 0 #000;
+}
+.menu-xp-pop.is-crit .menu-xp-pop-plus {
+  font-family: 'Bungee', cursive;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  font-size: var(--fs-panel);
+  color: #ffe94a;
+  -webkit-text-stroke: 3px #000;
+  text-shadow: 3px 3px 0 #000;
 }
 
 /* Screen-edge pulse (streak-tier crossing). Inset box-shadow (tier colour set inline);

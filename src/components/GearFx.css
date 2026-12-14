@@ -1,0 +1,107 @@
+/* GearFx.css — THE RARE-GEAR GLOW (GearFx.jsx). DOCUMENTED FLAT-RULE EXCEPTION (CLAUDE.md, Andy oct9 "clash royale
+   cards … they just feel so satisfying"): every EPIC+ gear card, owned or locked — the YOUR GEAR slot, the EQUIP screen, the INDEX tiles, the GEAR SHEET, the ROLL reel / reveal / stats.
+   The glow is a BAKED asset — public/fx/gear-aura-<tier>.png, a 128px 9-slice whose outer 56px is the pre-rendered
+   falloff (a hot, near-white rim at the host's edge fading out to the tier colour — oct9 v2) — laid round the host as a border-image, so it is full strength at the host's edge and fades over
+   --gfx-out px outside it whatever the host's size (no CSS filter, no blurred shadow). The layer sits BEHIND its
+   host's content (z-index -2 inside a host that isolates; the host covers the solid centre). Nothing here animates:
+   GearFx.jsx runs finite WAAPI opacity / transform cycles. */
+.gfx {
+  position: absolute;
+  inset: calc(-1 * var(--gfx-out, 12px));
+  z-index: -2;
+  pointer-events: none;
+}
+/* HOVER: no swell (nov4, Andy "extra"). The oct11 ×1.2 swell scaled the aura's filled centre past the card into a solid
+   tier-colour SLAB (a hovered MYTHIC read as a cyan box), and without the fill its hot rim came off the card as a hard
+   ring. Hover keeps the card's own lift + the tier's one hover concept (LEGENDARY streaks, MYTHIC waves). */
+.gfx-aura {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  opacity: var(--gfx-lo, 0.5);
+  border: var(--gfx-out, 12px) solid transparent;
+  border-image-slice: 56 fill;
+  border-image-width: var(--gfx-out, 12px);
+  border-image-repeat: stretch;
+}
+.gfx[data-glow='epic'] .gfx-aura { border-image-source: url('/fx/gear-aura-epic.png'); }
+.gfx[data-glow='legendary'] .gfx-aura { border-image-source: url('/fx/gear-aura-legendary.png'); }
+.gfx[data-glow='mythic'] .gfx-aura { border-image-source: url('/fx/gear-aura-mythic.png'); }
+/* MYTHIC's second colour: a tighter halo, breathing out of phase */
+.gfx[data-glow='mythic'] .gfx-aura.is-2 {
+  inset: calc(var(--gfx-out, 12px) * 0.45);
+  border-width: calc(var(--gfx-out, 12px) * 0.55);
+  border-image-width: calc(var(--gfx-out, 12px) * 0.55);
+  border-image-source: url('/fx/gear-aura-mythic2.png');
+}
+/* SECRET: its own colour — the rainbow is baked into the asset, in THREE colourings the breath swaps through (the
+   colours cycle), plus the GLITCH plate (the aura's alpha printed as an off-register cyan / pink split, scan-line torn) */
+.gfx[data-glow='secret'] .gfx-aura { border-image-source: url('/fx/gear-aura-secret.png'); }
+.gfx[data-glow='secret'] .gfx-aura.is-s2 { opacity: 0; border-image-source: url('/fx/gear-aura-secret2.png'); }
+.gfx[data-glow='secret'] .gfx-aura.is-s3 { opacity: 0; border-image-source: url('/fx/gear-aura-secret3.png'); }
+.gfx[data-glow='secret'] .gfx-aura.is-glitch { opacity: 0; border-image-source: url('/fx/gear-aura-secret-glitch.png'); }
+.gfx-mote {
+  position: absolute;
+  width: var(--gfx-ms, 26px);
+  height: var(--gfx-ms, 26px);
+  margin-top: calc(var(--gfx-ms, 26px) / -2);
+  opacity: 0;
+  background: #fff;
+  -webkit-mask: url('/fx/gear-mote.svg') center / contain no-repeat;
+  mask: url('/fx/gear-mote.svg') center / contain no-repeat;
+}
+.gfx-mote.is-left { left: calc(var(--gfx-out, 12px) - var(--gfx-ms, 26px) * 0.9); }
+.gfx-mote.is-right { right: calc(var(--gfx-out, 12px) - var(--gfx-ms, 26px) * 0.9); }
+/* SECRET's ORBIT: a ring of rainbow motes round the card. The ring is a square as tall as the glow minus one --gfx-out,
+   squashed to the host's proportions by a STATIC scaleX (--gfx-osx, measured once on mount); the inner spin layer is
+   what the breath rotates (WAAPI transform + opacity). Each mote hangs off a static arm at its angle. */
+.gfx-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: calc(100% - var(--gfx-out, 12px));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scaleX(var(--gfx-osx, 0.7));
+}
+.gfx-orbit-spin { position: absolute; inset: 0; opacity: 0; }
+.gfx-orbit-arm { position: absolute; inset: 0; }
+.gfx-orbit-mote {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--gfx-ms, 26px);
+  height: var(--gfx-ms, 26px);
+  margin: calc(var(--gfx-ms, 26px) / -2) 0 0 calc(var(--gfx-ms, 26px) / -2);
+  -webkit-mask: url('/fx/gear-mote.svg') center / contain no-repeat;
+  mask: url('/fx/gear-mote.svg') center / contain no-repeat;
+}
+
+/* ---- HOVER CONCEPTS (Andy oct12) — rest INVISIBLE; GearFx.jsx chains finite runs only while the card is hovered ----
+   LEGENDARY: light STREAKS (flat bars — rectangles, not drawn art) rising through the glow band on both sides, behind
+   the card (this layer is z-index -2), so they never cross the stats. MYTHIC: SHOCKWAVES — copies of its own baked aura
+   (the asset) pulsing out from the card edge. */
+/* the streaks rise INSIDE the glow box (audit oct25: they start 320% of their own height below it, so on a focused EQUIP
+   tile they flew as long gold bars through the empty screen under the card) */
+.gfx-streaks { position: absolute; inset: 0; overflow: hidden; }
+.gfx-streak {
+  position: absolute;
+  top: 0;
+  opacity: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px #7A4A00; /* a coloured outline (house rule) so a pale streak reads over the hot aura rim */
+}
+.gfx-streak.is-left { left: calc(var(--gfx-out, 12px) * var(--gfx-sx, 0.5)); }
+.gfx-streak.is-right { right: calc(var(--gfx-out, 12px) * var(--gfx-sx, 0.5)); }
+.gfx-wave {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  opacity: 0;
+  border: var(--gfx-out, 12px) solid transparent;
+  border-image-slice: 56 fill;
+  border-image-width: var(--gfx-out, 12px);
+  border-image-repeat: stretch;
+  border-image-source: url('/fx/gear-aura-mythic.png');
+  border-image-slice: 56; /* the RING only — no fill: a filled wave scaled past the card read as a solid slab */
+}
+.gfx-wave.is-2 { border-image-source: url('/fx/gear-aura-mythic2.png'); }

@@ -1,0 +1,16 @@
+/* CastArt — the layered pose: the body fills the box, props sit at their cast.js anchor (% of the pose square). The
+   caller's class sizes the box (and carries the drop-shadow, so body + props cast ONE shadow). */
+.cast-layered { position: relative; display: block; isolation: isolate; } /* own stack: an under-slot sits behind the body, never behind the card */
+.cast-layered .cast-body { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cast-gum { position: absolute; height: auto; pointer-events: none; }
+.cast-gum-b { transform: scale(0.42); }
+.cast-fx { position: absolute; height: auto; opacity: 0; pointer-events: none; }
+.cast-slot { position: absolute; height: auto; pointer-events: none; }
+.cast-slot.is-under { z-index: -1; }
+/* FLIPBOOK (dec12): the painted frames on ONE strip in a window that clips to the box. Frame 0 rests in place (in flow: it
+   gives the box its height, as before); frame k waits k PITCHES to the right (--pitch, the box width rounded up to whole device
+   pixels — CastArt.jsx Flipbook), and the play steps the strip k pitches left, so every frame lands on frame 0's pixels. */
+.cast-flip .cast-window { display: block; width: 100%; height: 100%; overflow: clip; }
+.cast-flip .cast-strip { position: relative; display: block; width: 100%; height: 100%; }
+.cast-flip .cast-frame { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cast-flip .cast-frame:not(.is-rest) { position: absolute; top: 0; left: calc(var(--k) * var(--pitch, 100%)); }

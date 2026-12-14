@@ -1,11 +1,13 @@
-// e2e/season2.spec.js — PROGRESSION FINAL behind ?season2=1 (claude/progression-FINAL.md).
-// One claimed board player on the season-2 board (boardMock `season2` — 026's REAL write rule + lb_rebirth season 2 with
+// e2e/season2.spec.js — PROGRESSION v4 "SIMPLE" (on FINAL v3) behind ?season2=1 (claude/progression-FINAL.md v4).
+// One claimed board player on the season-2 board (boardMock `season2` — 029's REAL write rule + lb_rebirth season 2 with
 // the econ-13 guard), on a desktop and a phone:
-//   * TYPES REAL WORDS on the menu and LEVELS (menu words ×0.2; need(40) = 400 × 1.06^39) — gibberish pays nothing;
-//   * REBIRTHS on the v2 REBIRTH screen (HOLD TO REBIRTH) through the mocked lb_rebirth (season 2: LV > 25, SPENDS 25
-//     levels, keeps the rest) — one request, no gems, R1, LV41 → LV16;
-//   * BUYS POWER with wins (300 wins, ×2.5 XP / LETTER);
-//   * sees the v3 RANKS (KEYMASH → TYPO — by rebirths, not by level);
+//   * no rate line under the bar (Andy oct9); a key pays +1 at T0 R0 (v4: the menu is the only XP source);
+//   * MASHES the menu and LEVELS (ANY key, the full 1 XP at T0 R0; need(14) = 100 × 1.15^13);
+//   * REBIRTHS on the v2 REBIRTH screen (HOLD TO REBIRTH) through the mocked lb_rebirth (season 2: LV ≥ 15 → LV 1, ×3)
+//     — one request, +25 gems (25 × R, Andy oct11), R1, LV15 → LV1;
+//   * BUYS KEY with wins (150 wins, ×2 XP a key — a key pops +6 at T1 R1);
+//   * sees its LEAGUE on the profile plate (nov3 #614: titles retired → leagues by board place; the mocked board's one
+//     row is this player, #1 = LEGEND, before and after the rebirth);
 //   * sees NO menu claim popup / REWARDS count, even with a season-1 claim waiting in storage;
 //   * CLAIMS an ACHIEVEMENT for GEMS (TYPE WORDS I → +40) — gems come from games / achievements, never a rebirth.
 // The season-1 save (taw.*) is never touched: season 2 lives under taw.s2.*.
@@ -27,6 +29,9 @@ async function boot(page) {
     sessionStorage.setItem('s2.seeded', '1');
     localStorage.setItem('taw.seenMenu', '1');
     localStorage.setItem('taw.seenMenuSpotlight', '1');
+    // the menu spotlights are not this loop's subject (e2e/unlock-tutorials covers them): seen, so an idle beat (the
+    // profile plate waiting on the board for its league) can never put the POWER tip over the REBIRTH tile
+    for (const t of ['gems', 'power', 'gears', 'rebirth', 'board', 'keyTier']) localStorage.setItem(`taw.tut.${t}`, '1');
     localStorage.setItem('taw.lb.profile', JSON.stringify({ id, username: 'Season2' }));
     localStorage.setItem('taw.lb.secret', secret);
     localStorage.setItem('taw.econ', '12');
@@ -36,10 +41,12 @@ async function boot(page) {
     localStorage.setItem('taw.xp', JSON.stringify({ lv: 30, f: 0.5, rc: 7, v: 10 }));
     // a season-1 claim waiting in the inbox — season 2 must not pop it
     localStorage.setItem('taw.claims', JSON.stringify([{ id: 'ach-vol-1', kind: 'achievement', label: 'ACHIEVEMENT — FIRST BLOOD', amount: 50, detail: 'vol-1', ts: 1 }]));
-    // the SEASON-2 save: LV40, almost through it; 500 wins; 150 season-2 words (TYPE WORDS I is ready)
-    localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: 40, f: 0.985, rc: 0, v: 10 }));
+    // the SEASON-2 save: LV14, almost through it (the R1 gate is LV15); 500 wins; 150 season-2 words (TYPE WORDS I is ready)
+    localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: 14, f: 0.985, rc: 0, v: 10 }));
     localStorage.setItem('taw.s2.wins', '500');
     localStorage.setItem('taw.s2.count', JSON.stringify({ words: 150 }));
+    // 035: a season-2 rebirth needs 25 GAME words since the last one (menu keys never count) — this player has played
+    if (!window.__S2_NO_GAME_WORDS) localStorage.setItem('taw.mastery', JSON.stringify({ 'word-bomb': 30 }));
   }, { secret: SECRET, id: row.id });
   await page.goto('/?portal=1&season2=1');
   return { board, shared };
@@ -66,28 +73,25 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     const phone = isPhoneMenu(page);
     await navControl(page, 'stats').waitFor({ state: 'visible' });
     await noClaimPopups(page);
-    if (!phone) await expect(page.locator('.menu-xp-rank').first()).toHaveText('KEYMASH');
+    if (!phone) await expect(page.locator('.menu-xp-rank').first()).toHaveAttribute('aria-label', /LEGEND league/);
 
-    // TYPE → LEVEL. Gibberish pays nothing (FINAL: real dictionary words only) …
-    await page.keyboard.type('qwrtzxpv ', { delay: 130 });
-    await page.waitForTimeout(400);
-    expect((await s2(page)).level).toBe(40);
-    // … real words do: LV40 → LV41 (need(40) = 400 × 1.06^39 ≈ 3,874 XP, 1.5% left ≈ 58 XP; a menu word letter pays
-    // 10 × 0.2 = 2 XP at P0 R0), typed under 12 letters a second, each closed by a space
+    // NO RATE LINE under the bar (Andy oct9) — what a key pays shows as its pop (+1 at T0 R0, below)
+    await expect(page.locator('.hp-per, .hp-rate')).toHaveCount(0);
+
+    // MASH → LEVEL (v4: ANY key counts, no rate cap, the full rate): LV14 → LV15 (need(14) = 100 × 1.15^13 ≈ 614 XP,
+    // 1.5% left ≈ 10 XP; a menu key pays 1 XP at KEY T0 R0) — gibberish, typed fast
     await expect.poll(async () => {
-      await page.keyboard.type('house garden window little ', { delay: 130 });
-      await page.keyboard.type('simple yellow market planet ', { delay: 130 });
+      await page.keyboard.type('qwrtzxpvqwrtzxpv', { delay: 20 });
       return (await s2(page)).level;
-    }, { timeout: 30_000 }).toBeGreaterThanOrEqual(41);
-    const lvBefore = (await s2(page)).level;
+    }, { timeout: 30_000 }).toBeGreaterThanOrEqual(15);
 
-    // REBIRTH (season 2) through the mocked lb_rebirth: LV > 25 on the stored row, 25 levels SPENT — the v2 REBIRTH
-    // screen (P3): HOLD TO REBIRTH (1 s), one request, R0 → R1 in place
+    // REBIRTH (season 2) through the mocked lb_rebirth: LV ≥ 15 on the stored row → LV 1 — the v2 REBIRTH screen (P3):
+    // HOLD TO REBIRTH (1 s), one request, R0 → R1 in place
     await navControl(page, 'rebirth').click();
     const rb = page.locator('.rb2');
     await rb.waitFor({ state: 'visible' });
-    await expect(rb.locator('.rb2-get')).toContainText('×1 → ×2');
-    await expect(rb.locator('[data-testid="rb2-cost"]')).toHaveText('COSTS 25 LEVELS · KEEP THE REST');
+    await expect(rb.locator('.rb2-get')).toContainText('×1 → ×3');
+    await expect(rb.locator('[data-testid="rb2-cost"]')).toHaveText('BACK TO LV 1 · KEY KEPT');
     await expect(rb.locator('[data-testid="rb2-auto"]'), 'AUTO REBIRTH opens at R2').toHaveCount(0);
     const holdBtn = await rb.locator('.rb2-hold .kb').boundingBox();
     await page.mouse.move(holdBtn.x + holdBtn.width / 2, holdBtn.y + holdBtn.height / 2);
@@ -101,15 +105,17 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     expect(shared.rows[0].rebirths).toBe(1);
     let st = await s2(page);
     expect(st.rebirths).toBe('1');
-    expect(st.level, 'the rebirth spent 25 levels and kept the rest').toBe(lvBefore - 25);
-    expect(shared.rows[0].level, 'the server spent the gate too (026)').toBeGreaterThanOrEqual(1);
-    expect(st.gems, 'a rebirth pays no gems (FINAL)').toBe(0);
+    expect(st.level, 'back to LV 1').toBe(1);
+    expect(shared.rows[0].level, 'the server sent the row to LV 1 too (029)').toBe(1);
+    // levels still pay nothing per level (Andy oct11); the climb's 5th-level LEVEL CHEST pays 10 (oct22, v3/levelChest.js)
+    // — the test's climb crosses one — plus the rebirth to R1's 25
+    expect(st.gems, 'one LV 5 level chest (10) + the rebirth to R1 (25)').toBe(35);
     await rb.locator('.rb2-back').click();
     await expect(rb).toHaveCount(0);
     await noClaimPopups(page);
-    if (!phone) await expect(page.locator('.menu-xp-rank').first()).toHaveText('TYPO');
+    if (!phone) await expect(page.locator('.menu-xp-rank').first()).toHaveAttribute('aria-label', /LEGEND league/); // a rebirth keeps the board place
 
-    // POWER: wins buy only POWER (300 × 8^0 = 300 wins) — the v2 SHOP (P3): HOLD TO BUY, 1 s
+    // KEY: wins buy only KEY (150 × 5^0 = 150 wins) — the v2 SHOP (P3): HOLD TO BUY, 1 s
     await navControl(page, 'shop').click();
     const sp = page.locator('.sp2');
     await sp.waitFor({ state: 'visible' });
@@ -119,21 +125,24 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     await page.waitForTimeout(1150);
     await page.mouse.up();
     await expect.poll(async () => (await s2(page)).power).toBe('1');
-    expect((await s2(page)).wins).toBe('200');
+    expect((await s2(page)).wins).toBe('350');
     await page.keyboard.press('Escape');
     await expect(sp).toHaveCount(0);
+    // POWER shows on the very next key: T1 R1 = 2 × 3 = +6 a key (no ×0.2 share, no rounding)
+    for (const k of 'qwe') { await page.keyboard.press(k); await page.waitForTimeout(80); } // 3 keys: a 1% CRIT pop is filtered out
+    await expect.poll(() => page.evaluate(() => Number(([...document.querySelectorAll('.menu-xp-pop-plus')].map((n) => n.textContent).filter((t) => t && !/CRIT/.test(t)).pop() || '').replace(/[^\d.]/g, '')))).toBe(6);
 
     // ACHIEVEMENTS (the v2 screen, P3 — the only claim place): the trophy in the nav cluster; TYPE WORDS I pays 40 gems
     await page.locator(phone ? '.hp-m-navbtn.is-ach' : '.homepage-nav-btn.is-ach').click();
     const ach = page.locator('.av3-overlay');
     await ach.waitFor({ state: 'visible' });
-    await expect(ach.locator('.av3-gems .kp-num')).toHaveText('0');
+    await expect(ach.locator('.av3-gems .kp-num')).toHaveText('35'); // 25 rebirth + 10 level chest
     const type = ach.locator('[data-ach="type"]');
     await expect(type.locator('.av3-strip')).toContainText('READY!');
     await type.locator('.av3-claim').click();
-    await expect(ach.locator('.av3-gems .kp-num')).toHaveText('40'); // the gems fly in, then the pill lands
+    await expect(ach.locator('.av3-gems .kp-num')).toHaveText('75'); // the gems fly in, then the pill lands (35 + 40)
     st = await s2(page);
-    expect(st.gems).toBe(40);
+    expect(st.gems).toBe(75);
     expect(await page.evaluate(() => localStorage.getItem('taw.s2.ach'))).toBe('{"type":1}');
     await ach.locator('.av3-back').click();
     await expect(ach).toHaveCount(0);
@@ -144,3 +153,25 @@ for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     expect(await page.evaluate(() => JSON.parse(localStorage['taw.claims']).length)).toBe(1);
   });
 }
+
+// 074 (Andy oct28 "remove the requirement that you need to type 10 words to rebirth"): at the LV gate with no GAME
+// words the REBIRTH tile is READY and the REBIRTH screen offers the hold — no words quest.
+test('SEASON2: at the gate with 0 game words the rebirth is ready (074: no words gate)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => { window.__S2_NO_GAME_WORDS = true; });
+  await boot(page);
+  await navControl(page, 'stats').waitFor({ state: 'visible' });
+  await expect.poll(async () => {
+    await page.keyboard.type('qwrtzxpvqwrtzxpv', { delay: 20 });
+    return (await s2(page)).level;
+  }, { timeout: 30_000 }).toBeGreaterThanOrEqual(15);
+  const tile = navControl(page, 'rebirth');
+  await expect(tile).not.toHaveAttribute('data-locked', '');
+  await expect(tile).not.toContainText('WORDS');
+  await tile.click();
+  const rb = page.locator('.rb2');
+  await rb.waitFor({ state: 'visible' });
+  await expect(rb.locator('.rb2-hold .kb')).toBeEnabled();
+});
+

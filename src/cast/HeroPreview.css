@@ -1,0 +1,125 @@
+/* HeroPreview — the hero BIG on a stage in its own colour, the "how you get it" panel beside it. Flat panels, thick
+   coloured outlines, hard black shadows (house style). Type is deliberately large (Andy oct18: "text is so tiny"). */
+.hpv { --hpv-t: var(--hpv-c); display: flex; flex-direction: column; gap: 14px; }
+.hpv.is-gold { --hpv-t: #F2B705; }
+.hpv.is-elite { --hpv-t: #FFC83D; }
+.hpv.is-legend { --hpv-t: #7CFFE0; }
+.hpv-top { display: flex; align-items: center; gap: 12px; }
+.hpv-arrow {
+  min-width: 48px; height: 48px; padding: 0 16px; cursor: pointer; font: 400 var(--fs-k18, 18px) 'Bungee', sans-serif; color: #fff;
+  background: #3a2160; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000; transition: transform 120ms;
+}
+.hpv-arrow { padding: 0; font-size: var(--fs-k32); line-height: 1; }
+.hpv-arrow:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+.hpv-arrow:focus-visible, .hpv-pose:focus-visible, .hpv-cta:focus-visible, .hpv-stage:focus-visible { outline: 3px solid #FFE94A; outline-offset: 3px; }
+.hpv-nav { display: inline-flex; gap: 10px; margin-left: auto; }
+.hpv-body { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; align-items: center; }
+.hpv-left { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+
+/* the stage: a flat panel in the hero's dark colour, its rarity colour as the outline; the painted pedestal + hero on it */
+.hpv-stage {
+  position: relative; display: block; width: 100%; aspect-ratio: 1 / 0.92; padding: 0; margin: 0; cursor: pointer; overflow: hidden;
+  background: var(--hpv-d); border: 5px solid var(--hpv-t); border-radius: 8px; box-shadow: 8px 8px 0 #000;
+}
+.hpv-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: rgba(0, 0, 0, .28); }
+.hpv-pedestal { position: absolute; left: 50%; bottom: 3%; width: 78%; height: auto; translate: -50% 0; filter: drop-shadow(5px 5px 0 #000); pointer-events: none; }
+.hpv-hero { position: absolute; left: 50%; bottom: 17%; width: 76%; aspect-ratio: 1; translate: -50% 0; pointer-events: none; }
+.hpv-art { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 92%; filter: drop-shadow(6px 6px 0 #000); }
+
+.hpv-poses { display: flex; gap: 10px; }
+.hpv-pose {
+  min-width: 88px; min-height: 44px; padding: 0 14px; cursor: pointer; font: 400 var(--fs-k18, 18px) 'Bungee', sans-serif; color: #c9b8e8;
+  background: #24123d; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000;
+}
+.hpv-pose.is-on { color: #000; background: var(--hpv-t); }
+
+.hpv-right { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.hpv-tier {
+  display: inline-block; padding: 4px 14px; font: 400 var(--fs-k20, 20px) 'Bungee', sans-serif; letter-spacing: .04em; color: #000;
+  background: var(--hpv-t); border: 3px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; rotate: -2deg;
+}
+.hpv-tier.is-crew { color: #fff; background: #3a2160; }
+.hpv-tier.is-mythic { background: #FF4FA3; }
+.hpv-tier.is-secret { background: #2EFFE0; }
+.hpv-name {
+  width: 100%; font: 400 var(--fs-k60, 60px) 'Bungee', sans-serif; line-height: 1; color: var(--hpv-c);
+  -webkit-text-stroke: 7px #000; paint-order: stroke fill; text-shadow: 5px 5px 0 #000;
+}
+.hpv-tag { font: 700 var(--fs-k26, 26px) 'Space Mono', monospace; letter-spacing: .06em; color: #fff; line-height: 1.25; }
+.hpv-get { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: 100%; margin-top: 6px; }
+.hpv-cta {
+  min-height: 68px; padding: 0 30px; cursor: pointer; font: 400 var(--fs-k30, 30px) 'Bungee', sans-serif; color: #000; background: var(--hpv-c);
+  border: 4px solid #000; border-radius: 8px; box-shadow: 5px 5px 0 #000; transition: transform 120ms;
+}
+.hpv-cta:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 #000; }
+.hpv-cta.is-on { display: inline-flex; align-items: center; cursor: default; background: #FFE94A; }
+.hpv-prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; width: 100%; align-items: center; }
+.hpv-prog-k { grid-column: 1 / -1; font: 400 var(--fs-k20, 20px) 'Bungee', sans-serif; letter-spacing: .12em; color: #c9b8e8; }
+.hpv-prog-bar { position: relative; height: 32px; overflow: hidden; background: #0d0618; border: 3px solid #000; border-radius: 6px; }
+.hpv-prog-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: var(--hpv-t); }
+.hpv-prog-n { font: 400 var(--fs-k32, 32px) 'Bungee', sans-serif; color: #fff; white-space: nowrap; }
+.hpv-note { font: 700 var(--fs-k16, 16px) 'Space Mono', monospace; letter-spacing: .04em; color: #c9b8e8; }
+.hpv-or { font: 400 var(--fs-k18, 18px) 'Bungee', sans-serif; letter-spacing: .08em; color: #c9b8e8; }
+/* a LEGEND before its rebirth: no buy button yet — the lock and exactly what it takes */
+.hpv-locked {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 16px; font: 400 var(--fs-k22, 22px) 'Bungee', sans-serif;
+  color: #fff; background: #0d0618; border: 4px solid #FF4FA3; border-radius: 8px; box-shadow: 5px 5px 0 #000;
+}
+.hpv-buy { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.hpv-gems { display: inline-flex; align-items: center; gap: 6px; font: 400 var(--fs-k18, 18px) 'Bungee', sans-serif; color: #fff; }
+
+@media (max-width: 760px) {
+  .hpv-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .hpv-stage { aspect-ratio: 1 / 0.86; }
+  .hpv-name { font-size: var(--fs-k44); -webkit-text-stroke-width: 5px; text-shadow: 3px 3px 0 #000; }
+  .hpv-tag { font-size: var(--fs-k18); }
+  .hpv-right, .hpv-get, .hpv-buy { align-items: center; text-align: center; }
+  .hpv-name { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .hpv-cta, .hpv-arrow { transition: none; } }
+/* VERSIONS (oct19): painted thumbnails under the call to action - NOT tabs. Each is a little stage in its tier's colours
+   (CLASSIC = the member's own, GOLD = gold, ELITE = royal purple + gold), the art is the button; the one on show lifts
+   and keeps full colour, the others sit back desaturated (a static filter, never animated). */
+.hpv-vers { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 8px; padding-top: 12px; border-top: 3px dashed #3a2160; }
+.hpv-vers-k { font: 400 var(--fs-k16, 16px) 'Bungee', sans-serif; letter-spacing: .14em; color: #c9b8e8; }
+.hpv-vers-row { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.hpv-ver {
+  --hv-bg: var(--hpv-d); --hv-ol: #000; --hv-lab: var(--hpv-c);
+  position: relative; display: flex; flex-direction: column; align-items: stretch; width: 104px; padding: 0; cursor: pointer;
+  background: #0d0618; border: 4px solid var(--hv-ol); border-radius: 10px 10px 8px 8px; box-shadow: 4px 4px 0 #000; overflow: hidden;
+  transition: transform 140ms cubic-bezier(.2, 1.4, .4, 1);
+}
+.hpv-ver.is-gold { --hv-bg: #8a6400; --hv-ol: #F2B705; --hv-lab: #FFD54A; }
+.hpv-ver.is-elite { --hv-bg: #2a0f4a; --hv-ol: #FFC83D; --hv-lab: #FFC83D; }
+.hpv-ver-art { position: relative; display: block; aspect-ratio: 1; background: var(--hv-bg); }
+.hpv-ver-art img { position: absolute; left: 4%; top: 4%; width: 92%; height: 96%; object-fit: contain; filter: drop-shadow(2px 2px 0 #000); }
+.hpv-ver-n { padding: 4px 0 5px; font: 400 var(--fs-k15, 15px) 'Bungee', sans-serif; letter-spacing: .06em; color: var(--hv-lab); text-align: center; background: #0d0618; border-top: 3px solid var(--hv-ol); }
+.hpv-ver:not(.is-on) .hpv-ver-art img { filter: grayscale(.55) brightness(.7) drop-shadow(2px 2px 0 #000); }
+.hpv-ver.is-locked .hpv-ver-art img { filter: grayscale(.8) brightness(.45) drop-shadow(2px 2px 0 #000); }
+.hpv-ver.is-on { transform: translateY(-5px); outline: 4px solid #FFE94A; outline-offset: 2px; }
+.hpv-ver.is-on .hpv-ver-art img { filter: drop-shadow(2px 2px 0 #000); }
+.hpv-ver-lock { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; width: 30px; height: 30px; background: #0d0618; border: 2px solid var(--hv-ol); border-radius: 50%; }
+.hpv-ver-bar { position: relative; display: block; margin: 0 6px 6px; height: 8px; overflow: hidden; background: #0d0618; border: 2px solid #000; border-radius: 3px; }
+.hpv-ver-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: #F2B705; }
+.hpv-ver:focus-visible { outline: 3px solid #FFE94A; outline-offset: 3px; }
+@media (hover: hover) { .hpv-ver:not(.is-on):hover { transform: translateY(-3px); } .hpv-ver:not(.is-on):hover .hpv-ver-art img { filter: drop-shadow(2px 2px 0 #000); } }
+@media (max-width: 760px) { .hpv-vers { align-items: center; } .hpv-vers-row { justify-content: center; } .hpv-ver { width: 88px; } }
+@media (prefers-reduced-motion: reduce) { .hpv-ver { transition: none; } }
+
+/* NO SCROLL ON A LAPTOP (Andy oct21 "I don't want [scrolls] for basically anything"): the stage was a square sized by the
+   column's WIDTH, so on a short laptop (1366x657, 1280x600) the POSE tabs fell 41–98px under the fold and the panel
+   scrolled. Its width is now also capped by the screen's HEIGHT, leaving room for the header rows + the pose tabs. */
+@media (min-width: 761px) {
+  .hpv-stage { width: min(100%, calc((100dvh - 270px) / 0.92)); }
+}
+@media (min-width: 761px) and (max-height: 620px) {
+  .hpv { gap: 8px; }
+  .hpv-name { font-size: var(--fs-k44); }
+  .hpv-tag { font-size: var(--fs-k18); }
+}
+/* dec12 FILL (CUSTOMIZE takes the PC window now): the stage is sized by the window's HEIGHT, so on a wide window its
+   11fr column was half empty and the name sat far off to the right. The two columns now hug the stage and the panel, and
+   the pair sits centred (e2e/customize-fill.spec.js). */
+@media (min-width: 761px) {
+  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 270px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
+}

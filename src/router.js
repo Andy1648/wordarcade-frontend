@@ -39,6 +39,8 @@
 // the round with no clicks — the same four frames the CrazyGames zero-click entry already uses
 // (App.jsx, cg/cgEntry.js), minus the arm gesture. A stranger gets a game, not a lobby to figure out.
 
+import { MODE_PATH, MODE_PATHS } from './oddball/name.js';
+
 // The mode ids that own a landing page + a `/play` deep link. ONE list, so the route table, the
 // shadow test and the sitemap can never drift apart.
 export const LANDING_MODES = ['word-bomb', 'category-blitz', 'sat-rush', 'chain', 'fuse'];
@@ -57,6 +59,11 @@ const PATH_TO_QUERY = {
   // race on-switch (race/config.js), `play=race` the launch intent App reads to send the EXISTING
   // quick match once the socket opens. No landing page: /race/play falls through to the SPA.
   '/race/play': 'race=1&play=race',
+  // LONGSHOT (oddball/, dec6; its id keeps the first name): no landing page, so the SPA receives every address.
+  // `longshot=1` is the launch intent (oddball/launch.js) that opens the game with no splash. Its old name and the
+  // retired MINER / DAILY BLITZ paths (old share links: /miner/play, /daily?s=share) open it too. The /daily/answers +
+  // /daily/<n> SEO pages are server-rendered (api/daily-answers.js, functions/daily) and never reach the SPA.
+  ...Object.fromEntries(MODE_PATHS.map((p) => [p, 'longshot=1'])),
   // Fallback only (shadowed by the landing pages in production — see the note above).
   '/sat-rush': 'satRush=1&satrush=1',
   '/chain': 'chain=1',
@@ -79,6 +86,10 @@ export const ROUTE_PATHS = ['/', '/word-bomb', '/category-blitz', '/sat-rush', '
 // Every playable deep link, for tests and for anything generating share URLs.
 export const PLAY_PATHS = LANDING_MODES.map((id) => `/${id}/play`);
 
+// Every clean path the bridge knows (play deep links, LONGSHOT's names, the bare fallbacks) — notFound/knownPath.js
+// reads it so a real route can never be shown the NOT FOUND view.
+export const APP_PATHS = Object.keys(PATH_TO_QUERY);
+
 // A view id (or a menu+dialog intent) -> the canonical clean path. Only these views own a URL;
 // everything else (lobby/room-waiting/game/shop/stats/browse/credits/cg-arm) stays under the menu's
 // '/' or the room path and is not deep-linkable on its own.
@@ -91,6 +102,7 @@ const VIEW_TO_PATH = {
   'sat-rush': '/sat-rush/play',
   chain: '/chain/play',
   fuse: '/fuse/play',
+  oddball: MODE_PATH,
 };
 
 // SAT/CHAIN/FUSE view ids come from their config modules; keep this in sync via the constants the
@@ -189,5 +201,6 @@ export function viewIntentFromPath(pathname = window.location.pathname) {
   if (path === '/sat-rush/play' || path === '/sat-rush') return 'sat-rush';
   if (path === '/chain/play' || path === '/chain') return 'chain';
   if (path === '/fuse/play' || path === '/fuse') return 'fuse';
+  if (MODE_PATHS.includes(path)) return 'oddball';
   return null; // /room/* and anything else: leave the app as-is
 }

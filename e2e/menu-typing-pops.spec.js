@@ -19,10 +19,10 @@ import { menuReady } from './support/menu.js';
 
 test.use({ reducedMotion: 'no-preference' });
 
-const POP_POOL = 20; // MenuXp.jsx POP_POOL
+const POP_POOL = 28; // MenuXp.jsx POP_POOL
 
 for (const vp of [{ width: 1366, height: 657 }, { width: 390, height: 844 }]) {
-  test(`typing on the menu shows the restored letter pops and no centre text box @ ${vp.width}x${vp.height}`, async ({ page }) => {
+  test(`typing on the menu pops "[KEY] +N XP" and no centre text box @ ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize(vp);
     await installBackendMock(page);
     await page.goto('/?portal=1');
@@ -63,12 +63,12 @@ for (const vp of [{ width: 1366, height: 657 }, { width: 390, height: 844 }]) {
         })
         .filter((p) => p.running > 0)
     );
-    const letters = pops.map((p) => p.letter);
-    // the last keys are still mid-flight (POP_MS 600) — at least the latest letters are up
-    expect(letters).toContain('D');
-    expect(letters).toContain('R');
+    // nov2 (Andy: "we still need the letters"): a key pops the KEY it was — "[KEY] +N XP" (oct10 had dropped the letter;
+    // the +N still says what it paid). The last keys are still mid-flight.
+    expect(pops.length).toBeGreaterThan(0);
     for (const p of pops) {
-      expect(p.plus).toMatch(/^\+\d/);
+      expect(p.plus).toMatch(/^(CRIT \+\d.*|\+[\d,.]+[A-Z]* XP)$/);
+      if (!/^CRIT/.test(p.plus)) expect(p.letter.toLowerCase(), 'a plain pop shows its typed key').toMatch(/^[word]$/);
       expect(p.finite).toBe(true);
       expect(p.props.every((x) => x === 'transform' || x === 'opacity')).toBe(true);
     }
@@ -84,3 +84,116 @@ for (const vp of [{ width: 1366, height: 657 }, { width: 390, height: 844 }]) {
     expect(xpAfter).not.toBe(xpBefore);
   });
 }
+
+// oct28 (Andy: "dont do anything with the number boxes bc when they disappear (like stretch or smthn) it looks goofy"):
+// the +N box keeps ONE size its whole life — every keyframe has the same scale — and only fades + rises a little.
+test('a key pop never scales or stretches its number box', async ({ page }) => {
+  await installBackendMock(page);
+  await page.goto('/?portal=1');
+  await menuReady(page);
+  await page.locator('.menu-xp-fx').waitFor({ state: 'attached' });
+  await page.keyboard.press('w');
+  await page.waitForTimeout(60);
+  const arc = await page.evaluate(() => {
+    const a = [...document.querySelectorAll('.menu-xp-pop')].flatMap((e) => e.getAnimations()).find((x) => x.playState === 'running');
+    if (!a) return null;
+    const kf = a.effect.getKeyframes();
+    return {
+      scales: kf.map((f) => /scale\(([^)]*)\)/.exec(f.transform)[1]),
+      ys: kf.map((f) => +/translateY\((-?[\d.]+)px/.exec(f.transform)[1]),
+      opacity: kf.map((f) => +f.opacity),
+      ms: a.effect.getTiming().duration,
+    };
+  });
+  expect(arc).not.toBeNull();
+  expect(new Set(arc.scales).size, `one size: ${arc.scales}`).toBe(1);
+  expect(arc.scales[0]).not.toContain(','); // never a non-uniform (stretch) scale
+  expect(arc.opacity[0]).toBe(0);
+  expect(arc.opacity[arc.opacity.length - 1]).toBe(0);
+  expect(Math.min(...arc.ys)).toBeGreaterThanOrEqual(-24); // a small drift, not a launch
+  expect(arc.ms).toBeGreaterThanOrEqual(1200);
+});
+
+// oct28 (Andy: "at a certain amount of key animations … i think all animations just get cleared … looks buggy"): a 30
+// keys/sec mash for 10s — level-ups included — never wipes the screen. Over the cap the OLDEST pop fades out (it is
+// fast-forwarded into its fade tail), one per key; no pop is ever cancelled while it is still visible, and a level-up
+// leaves the live pops to finish their own fade.
+test('a 10s mash recycles the oldest pop with a fade — never a mass clear', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1366, height: 657 });
+  await installBackendMock(page);
+  await page.goto('/?portal=1');
+  await menuReady(page);
+  await page.locator('.menu-xp-fx').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    // every cancel() of a pop that is still visibly on screen is a hard cut
+    const pops = new Set([...document.querySelectorAll('.menu-xp-pop')]);
+    window.__cuts = 0;
+    const cancel = Animation.prototype.cancel;
+    Animation.prototype.cancel = function () {
+      const t = this.effect && this.effect.target;
+      if (pops.has(t) && this.playState === 'running' && +getComputedStyle(t).opacity > 0.5) window.__cuts++;
+      return cancel.call(this);
+    };
+    window.__samples = [];
+    const tick = () => {
+      window.__samples.push([...pops].filter((el) => +getComputedStyle(el).opacity > 0.05).length);
+      window.__raf = requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  const keys = 'abcdefghijklmnopqrstuvwxyz';
+  for (let n = 0; n < 300; n++) {
+    await page.keyboard.press(keys[n % keys.length]);
+    await page.waitForTimeout(33);
+  }
+  const { samples, cuts, nodes } = await page.evaluate(() => {
+    cancelAnimationFrame(window.__raf);
+    return { samples: window.__samples, cuts: window.__cuts, nodes: document.querySelectorAll('.menu-xp-pop').length };
+  });
+  expect(nodes).toBe(POP_POOL); // still the fixed pool
+  expect(cuts, 'pops hard-cut while visible').toBe(0);
+  // after the first second of the mash the screen always holds pops, and no frame loses more than a few at once
+  const busy = samples.slice(60);
+  expect(Math.min(...busy), 'the screen emptied mid-mash').toBeGreaterThanOrEqual(2);
+  let worst = 0;
+  for (let n = 1; n < busy.length; n++) worst = Math.max(worst, busy[n - 1] - busy[n]);
+  expect(worst, 'pops vanished at once').toBeLessThanOrEqual(4);
+});
+
+// nov2 (Andy: "we still need the letters"): the KEY slams in from small on its own finite WAAPI (transform / opacity on
+// the letter span alone), while the +N beside it keeps ONE size; the CRIT's key is a step bigger than a plain key's.
+test('a plain key pop: the typed letter slams in from small; its +N never scales; a crit key is bigger', async ({ page }) => {
+  await installBackendMock(page);
+  await page.goto('/?portal=1');
+  await menuReady(page);
+  await page.locator('.menu-xp-fx').waitFor({ state: 'attached' });
+  await page.keyboard.press('k');
+  await page.waitForTimeout(40);
+  const r = await page.evaluate(() => {
+    const pop = [...document.querySelectorAll('.menu-xp-pop.is-key')].find((e) => e.getAnimations().some((a) => a.playState === 'running'));
+    if (!pop) return null;
+    const key = pop.querySelector('.menu-xp-pop-letter');
+    const ka = key.getAnimations()[0];
+    const kf = ka ? ka.effect.getKeyframes() : [];
+    const scales = (el) => el.getAnimations().flatMap((a) => a.effect.getKeyframes().map((f) => (/scale\(([^)]*)\)/.exec(f.transform) || [])[1]));
+    return {
+      key: key.textContent,
+      first: kf.length ? +/scale\(([\d.]+)\)/.exec(kf[0].transform)[1] : null,
+      finite: !!ka && Number.isFinite(ka.effect.getComputedTiming().endTime),
+      ms: ka ? ka.effect.getTiming().duration : 0,
+      props: [...new Set(kf.flatMap((f) => Object.keys(f).filter((p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p))))],
+      plusScales: [...new Set(scales(pop))].length,
+      keyPx: parseFloat(getComputedStyle(key).fontSize),
+      critPx: (() => { pop.classList.add('is-crit'); const v = parseFloat(getComputedStyle(key).fontSize); pop.classList.remove('is-crit'); return v; })(),
+    };
+  });
+  expect(r).not.toBeNull();
+  expect(r.key.toLowerCase()).toBe('k');
+  expect(r.first, 'the key starts small').toBeLessThanOrEqual(0.4);
+  expect(r.finite).toBe(true);
+  expect(r.ms).toBeLessThanOrEqual(400); // snappy
+  expect(r.props.every((p) => p === 'transform' || p === 'opacity')).toBe(true);
+  expect(r.plusScales, 'the pop (and its +N) keeps one size').toBe(1);
+  expect(r.critPx, 'a crit key reads bigger than a plain one').toBeGreaterThan(r.keyPx);
+});

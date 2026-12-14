@@ -25,7 +25,7 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: rgba(13, 6, 24, 0.8);
+  background: var(--scrim);
   opacity: 0;
   transition: opacity 0.3s ease;
   cursor: pointer;
@@ -63,7 +63,7 @@
   /* opacity/transform are driven imperatively from JS for the single open/close transition.
      Centre origin so the 0.96→1 scale pops from the middle, not the corner. */
   transform-origin: center;
-  will-change: transform, opacity;
+  /* will-change is set by ModeDialog.jsx for the open / close fade only */
   overflow: hidden;
 }
 
@@ -85,8 +85,8 @@
    fades in as one unit, so nothing here animates separately. */
 .mode-dialog-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 8px;
+  right: 8px;
   z-index: 3;
   /* Unified with the app's canonical close ✕ control (StatsScreen/ShopScreen): 40×40, dark
      #0d0618 fill with a white glyph, 3px black outline, 8px radius, hard 3px offset shadow
@@ -163,23 +163,12 @@
      past the content's clip edge (dialog-quality item 4 — the rotated chip corner was ~4px
      over the top, the title ~4px over the sides). */
   padding: 7px 8px 8px;
-  scrollbar-width: thin;
-  scrollbar-color: #ff4fa3 #2a1f3d;
+  --sb-thumb: #ff4fa3; /* the house scrollbar (index.css) */
+  --sb-track: #2a1f3d;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-}
-.mode-dialog-content::-webkit-scrollbar {
-  width: 8px;
-}
-.mode-dialog-content::-webkit-scrollbar-track {
-  background: #2a1f3d;
-  border-radius: 8px;
-}
-.mode-dialog-content::-webkit-scrollbar-thumb {
-  background: #ff4fa3;
-  border-radius: 8px;
 }
 
 /* Stencil chip top-left, tilted like a sticker. */
@@ -473,6 +462,9 @@
   white-space: nowrap;
   font-size: max(var(--fs-panel), min(var(--fs-h1), 4.4vw));
 }
+/* dec14 fallback sweep: the Blitz title is a FitText box across the column that stops short of the corner ✕ (44px) —
+   in Bungee it never scales (1366: 21px to spare); a wider fallback font shrinks to the box instead of running under the ✕ */
+.mode-dialog-title.md-title-fit { align-self: stretch; padding-right: 44px; }
 
 /* NOTHING IN THE BODY SQUASHES (fine-tune oct2, loop B): the body is a flex column with
    min-height:0 so it can scroll, but its children kept the default flex-shrink:1 — on a 625px
@@ -502,3 +494,193 @@
   .mode-dialog-mastery { display: none; }
   .mode-dialog-title { font-size: var(--fs-h2); }
 }
+
+/* SAT RUSH: two equal mode buttons (BRIEFING leads in the accent, LINEUP white), each its name + one line on what
+   it is — the choice the old PICK YOUR BEAT page made, now inside the dialog. */
+.mode-dialog-actions.has-choices .mode-dialog-btn-choice {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+}
+.mode-dialog-choice-label { font-size: var(--fs-panel); }
+.mode-dialog-choice-line {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: max(14px, var(--fs-label));
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+@media (max-width: 480px) {
+  .mode-dialog-actions.has-choices .mode-dialog-btn-choice { padding-inline: 8px; }
+  .mode-dialog-choice-label { font-size: var(--fs-body); }
+}
+/* the SAT dialog's lower block never squeezes UP over the SOLO chip on a short phone (the shared flex-end layout
+   let it overlap the title at 375x667); the content scrolls instead, and the one-liners go first */
+.mode-dialog-lower:has(.has-choices) { flex-shrink: 0; }
+/* OVERLAP AUDIT #2 (#6): the same squeeze hit MINER on a phone — at 390x844 its lower block (title + liner + the tall
+   rarity example + CTAs) was ~30px taller than the 760px shell allowed, so the flex-end block slid UP and the MINER title
+   lay on the SOLO/MULTI chip. Every non-Blitz lower block keeps its height at every width (desktop already did, via the
+   content rule above); if a body is still too tall it scrolls inside the panel rather than stacking text. The Blitz
+   block stays the one deliberate shrinker (its pack picker scrolls). */
+.mode-dialog-lower:not(.mode-dialog-lower--blitz) { flex-shrink: 0; }
+/* the chip's -2deg tilt drops its low corner ~3px under its own box: a fixed 8px floor between it and a non-Blitz
+   lower block, so even a body with no slack never lets the title touch the sticker. On the lower block, NOT the chip:
+   the Blitz dialog's pack picker is sized to the pixel (blitz-pack-picker-fit at 1280x720) and keeps its layout. */
+.mode-dialog-chip { flex-shrink: 0; }
+.mode-dialog-lower:not(.mode-dialog-lower--blitz) { margin-top: 8px; }
+/* ...and the phone panel gives that room back so it does not have to scroll: the shell's clamp(20px, 4vh, 40px) padding
+   was 34px a side at 844px tall — on a 351px-wide panel that is ~20% of the width and 68px of height spent on margin.
+   20px / 18px keeps the ✕ (absolute, top-right) clear of the chip and the body ~30px taller and ~32px wider. */
+@media (max-width: 480px) {
+  .mode-dialog-shell { padding: 20px 18px; }
+}
+@media (max-height: 700px), (max-width: 480px) {
+  .mode-dialog-choice-line { display: none; }
+}
+
+/* ===== ART + ONE LINE (design audit nov2 #4) — the dialog was a tagline chip, a worked EXAMPLE box and a stats list in
+   emoji-sized icons: text-heavy, with no art while the menu card behind it had a painted hero. Now: the mode's painted
+   card art (its backdrop + hero, the menu card's own 2:3 frame) as the hero, the title, ONE hook line, the choice.
+   Desktop: the art stands at the left as a card, the words + buttons beside it. Phone: the art is a banner on top.
+   Static — the shell's one open transition is the only motion. ===== */
+.mode-dialog-art {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #0d0618;
+  border: 4px solid #000; /* the mode colour's dark shade, inline */
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 #000;
+}
+.mode-dialog-art-l {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  pointer-events: none;
+  user-select: none;
+}
+/* the hero stands where the menu card stands it (gameData artLayers.heroY / heroScale) — a static pose */
+.mode-dialog-art-hero { transform: translate(0, var(--md-hy, -11%)) scale(var(--md-hs, 0.76)); transform-origin: 50% 40%; }
+.mode-dialog-liner { max-width: 34ch; text-wrap: balance; }
+@media (min-width: 641px) { .mode-dialog-content.has-art .mode-dialog-liner { max-width: none; } }
+@media (min-width: 641px) {
+  .mode-dialog-shell:not(.is-blitz):has(.mode-dialog-art) { width: min(92vw, 640px); }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) { flex-direction: row; align-items: stretch; gap: clamp(18px, 2.4vw, 28px); }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { flex: 0 0 auto; width: clamp(170px, 30vh, 230px); aspect-ratio: 2 / 3; align-self: center; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-lower { flex: 1 1 0; min-width: 0; justify-content: center; }
+  /* beside the art the title gets a column of its own, so it sizes to that column */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title { font-size: min(var(--fs-h1), 7.2vw, 54px); }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-actions:not(.has-choices) { flex-wrap: wrap; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-actions:not(.has-solo):not(.has-choices) .mode-dialog-btn { flex: 1 1 100%; min-height: 56px; }
+  /* the title's inline boxes stand taller than its 0.98 line: room above so the first word is never clipped */
+  .mode-dialog-content.has-art .mode-dialog-title { padding-top: 6px; }
+  /* a gutter for the house ✕ in the corner (KitCloseButton, back/close sweep): beside the art a long title (WORD BOMB at
+     1366x625) ran its last letter under it; it wraps instead (BLITZ keeps its one nowrap line and its own width) */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title { padding-right: 24px; }
+  /* …but a size down keeps it ONE line where that is a small step (dec12): the column is the size container, the title fits
+     its letter count (a Bungee capital ~0.69em, 0.76 keeps a gap off the ✕) into the column minus the ✕ gutter — never under 43px (1366x768 fits; 1920x1080 would need 41px and wraps) */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-lower { container-type: inline-size; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title {
+    font-size: min(var(--fs-h1), 7.2vw, 54px, max(43px, calc((100cqw - 26px) / (var(--md-len, 9) * 0.76))));
+  }
+}
+/* BLITZ keeps its single column (the pack picker needs the width): the art is a banner over the title — only on a
+   screen tall enough (≥ 1000px) that the six-across packs still show without a scroll (e2e/blitz-pack-picker-fit) */
+.mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art { display: none; }
+@media (min-width: 641px) and (min-height: 1000px) {
+  .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art { display: block; flex: 0 0 auto; width: 100%; height: 140px; margin-bottom: 12px; }
+  .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art-hero { transform: none; }
+  .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art-l { object-position: 50% 22%; }
+}
+/* PHONE: the art is a banner across the top (the 2:3 frame cropped wide; the hero at its native pose) */
+@media (max-width: 640px) {
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { flex: 0 0 auto; width: 100%; height: clamp(140px, 26vh, 230px); margin-bottom: 14px; }
+  .mode-dialog-content.has-art .mode-dialog-art-hero { transform: none; }
+  .mode-dialog-content.has-art .mode-dialog-art-l { object-position: 50% 28%; }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { height: clamp(110px, 22vh, 150px); }
+}
+
+/* WHAT IT PAYS — one row: the gem-friendly gems (lit / dim, like the menu card) · the WINS icon + BASE n / WORD.
+   A chip on a dark plate, thick outline, hard offset; never wraps into a paragraph (the two halves wrap as units). */
+.mode-dialog-payrow {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 10px;
+  background: #0d0618;
+  border: 4px solid #2a1f3d;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+}
+.mode-dialog-pay-gems { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.mode-dialog-pay-gems .is-dim { opacity: 0.25; }
+.mode-dialog-pay-wins { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mode-dialog-pay-k,
+.mode-dialog-pay-n { font-family: 'Bungee', sans-serif; text-transform: uppercase; line-height: 1; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.mode-dialog-pay-k { font-size: var(--fs-k16); color: #fff; }
+.mode-dialog-pay-n { font-size: var(--fs-k22); font-weight: 400; color: #FFE94A; }
+.mode-dialog-pay-wins { gap: 5px; }
+/* BLITZ: the pack picker is sized to the pixel (e2e/blitz-pack-picker-fit), so the pay row TAKES the hook line's slot —
+   plain (no plate), one text line tall; the picker says what the mode is */
+.mode-dialog-lower--blitz .mode-dialog-liner { display: none; }
+.mode-dialog-lower--blitz .mode-dialog-payrow { padding: 0; background: none; border: 0; box-shadow: none; }
+@media (max-width: 379px) { .mode-dialog-payrow { flex-wrap: wrap; } } /* 360 wide: the gems ride above the WINS line */
+/* dec12 TABLET BAND (561–1366 wide AND ≥ 800 tall — a tablet, never a PC window or a phone): nowrap let
+   "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were wider than the column; there the two
+   halves wrap as units. PC (1366x768) and phones keep their one row (design-audit-text #4). */
+@media (min-width: 561px) and (max-width: 1366px) and (min-height: 800px) { .mode-dialog-payrow { flex-wrap: wrap; } }
+
+/* SAT RUSH's two choices (Andy dec10: "briefing and lineup are going outside of the buttons"): beside the art each button
+   was ~130px wide and its name ~150px. They stack now, full width: the name, then its one line under it. */
+@media (min-width: 641px) {
+  .mode-dialog-content.has-art .mode-dialog-actions.has-choices { flex-direction: column; align-items: stretch; }
+  .mode-dialog-actions.has-choices .mode-dialog-btn-choice { flex: 0 0 auto; gap: 4px; padding-block: 10px; }
+  .mode-dialog-choice-line { text-wrap: balance; }
+}
+
+/* WIDE PC (dec12): the dialogs grow to fill the screen (useFitScale). BLITZ already takes the height, so on a screen wider
+   than it is tall by far it takes WIDTH instead: the pack grid gets more columns and the choice reads at a glance. */
+@media (min-width: 1500px) and (max-aspect-ratio: 32/9) and (min-aspect-ratio: 2/1) {
+  .mode-dialog-shell.is-blitz { width: min(60vw, 1000px); }
+  /* ...but never ten across (10 + TECH alone on a second row, the window half empty): six columns — 6 + 5 — and the
+     stickers grow into the height that frees (dec12) */
+  .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
+  .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 11vh, 96px); }
+}
+
+/* GIVE UP (dec12): SERVER ASLEEP / NO INTERNET in place of CREATE / JOIN once the wait ends. Static — a one-shot
+   state, nothing loops. The title is display type (Bungee at --fs-panel), the line Space Mono. */
+.mode-dialog-gaveup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mdg-title {
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-panel);
+  line-height: 1;
+  color: #FFE94A;
+  text-shadow: 3px 3px 0 #000;
+}
+.mdg-line {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: #f4ecff;
+}
+.mode-dialog-gaveup .mode-dialog-actions { margin-top: 2px; }

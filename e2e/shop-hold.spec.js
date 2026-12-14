@@ -68,19 +68,20 @@ test('KEY TIER: BUY MAX spends down to below the next tier', async ({ page }) =>
   expect(await wins(page)).toBeGreaterThanOrEqual(0);
 });
 
-// v2 MENU (claude/mockups/v2/Menu.dc.html) supersedes A4's word stack: SHOP leads the left RAIL, STATS
-// is a top-right tile beside the leaderboard / achievements — in both menu trees.
-test('UPGRADES (was SHOP) leads the rail and STATS is a top-right tile, in both menu trees (v2)', async ({ page }) => {
+// v2 MENU (claude/mockups/v2/Menu.dc.html) supersedes A4's word stack: SHOP leads the left RAIL. NIGHT oct8 #2: STATS
+// moved DOWN onto the rail (UPGRADES | GEARS / REBIRTH | STATS) — the top-right keeps LEADERBOARD + ACHIEVEMENTS.
+test('UPGRADES (was SHOP) leads the rail and STATS is a rail tile, in both menu trees (v2)', async ({ page }) => {
   await boot(page);
   const where = async () => page.evaluate(() => ({
     railFirst: (document.querySelector('.hp-rail [data-nav]') || {}).getAttribute?.('data-nav') || null,
     railFirstLabel: (document.querySelector('.hp-rail [data-nav] .kb-rlabel') || {}).textContent || null,
     statsInIcons: !!document.querySelector('.hp-icons [data-nav="stats"]'),
+    statsInRail: !!document.querySelector('.hp-rail [data-nav="stats"]'),
   }));
-  expect(await where()).toEqual({ railFirst: 'shop', railFirstLabel: 'UPGRADES', statsInIcons: true });
+  expect(await where()).toEqual({ railFirst: 'shop', railFirstLabel: 'UPGRADES', statsInIcons: false, statsInRail: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
-  expect(await where()).toEqual({ railFirst: 'shop', railFirstLabel: 'UPGRADES', statsInIcons: true });
+  expect(await where()).toEqual({ railFirst: 'shop', railFirstLabel: 'UPGRADES', statsInIcons: false, statsInRail: true });
 });
 
 test('STEP 50: the shop sells no themes — the WORLD is earned, not bought', async ({ page }) => {
@@ -92,23 +93,41 @@ test('STEP 50: the shop sells no themes — the WORLD is earned, not bought', as
 
 test('marks: drawn badge, rank, next-rank line and words-worn bar (A3)', async ({ page }) => {
   await boot(page, {
-    'taw.achievements': JSON.stringify(['m-wb-5', 'm-blitz-5']),
-    'taw.mark': 'mk-bomber',
-    'taw.markWords': JSON.stringify({ 'mk-bomber': 320 }),
+    'taw.achievements': JSON.stringify(['m-sat-5', 'reb-1']), // SAVANT + PHOENIX (RARE) — the COMMONS are retired
+    'taw.mark': 'mk-scholar',
+    'taw.markWords': JSON.stringify({ 'mk-scholar': 320 }),
     'taw.tut.markRolls': '1', // MARK ROLLS are LIVE: their tutorial would cover the panel
   });
   const slot = page.locator('.menu-mark').first();
-  // v2 menu: the worn-mark chip shows its NAME ONLY (the art and stat live on ROLL / INDEX)
-  await expect(slot.locator('.menu-mark-name')).toHaveText('BOMBER');
+  // feat/menu-perrow: the YOUR GEAR slot — the stat big, the name · tier under it
+  await expect(slot.locator('.hp-gear-sub')).toContainText('PENCIL');
+  // Andy oct9 22:56: YOUR GEAR opens the EQUIP screen — OWNED gears only, the equipped one pinned first; a tap opens
+  // the INDEX's sheet (its number the slot's) with EQUIP / UNEQUIP; Esc closes the sheet, then the screen
+  await expect(slot.locator('.hp-gear-big')).toHaveText('+25%');
   await slot.click();
-  // Andy oct5: MARKS opens the ROLL screen; INDEX opens the MARKS INDEX
+  const equip = page.locator('[data-testid="equip-screen"]');
+  await expect(equip).toBeVisible();
+  await expect(equip.locator('.mx-tile.is-locked')).toHaveCount(0);
+  const first = equip.locator('.mx-tile').first();
+  await expect(first.locator('.mx-tile-name')).toHaveText('PENCIL');
+  await expect(first.locator('.mx-tile-main')).toHaveText('EQUIPPED');
+  await first.click();
+  const sheet = equip.locator('.mx-sheet');
+  await expect(sheet.locator('.mx-main-num')).toHaveText('+25%');
+  await expect(sheet.getByRole('button', { name: 'UNEQUIP', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(equip).toHaveCount(0);
+  // GEARS opens the ROLL screen; INDEX opens the MARKS INDEX
+  await page.locator('[data-nav="gears"]').click();
   await page.locator('[data-testid="roll-index"]').click();
-  // INDEX v2: the worn mark's card — its art, MAIN tag and ONE stat line (no sentence explaining it)
+  // INDEX v2: the worn mark's card — its art, EQUIPPED tag and ONE stat line (no sentence explaining it)
   const worn = page.locator('.mx-tile.is-on');
   await expect(worn.locator('svg.mark-badge')).toBeVisible();
-  await expect(worn.locator('.mx-tile-name')).toHaveText('BOMBER');
-  await expect(worn.locator('.mx-tile-main')).toHaveText('MAIN');
-  await expect(worn.locator('.mx-tile-sub')).toHaveText('×1.1 WINS');
+  await expect(worn.locator('.mx-tile-name')).toHaveText('PENCIL');
+  await expect(worn.locator('.mx-tile-main')).toHaveText('EQUIPPED');
+  await expect(worn.locator('.mx-tile-sub')).toHaveText('+25% XP');
   // no emoji left in the index
   const text = await page.locator('.mx-panel').innerText();
   expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);

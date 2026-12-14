@@ -12,7 +12,7 @@
 // the intro straight to the menu.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
-import { modeEntry } from './support/menu.js';
+import { modeEntry, revealMode, satSetupGo } from './support/menu.js';
 
 // The text of an element with its blank / filled word removed, whitespace
 // collapsed — so a briefing card sentence (word filled in) and the in-game
@@ -25,13 +25,12 @@ function contextOf(locator, innerSelector) {
   }, innerSelector);
 }
 
-// Cover → Play → the mode picker's chosen card. Returns once the choice is made.
+// The menu card opens the SAT dialog (Andy oct8: popups); its BRIEFING / LINEUP buttons ARE the mode pick.
 async function pickMode(page, mode) {
-  await page.getByRole('button', { name: 'Play' }).click();
-  const picker = page.locator('.sr-modeselect');
-  await expect(picker).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
   const name = mode === 'lineup' ? /LINEUP/ : /BRIEFING/;
   await page.getByRole('button', { name }).click();
+  await satSetupGo(page); // CASE SETUP (finite runs): go with the preselected choices
 }
 
 test.describe('SAT Rush', () => {
@@ -39,12 +38,12 @@ test.describe('SAT Rush', () => {
     await installBackendMock(page);
     await page.goto('/?satRush=1&portal=1');
 
-    // The mode opens straight from its menu card (solo — no CREATE/JOIN dialog).
-    const card = page.locator('[data-game="sat-rush"]');
+    // The menu card opens the SAT dialog: BRIEFING / LINEUP (solo — no CREATE/JOIN).
+    const card = await revealMode(page, 'sat-rush');
     await expect(card).toBeVisible();
-    await card.locator('.game-card').click();
+    await card.click();
 
-    // Cover → Play → the mode picker, then choose BRIEFING.
+    // The dialog's BRIEFING button.
     await pickMode(page, 'briefing');
 
     // THE BRIEFING is now MANDATORY: five study cards, one Start button, and NO
@@ -115,14 +114,16 @@ test.describe('SAT Rush', () => {
     await expect(page.locator('.sr-winsline')).toContainText('wins earned');
     await expect(page.locator('.sr-resline')).toContainText('avg ante');
     await expect(page.locator('.sr-resline')).toContainText('mastered');
-    const runItBack = page.getByRole('button', { name: 'Run it back' });
+    // a finite run (oct17) lists every word it served in the CASE FILE
+    await expect(page.locator('.sr-casefile-row').first()).toBeVisible();
+    const runItBack = page.getByRole('button', { name: 'New case' });
     await expect(runItBack).toBeVisible();
 
-    // Run it back returns to the MODE PICKER (always shown, preselected to the last
+    // New case returns to the MODE PICKER (always shown, preselected to the last
     // choice), not straight into a run.
     await runItBack.click();
     await expect(page.locator('.sr-modeselect')).toBeVisible();
-    await page.getByRole('button', { name: /BRIEFING/ }).click();
+    await page.getByRole('button', { name: /BRIEFING/ }).click(); await satSetupGo(page);
     await expect(page.locator('.sr-brief-page')).toBeVisible();
     await page.getByRole('button', { name: 'Start the run' }).click();
     await expect(page.locator('.sr-slots')).toBeVisible();
@@ -131,7 +132,7 @@ test.describe('SAT Rush', () => {
   test('LINEUP mode: no study screen, a suspect lineup is served with the word', async ({ page }) => {
     await installBackendMock(page);
     await page.goto('/?satRush=1&portal=1');
-    await modeEntry(page, 'sat-rush').click();
+    await (await revealMode(page, 'sat-rush')).click();
 
     // Choose LINEUP — it drops straight into the run (no briefing screen).
     await pickMode(page, 'lineup');
@@ -155,7 +156,7 @@ test.describe('SAT Rush', () => {
   test('the briefing studies 5 words and the first served word is one of them', async ({ page }) => {
     await installBackendMock(page);
     await page.goto('/?satRush=1&portal=1');
-    await modeEntry(page, 'sat-rush').click();
+    await (await revealMode(page, 'sat-rush')).click();
     await pickMode(page, 'briefing');
 
     // Five cards; capture each word's surrounding sentence context.
@@ -195,19 +196,39 @@ test.describe('SAT Rush', () => {
     await expect(page.locator('.sr-hud-exit')).toContainText('MENU');
   });
 
-  test('the COVER and the mode picker are still reachable from the menu card', async ({ page }) => {
-    // The deep link auto-starts, but that must not cost the menu route its mode choice (and with
-    // it the BRIEFING mode). `?satRush=1` enables the mode WITHOUT being a launch intent — the
-    // launch intent is the lowercase `satrush` — so this is the ordinary menu entry.
+  test('the menu card opens the SAT dialog; its two buttons are the mode pick (no cover, no PICK YOUR BEAT)', async ({ page }) => {
+    // `?satRush=1` enables the mode WITHOUT being a launch intent (that is the lowercase `satrush`), so this is
+    // the ordinary menu entry: the house popup with BRIEFING + LINEUP, and BRIEFING lands on the study page.
     await installBackendMock(page);
     await page.goto('/?satRush=1&portal=1');
-    const card = page.locator('[data-game="sat-rush"]');
+    const card = await revealMode(page, 'sat-rush');
     await expect(card).toBeVisible();
-    await card.locator('.game-card').click();
-    await expect(page.locator('.sr-cover')).toBeVisible();
+    await card.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[data-choice="briefing"]')).toBeVisible();
+    await expect(dialog.locator('[data-choice="lineup"]')).toBeVisible();
     await pickMode(page, 'briefing');
+    await expect(page.locator('.sr-cover')).toHaveCount(0);
+    await expect(page.locator('.sr-modeselect')).toHaveCount(0);
     await expect(page.locator('.sr-brief-page')).toBeVisible();
     await page.getByRole('button', { name: 'Start the run' }).click();
     await expect(page.locator('.sr-slots')).toBeVisible();
+  });
+
+  test('CASE SETUP: the run is finite — difficulty + length are chosen, and the HUD counts the case', async ({ page }) => {
+    await installBackendMock(page);
+    await page.goto('/?satRush=1&portal=1');
+    await (await revealMode(page, 'sat-rush')).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: /LINEUP/ }).click();
+    await expect(page.locator('.sr-setup')).toBeVisible();
+    await page.getByRole('radio', { name: /HARD/ }).click();
+    await page.getByRole('radio', { name: /^20$/ }).click();
+    await expect(page.getByRole('radio', { name: /HARD/ })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: /Open the case/ }).click();
+    await expect(page.locator('.sr-hud')).toContainText('0/20');
+    // tier 3+ only on HARD
+    const tier = Number((await page.locator('.sr-case-tier').innerText()).replace(/\D/g, ''));
+    expect(tier).toBeGreaterThanOrEqual(3);
   });
 });

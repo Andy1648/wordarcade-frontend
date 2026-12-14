@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanTick, isLevelMilestone, announceRolls, rollTickCode } from './live.js';
+import { cleanTick, isLevelMilestone, announceRolls, rollTickCode, verifyTick, resetTickCheck } from './live.js';
 import { tickText, tickParts } from './tickText.js';
 
 test('the ticker renders only well-formed, clean {kind, name, number} messages', () => {
@@ -15,9 +15,9 @@ test('the ticker renders only well-formed, clean {kind, name, number} messages',
 });
 
 test('templated text only', () => {
-  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 50 }), 'ZED just hit LV 50');
+  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 50 }), 'ZED hit LV 50');
   assert.equal(tickText({ k: 'rank', n: 'ZED', v: 3 }), 'ZED took #3');
-  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 5 }), 'ZED reached REBIRTH 5');
+  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 5 }), 'ZED hit REBIRTH 5');
 });
 
 test('milestone levels: 10, 25, then every 50', () => {
@@ -59,7 +59,19 @@ test('RARITY IDENTITY: a roll tick hands its TIER to the render as a rarity key;
 });
 
 test('TIER IDENTITY: level and rebirth ticks carry their rung, the text is unchanged', () => {
-  assert.deepEqual(tickParts({ k: 'lv', n: 'ZED', v: 50 }), { lead: 'ZED just hit ', tag: 'LV 50', rarity: 'legendary' });
-  assert.deepEqual(tickParts({ k: 'rb', n: 'ZED', v: 5 }), { lead: 'ZED reached ', tag: 'REBIRTH 5', rarity: 'legendary' });
+  assert.deepEqual(tickParts({ k: 'lv', n: 'ZED', v: 50 }), { lead: 'ZED hit ', tag: 'LV 50', rarity: 'legendary' });
+  assert.deepEqual(tickParts({ k: 'rb', n: 'ZED', v: 5 }), { lead: 'ZED hit ', tag: 'REBIRTH 5', rarity: 'legendary' });
   assert.deepEqual(tickParts({ k: 'rank', n: 'ZED', v: 3 }), { lead: 'ZED took #3', tag: '', rarity: null });
+});
+
+test('038: a received tick shows only when the server backs it; pre-038 it shows; a network error drops it', async () => {
+  const t = { k: 'roll', n: 'ZED', v: 5 };
+  resetTickCheck();
+  assert.equal(await verifyTick(t, async () => false), false, 'a forged ROLLED SECRET is dropped');
+  assert.equal(await verifyTick(t, async () => true), true);
+  resetTickCheck();
+  assert.equal(await verifyTick(t, async () => { throw Object.assign(new Error('x'), { code: 'network' }); }), false);
+  assert.equal(await verifyTick(t, async () => { throw Object.assign(new Error('x'), { code: 'PGRST202' }); }), true, 'pre-038: as before');
+  assert.equal(await verifyTick(t, async () => false), true, 'and stays off for the page load');
+  resetTickCheck();
 });

@@ -13,25 +13,34 @@
 //   CHAIN             the longest CHAIN run (words)   (wins.bankWordWins)
 //   FILL INDEX        distinct marks rolled           (markRollShop.buyMarkRoll)
 //   POWER LEVEL       the highest POWER bought        (shop.buyKeyPower)
-// Imports only leaves (store.js, gemsCore.js, econ.js).
+// Imports only leaves (store.js, gemsCore.js, econ.js, markPerks.js).
 import { readCounters, readClaimed, writeClaimed } from './store.js';
 import { grantGems } from '../gemsCore.js';
 import { ACH_MIN, ACH_MAX } from './econ.js';
+import { REMOVED_COMMON_IDS, RETIRED_COMMON_IDS } from '../markPerks.js';
+
+// GEAR POOL v2: a retired COMMON found before the change no longer counts toward FILL INDEX (28 = every gear now — JACKPOT joined in gear card v4)
+const GONE = new Set([...REMOVED_COMMON_IDS, ...RETIRED_COMMON_IDS]);
 
 const R5 = [40, 60, 90, 130, 200];
+// NAMES (Andy oct17 "1-2 words so people can immediately tell what its looking for"): the name IS the task — WIN ONLINE
+// (was WIN MULTIPLAYER), WORD CHAIN (was CHAIN + "WORDS IN A ROW"), FIND GEARS (was FILL INDEX), BUY POWER (was POWER
+// LEVEL). `what` stays as the screen reader's longer line; the screen no longer prints it. Each ladder's LAST tier
+// also earns its gear (progress/ladderGears.js).
 export const ACHIEVEMENTS_V3 = [
   { id: 'type', name: 'TYPE WORDS', g: 'key', counter: 'words', T: [100, 1000, 5000, 25000, 100000], R: R5 },
   { id: 'bots', name: 'BEAT BOTS', g: 'bot', counter: 'bots', T: [10, 50, 250, 1000, 5000], R: R5 },
   { id: 'reb', name: 'REBIRTH', g: 'loop', counter: 'reb', T: [5, 25, 100, 500, 2500], R: [50, 75, 110, 150, 200] },
-  { id: 'roll', name: 'ROLL EPIC+', g: 'die', counter: 'epic', T: [3, 15, 75, 300, 1500], R: R5 },
-  { id: 'win', name: 'WIN MULTIPLAYER', g: 'cup', counter: 'mp', T: [5, 25, 100, 500, 2000], R: [45, 70, 100, 150, 200] },
-  { id: 'chain', name: 'CHAIN', g: 'chain', counter: 'chain', T: [5, 10, 20, 35, 50], R: R5, tagNum: true },
-  { id: 'index', name: 'FILL INDEX', g: 'cards', counter: 'marks', T: [3, 6, 27], R: [60, 120, 200] },
-  { id: 'power', name: 'POWER LEVEL', g: 'chev', counter: 'power', T: [3, 6, 10, 25, 50], R: R5 },
+  // `what` (Andy oct8 "what is CHAIN 35?"): one line for the ladders whose name alone does not say what counts
+  { id: 'roll', name: 'ROLL EPIC+', g: 'roll', counter: 'epic', T: [3, 15, 75, 300, 1500], R: R5, what: 'EPIC+ GEAR ROLLS' },
+  { id: 'win', name: 'WIN ONLINE', g: 'cup', counter: 'mp', T: [5, 25, 100, 500, 2000], R: [45, 70, 100, 150, 200] },
+  { id: 'chain', name: 'WORD CHAIN', g: 'chain', counter: 'chain', T: [5, 10, 20, 35, 50], R: R5, what: 'WORDS IN A ROW' },
+  { id: 'index', name: 'FIND GEARS', g: 'cards', counter: 'marks', T: [3, 6, 28], R: [60, 120, 200], what: 'GEARS FOUND' },
+  { id: 'power', name: 'BUY POWER', g: 'chev', counter: 'power', T: [3, 6, 10, 25, 50], R: R5, what: 'POWER BOUGHT' },
 ];
 export const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 
-const have = (c, a) => (a.counter === 'marks' ? c.marks.length : c[a.counter] || 0);
+const have = (c, a) => (a.counter === 'marks' ? c.marks.filter((id) => !GONE.has(id)).length : c[a.counter] || 0);
 
 /**
  * PURE: every achievement's row for given counters + claimed tiers.
@@ -45,7 +54,7 @@ export function achRows(counters, claimed) {
     const need = a.T[Math.min(t, a.T.length - 1)];
     const ready = !maxed && h >= need;
     return {
-      id: a.id, name: a.name, g: a.g, tagNum: !!a.tagNum, T: a.T, R: a.R,
+      id: a.id, name: a.name, g: a.g, tagNum: !!a.tagNum, what: a.what || '', T: a.T, R: a.R,
       tier: t, tiers: a.T.length, maxed, have: h, need,
       reward: maxed ? 0 : a.R[t], ready,
       pct: maxed ? 100 : Math.min(100, (h / need) * 100),

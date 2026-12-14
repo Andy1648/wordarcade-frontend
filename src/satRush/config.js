@@ -111,13 +111,13 @@ export const SAT_RUSH_DEV_TUNER =
   (typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('tune') === '1');
 
-// Dev/QA scene deep-link: `?scene=deep|revenant|silver|normal` jumps straight
+// Dev/QA scene deep-link: `?scene=deep|revenant|normal` jumps straight
 // into that state on load (for tuning / QA / screenshots) and hides the tuner so
 // the shot is clean. Honoured only alongside the dev tuner flag.
 export const SAT_RUSH_SCENE = (() => {
   if (typeof window === 'undefined') return null;
   const s = new URLSearchParams(window.location.search).get('scene');
-  return ['normal', 'deep', 'revenant', 'silver', 'results'].includes(s) ? s : null;
+  return ['normal', 'deep', 'revenant', 'results'].includes(s) ? s : null;
 })();
 
 // Dev/QA: `?freeze=1` pauses the stage clock so a scene holds still (for stable

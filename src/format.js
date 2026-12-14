@@ -26,7 +26,8 @@ export const THIN = ',';
 // Pluralize a count-noun: `plural(1, 'answer')` → "1 answer", `plural(3, 'answer')` → "3 answers".
 // Pass an explicit plural form for irregulars: `plural(2, 'life', 'lives')`. The count is formatted
 // with formatNum so big counts stay compact.
-export function plural(n, singular, pluralForm = `${singular}s`) {
+// An UPPER-CASE noun takes an upper-case S (race standings read "12 WORDs" before dec12).
+export function plural(n, singular, pluralForm = `${singular}${singular === singular.toUpperCase() && /[A-Z]/.test(singular) ? 'S' : 's'}`) {
   const count = Number.isFinite(n) ? n : 0;
   return `${formatNum(count)} ${count === 1 ? singular : pluralForm}`;
 }
@@ -49,7 +50,18 @@ for (let n = 10; n <= 101; n += 1) SUFFIXES.push(illionName(n)); // up to 1e306 
 export { SUFFIXES };
 
 /** Group the integer part in threes: 1234567 → "1,234,567". */
-function grouped(n) {
+/**
+ * A BOARD RANK: "#10,650", exact and grouped, never abbreviated (dec13 end-strip). A rank is a PLACE, not a quantity: past
+ * 9,999 formatNum turned #10,650 and the two rows under it into three identical "#10.7K"s. A million and past falls back to
+ * the compact form (the board is ~10.7K rows; that never happens).
+ */
+export function formatRank(n) {
+  const r = Math.floor(Number(n));
+  if (!Number.isFinite(r) || r < 1) return '#?';
+  return '#' + (r < 1e6 ? grouped(r) : formatNum(r));
+}
+
+export function grouped(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, THIN);
 }
 
@@ -122,6 +134,16 @@ export function formatNum(n) {
 }
 
 /**
+ * A FIXED-WIDTH SLOT's number (the WINS / GEMS pills, the rail tiles): ALWAYS abbreviated (1.28M, 999K), whatever
+ * the NUMBER STYLE setting — "999,999,999" does not fit a pill (Andy oct8: the WINS pill overflowed). At most
+ * five glyphs below a trillion ("9,999", "999K", "1.28M"); a slot still shrinks-to-fit past that (KitPill).
+ */
+export function formatShort(n) {
+  const p = formatNumParts(n);
+  return p.num + p.suffix;
+}
+
+/**
  * A PER-WORD WINS RATE, printed to the tenth it is actually paid at. A word is worth its XP ÷ 10
  * and XP is whole, so a rate is whole tenths of a win (10.1). `formatNum` rounds to a whole number
  * below 10,000 — which printed 10.1 as "10" and hid every momentum mark under ten. Same grouping
@@ -134,6 +156,16 @@ export function formatRate(n) {
   if (Number.isInteger(r)) return formatNum(r);
   const [i, d] = String(Math.abs(r)).split('.');
   return (r < 0 ? '-' : '') + grouped(i) + '.' + d;
+}
+
+/**
+ * A STAT BOARD's BASE / RESULT (StatsV2): formatRate, but a value under 10 keeps two decimals (FINAL v3: XP / LETTER
+ * starts at 1, so 1.1 × 1.017 prints "1.12", never "1") — the printed chips must multiply out to the printed result
+ * (numbersAudit.s2.test.js).
+ */
+export function formatStatRate(n) {
+  const v = Number.isFinite(n) ? n : 0;
+  return Math.abs(v) < 10 ? formatMultExact(v) : formatRate(v);
 }
 
 /**

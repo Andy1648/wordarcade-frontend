@@ -22,7 +22,7 @@ async function gotoMenuLive(page) {
 }
 
 test.describe('menu XP', () => {
-  test('combined pop shows the typed LETTER + "+N" in one element', async ({ page }) => {
+  test('a key pops "[KEY] +N XP" — the key it was and what it paid (Andy nov2)', async ({ page }) => {
     // Seed a very high XP so one keystroke nudges the fill fraction by only ~0.0006 — the
     // realistic case for the rAF-lerp rest check below. The lerp then converges in 1–2 frames
     // (frame-count-bound, so robust even when parallel test load throttles the frame rate); a
@@ -37,10 +37,9 @@ test.describe('menu XP', () => {
       letters: [...document.querySelectorAll('.menu-xp-pop-letter')].map((n) => n.textContent).filter(Boolean),
       plus: [...document.querySelectorAll('.menu-xp-pop-plus')].map((n) => n.textContent).filter(Boolean),
     }));
-    expect(r.letters).toContain('Q');
-    expect(r.letters).toContain('7');
-    // v11 round 3: a MENU letter is a fifth of a game letter — 2 XP at a fresh profile → the "+N" span reads +2
-    expect(r.plus).toContain('+2');
+    expect(r.letters.map((l) => l.toLowerCase()), 'the typed key rides its pop').toContain('q');
+    // v11 round 3: a MENU letter is a fifth of a game letter — 2 XP at a fresh profile → the pop reads +2 XP
+    expect(r.plus).toContain('+2 XP');
 
     // The bar fill glides via a rAF LERP that MUST stop at rest — nothing scheduled once it
     // converges. The menu also runs a persistent beat-sync rAF, so we isolate the XP loop by
@@ -175,6 +174,7 @@ test.describe('menu XP', () => {
       await sleep(1800);
       for (let t = 0; t < 60 && runningFinite().length > 0; t++) await sleep(50);
       const idleBaseline = runningFinite().length;
+      const before = window.__tawXp ? window.__tawXp() : null;
       let peak = 0;
       let peakNames = [];
       // ~120 keystrokes at ~33ms (≈30/sec) over ~4s. Crosses several levels so the
@@ -191,9 +191,24 @@ test.describe('menu XP', () => {
           }
         }
       }
-      // PV10: taw.xp stores the FRACTION into the level; the XP number comes from the app's probe.
-      const prog = window.__tawXp ? window.__tawXp() : { level: 1, intoLevel: 0 };
-      return { idleBaseline, peak, peakNames, lv: Number(prog.level) || 1, into: Math.round(Number(prog.intoLevel) || 0) };
+      // PV10: taw.xp stores the FRACTION into the level; the XP number comes from the app's probe. On a loaded CI runner
+      // the last credits can still be landing when the burst ends (the pops are already up), so give the credit up to
+      // 3 s to show before reading it — the assertion below still requires XP to have been credited.
+      const probe = () => (window.__tawXp ? window.__tawXp() : { level: 1, intoLevel: 0 });
+      const credited = (p) => p && (Number(p.level) > Number((before && before.level) || 1) || Math.round(Number(p.intoLevel) || 0) > Math.round(Number(before && before.intoLevel) || 0));
+      for (let t = 0; t < 60 && !credited(probe()); t++) await sleep(50);
+      const prog = probe();
+      // DIAGNOSTICS for the rare CI run where the burst credits nothing (2 runs on oct11, never locally): what had focus
+      // and which overlay was up — so a failure names its cause instead of only "0"
+      const ae = document.activeElement;
+      const diag = {
+        before: before && { level: before.level, into: Math.round(Number(before.intoLevel) || 0) },
+        focus: ae ? `${ae.tagName}.${String(ae.className || '').slice(0, 60)}` : null,
+        overlays: ['.pn', '.rl', '.ut-overlay', '.spotlight', '[role="dialog"]', '.claim-pop', '.ks-cover', '.knife-split']
+          .filter((sel) => document.querySelector(sel)),
+        plusPops: [...document.querySelectorAll('.menu-xp-pop-plus')].map((n) => n.textContent).filter(Boolean).length,
+      };
+      return { idleBaseline, peak, peakNames, lv: Number(prog.level) || 1, into: Math.round(Number(prog.intoLevel) || 0), diag };
     });
 
     // Concurrent FINITE-animation count is now ADVISORY (CLAUDE.md → ANIMATION BUDGET;
@@ -210,7 +225,14 @@ test.describe('menu XP', () => {
     // lane. The invariant this test is really for - that the keystrokes were credited at all, and
     // credited in clean multiples of 10 - is unchanged and is what it now asserts.
     expect(result.lv).toBeGreaterThanOrEqual(1);
-    expect(result.into).toBeGreaterThan(0);
+    // LEVEL-WRAP AWARE (oct26): "credited" = a level was gained OR XP rose inside the level — the same test the poll
+    // above uses. Asserting `into > 0` alone was wrong at the wrap: need(1) is 100 and a fresh menu key pays +2, so a
+    // burst that clears exactly 50 keys through the 12/s limiter lands on LV2 with 0 into it — 100 XP credited and
+    // saved, yet `into` reads 0. That is what CI hit (its snapshot showed the LEVEL 2 celebration, which only fires
+    // after saveProgress). Not XP loss: the key's credit is written to localStorage synchronously before its pop.
+    const b0 = result.diag.before || { level: 1, into: 0 };
+    const gained = result.lv > b0.level || result.into > b0.into;
+    expect(gained, `the burst credited no XP — lv ${result.lv} into ${result.into} ${JSON.stringify(result.diag)}`).toBe(true);
     // v11: credits are WHOLE XP (menu letters of 2 XP at a fresh profile); no divisibility assumption — the
     // price is a tuning constant (MENU_LETTER_SHARE) and level carries leave any remainder.
     expect(Number.isInteger(result.into)).toBe(true);
@@ -233,13 +255,21 @@ test.describe('splash XP', () => {
         };
       }
     });
+    // NO CRIT DICE on the test's keys (dec14): every key rolls the 1% base crit (markRollsCore CRIT_BASE_RATE), and a crit
+    // pops "CRIT +4" (no " XP") and pays x2 — so 1 run in ~100 failed poppedA / into (CI run 49070861373, PRs 856 / 878).
+    // The key was credited (its pip lit): nothing was dropped. Only the keys below roll high (0.99 > any rate); the rest
+    // of the page keeps its real randomness. Same fix as pop-xp.spec.js.
+    await page.addInitScript(() => { const real = Math.random; window.__noCrit = false; Math.random = () => (window.__noCrit ? 0.99 : real()); });
     await page.goto('/'); // fresh context → the splash shows (no ?portal skip), xp=0 → 5-key gate
     await page.locator('.splash-screen').waitFor({ state: 'visible' });
     // Desktop Chrome is a fine pointer → the prompt invites typing.
     await expect(page.locator('.splash-start')).toHaveText('TYPE TO START');
 
     const key = () =>
-      page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })));
+      page.evaluate(() => {
+        window.__noCrit = true;
+        try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); } finally { window.__noCrit = false; }
+      });
 
     // First keystroke: credits + pops + fills ONE pip, but does NOT dismiss (gate is 5).
     await key();
@@ -248,7 +278,7 @@ test.describe('splash XP', () => {
       leaving: document.querySelector('.splash-screen')?.classList.contains('leaving') ?? true,
       pips: document.querySelectorAll('.splash-pip').length,
       pipsOn: document.querySelectorAll('.splash-pip.is-on').length,
-      poppedA: [...document.querySelectorAll('.menu-xp-pop-letter')].some((n) => n.textContent === 'A'),
+      poppedA: [...document.querySelectorAll('.menu-xp-pop-plus')].some((n) => / XP$/.test(n.textContent)),
       // PV10: the XP number comes from the app's probe (taw.xp stores the fraction into the level).
       prog: (() => { const p = window.__tawXp ? window.__tawXp() : { level: 1, intoLevel: 0 }; return { lv: p.level, into: Math.round(p.intoLevel) }; })(),
       audioContexts: window.__ac,

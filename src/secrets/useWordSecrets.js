@@ -21,6 +21,8 @@ import { grantWins } from '../progress/wins';
 import { rebirthMult, getRebirths, loadProgress } from '../progress/xp';
 import { winLevelMult } from '../progress/wins';
 import { secretFound as evSecretFound } from '../lib/events.js';
+import { createWordTracker } from '../unlisted/seasonSecret.js';
+import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 
 const IDLE_MS = 700; // typing pause that closes the current word (palindrome boundary)
 
@@ -66,10 +68,26 @@ export function useWordSecrets({ active = true } = {}) {
   const [hit, setHit] = useState(null);
   const detRef = useRef(null);
   const idleRef = useRef(0);
+  // THE WORD YOU TYPED (for the UNLISTED stamp): letters since the last boundary, and the last word a boundary closed.
+  // The secrets with no word of their own (11:11, the typing streak, the golden word) stamp this one.
+  const wordRef = useRef(null);
+  if (wordRef.current === null) {
+    const tracker = createWordTracker();
+    let lastClosed = null;
+    wordRef.current = {
+      onKey: (k) => { const w = tracker.onKey(k); if (w) lastClosed = w; return w; },
+      onIdle: () => tracker.onIdle(),
+      last: () => tracker.current() || lastClosed,
+    };
+  }
 
   if (detRef.current === null) {
     detRef.current = createSecretDetector({ storage: safeStorage(), rng: rarePopRng });
   }
+  // the word in the box you typed it in (its last non-empty value): what an ACCEPTED word was, for THE UNLISTED (the
+  // caller's notePop() carries no word). Read from the input's own events, so a phone keyboard ("Unidentified" keys)
+  // is judged the same as a desktop one.
+  const typedRef = useRef('');
 
   const grant = useCallback((raw) => {
     if (!raw) return null;
@@ -93,6 +111,7 @@ export function useWordSecrets({ active = true } = {}) {
       /* storage blocked — the find still shows, just not banked */
     }
     try { evSecretFound(found.id); } catch { /* analytics only */ }
+    // (THE UNLISTED gears are no longer granted by a secret — oct20, only ACCEPTED words find them: unlisted/acceptedWords.js)
     setHit(found);
     return found;
   }, []);
@@ -100,22 +119,42 @@ export function useWordSecrets({ active = true } = {}) {
   useEffect(() => {
     if (!active) return undefined;
     const det = detRef.current;
+    const words = wordRef.current;
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return; // ignore shortcuts
+      words.onKey(e.key);
       grant(det.onKey(e.key));
       clearTimeout(idleRef.current);
-      idleRef.current = setTimeout(() => grant(det.onIdle()), IDLE_MS);
+      idleRef.current = setTimeout(() => {
+        grant(det.onIdle());
+        words.onIdle();
+      }, IDLE_MS);
+    };
+    // the input's own events: its value is the word you typed (a deletion is judged by acceptedWords.js)
+    const onInput = (e) => {
+      const t = e.target;
+      if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+      const v = String(t.value || '').trim();
+      if (v) typedRef.current = v;
     };
     window.addEventListener('keydown', onKey);
+    window.addEventListener('input', onInput, true);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('input', onInput, true);
       clearTimeout(idleRef.current);
     };
   }, [active, grant]);
 
   useEffect(() => () => clearTimeout(idleRef.current), []);
 
-  const notePop = useCallback(() => grant(detRef.current.onPop()), [grant]);
+  // once per ACCEPTED word (Word Bomb / Blitz): the golden-word secret, and THE UNLISTED door (every mode calls it)
+  const notePop = useCallback(() => {
+    const word = (typedRef.current || wordRef.current.last() || '').toLowerCase();
+    typedRef.current = '';
+    noteAcceptedWord(word, { mode: 'game' });
+    return grant(detRef.current.onPop());
+  }, [grant]);
   const clear = useCallback(() => setHit(null), []);
 
   return { hit, notePop, clear };

@@ -33,8 +33,13 @@
   --b6: max(3px, calc(6 * max(var(--u), 0.85px)));
   --fs-hp13: max(14px, calc(15.86 * var(--u)));
   --fs-hp18: max(17px, calc(21.96 * var(--u)));
+  --fs-hpgearn: max(18px, calc(20 * var(--u)));  /* YOUR GEAR's crit NUMBER (Andy: numbers ≥ 18px) */
   --fs-hp24: max(21px, calc(29.28 * var(--u)));
   --fs-hplv: max(40px, calc(70.76 * var(--u)));
+  --fs-hplvin: max(22px, calc(28 * var(--u)));   /* NIGHT oct8 #1b: the LV numeral on the bar's plate */
+  --fs-hplvk: max(14px, calc(16 * var(--u)));
+  --fs-hprankk: max(14px, calc(15 * var(--u)));  /* the RANK plate's caption … */
+  --fs-hprank: max(22px, calc(38 * var(--u)));   /* … and its name */
   --fs-hpword: max(34px, calc(56.12 * var(--u)));
   --fs-hp30: max(26px, calc(36.6 * var(--u)));
   --hp-nav-w: max(176px, calc(214 * var(--u)));
@@ -84,11 +89,28 @@
    column only — the same column as the wordmark and the XP bar — so the row sits on the page's centre line with
    equal gaps left and right (e2e/chromebook-cards.spec.js measures them). The pager row is under the cards. */
 .homepage-stage[data-paged] {
+  /* MENU CENTRE (feat/menu-centre, Andy oct7 "the middle part just looks so weird", "how tiny the game cards
+     looked"): paging is now the DESKTOP default (PAGED_MENU_QUERY), and the right column is only as wide as the
+     icon cluster, so the XP bar and the 3 cards take the whole width right of the rail — the cards are ~1.5x
+     taller at 1280x800 than the 6-up row was. Sound + CREDITS move to the bottom-left corner under the rail
+     (a footer corner — out of the play zone, still a cluster). */
+  grid-template-columns: var(--hp-nav-w) minmax(0, 1fr) var(--hp-nav-w);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'rail logo icons'
-    'rail xp extras'
-    'rail cards .';
+    'rail xp .'
+    'rail cards .'
+    'foot cards .';
 }
+.homepage-stage[data-paged] .hp-extras {
+  grid-area: foot;
+  align-self: end;
+  justify-self: start;
+  justify-content: flex-start;
+  padding-left: var(--hp-coin-pull);
+}
+.homepage-stage[data-paged] .hp-rail { align-self: start; }
+.homepage-stage[data-paged] .menu-xp-cluster .kx { max-width: none; }
 .homepage-stage.is-dimmed { transform: scale(0.965); }
 @media (prefers-reduced-motion: reduce) {
   .homepage-stage { transition: none; }
@@ -122,6 +144,8 @@
 }
 .hp-face.is-b { font-family: 'Bungee Inline', 'Bungee', sans-serif; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
 .hp-face.is-c { font-family: 'Bungee Shade', 'Bungee', sans-serif; text-transform: uppercase; color: #000; letter-spacing: -0.08em; }
+/* Google Fonts failed (lib/shadeCheck.js): the self-hosted Shade no longer matches the faces above it — it steps aside */
+html[data-shade-off] .hp-face.is-c { display: none; }
 /* MENU MOTION LAW: the wordmark's beat-pop (one-shot per detected beat; will-change only while it plays). */
 html[data-beat='true'] .homepage-logo {
   animation: title-beat-pop 120ms ease-out;
@@ -129,11 +153,11 @@ html[data-beat='true'] .homepage-logo {
 }
 @keyframes title-beat-pop {
   0% { transform: scale(1) translateY(0); }
-  35% { transform: scale(calc(1 + 0.16 * var(--beat-intensity, 1))) translateY(calc(-16px * var(--beat-intensity, 1))); }
+  35% { transform: scale(calc(1 + 0.08 * var(--beat-intensity, 1))) translateY(calc(-8px * var(--beat-intensity, 1))); } /* oct15: halved (was 0.16 / -16px) — "less jumpy" */
   100% { transform: scale(1) translateY(0); }
 }
 
-/* ---- top right: LEADERBOARD / STATS / ACHIEVEMENTS (KitIconButton, sized to the mockup) ---- */
+/* ---- top right: LEADERBOARD / ACHIEVEMENTS / SETTINGS (KitIconButton, sized to the mockup) ---- */
 .hp-icons {
   grid-area: icons;
   position: relative;
@@ -148,7 +172,7 @@ html[data-beat='true'] .homepage-logo {
 .hp-icons .kb-iface .kit-icon { width: var(--hp-tr-ico); height: var(--hp-tr-ico); }
 .hp-icons .kb--icon:disabled { opacity: 0.5; pointer-events: none; }
 
-/* ---- under the icons: sound · CREDITS · the live room ---- */
+/* ---- under the icons: CREDITS · the live room (the settings cog moved INTO the icons — Andy oct9) ---- */
 .hp-extras {
   grid-area: extras;
   position: relative;
@@ -162,7 +186,6 @@ html[data-beat='true'] .homepage-logo {
   gap: 4px 10px;
   max-width: 100%;
 }
-.hp-extras .audio-ctrl { position: static; }
 .homepage-credits-link {
   min-height: 44px;
   padding: 0 6px;
@@ -179,6 +202,18 @@ html[data-beat='true'] .homepage-logo {
 .homepage-credits-link:hover { color: #C9B8E8; text-decoration: underline; }
 .homepage-credits-link.disabled { opacity: 0.5; pointer-events: none; }
 .hp-extras .homepage-live { flex-basis: 100%; text-align: right; }
+/* oct24: NEWS + SETTINGS (MenuUtility) — the bottom-right pair once the DAILY WHEEL took their top-right slot; same tiles */
+.hp-util { display: flex; align-items: center; gap: calc(14 * var(--u)); }
+.hp-util .kb--icon { width: var(--hp-tr); height: calc(var(--hp-tr) + 8px); }
+.hp-util .kb-iface { width: var(--hp-tr); height: var(--hp-tr); }
+.hp-util .kb-iface .kit-icon { width: var(--hp-tr-ico); height: var(--hp-tr-ico); }
+.hp-util .kb--icon:disabled { opacity: 0.5; pointer-events: none; }
+/* short laptops (1280x720): the pair steps down to the 44px floor so six boost timers above it never reach the
+   DAILY chip (it took CREDITS' 44px row — the full-size tiles cost the dock ~20px) */
+@media (min-width: 1200px) and (max-height: 800px) {
+  .homepage-stage[data-paged] .hp-util { --hp-tr: 44px; --hp-tr-ico: 30px; gap: 8px; }
+  .homepage-stage[data-paged] .hp-util .kb--icon { height: 44px; }
+}
 
 /* ---- the left rail: WINS / GEMS pills + SHOP · ROLL · INDEX · REBIRTH (kit, sized to the mockup) ---- */
 .hp-rail {
@@ -222,7 +257,7 @@ html[data-beat='true'] .homepage-logo {
 .hp-rail .kb-rdot { left: auto; right: -8px; top: -8px; width: var(--hp-dot); height: var(--hp-dot); }
 .hp-rail .kb--rail:disabled { opacity: 0.5; pointer-events: none; }
 
-/* ---- centre: LV + XP bar, the per-letter line + the mark chip ---- */
+/* ---- centre: LV + XP bar + the mark chip ---- */
 .menu-xp-cluster {
   grid-area: xp;
   position: relative;
@@ -247,6 +282,72 @@ html[data-beat='true'] .homepage-logo {
 .menu-xp-cluster .kx-barwrap { flex: 1 1 auto; }
 .menu-xp-cluster .kx-bar { height: var(--hp-xp-h); border-width: var(--b4); box-shadow: var(--b4) var(--b4) 0 #000; }
 .menu-xp-cluster .kx-read { right: calc(12 * var(--u)); }
+/* NIGHT oct8 #1b (SEASON2): LV rides INSIDE the bar on its plate; the RANK plate takes the old LV slot */
+.menu-xp-cluster .kx.is-lvin { --kx-plate: max(84px, calc(112 * var(--u)), calc(var(--kx-lv-ch, 1) * 19px + 44px)); }
+.menu-xp-cluster .kx.is-lvin .kx-lvplate .kx-lv-n { font-size: var(--fs-hplvin); }
+.menu-xp-cluster .kx.is-lvin .kx-lvplate .kx-lv-k { font-size: var(--fs-hplvk); }
+/* JUICE P1: the GOAL plate matches the LV plate's numeral */
+.menu-xp-cluster .kx.is-goal { --kx-goalw: max(56px, calc(84 * var(--u)), calc(var(--kx-goal-ch, 1) * 19px + 40px)); }
+.menu-xp-cluster .kx-goal .kx-goal-n { font-size: var(--fs-hplvin); }
+.menu-xp-cluster .kx-goal .kx-lv-k { font-size: var(--fs-hplvk); }
+.hp-rankplate {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+  padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u));
+  background: #1a0b2e;
+  border: var(--b4) solid #000;
+  border-radius: 8px;
+  box-shadow: var(--b4) var(--b4) 0 #000;
+  line-height: 1;
+  white-space: nowrap;
+  /* a BUTTON now (Andy oct11: tap → ALL RANKS): pops + tilts on hover, sinks on press — transform only */
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: transform 180ms cubic-bezier(.2, 1.6, .4, 1);
+}
+@media (hover: hover) {
+  .hp-rankplate:not(:disabled):hover { transform: scale(1.06) rotate(-3deg); will-change: transform; }
+}
+.hp-rankplate:not(:disabled):active { transform: translate(var(--b4), var(--b4)); box-shadow: none; }
+.hp-rankplate:focus-visible { outline: 3px solid #2EFFE0; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hp-rankplate { transition: none; } }
+.hp-rankplate-k { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-hprankk); letter-spacing: 0.12em; color: #c9b8e8; }
+.hp-rankplate-n {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-hprank);
+  color: #FFE94A;
+  -webkit-text-stroke: var(--b4) #000;
+  paint-order: stroke fill;
+  text-shadow: var(--b3, 3px) var(--b3, 3px) 0 #000;
+}
+/* nov2 RANK LEAGUES: the plate's name wears its league's ink (LeagueBadge.css colours) and its painted badge in front */
+.hp-rankplate-n:has(.hp-plate-league) { display: inline-flex; align-items: center; gap: 4px; }
+.hp-plate-league { width: 1.7em; height: 1.7em; object-fit: contain; flex: none; margin: -0.42em -0.05em -0.42em -0.2em; } /* bigger art, same line box: the plate never grows */
+/* nov12: the PROFILE plate wears its league (Andy "correspond with league ranking"): a trim in the league's ink and a deep
+   tint of it, climbing in loudness with the league; UNRANKED stays the neutral panel. Flat colours, the hard black shadow kept. */
+.hp-profplate[data-league] { --lg-ink: #5a1499; --lg-bg: #1a0b2e; background: var(--lg-bg); border-color: #000; box-shadow: var(--b4) var(--b4) 0 #000, inset 0 0 0 var(--b3, 3px) var(--lg-ink); }
+.hp-profplate[data-league='bronze'] { --lg-ink: #D98A4E; --lg-bg: #2a160c; }
+.hp-profplate[data-league='silver'] { --lg-ink: #8fa6c9; --lg-bg: #171c2a; }
+.hp-profplate[data-league='gold'] { --lg-ink: #FFC23D; --lg-bg: #2a1d05; }
+.hp-profplate[data-league='crystal'] { --lg-ink: #2EFFE0; --lg-bg: #062a2a; }
+.hp-profplate[data-league='master'] { --lg-ink: #C77BFF; --lg-bg: #24093d; }
+.hp-profplate[data-league='titan'] { --lg-ink: #FF6B3D; --lg-bg: #2e0b06; }
+.hp-profplate[data-league='champion'] { --lg-ink: #FF4FA3; --lg-bg: #33062a; }
+.hp-profplate[data-league='legend'] { --lg-ink: #FFE94A; --lg-bg: #3a1a00; box-shadow: var(--b4) var(--b4) 0 #000, inset 0 0 0 var(--b3, 3px) #FFE94A, inset 0 0 0 calc(var(--b3, 3px) * 2) #FF4FA3; }
+.hp-profplate[data-league='unranked'] { --lg-ink: #3a2a55; }
+.hp-rankplate-n[data-league='bronze'] { color: #D98A4E; }
+.hp-rankplate-n[data-league='silver'] { color: #D4DAE3; }
+.hp-rankplate-n[data-league='crystal'] { color: #2EFFE0; }
+.hp-rankplate-n[data-league='gold'] { color: #FFC23D; }
+.hp-rankplate-n[data-league='legend'] { color: #FFE94A; }
+.hp-rankplate-n[data-league='master'] { color: #C77BFF; }
+.hp-rankplate-n[data-league='titan'] { color: #FF6B3D; }
+.hp-rankplate-n[data-league='champion'] { color: #FF4FA3; }
+.hp-rankplate-n[data-league='unranked'] { color: #c9b8e8; }
 .menu-xp-cluster .kx-read-n { font-size: var(--fs-hp18); }
 .menu-xp-cluster .kx-read-s,
 .menu-xp-cluster .kx-read-u { font-size: var(--fs-hp13); }
@@ -257,23 +358,6 @@ html[data-beat='true'] .homepage-logo {
   align-items: center;
   justify-content: center;
   gap: calc(14 * var(--u));
-}
-.hp-per {
-  font-family: 'Bungee', sans-serif;
-  text-transform: uppercase;
-  font-size: var(--fs-hp24);
-  line-height: 1;
-  color: #fff;
-  -webkit-text-stroke: var(--b4) #000;
-  paint-order: stroke fill;
-  white-space: nowrap;
-}
-.hp-per-u {
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-hp13);
-  -webkit-text-stroke: 0;
-  color: #c9b8e8;
 }
 /* the worn mark — NAME ONLY (Andy oct5), a purple stripe on a plum chip */
 .hp-chip {
@@ -298,6 +382,12 @@ html[data-beat='true'] .homepage-logo {
 .hp-chip.is-new .hp-chip-edge { background: #FF3D7F; }
 /* nothing worn: the chip reads ROLL with a notification dot (SEASON 2 #5) */
 .hp-chip.is-roll .hp-chip-edge { background: #2EFFE0; }
+/* the worn gear's TIER FRAME (Andy oct9, as the YOUR GEAR slot): stripe, border and hard shadow in the tier colour */
+.hp-chip[data-tier] .hp-chip-edge { background: var(--gear-line); }
+.hp-chip:is([data-tier='rare'], [data-tier='epic']) { border-color: var(--gear-line); }
+.hp-chip[data-tier='epic'] { box-shadow: var(--b4) var(--b4) 0 var(--gear-edge); }
+.hp-chip:is([data-tier='legendary'], [data-tier='mythic'], [data-tier='secret']) { border-color: var(--gear-line); background: var(--gear-fill); box-shadow: var(--b4) var(--b4) 0 var(--gear-edge); }
+.hp-chip:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b5) var(--b5) 0 var(--gear-line); }
 .hp-chip-dot {
   position: absolute;
   top: -8px;
@@ -309,6 +399,9 @@ html[data-beat='true'] .homepage-logo {
   background: #FF3D7F;
   border: 3px solid #000;
   pointer-events: none;
+  /* Andy oct19 "the notification dot is behind the card": the gear slot's plate (z 1), art/text (z 1) and sheen (z 2)
+     are positioned layers that painted OVER a z:auto dot — every dot sits above its own card's layers */
+  z-index: 4;
 }
 @media (hover: hover) {
   .hp-chip:hover { transform: translate(-2px, -2px); }
@@ -354,13 +447,55 @@ html[data-beat='true'] .homepage-logo {
 .homepage-cards-grid[data-cols='3'] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .homepage-cards-grid[data-cols='3'] .game-card-magnet { grid-column: span 2; }
 .homepage-cards-grid[data-cols='3'] .game-card-magnet:nth-child(4):nth-last-child(2) { grid-column: 2 / span 2; }
+.homepage-cards-grid[data-cols='3'] .game-card-magnet:nth-child(7):last-child { grid-column: 3 / span 2; }
+/* A 4-column grid of seven (MINER oct26) ends 4+3 — eight half-tracks, card 5 starts on the second. */
+.homepage-cards-grid[data-cols='4'] { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.homepage-cards-grid[data-cols='4'] .game-card-magnet { grid-column: span 2; }
+.homepage-cards-grid[data-cols='4'] .game-card-magnet:nth-child(5):nth-last-child(3) { grid-column: 2 / span 2; }
 .homepage-cards-grid[data-cols='2'] .game-card-magnet:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* CARD PAGES (feat/chromebook-card-pages): the paged row's layout ships with the lazy CardPager.css. */
+/* SCROLLING GRID (feat/menu-six-grid, Andy nov25 "make it scrollable downwards"): no paging, no arrows. On the
+   short-wide stage (data-paged) the cards are one 3-across grid at the fit-math's exact card size: two rows (the six
+   modes you open most) fill the first screen, the third row peeks in under them, and ONLY the cards area scrolls —
+   the wordmark, the rail and the right column never move. Elsewhere the row wrapper is display:contents. */
 .homepage-cards-pagerow { display: contents; }
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='0']:not([data-measuring]) > .game-card-magnet:nth-child(n+4),
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='1']:not([data-measuring]) > .game-card-magnet:nth-child(-n+3) {
-  display: none;
+.homepage-stage[data-paged] .homepage-cards-pagerow {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
+.homepage-stage[data-paged] .homepage-cards-scroll,
+.homepage-stage[data-paged][data-fit='short'] .homepage-cards-scroll {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room for the cards' 6px hard shadow + hover lean inside the scrollport (the fit-math pays it) */
+  padding: 8px 8px 12px;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: #9A1AFF transparent;
+}
+.homepage-stage[data-paged] .homepage-cards-grid {
+  width: auto;
+  justify-content: center;
+  grid-template-columns: repeat(var(--cards-cols, 3), var(--card-w, 200px));
+}
+/* plain 3-across tracks: beat the 5/7-card half-track rules above ([data-cols] + :nth-child), and a lone last card
+   (7 = 3 + 3 + 1) takes the MIDDLE track */
+.homepage-stage[data-paged] .homepage-cards-grid[data-cols] .game-card-magnet:nth-child(n):nth-child(n) { grid-column: auto; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-cols='3'] .game-card-magnet:nth-child(3n+1):last-child:nth-child(n) { grid-column: 2; }
+
+/* FILLED (dec10): seven cards = four over three. Twelve tracks across the whole area: the top row's cards span three, the
+   bottom row's four, so both rows reach both edges (Homepage.jsx sets the height; the width is the track). */
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill] { width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); justify-items: stretch; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill][data-cols='4'] .game-card-magnet:nth-child(n):nth-child(n):nth-child(n) { grid-column: span 3; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill][data-cols='4'] .game-card-magnet:nth-child(n + 5):nth-last-child(-n + 3):nth-child(-n + 7):nth-child(n) { grid-column: span 4; }
+.homepage-cards-grid[data-fill] .game-card { --card-w: 100%; aspect-ratio: auto; } /* the 3:4 ratio would force a tall card wider than its track (1440x900) */
+.homepage-stage[data-paged] .homepage-cards-pagerow:has([data-fill]) .homepage-cards-scroll { overflow: visible; scrollbar-gutter: auto; padding: 8px 8px 10px; }
 
 /* ---- a narrow desktop window (481-760px): a slimmer rail, a smaller wordmark floor ---- */
 @media (max-width: 760px) {
@@ -462,3 +597,552 @@ html[data-beat='true'] .homepage-logo {
 /* Andy oct6: with the TYPE ANYTHING row gone the cards grow into the bottom of the stage — while the (fixed, bottom-
    centre) REWARDS popup shows, the cards' region keeps its height clear so no card text sits under it. */
 body:has(.claim-pop:not(.claim-pop--inline)) .homepage-cards-region { margin-bottom: 64px; }
+
+/* THE PLAY-ZONE PANEL (feat/menu-centre, Andy oct7 "have like a border around it"): one plum box holds the LV +
+   XP bar, the per-letter row, the three cards and the pager — the "console". It is the stage's ::before placed
+   by grid (rows 2-4, cols 2-3), under the content (z 0), so the fit-math's region is untouched: the cards keep
+   their width, the panel just closes around them. Hard ink edge + offset shadow, like every kit box.
+   HOLLOW (feat/menu-panel-hollow, Andy oct25 "the inner screen has a blank background — make it hollow"): the frame
+   keeps its ink edge + hard shadow but has NO fill, so the menu's wall art shows through the console. Every block
+   inside already sits on its own plate (profile chip, XP bar, cards, pager, TitlePlay PLAY + OR PICK chips). */
+.homepage-stage[data-paged]::before {
+  content: '';
+  grid-area: 2 / 2 / 5 / 3;
+  z-index: 0;
+  margin: calc(-10 * var(--u)) calc(-18 * var(--u));
+  background: transparent;
+  border: var(--b4) solid #000;
+  border-radius: 8px;
+  box-shadow: var(--b6) var(--b6) 0 #000;
+}
+
+/* ---- THE 2-COLUMN RAIL (feat/menu-rail-2col, Andy oct6 "menu left side as two columns: coins + gems on top, then
+   UPGRADES + ROLL under one, INDEX + REBIRTH under the other"; oct7 "text is so small"). Desktop (paged) only — the
+   phone rail is MobileMenu's. Each button becomes a TILE: the label on a strip across the top, the icon big, the
+   NUMBER first and big with its unit small under it (numbers first, words second). ---- */
+.homepage-stage[data-paged] {
+  /* Andy oct7 21:03: "upgrades, index, roll, rebirth is too big — no need for the info lines; the game cards should be
+     centred; fit everything" → a tile is the label strip + the icon + the NUMBER, nothing else, and the rail is narrow
+     enough that the right column can match it, so the cards sit on the page's centre line again. */
+  --hp-nav-w: max(228px, calc(236 * var(--u)));
+  --hp-tile-h: clamp(104px, calc(124 * var(--u)), calc(38vh - 100px));
+  --hp-tile-ico: max(30px, calc(36 * var(--u)));
+  --fs-hptilelabel: max(13px, calc(14 * var(--u))); /* UPGRADES clears both edges of its tile */
+  --fs-hptile: max(24px, calc(30 * var(--u)));
+  --fs-hpunit: max(13px, calc(14 * var(--u)));
+  --hp-tile-gap: max(10px, calc(12 * var(--u)));
+}
+.homepage-stage[data-paged] .hp-rail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: row;
+  column-gap: var(--hp-tile-gap);
+  row-gap: var(--hp-tile-gap);
+  align-content: start;
+}
+/* pills: WINS | GEMS side by side on the first row; the spacer row under them */
+.homepage-stage[data-paged] .hp-rail .kp { min-width: 0; }
+.homepage-stage[data-paged] .hp-rail .kp-numwrap { right: calc(10 * var(--u)); }
+.homepage-stage[data-paged] .hp-rail-gap { grid-column: 1 / -1; height: 0; }
+/* NIGHT oct8 #2: UPGRADES | GEARS on row one, REBIRTH | STATS on row two (DOM order shop, gears, rebirth, stats) */
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-shop { grid-area: 3 / 1; }
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-gears { grid-area: 3 / 2; }
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-rebirth { grid-area: 4 / 1; }
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-stats { grid-area: 4 / 2; }
+.homepage-stage[data-paged] .hp-rail .kb--rail { height: var(--hp-tile-h); }
+/* the tone strip runs across the TOP (was the skewed left edge) and the label sits on it */
+.homepage-stage[data-paged] .hp-rail .kb-redge {
+  left: -4px;
+  right: -4px;
+  top: -4px;
+  bottom: auto;
+  width: auto;
+  height: calc(var(--fs-hptilelabel) + 14 * var(--u));
+  transform: none;
+  border-right: 0;
+  border-bottom: var(--k-ink-m, 3px) solid var(--k-ink, #000);
+}
+.homepage-stage[data-paged] .hp-rail .kb-rface {
+  /* CENTRED (Andy oct9 "the gear icon, 'upgrades' are off center"): the icon, the number and the label all sit on the
+     tile's centre line — symmetric side padding, one column, centred (e2e/rail-centre.spec.js holds it to 1px) */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--u));
+  padding: calc(var(--fs-hptilelabel) + 14 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u));
+}
+.homepage-stage[data-paged] .hp-rail .kb-rface .kit-icon {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--hp-tile-ico);
+  height: var(--hp-tile-ico);
+}
+/* NO COUNTS (Andy oct9): UPGRADES / GEARS carry no number — the icon IS the tile, centred and a size up (the dot says
+   when there is something to do) */
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface { align-items: center; justify-content: center; }
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon {
+  width: calc(var(--hp-tile-ico) * 1.5);
+  height: calc(var(--hp-tile-ico) * 1.5);
+}
+.homepage-stage[data-paged] .hp-rail .kb-rtext { display: contents; }
+.homepage-stage[data-paged] .hp-rail .kb-rlabel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  justify-content: center;
+  top: 0;
+  height: calc(var(--fs-hptilelabel) + 10 * var(--u));
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-hptilelabel);
+  color: var(--k-ink, #000);
+  letter-spacing: 0;
+}
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-locked .kb-rlabel { color: var(--k-dim, #9c90b4); }
+.homepage-stage[data-paged] .hp-rail .kb-rval { margin: 0; overflow: visible; white-space: nowrap; min-width: 0; align-self: stretch; max-width: 100%; } /* bounded, so a long value FITS (FitText) instead of leaving the tile */
+.homepage-stage[data-paged] .hp-rail .kb-rval-full,
+.homepage-stage[data-paged] .hp-rail .kb-rval-short { display: none; }
+.homepage-stage[data-paged] .hp-rail .kb-rval-tile { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); min-width: 0; }
+.homepage-stage[data-paged] .hp-rail .kb-rval { text-align: center; }
+.homepage-stage[data-paged] .hp-rail .kb-rval-big {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-hptile);
+  line-height: 1;
+  color: var(--kb-val, var(--kb-face, #fff)); /* the destination's colour (Andy oct9: palette colours, not plain white) */
+  -webkit-text-stroke: var(--b4) #000;
+  paint-order: stroke fill;
+  text-shadow: var(--b4) var(--b4) 0 #000;
+  white-space: nowrap;
+}
+/* a WORD value (READY, FREE) is wider than a 5-glyph number: 80 % keeps it inside the tile (NIGHT oct8: "READ|Y" clipped) */
+.homepage-stage[data-paged] .hp-rail .kb-rval-big.is-word { font-size: calc(var(--fs-hptile) * 0.72); }
+.homepage-stage[data-paged] .hp-rail .kb-rval-unit { display: none; } /* the number is the tile (Andy oct7: no info lines) */
+/* a locked tile: the padlock + its gate are the value (KitRailButton renders `locked` as the sub) — one line, gold */
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-locked .kb-rval { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hptile); color: var(--k-gold, #FFE94A); -webkit-text-stroke: var(--b4) #000; paint-order: stroke fill; text-shadow: var(--b4) var(--b4) 0 #000; }
+.homepage-stage[data-paged] .hp-rail .kb-rdot { right: -8px; top: -8px; }
+/* hover: the tile lifts (not the sideways slide of the list rail) */
+@media (hover: hover) {
+  .homepage-stage[data-paged] .hp-rail .kb--rail:hover .kb-rface { transform: translate(-3px, -3px); }
+}
+/* PRESS: the face sinks the whole way onto its hard shadow (the shadow is offset by --b5) */
+.homepage-stage[data-paged] .hp-rail .kb--rail:active .kb-rface { transform: translate(var(--b5), var(--b5)); }
+/* ---- THE RAIL ICONS (both trees): optical centre + the tiles' motion ----
+   OPTICAL CENTRE: a kit icon's ink is not centred in its 100-unit box (GEARS is drawn around the small cog the rail
+   hides; UPGRADES' plate juts right), so each is shifted by its measured ink offset (% of its own box, stroke
+   included, the hard drop excluded) — the `translate` property, which composes with every `transform` below.
+   MOTION (MENU MOTION LAW — the sanctioned tile beat + nudge): transform only, on the icon, never at rest.
+     hover  the icon pops + tilts (the face lifts — the kit's rule above)
+     press  the icon squashes, the face sinks onto its hard shadow
+     beat   html[data-beat] — a small icon bounce, staggered UPGRADES → GEARS → REBIRTH → STATS, inside the beat's
+            120 ms window (delay + duration ≤ 120 ms) like the title-beat-pop
+     nudge  a tile with an actionable dot nudges its icon once every ~8 s (MenuNav.jsx: one shared setTimeout, WAAPI) */
+.hp-rail .kb-rico .kit-icon { transition: transform 180ms cubic-bezier(.2, 1.6, .4, 1); }
+@media (hover: hover) {
+  .hp-rail .kb--rail:not([aria-disabled]):hover .kb-rico .kit-icon { transform: scale(1.18) rotate(-9deg); will-change: transform; }
+}
+.hp-rail .kb--rail:not([aria-disabled]):active .kb-rico .kit-icon { transform: scale(0.86) rotate(5deg); transition-duration: 70ms; will-change: transform; }
+html[data-beat='true'] .hp-rail .kb-rico {
+  animation: hp-rail-beat 80ms ease-out;
+  will-change: transform;
+}
+html[data-beat='true'] .hp-rail .kb-rwrap.is-gears .kb-rico { animation-delay: 12ms; }
+html[data-beat='true'] .hp-rail .kb-rwrap.is-rebirth .kb-rico { animation-delay: 24ms; }
+html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 36ms; }
+@keyframes hp-rail-beat {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-2.5px) scale(1.06) rotate(-2deg); } /* oct15: halved */
+  100% { transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-beat='true'] .hp-rail .kb-rico { animation: none !important; }
+  .hp-rail .kb-rico .kit-icon,
+  .hp-rail .kb--rail:hover .kb-rico .kit-icon,
+  .hp-rail .kb--rail:active .kb-rico .kit-icon { transition: none !important; transform: none !important; }
+}
+
+.homepage-stage[data-paged] .homepage-cards-region { justify-content: center; } /* slack splits above/below the cards, never a band under the pager */
+
+/* ---- YOUR GEAR (feat/menu-perrow; the rate line was removed — Andy oct9) ---- */
+/* the rank chip, LABELLED: a small RANK caption before the name */
+.hp-rank-k { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-hp13); color: #c9b8e8; margin-right: calc(8 * var(--u)); }
+/* YOUR GEAR — the slot at the foot of the rail (desktop/paged only; the phone keeps its chip) */
+.hp-gear {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0;
+  background: var(--k-panel, #1a0b2e);
+  border: var(--b4) solid #000;
+  border-radius: 8px;
+  box-shadow: var(--b5) var(--b5) 0 #000;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 80ms;
+}
+/* an EPIC+ gear's GearFx glow (z -2) sits behind the slot; ::before repaints the slot's face over the glow's centre */
+.hp-gear.is-worn { border-color: var(--gear-line); isolation: isolate; }
+.hp-gear.is-worn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: inherit; border-radius: 4px; pointer-events: none; }
+/* RARITY is the FRAME (Andy oct9 "a glow or smthn to rarer gears" — a glow breaks the flat rule): the border and the
+   hard offset shadow take the tier colour, quiet → loud. RARE: the tier line.
+   EPIC: + the shadow in the tier's dark edge. LEGENDARY: + the tier's face colour behind it. MYTHIC / SECRET: the
+   shadow in the full tier colour, a step deeper, and the YOUR GEAR label on a solid tier plate. Static — no motion. */
+.hp-gear[data-tier='epic'] { box-shadow: var(--b5) var(--b5) 0 var(--gear-edge); }
+.hp-gear:is([data-tier='legendary'], [data-tier='mythic'], [data-tier='secret']) { background: var(--gear-fill); box-shadow: var(--b5) var(--b5) 0 var(--gear-edge); }
+.hp-gear:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 var(--gear-line); }
+.hp-gear:disabled { opacity: 0.5; pointer-events: none; }
+@media (hover: hover) { .hp-gear:hover { transform: translate(-3px, -3px); } }
+.hp-gear:active { transform: translate(3px, 3px); }
+/* the LEGENDARY+ sheen: the INDEX's band asset in a clip the size of the slot, parked off it; MenuNav sweeps it once
+   every ~6 s (finite WAAPI, transform only) */
+.hp-gear-sheen { position: absolute; inset: 0; z-index: 2; border-radius: 4px; overflow: hidden; pointer-events: none; }
+.hp-gear-sheen-band { position: absolute; left: 0; top: 0; width: 70%; height: 100%; display: block; transform: translateX(-110%); }
+/* EXPRESSIVE TEXT (gear UI v3, Andy oct9 "i dont want plain text anywhere"): every line of the slot is Bungee with a
+   thick ink stroke + a hard offset shadow — the label and the name in the tier colour, the unit white, CRIT pink */
+.hp-gear-label {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-hp13);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: #c9b8e8;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+  padding: calc(6 * var(--u)) calc(12 * var(--u)) 0;
+}
+.hp-gear.is-worn .hp-gear-label { color: var(--gear-line); }
+.hp-gear-body { display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); }
+.hp-gear-art { position: relative; z-index: 1; flex: 0 0 auto; display: grid; place-items: center; }
+.hp-gear-cog { flex: 0 0 auto; width: calc(var(--hp-tile-ico) * 1.7); height: calc(var(--hp-tile-ico) * 1.7); } /* gear UI v3: the showcase glyph is the slot's hero — big enough for its pop to read */
+.hp-gear-hole { flex: 0 0 auto; width: var(--hp-tile-ico); height: var(--hp-tile-ico); border-radius: 50%; background: #0d0618; border: var(--b4) dashed #4a3a6a; box-sizing: border-box; }
+.hp-gear-text { position: relative; z-index: 1; flex: 1 1 auto; display: flex; flex-direction: column; gap: calc(3 * var(--u)); min-width: 0; } /* above the showcase ring + flash */
+/* the NUMBER (the sheet's MAIN STAT colour), then WHAT it boosts, white, then the crit line, then the name */
+.hp-gear-big { transform-origin: 0 60%; font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp30); line-height: 1; color: #FFE94A; -webkit-text-stroke: var(--b4) #000; paint-order: stroke fill; text-shadow: var(--b4) var(--b4) 0 #000; white-space: nowrap; }
+.hp-gear.is-empty .hp-gear-big { font-size: var(--fs-hp24); color: #fff; }
+.hp-gear-unit { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); letter-spacing: 0.03em; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; line-height: 1.15; white-space: normal; overflow-wrap: break-word; } /* GEAR POOL v2: a one-mode stat ("WINS IN WORD BOMB") wraps inside the slot, never past it */
+.hp-gear-crit { display: block; gap: calc(6 * var(--u)); font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); line-height: 1.2; color: #FF4FA3; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.hp-gear-crit-num { font-size: var(--fs-hpgearn); color: #fff; margin-right: calc(4 * var(--u)); }
+.hp-gear-sub { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); letter-spacing: 0.04em; color: #c9b8e8; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.hp-gear.is-worn .hp-gear-sub { color: var(--gear-line); }
+/* GEAR CARD v4 (Andy oct11 "no need to have 'your gear' … include stat and substats … like the cards but horizontal"):
+   the NAME rides a plate across the top (the card's ribbon, sideways — tier-coloured on a worn gear, its text white
+   on LEGENDARY+), then the art beside the MAIN stat with the SUBSTATS as a 2×2 grid of icon chips under it (the card's subs plate,
+   compacted — the words ride each chip's label + the GEAR SHEET). */
+.hp-gear-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 4px;
+  pointer-events: none;
+  background: var(--gear-line, #3d3150);
+  opacity: 0.16;
+  -webkit-mask: url('/fx/gear-slot-bg.svg') left center / cover no-repeat;
+  mask: url('/fx/gear-slot-bg.svg') left center / cover no-repeat;
+}
+.hp-gear:is([data-tier='legendary'], [data-tier='mythic'], [data-tier='secret']) .hp-gear-bg { background: var(--gear-edge); opacity: 0.3; }
+.hp-gear-plate {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-width: 0;
+  padding: calc(3 * var(--u)) calc(10 * var(--u)) calc(2 * var(--u));
+  background: #0d0618;
+  border-bottom: var(--b4) solid #000;
+  border-radius: 4px 4px 0 0;
+}
+.hp-gear.is-worn .hp-gear-plate { background: var(--gear-edge); }
+.hp-gear.is-worn:is([data-tier='legendary'], [data-tier='mythic'], [data-tier='secret']) .hp-gear-plate { background: var(--gear-line); }
+.hp-gear.is-worn:is([data-tier='legendary'], [data-tier='mythic'], [data-tier='secret']) .hp-gear-plate .hp-gear-sub { color: #fff; }
+.hp-gear-plate .hp-gear-sub { display: block; font-size: var(--fs-hp18); letter-spacing: 0.02em; }
+.hp-gear-subs { display: flex; flex-wrap: wrap; gap: calc(3 * var(--u)) calc(6 * var(--u)); margin-top: calc(4 * var(--u)); }
+.hp-gear-subline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-hp13);
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
+}
+.hp-gear-subline.is-crit { color: #FF4FA3; }
+.hp-gear-subline.is-wins { color: #FFE94A; }
+.hp-gear-subline.is-gems, .hp-gear-subline.is-luck { color: #2EFFE0; }
+.hp-gear-subico { flex: 0 0 auto; width: 18px; height: 18px; display: block; }
+.hp-gear .hp-chip-dot { top: -8px; right: -8px; }
+
+/* Under 1200px the page-centred column starves the cards (1024x768: a 150px card hides "/ WORD"), so the right column
+   collapses to the icon cluster and the cards centre in what is left of the width — the Chromebook (1366) and every
+   laptop keep the page-centred row. */
+@media (max-width: 1199px) {
+  .homepage-stage[data-paged] {
+    grid-template-columns: var(--hp-nav-w) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rail logo icons'
+      'rail xp xp'
+      'rail cards cards'
+      'foot cards cards';
+  }
+  .homepage-stage[data-paged]::before { grid-area: 2 / 2 / 5 / 4; }
+}
+
+/* ---- BOOST timers (Andy oct8): bottom-right on the paged desktop; otherwise under the icons with sound · CREDITS ---- */
+.hp-dock { display: none; }
+.hp-dock .boost-dock { margin: 0; width: 100%; }
+.hp-dock--grid .bd-tile { width: 100%; }
+.hp-dock--extras { flex-basis: 100%; }
+.homepage-stage:not([data-paged]) .hp-dock--extras { display: flex; justify-content: flex-end; }
+/* CREDITS → BOTTOM RIGHT (Andy oct11 "move the credits to the other side of the screen to give more room for the 2nd
+   gear"): on the paged desktop the rail runs the full height (no foot row under it) and the sound · CREDITS cluster
+   sits in the bottom-right cell, under the boost dock — still a grid cell of the page, never a fixed orphan. Under
+   1200px the right column is only the icons' width, so the cluster stays bottom-left there. */
+@media (min-width: 1200px) {
+  .homepage-stage[data-paged] {
+    grid-template-areas:
+      'rail logo icons'
+      'rail xp .'
+      'rail cards .'
+      'rail cards extras';
+  }
+  .homepage-stage[data-paged] .hp-extras {
+    grid-area: extras;
+    justify-self: end;
+    justify-content: flex-end;
+    padding-left: 0;
+  }
+}
+@media (min-width: 1200px) {
+  .homepage-stage[data-paged] .hp-dock--grid {
+    display: flex;
+    grid-column: 3;
+    grid-row: 2 / 4;
+    align-self: end;
+    justify-self: stretch;
+    position: relative;
+    z-index: 2;
+  }
+}
+@media (max-width: 1199px) {
+  .homepage-stage[data-paged] .hp-dock--extras { display: flex; justify-content: flex-start; }
+}
+
+/* TWO FULL GEAR SLOTS (Andy oct11 "i want it to be the same as the first gear"): when the 2nd slot is unlocked both are the
+   full YOUR GEAR slot. On a short screen two full slots overrun the rail (1366x657: +84px; 1280x720 fits), so at ≤ 690px tall BOTH compact the same way
+   — the substat chip row folds away (the GEAR SHEET still lists every substat) and the glyph steps down a size.
+   oct12 (Andy "the 2nd gear slot is getting off the screen"): ALSO on any screen wider than 9:5 — there the rail scales
+   with the HEIGHT and the two full slots overran it at every height (measured: 1366x700 −42px, 1536x720 −87px,
+   1920x900 −104px); at ≤ 9:5 they fit (1366x760 +16px, 1536x840 +15px, 1280x720 +15px). */
+@media (max-height: 690px), (min-aspect-ratio: 9/5) {
+  .hp-rail:has(.hp-gear--2) .hp-gear-subs { display: none; }
+  .hp-rail:has(.hp-gear--2) .hp-gear-cog { width: calc(var(--hp-tile-ico) * 1.35); height: calc(var(--hp-tile-ico) * 1.35); }
+}
+/* oct21: the same fold whenever the 2nd slot MEASURES past the frame (MenuNav useGearRailFit) — the size of two slots
+   depends on the gears worn, which no breakpoint can know */
+.hp-rail[data-gear-tight] .hp-gear-subs { display: none; }
+.hp-rail[data-gear-tight] .hp-gear-cog { width: calc(var(--hp-tile-ico) * 1.35); height: calc(var(--hp-tile-ico) * 1.35); }
+/* ---- 2ND GEAR (Andy oct10: "another … gear equipment below the current one", season 2 R5) ----
+   The compact slot under YOUR GEAR: the same frame rules (tier border + hard shadow), one row — badge, number, unit.
+   LOCKED (below R5): the padlock + REBIRTH 5 in a dimmed frame. Static at rest (the showcase stays slot 1's). */
+.hp-gear2 .hp-gear-body { padding-top: calc(4 * var(--u)); padding-bottom: calc(8 * var(--u)); gap: calc(10 * var(--u)); }
+.hp-gear2-cog { flex: 0 0 auto; width: calc(var(--hp-tile-ico) * 1.25); height: calc(var(--hp-tile-ico) * 1.25); }
+.hp-gear2 .hp-gear-hole { width: calc(var(--hp-tile-ico) * 0.9); height: calc(var(--hp-tile-ico) * 0.9); }
+.hp-gear2 .hp-gear2-big { font-size: var(--fs-hp24); }
+.hp-gear2.is-locked { background: #120822; border-color: #3d3150; border-style: dashed; }
+.hp-gear2.is-locked .hp-gear-label { color: #8f7fb0; }
+.hp-gear2.is-locked .hp-gear2-big { color: #FFC23D; font-size: max(18px, var(--fs-hp18)); }
+.hp-gear2-lock { flex: 0 0 auto; }
+/* the phone chip pair: GEAR + 2ND side by side, the "2ND" key in the chip's label voice */
+.hp-chip-k { display: flex; align-items: center; padding-left: calc(10 * var(--u)); font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); color: #c9b8e8; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.hp-chip.is-locked { border-style: dashed; border-color: #3d3150; background: #120822; }
+.hp-chip.is-locked .hp-chip-edge { background: #3d3150; }
+.hp-chip.is-locked .menu-mark-name { color: #FFC23D; padding-left: calc(6 * var(--u)); }
+.hp-chip-lock { align-self: center; margin-left: calc(8 * var(--u)); }
+/* worn: ONE row (number + unit inline) so the slot is no taller than the locked one — it sat on CREDITS at 1366x657 */
+.hp-gear2 .hp-gear-text { flex-direction: row; align-items: baseline; flex-wrap: wrap; column-gap: calc(8 * var(--u)); row-gap: 0; }
+.hp-gear2-cog { width: var(--hp-tile-ico); height: var(--hp-tile-ico); }
+.hp-gear2.is-worn .hp-gear2-big { font-size: max(18px, var(--fs-hp18)); } /* numbers ≥ 18px (Andy) */
+
+/* a 1163x501 window: the rail's LOCKED second slot met the "N OPEN" chip in the foot row — the slot waits for a taller screen */
+@media (max-width: 1199px) and (max-height: 560px) { .homepage-stage[data-paged] .hp-gear2.is-locked { display: none; } }
+
+/* the crit chips' key (oct12): RATE / PWR beside the % — both chips wear the same burst icon */
+.hp-gear-subkey { margin-left: 0.25em; font-size: var(--fs-hpunit); color: #fff; }
+
+/* YOUR MAIN (oct16): the paged desktop's empty right column, under the icons. Only ≥ 1200px — under that the right column
+   collapses to the icon cluster (above) and there is no room. */
+/* OPEN ROOMS (Andy nov2): the paged desktop's right column, row 3 — under the CONTRACTS chip (row 2), above the
+   bottom-aligned boost dock (MenuRooms drops a row per running boost) and the bottom-right extras cell (row 4).
+   A grid cell, never a fixed orphan. Elsewhere the list is the "N OPEN" chip in an existing cluster. */
+.hp-rooms { display: none; }
+@media (min-width: 1200px) {
+  .homepage-stage[data-paged] .hp-rooms {
+    display: block;
+    grid-column: 3;
+    grid-row: 3;
+    align-self: start;
+    justify-self: stretch;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+  }
+}
+.hp-main { display: none; }
+@media (min-width: 1200px) {
+  .homepage-stage[data-paged] .hp-main {
+    display: block;
+    grid-column: 3;
+    position: relative;
+    z-index: 1;
+  }
+  /* CHIP (default, oct17 night): the icon cluster's width + right edge, its top on the panel's top line */
+  .homepage-stage[data-paged] .hp-main.is-chip {
+    grid-row: 2;
+    align-self: start;
+    justify-self: stretch;
+    margin-top: calc(-10 * var(--u));
+  }
+  /* the four icons fit the right column (they overflowed it by ~38px and the column's contents never shared an edge —
+     the "off center" Andy saw): icons, the chip / slab and the column now share both edges */
+  /* Andy oct26 "dont space top right icons": the cluster sits TIGHT against the column's right edge (the chip / slab
+     below shares that edge) with one small gap — never spread across the column */
+  .homepage-stage[data-paged] .hp-icons {
+    justify-self: stretch;
+    justify-content: flex-end;
+    gap: max(6px, calc(8 * var(--u)));
+    --hp-tr: min(max(46px, calc(58 * var(--u))), calc((var(--hp-nav-w) - 42 * var(--u)) / 4));
+  }
+  /* SLAB (?menu=slab): the left rail's twin — framed from the panel's top line to its bottom; the boost timers move
+     into the CREDITS cluster so nothing shares the column */
+  .homepage-stage[data-paged] .hp-main.is-slab {
+    grid-row: 2 / 4;
+    align-self: stretch;
+    justify-self: stretch;
+    margin: calc(-10 * var(--u)) 0 max(10px, calc(14 * var(--u)));
+    min-height: 0;
+  }
+  .homepage-stage[data-paged][data-menu='slab'] .hp-dock--grid { display: none; }
+  .homepage-stage[data-paged][data-menu='slab'] .hp-dock--extras { display: flex; justify-content: flex-end; }
+  /* the column's chip owns the DAILIES here — the icon cluster keeps its four */
+  .homepage-stage[data-paged] .hp-icons .is-daily { display: none; }
+}
+
+/* ---- DAILY CONTRACTS tile (contracts/DailyTile.jsx): the streak FLAME CHIP + today's three contracts, full width under
+   the four rail tiles — it joins the rail (NO ORPHAN FIXED UI). Static at rest; the flame pops once on a finish. ---- */
+.hp-daily {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  height: var(--hp-nav-h);
+  padding: 0 calc(16 * var(--u)) 0 calc(6 * var(--u));
+  background: #2a1206;
+  border: var(--b4) solid #a8401c;
+  border-radius: 8px;
+  box-shadow: var(--b5) var(--b5) 0 #000;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 80ms;
+}
+.hp-daily:hover { transform: translate(-1px, -2px); }
+.hp-daily:active { transform: translate(var(--b5), var(--b5)); box-shadow: none; }
+.hp-daily:disabled { opacity: 0.5; pointer-events: none; }
+.hp-daily-flame { position: relative; flex: 0 0 auto; display: block; width: calc(var(--hp-nav-h) - 8px); height: calc(var(--hp-nav-h) - 8px); }
+.hp-daily-flame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.hp-daily-flame.is-cold img { opacity: 0.4; }
+.hp-daily-n {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  font: 400 var(--fs-hprail)/1 'Bungee', cursive;
+  color: #fff;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+}
+.hp-daily-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(6 * var(--u)); }
+.hp-daily-k { font: 400 var(--fs-hpval)/1 'Bungee', cursive; color: #FF6B3D; letter-spacing: 0.5px; white-space: nowrap; }
+.hp-daily-row { display: flex; align-items: center; gap: calc(10 * var(--u)); align-self: stretch; }
+/* today's contracts as ONE framed track in three cells (nov4, was three loose pips): the XP bar's construction — a rim a
+   shade darker than the fill, a dark well, a hard black shadow. Without a worn look it is the chip's own flame orange;
+   a worn painted look sets --dt-edge / --dt-well / --dt-fill (DailyTile) and its done cells show the look's painted strip,
+   each cell its third of it. Static: a completed contract fills its cell, nothing moves at rest. */
+.hp-daily-track {
+  --dt-edge: #b33c14; --dt-well: #1a0b2e;
+  display: flex; flex: 1 1 auto; min-width: 96px; height: max(18px, calc(22 * var(--u))); box-sizing: border-box; /* as wide as the label above */
+  background: var(--dt-well); border: 3px solid var(--dt-edge); border-radius: 6px; box-shadow: 2px 2px 0 #000; overflow: hidden;
+}
+.hp-daily-track i { flex: 1 1 0; display: block; height: 100%; border-right: 3px solid var(--dt-edge); }
+.hp-daily-track i:last-child { border-right: 0; }
+.hp-daily-track i.is-done { background: #FF6B3D; }
+.hp-daily-track[data-kit] i.is-done { background: var(--dt-fill) 0 50% / 300% 100% no-repeat #FF6B3D; }
+.hp-daily-track[data-kit] i.is-done:nth-child(2) { background-position: 50% 50%; }
+.hp-daily-track[data-kit] i.is-done:nth-child(3) { background-position: 100% 50%; }
+.hp-daily-count {
+  flex: 0 0 auto;
+  font: 400 var(--fs-hpval)/1 'Bungee', cursive;
+  color: #FFE94A;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+}
+.hp-daily.is-swept { border-color: #1d6b2f; background: #0f1d14; }
+.hp-daily.is-swept .hp-daily-count { color: #3ddc6b; }
+@media (prefers-reduced-motion: reduce) { .hp-daily, .hp-daily:hover { transition: none; transform: none; } }
+/* PROFILE PLATE (oct21): the XP bar's lead plate — your hero's face + PROFILE + the title you wear */
+.hp-profplate { flex-direction: row; align-items: center; gap: calc(10 * var(--u)); padding-left: calc(6 * var(--u)); }
+.hp-profplate-face { flex: none; width: calc(46 * var(--u)); height: calc(46 * var(--u)); min-width: 32px; min-height: 32px; object-fit: cover; border: 3px solid #000; border-radius: 6px; background: #2a1647; }
+.hp-profplate-t { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--u)); min-width: 0; }
+/* the right column's DAILY chip sits where the profile chip was: the icon cluster's width, its own height */
+.homepage-stage[data-paged] .hp-main .hp-daily { height: max(56px, calc(70 * var(--u))); }
+.hp-profplate .hp-rankplate-k.is-new { color: #FFE94A; }
+
+/* ---- STAGE 0 of the FIRST-RUN REVEAL (progress/reveal.js, data-first): the TITLE. Nothing but the wordmark, the
+   level bar and TitlePlay (hero + ONE PLAY) — the wordmark takes the room the rail and the icons are not using yet.
+   Same three faces, same fill; only bigger. ---- */
+.homepage-stage[data-first] .homepage-logo-wrap { height: max(84px, 17vh); }
+.homepage-stage[data-first] .homepage-logo { font-size: calc(var(--fs-hpword) * 1.5); }
+
+/* THE POWER FORM on the UPGRADES tile (Andy oct26 "include their current stage icon too bc it looks hella cool"): the
+   painted form is a busier picture than a kit glyph, so it sits a size up — big enough to read the art */
+.hp-rail .kb-rface .kit-icon.kb-rart { width: calc(var(--hp-nav-ico) * 1.35); height: calc(var(--hp-nav-ico) * 1.35); }
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon.kb-rart {
+  width: calc(var(--hp-tile-ico) * 2.1);
+  height: calc(var(--hp-tile-ico) * 2.1);
+}
+
+/* dec12 THE LEFT COLUMN FILLS ITS HEIGHT (mission control: "dead space under them at 1920x743 … proportionate to the
+   bigger game cards from Dec 10"). The rail used to stop where its fixed-height tiles ran out — 75–240px short of the
+   cards' bottom. On the paged desktop it now runs the full column: the spare height is shared by the two tile rows and
+   the two gear slots (never below the old sizes), the rail widens with a wide window (15vw, capped), and a tile's icon
+   and number grow with the tile (container units) so a taller tile reads as a bigger card, not an empty box.
+   e2e/menu-left-flat.spec.js holds it at 1920x743 / 1920x1080 / 1366x768 / 1366x625 / 1280x650. */
+.homepage-stage[data-paged] { --hp-nav-w: max(228px, calc(236 * var(--u)), min(15vw, 300px)); }
+.homepage-stage[data-paged] .hp-rail {
+  align-self: stretch;
+  grid-template-rows: auto auto minmax(var(--hp-tile-h), 1fr) minmax(var(--hp-tile-h), 1fr) auto minmax(min-content, 1.1fr) minmax(min-content, 1.1fr);
+}
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap { display: flex; flex-direction: column; min-height: 0; }
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap > .kb--rail { height: auto; flex: 1 1 auto; min-height: var(--hp-tile-h); container-type: size; }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rface .kit-icon { width: clamp(var(--hp-tile-ico), 30cqh, 40cqw); height: clamp(var(--hp-tile-ico), 30cqh, 40cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon { width: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); height: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rval { font-size: clamp(var(--fs-hptile), 17cqh, 24cqw); }
+.homepage-stage[data-paged] .hp-rail > .hp-gear > .hp-gear-body { flex: 1 1 auto; }
+/* dec12 THE GEAR SLOT IS FLAT (Andy via mission control: "no glow, no blur"): the GearFx aura is off the menu slot, so
+   rarity is the frame alone — a flat border in the tier colour and a HARD BLACK offset shadow, every tier.
+   The border is --b4 (4px at 1366x768, scaling with the menu like every other frame line). A worn slot CLIPS to its
+   frame: with no aura to spill, the LEGENDARY+ showcase's burst ring stays inside the card instead of crossing the
+   menu frame now that the rail reaches the bottom (gear2-fit). The empty slot's dot sits outside, so it stays unclipped. */
+.homepage-stage .hp-gear.is-worn { border: var(--b4) solid var(--gear-line); box-shadow: var(--b5) var(--b5) 0 #000; overflow: clip; }
+.homepage-stage .hp-gear.is-worn:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 #000; }

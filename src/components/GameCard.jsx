@@ -1,13 +1,18 @@
 // GameCard.jsx
+import LockChains from './lockChains/LockChains.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { GAME_ART_COMPONENTS } from './GameArt';
 import { useMagneticPull } from '../lib/magneticPull';
 import { perWordRateNow } from '../progress/wins';
 import { modePower } from '../progress/xp';
-import { FRENZY_MULT, formatFrenzy } from '../progress/frenzy';
+import { frenzyShort, formatFrenzy } from '../progress/frenzy';
 import { useFrenzyClock } from '../frenzy/useFrenzyClock';
 import { formatRate, formatMultExact } from '../format';
+import KitIcon from './kit/KitIcon.jsx';
+import CardLayers from './cardLayers/CardLayers.jsx';
 import './GameCard.css';
+
+import { GEM_RATING } from './gemRating.js';
 import { reduceMotion, onReduceMotionChange } from '../lib/reduceMotion';
 
 // Per-mode neon accent, consumed as the --card-glow CSS var by the beat-glow
@@ -33,7 +38,7 @@ const CARD_NEON = {
 const MAXTILT = 22; // deg - peak lean at the card edge nearest the cursor
 const RANGE = 560; // px - magnetic falloff radius from each card's centre
 const SMOOTH = 0.16; // lerp factor toward the target each frame
-const LIFT = 18; // px - extra upward translate while hovered
+const LIFT = 0; // px - extra upward translate while hovered (Andy oct15: "they can tilt but they dont need to jump out" — was 18)
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -50,14 +55,30 @@ const magnet = (() => {
     for (const c of cards) c.rect = c.el.getBoundingClientRect();
   }
 
+  // SLEEPS AT REST (dec12 Chromebook pass): the loop used to reschedule itself every frame forever, rewriting
+  // three transforms 60x a second on an idle menu (a style recalc per frame — 32 rAF/s, 20 long tasks per
+  // 10 s idle at 4x CPU). It now runs only while a card is still easing toward its target, and wakes on
+  // pointer movement / leave / hover. will-change is on only while it runs (CLAUDE.md animation budget).
+  function wake() {
+    if (!active || raf || !cards.size) return;
+    for (const c of cards) c.el.style.willChange = 'transform';
+    raf = requestAnimationFrame(frame);
+  }
+  function sleep() {
+    raf = 0;
+    for (const c of cards) c.el.style.willChange = '';
+  }
   function onMove(e) {
     cursor = { x: e.clientX, y: e.clientY };
+    wake();
   }
   function onLeave() {
     cursor = null; // pointer left the window/viewport - settle back to rest
+    wake();
   }
 
   function frame() {
+    let moving = false;
     for (const c of cards) {
       let tRx = 0;
       let tRy = 0;
@@ -78,11 +99,14 @@ const magnet = (() => {
       c.rx += (tRx - c.rx) * SMOOTH;
       c.ry += (tRy - c.ry) * SMOOTH;
       c.lift += (tLift - c.lift) * SMOOTH;
+      if (Math.abs(tRx - c.rx) > 0.01 || Math.abs(tRy - c.ry) > 0.01 || Math.abs(tLift - c.lift) > 0.01) moving = true;
+      else { c.rx = tRx; c.ry = tRy; c.lift = tLift; }
       c.el.style.transform =
         `rotate(${c.rest}deg) rotateX(${c.rx.toFixed(2)}deg) ` +
         `rotateY(${c.ry.toFixed(2)}deg) translateY(${(-c.lift).toFixed(2)}px)`;
     }
-    raf = requestAnimationFrame(frame);
+    if (moving) raf = requestAnimationFrame(frame);
+    else sleep();
   }
 
   function start() {
@@ -96,7 +120,7 @@ const magnet = (() => {
     document.addEventListener('mouseleave', onLeave);
     window.addEventListener('resize', measure);
     measure();
-    raf = requestAnimationFrame(frame);
+    wake();
   }
 
   function stop() {
@@ -118,19 +142,16 @@ const magnet = (() => {
       c.el.style.willChange = '';
     }
     start();
-    if (active) for (const c of cards) c.el.style.willChange = 'transform';
   });
 
   return {
     register(card) {
       cards.add(card);
       if (cards.size === 1) start();
-      else if (active) card.rect = card.el.getBoundingClientRect();
-      // Promote the wrapper ONLY when the tilt loop is actually running (fine-pointer +
-      // motion). On touch / reduced-motion `active` is false and the layer is never
-      // promoted — the will-change no longer sits idle on every card.
-      if (active) card.el.style.willChange = 'transform';
+      else if (active) { card.rect = card.el.getBoundingClientRect(); wake(); }
+      // will-change is set by wake() for the life of the loop only — never on a card at rest.
     },
+    wake,
     unregister(card) {
       cards.delete(card);
       card.el.style.transform = ''; // hand the rest pose back to CSS
@@ -151,7 +172,7 @@ const magnet = (() => {
  * clicked. The "more soon" card has `enabled: false` and renders without
  * a click handler or hover-lift, matching its disabled visual state.
  */
-export default function GameCard({ game, onSelect, onHover, topper, locked = false, difficulty, onLockedSelect, playerLevel = 0 }) {
+export default function GameCard({ game, onSelect, onHover, topper, locked = false, difficulty, onLockedSelect, playerLevel = 0, priority = false }) {
   const ArtComponent = GAME_ART_COMPONENTS[game.artKey];
 
   // The wrapper element + its magnet state. The card object is shared with the
@@ -198,13 +219,16 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
 
   // Mouse hover drives both the existing hover reaction (via onHover) and the
   // magnet's lift. Keyboard focus keeps the onHover reaction but doesn't lift.
+  // PAINTED CARD (Andy oct14 art run): the FX layer loads on the first hover only — it is only ever SEEN on hover
+  const [fxOn, setFxOn] = useState(false);
   function handleEnter() {
     if (onHover) onHover(game.id);
-    if (cardRef.current) cardRef.current.hovered = true;
+    if (cardRef.current) { cardRef.current.hovered = true; magnet.wake(); }
+    if (game.artLayers && game.artLayers.fx && !fxOn) setFxOn(true);
   }
   function handleLeave() {
     if (onHover) onHover(null);
-    if (cardRef.current) cardRef.current.hovered = false;
+    if (cardRef.current) { cardRef.current.hovered = false; magnet.wake(); }
   }
 
   const cardClassName = [
@@ -302,7 +326,7 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
   // It is said ONCE, by the banner at the start of a multiplayer round with a human rival
   // (MatchWinBanner), and paid/stated on the end-of-game receipt.
   const perkHead = isFuse
-    ? (frenzy.active ? `FRENZY ×${FRENZY_MULT} · ${formatFrenzy(frenzy.ms)}` : `ALL LETTERS → FRENZY ×${FRENZY_MULT}`)
+    ? (frenzy.active ? `FRENZY ${frenzyShort()} · ${formatFrenzy(frenzy.ms)}` : `ALL LETTERS → FRENZY ${frenzyShort()}`)
     : power > 1 ? `POWER ×${formatMultExact(power)}`
     : null;
   const xpLine = null; // one line per card (Andy oct3 18:55); the perk now sits on the payout line
@@ -313,12 +337,25 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
   const fusePerk = isFuse ? perkHead : null;
   const payout = rateNow && (
     <>
+      {/* Andy oct10: "BASE" — the 5-letter rate before a word's own bonuses (length, crits), so the player knows a word
+          can pay MORE. FUSE has no BASE tag: its FRENZY line already says how it pays more. */}
+      {/* Andy oct10: the WINS icon + a bigger number ("we need bigger text but also the icon as well") */}
+      <KitIcon name="wins" size={28} shadow={1} extras={false} className="game-card-payout-ico" />
+      {!isFuse && <span className="game-card-payout-base">BASE </span>}
       <span className="game-card-payout-num">{formatRate(rateNow.rate)}</span>
       <span className="game-card-payout-per"> / WORD</span>
       {fusePerk && <span className={`game-card-payout-per game-card-perk${frenzy.active ? ' is-live' : ''}`}> · {fusePerk}</span>}
     </>
   );
   void multTag; // the built-bonus tag is no longer printed on the card (kept for the receipt's wording)
+  // GEM FRIENDLY (Andy oct10: "on each game card include like the gem icon (but mini) to show how gem friendly it is
+  // from 1-3 gems"): lit gems = how many ways this mode pays gems (ModeExample modeGemRows — the dialog says which).
+  const gemsLit = GEM_RATING[game.id] || 0;
+  const gemRating = gemsLit && game.enabled && !locked ? (
+    <span className="game-card-gems" data-gems={gemsLit} aria-label={`Gem friendly: ${gemsLit} of 3`} title={`GEMS ${gemsLit}/3`}>
+      {[1, 2, 3].map((i) => <KitIcon key={i} name="gems" size={24} shadow={1} extras={false} className={i <= gemsLit ? 'is-lit' : 'is-dim'} />)}
+    </span>
+  ) : null;
   // The badge carries its data-driven fill (game.badgeBg / badgeColor) so themes and
   // gameData stay the source of truth; menu.spec asserts its text === game.badgeText.
   const badge = (
@@ -367,7 +404,12 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
         }
       >
         {/* FULL-BLEED SCENE — the ART-LED v2 poster (GameArt.jsx), sliced to cover. */}
-        {ArtComponent && (
+        {game.artLayers ? (
+          // PAINTED CARD (Andy oct14 "the biggest images out there"): BACKDROP + HERO (+ an FX burst on hover), all one
+          // 2:3 frame so they line up; CHAIN / FUSE add PARTS that perform the card's ACT now and then
+          // (cardLayers/cardActs.js — finite WAAPI one-shots, transform/opacity only, nothing at rest).
+          <CardLayers layers={game.artLayers} fxOn={fxOn} locked={locked} priority={priority} />
+        ) : ArtComponent && (
           <div className="game-card-art">
             <ArtComponent />
           </div>
@@ -381,7 +423,8 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
               aria-label; the ribbon bleeds off the corner, so aria-hidden keeps it out of
               the viewport-integrity clip walk). */}
           {game.featured && <div className="game-card-ribbon is-featured" aria-hidden="true">FEATURED</div>}
-          {game.aiJudged && <div className="game-card-ribbon is-ai" aria-hidden="true">AI BUILT</div>}
+          {game.aiJudged && <div className="game-card-ribbon is-ai" aria-hidden="true">AI JUDGED</div>}
+          {gemRating}
 
 
           {game.id === 'sat-rush' ? (
@@ -395,11 +438,13 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
                   {game.limited && <span className="game-card-limited-tag" aria-hidden="true">LIMITED</span>}
                 </div>
               </div>
+              {/* Andy oct9: "the SAT RUSH card doesn't show wins/word — it looks the odd one out". The foot shows the
+                  payout like every other card whenever there IS one (the slogan only when the mode can't pay yet). */}
               <div className="game-card-foot">
-                {xpLine ? (
+                {xpLine || payout ? (
                   <>
-                    <span className="game-card-xp">{xpLine}</span>
-                    <span className="game-card-payout" data-rate={rateNow ? rateNow.rate : undefined}>{payout}</span>
+                    {xpLine && <span className="game-card-xp">{xpLine}</span>}
+                    {payout && <span className="game-card-payout" data-rate={rateNow ? rateNow.rate : undefined}>{payout}</span>}
                   </>
                 ) : (
                   game.description
@@ -422,13 +467,8 @@ export default function GameCard({ game, onSelect, onHover, topper, locked = fal
             doesn't navigate. */}
         {locked && (
           <div className="game-card-lock">
+            <LockChains className="game-card-chains" />
             <div className="game-card-lock-plaque">
-              <svg className="game-card-lock-icon" viewBox="0 0 48 48" aria-hidden="true">
-                <path d="M14 22 v-5 a10 10 0 0 1 20 0 v5" fill="none" stroke="#000" strokeWidth="4.5" />
-                <rect x="9" y="21" width="30" height="22" rx="4" fill="#FFE94A" stroke="#000" strokeWidth="4" />
-                <circle cx="24" cy="30" r="3.4" fill="#000" />
-                <rect x="22.3" y="30" width="3.4" height="8" fill="#000" />
-              </svg>
               {/* Show the PATH, not just the gate: unlock level + how many to go, so
                   "locked" reads as reachable rather than a dead end. */}
               <div className="game-card-lock-label">

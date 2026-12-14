@@ -1,6 +1,6 @@
 // fuseCards.jsx — FUSE death-card content (Job 14). Mirrors chainCards.jsx: a NORMAL card (the
 // last fragment + count) and a FIRST-RUN tutorial card (the rule, a worked example, and the goal)
-// so a player meeting FUSE for the first time (it unlocks at LV100) is taught, not just scored.
+// so a player meeting FUSE for the first time (it unlocks at LV50) is taught, not just scored.
 import './Solo.css';
 
 // One word of the worked example with its FRAGMENT highlighted in the accent yellow.
@@ -28,7 +28,6 @@ export function FuseFirstRunCard() {
   return (
     <>
       <h2>OUT OF FUSES</h2>
-      <div className="solo-armhint">SNEAK THOSE LETTERS INTO A WORD</div>
       <div className="solo-chain-example" aria-label="ARM makes CHARM, ALARM, FARMER">
         <b className="cx-pivot">ARM</b>
         <span className="cx-arrow"> → </span>

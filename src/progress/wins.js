@@ -19,7 +19,7 @@ import {
 } from './xp.js';
 import { forgeMultForWord, forgeAvgMult, forgeBuys } from './forge.js';
 import { addMarkWord } from './marks.js';
-import { markMult, markWinsMult, markBaseWins } from './markRollsCore.js'; // THE MARK STATS (wins here; XP in letterXp.js)
+import { markMult, markWinsMult, markBaseWins, markLongWinsPct, LONG_WORD_LETTERS } from './markRollsCore.js'; // THE MARK STATS (wins here; XP in letterXp.js)
 import { addMasteryWord, masteryXpMult, isMasteryMilestone, MASTERY_MILESTONE_WORDS } from './mastery.js';
 import { getStreakMult } from './streak.js';
 import { frenzyMult } from './frenzy.js';
@@ -27,9 +27,10 @@ import { boostMult } from './boost.js';
 import { starPowerMult } from './stars.js';
 import { setRateBoost, setRebirthKeyKeep } from './xp.js';
 import { addLetters } from './letters.js';
-import { rebirthKeyKeep } from './markPerks.js';
+import { rebirthKeyKeep, wordPerkMult } from './markPerks.js';
 import { creditAcceptedWordLetters } from './letterXp.js';
 import { dropGemsForWord } from './gemsCore.js';
+import { contractEvent } from './contracts/bus.js';
 // PROGRESSION v3 (SEASON2, default OFF): the season's own balance keys (mapped at the storage layer, v3/install.js), the (1 + ★) row on the
 // receipt and the ACHIEVEMENTS counters. OFF = every key, number and call exactly as before.
 
@@ -47,7 +48,17 @@ export const ROUNDS_KEY = 'taw.rounds';
 export const ROUND_MODES = ['wordBomb', 'blitz', 'satRush'];
 // The payout gate: a round pays nothing until this many words are accepted. Exported
 // so the in-game HUD pill can show the gate ("3 WORDS TO EARN") before it's crossed.
+// MIN_WORDS is the BASE (rebirth 0). REBIRTH-SCALED GATE (Andy oct16 "make the required number of words scale up
+// with rebirths"): +1 word per MIN_WORDS_EVERY rebirths, at most +MIN_WORDS_EXTRA_CAP — 3 at R0-4, 4 at R5, 5 at
+// R10 … 8 from R25. Read the live gate through minWordsFor(), never MIN_WORDS directly.
 export const MIN_WORDS = 3;
+export const MIN_WORDS_EVERY = 5;
+export const MIN_WORDS_EXTRA_CAP = 5;
+/** The words a round needs before it pays, at `rebirthCount` (default: the player's own). */
+export function minWordsFor(rebirthCount) {
+  const rc = Number.isFinite(rebirthCount) ? rebirthCount : getRebirths();
+  return MIN_WORDS + Math.min(MIN_WORDS_EXTRA_CAP, Math.floor(Math.max(0, rc) / MIN_WORDS_EVERY));
+}
 
 function readInt(key) {
   try {
@@ -260,7 +271,8 @@ export function perWordFactors({ mode, difficulty, rebirthCount, markId, mastery
   const rc = Number.isFinite(rebirthCount) ? rebirthCount : getRebirths();
   // The equipped MARK (MARKS v2): its +N% WINS stat (or a PERMANENT's MAIN) × the INDEX bonus (markWinsMult), and
   // its +N BASE WINS/WORD (`baseWins`, added to BASE 10 before every multiplier). `markId` undefined = the worn mark.
-  const mark = markWinsMult({ markId });
+  // GEAR POOL v2: `mode` lets a one-mode WINS gear ("×1.5 WINS IN WORD BOMB") pay here, and only here.
+  const mark = markWinsMult({ markId, mode: modeKey(mode) });
   const baseWins = markBaseWins({ markId });
   const mastery = Number.isFinite(masteryMult) && masteryMult > 0 ? masteryMult : masteryXpMult(id);
   const stm = Number.isFinite(streakMult) && streakMult > 0 ? streakMult : getStreakMult();
@@ -281,8 +293,9 @@ export function perWordFactors({ mode, difficulty, rebirthCount, markId, mastery
     // FUSE FRENZY (frenzy.js): ×5 while its wall-clock timer runs, FUSE only. Its own named row so
     // the receipt and the HUD say WHY a FUSE word just paid five times its usual.
     frenzy: frenzyMult(id),
-    // BOOST (boost.js, R10): a redeem code's wall-clock ×N on EVERY mode; stacks with FRENZY.
-    boost: boostMult(),
+    // BOOST (boost.js, R10): a redeem code's wall-clock ×N on EVERY mode; stacks with FRENZY. Season 2 also folds the
+    // SHOP's +25% WINS BOOST in here (winsBoostExtra, set by v3/install.js — ×1 otherwise).
+    boost: boostMult() * winsBoostExtra(),
     // LETTER FORGE (forge.js, replaced MOMENTUM): +5% per forged level of each letter in THIS word.
     // Word-specific (×1 when no word is given — the card's reference rate is the base, and the
     // forge is one of the things that makes a real word worth MORE than it).
@@ -305,6 +318,9 @@ export function bankWeight(weight, word) {
 /** One word's XP, with the whole stack resolved. The number wins are derived from. */
 export function perWordXp(opts = {}) {
   const f = perWordFactors(opts);
+  // LONGSHOT (GEAR EXPANSION oct21): +N% WINS on a REAL word of LONG_WORD_LETTERS+ letters — only when the caller names
+  // the word's length (a card's reference rate never does, so it stays the base)
+  const long = Number.isFinite(opts.wordLength) && opts.wordLength >= LONG_WORD_LETTERS ? 1 + markLongWinsPct({ markId: opts.markId }) / 100 : 1;
   return xpPerWord({
     mode: gameKey(opts.mode),
     keyTier: opts.keyTier,
@@ -313,7 +329,7 @@ export function perWordXp(opts = {}) {
     weight: opts.weight,
     streakMult: f.streak,
     difficultyMult: f.difficulty,
-    bonusMult: f.bonus * f.frenzy * f.boost * f.forge,
+    bonusMult: f.bonus * f.frenzy * f.boost * f.forge * long,
     baseWinsAdd: f.baseWins,
   });
 }
@@ -340,7 +356,7 @@ export function perWordWins(opts = {}) {
 // param is retained for the pure recordRound reference + its unit tests.
 export function awardWins({ wordsAccepted, mode, difficulty, rebirthCount, weightedWords, wordLength } = {}) {
   const w = Number.isFinite(wordsAccepted) ? Math.floor(wordsAccepted) : 0;
-  if (w < MIN_WORDS) return 0;
+  if (w < minWordsFor(rebirthCount)) return 0;
   const weight = Number.isFinite(weightedWords) && weightedWords > 0 ? weightedWords : w;
   // Math.round, not round10: wins are XP÷10 and no longer land on a multiple of ten, so snapping
   // the TOTAL to one would quietly disagree with the sum of the words that produced it.
@@ -570,6 +586,7 @@ export function bankWordWins({ mode, difficulty, prevWords, nowWords, prevWeight
   const iCount = (x) => (Number.isFinite(x) ? Math.floor(x) : 0);
   const prevN = iCount(prevWords);
   const nowN = iCount(nowWords);
+  if (nowN > prevN) contractEvent('run', { mode, n: nowN }); // DAILY CONTRACTS: the round's running count (a CHAIN's length)
   // REBIRTH RUSH: the FROZEN formula pays every word at BASE 10 × length/5 × MODE × 5^R × MARK × BOOST.
   // WORD BOMB + BLITZ (Andy oct5, feat/wb-bonus-boost): the per-word WEIGHT (rarity × combo × lucky, capped at
   // PER_WORD_MULT_CAP — xp.cappedWordMult) is a BOOST factor again, so for those two modes the banked unit is
@@ -579,8 +596,9 @@ export function bankWordWins({ mode, difficulty, prevWords, nowWords, prevWeight
   const weighted = WEIGHTED_MODES.has(modeKey(mode));
   const prevW = weighted && Number.isFinite(prevWeight) ? prevWeight : prevN;
   const nowW = weighted && Number.isFinite(nowWeight) ? nowWeight : nowN;
-  const paidPrev = prevN >= MIN_WORDS ? prevW : 0;
-  const paidNow = nowN >= MIN_WORDS ? nowW : 0;
+  const gate = minWordsFor(rebirthCount);
+  const paidPrev = prevN >= gate ? prevW : 0;
+  const paidNow = nowN >= gate ? nowW : 0;
   const deltaWeight = paidNow - paidPrev;
   if (deltaWeight <= 0) return 0;
   // `wordLength` is THIS word's letters — the same count the XP award used, so the two readouts
@@ -596,14 +614,18 @@ export function bankWordWins({ mode, difficulty, prevWords, nowWords, prevWeight
   // LETTER FORGE is NOT applied here: it is word-specific, so it rides each word's WEIGHT
   // (bankWeight below), the way rarity does — the gate-crossing word then releases words 1-3 each
   // at their OWN forge rather than all at this word's.
-  const xpOwed = roundWordXp(deltaWeight * perWordXp({ mode, difficulty, rebirthCount, wordLength })) + getWinsCarry();
+  // GEAR EXPANSION perks (oct21 — TRIPLE THREAT, FORTUNE, BIG WORDS, NIGHT OWL): counted per RELEASED word (the
+  // gate-crossing call releases words 1…nowN at once)
+  const released = prevN < gate ? nowN : nowN - prevN;
+  const perk = wordPerkMult({ released, nowWords: nowN, wordLength });
+  const xpOwed = roundWordXp(deltaWeight * perWordXp({ mode, difficulty, rebirthCount, wordLength }) * perk) + getWinsCarry();
   const granted = Math.floor(xpOwed / 10);
   saveWinsCarry(xpOwed - granted * 10);
   // Through the ONE door, like every other credit — so the per-word money and the bonus money are
   // summable by the same test and renderable by the same component.
   credit(granted, 'WORDS', { kind: 'word', mode });
   // First time this round crosses the gate → count the round (mode counters only).
-  if (prevN < MIN_WORDS && nowN >= MIN_WORDS && mode && ROUND_MODES.includes(mode)) {
+  if (prevN < gate && nowN >= gate && mode && ROUND_MODES.includes(mode)) {
     const r = getRounds();
     r[mode] += 1;
     saveRounds(r);
@@ -648,6 +670,8 @@ export function awardWordXp(opts = {}) {
   // GEMS: this is the one door every mode's accepted word passes, so the word DROP rolls here (game words only —
   // menu typing never drops). `gems` is what dropped (0 most words); the GemPop on the word hears the grant.
   const gems = dropGemsForWord({ mode });
+  // DAILY CONTRACTS: every mode's accepted word (contracts/pool.js 'word'); a no-op in node
+  if (mode !== 'menu') contractEvent('word', { mode, word: opts.word, len: opts.wordLength, gems });
   return { state, level: state.level, leveledUp: false, gain, mastery, mark, gems };
 }
 
@@ -658,7 +682,7 @@ export function awardWordXp(opts = {}) {
 // reference for the total a full round pays). Do NOT call this AND bankWordWins for one round.
 export function recordRound({ mode, wordsAccepted, difficulty } = {}) {
   const granted = awardWins({ wordsAccepted, mode, difficulty });
-  const counts = (Number.isFinite(wordsAccepted) ? wordsAccepted : 0) >= MIN_WORDS;
+  const counts = (Number.isFinite(wordsAccepted) ? wordsAccepted : 0) >= minWordsFor();
   if (counts) {
     credit(granted, 'WORDS', { kind: 'word', mode });
     if (mode && ROUND_MODES.includes(mode)) {
@@ -676,7 +700,9 @@ function modeLabel(mode) {
 }
 
 // v3 (SEASON2): v3/install.js wraps bankWordWins (the CHAIN achievement counter); never called with the flag OFF.
+let winsBoostExtra = () => 1;
 export function __v3(o) {
   // eslint-disable-next-line no-func-assign
   ({ a: bankWordWins } = o);
+  if (typeof o.w === 'function') winsBoostExtra = o.w; // the SHOP's +25% WINS BOOST (v3/stock.js stockWinsMult)
 }

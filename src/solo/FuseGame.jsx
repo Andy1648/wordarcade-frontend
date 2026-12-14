@@ -2,15 +2,17 @@
 // builds the pure engine, and drives it through the shared clock hook + shell. Rules
 // live in fuse.js; this file is glue + presentation.
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { contractEvent } from '../progress/contracts/bus.js';
 import '../frenzy/MechanicScale.css';
-import { createFuseEngine } from './fuse.js';
+import { createFuseEngine, FUSE_MAX_LIVES } from './fuse.js';
+import { readRecent, writeRecent } from './recentFrags.js';
 import { loadSoloWords, loadSoloAcceptExt } from './words.js';
 import { exampleContaining } from '../progress/teachExample.js';
 import { loadGlossary, glossFor } from '../progress/glossary.js';
 import MissedWordHold from '../components/MissedWordHold.jsx';
 import { useSoloGame } from './useSoloGame.js';
 import { bankWordWins, bankWeight, awardWordXp, subscribeWins, grantWins, perWordWins } from '../progress/wins.js';
-import { startFrenzy, formatFrenzy, frenzyMinutes, FRENZY_MULT, FRENZY_TRIGGER_WORDS, isClutch, CLUTCH_WORDS } from '../progress/frenzy.js';
+import { startFrenzy, formatFrenzy, frenzyMinutes, frenzyShort, FRENZY_TRIGGER_WORDS, isClutch, CLUTCH_WORDS } from '../progress/frenzy.js';
 import ClutchBurst from '../frenzy/ClutchBurst.jsx';
 import { useFrenzyClock } from '../frenzy/useFrenzyClock.js';
 import FrenzyBurst from '../frenzy/FrenzyBurst.jsx';
@@ -100,6 +102,11 @@ export default function FuseGame({ onExit, offerMenu = false }) {
     loadSoloWords()
       .then((d) => {
         if (live) setData(d);
+        // Andy oct8: solo takes the SAME dictionary as Word Bomb from the FIRST run — the big
+        // acceptance extension used to wait for the first run to END, so a fresh player's first
+        // game rejected ~185k real words Word Bomb accepts. Fetched once the base set is in (its
+        // merge is sliced, a few ms per slice, so a running game never hitches).
+        setTimeout(() => loadSoloAcceptExt(), 0);
       })
       .catch(() => {
         if (live) setLoadError(true);
@@ -132,7 +139,8 @@ export default function FuseGame({ onExit, offerMenu = false }) {
   }, [data]);
 
   const createEngine = useCallback(() => {
-    const e = createFuseEngine({ accept: data.accept, pools: POOLS });
+    // cross-run memory (nov4): skip the fragments your last run served while anything else is left
+    const e = createFuseEngine({ accept: data.accept, pools: POOLS, recent: readRecent() });
     e.start(); // serve the first fragment so the shell has something to show
     return e;
   }, [data]);
@@ -286,6 +294,13 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
   // Lazy-load the acceptance extension on run-over (never on mount) — unrelated to wins.
   useEffect(() => {
     if (g.phase === 'over') loadSoloAcceptExt();
+    // QUESTS + CONTRACTS: a finished FUSE run is a finished game (the quests settle their payout on it)
+    if (g.phase === 'over') contractEvent('game', { mode: 'fuse', won: false, rivals: 0 });
+  }, [g.phase]);
+  // …and remember this run's fragments for the next one (recentFrags.js)
+  useEffect(() => {
+    if (g.phase === 'over') writeRecent(s.servedFrags);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per run end; the set is the engine's own
   }, [g.phase]);
 
   // Live wins tally (item 2): what the run HAS BANKED so far — the same running total the end
@@ -299,28 +314,36 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
         <b>{formatNum(s.wordsSolved)}</b>
         <span>WORDS · BEST {formatNum(g.best)}</span>
       </div>
-      <div className="solo-lives" aria-label={`${s.lives} lives`}>
+      <div className="solo-lives" aria-label={`${s.lives} ${s.lives === 1 ? 'life' : 'lives'}`}>
         {'♥'.repeat(s.lives)}
-        <span style={{ opacity: 0.3 }}>{'♡'.repeat(Math.max(0, 3 - s.lives))}</span>
+        <span style={{ opacity: 0.3 }}>{'♡'.repeat(Math.max(0, FUSE_MAX_LIVES - s.lives))}</span>
       </div>
     </>
   );
 
-  // LOWER DECK (fill): FUSE's own elements at the size they deserve — the three lives drawn
-  // as burning fuse cords (lit = a fuse still going, charred = spent), and the letters-used
-  // strip as a real band. JOB 8: the "N/26 LETTERS USED" label is GONE — the lit tiles ARE
+  // LOWER DECK (fill): FUSE's own elements at the size they deserve — the life (ONE since Andy
+  // oct16; one cord per FUSE_MAX_LIVES) drawn as a burning fuse cord (lit = a fuse still going,
+  // charred = spent), and the letters-used strip as a real band. JOB 8: the "N/26 LETTERS USED" label is GONE — the lit tiles ARE
   // the count, and a caption under a thing that already says it is chrome, not information.
   const fuseDeck = (
     <div className="solo-fusedeck" aria-hidden="true">
       <div className="solo-cords">
-        {[0, 1, 2].map((i) => (
+        {Array.from({ length: FUSE_MAX_LIVES }, (_, i) => (
           <FuseCord key={i} lit={i < s.lives} />
         ))}
       </div>
       {/* THE GOAL, SAID ONCE (Andy oct2: FRENZY must be OBVIOUS in-game). Dark: what the strip is
-          for. Live: the countdown, in the mode's flame orange. */}
-      <div className={`solo-frenzy-goal${frenzy.active ? ' is-live' : ''}${frenzy.active && frenzy.ms <= 10000 ? ' is-ending' : ''}`}>
-        {frenzy.active ? `FRENZY ×${FRENZY_MULT} · ${formatFrenzy(frenzy.ms)}` : `LIGHT ALL LETTERS → FRENZY ×${FRENZY_MULT} FOR ${frenzyMinutes()} MIN`}
+          for. Live: the countdown, in the mode's flame orange.
+          R3 (oct8): the COUNT leads the line — "14/26" is the number the tracker is for (numbers
+          first, words second), the lit tiles are the detail. It is its own element so the short-
+          laptop rule that hides the goal copy keeps the count. */}
+      <div className="solo-fuse-track">
+        <b className="solo-strip-count" data-lit={s.lettersUsed.size}>
+          {s.lettersUsed.size}<span className="solo-strip-count-of">/{ALPHABET.length}</span>
+        </b>
+        <div className={`solo-frenzy-goal${frenzy.active ? ' is-live' : ''}${frenzy.active && frenzy.ms <= 10000 ? ' is-ending' : ''}`}>
+          {frenzy.active ? `FRENZY ${frenzyShort()} · ${formatFrenzy(frenzy.ms)}` : `LIGHT ALL LETTERS → FRENZY ${frenzyShort()} FOR ${frenzyMinutes()} MIN`}
+        </div>
       </div>
       <div className="solo-strip-big">
         {ALPHABET.map((ch) => (
@@ -417,6 +440,8 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
       comboBreaks={g.combo.breaks}
       comboStreak={g.combo.streak}
       luckyKey={g.luckyKey}
+      bestBefore={g.bestBefore}
+      bestPassKey={g.bestPassKey}
       slotMain={fuseSlot.main}
       slotTags={fuseSlot.labels}
       slotKey={s.wordsSolved}

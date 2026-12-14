@@ -50,7 +50,9 @@ test('export -> import round-trips every progress key EXACTLY', () => {
   const res = importSave(code, dst);
   assert.equal(res.ok, true);
   assert.equal(res.imported, Object.keys(REAL).length);
-  assert.deepEqual(dst._dump(), REAL); // byte-for-byte identical
+  const { 'taw.preRestore': snap, ...after } = dst._dump();
+  assert.deepEqual(after, REAL); // byte-for-byte identical
+  assert.equal(JSON.parse(snap).src, 'restore'); // the replaced (empty) save is kept for UNDO / support
 });
 
 test('a corrupt import is REJECTED with a readable message and never wipes existing progress', () => {
@@ -117,7 +119,10 @@ test('PROGRESS_KEYS excludes the five device/UX keys', () => {
   for (const dev of ['taw.seenWinsHint', 'taw.sfxEvents', 'taw.clack', 'taw.audioVolume', 'taw.musicMuted']) {
     assert.ok(!PROGRESS_KEYS.includes(dev), `${dev} must not be a progress key`);
   }
-  assert.equal(PROGRESS_KEYS.length, 53); // +taw.gems (GEMS)
+  assert.equal(PROGRESS_KEYS.length, 72); // +4 nov24 LANGUAGE RUSH lexicons (spanish, italian, latin, chinese). +1 nov13 taw.quests (QUESTS). Was 67: +7 save-safety oct28: solo bests, SAT / FRENCH RUSH lexicons, wa_daily, theme refund, bio. Was 60: oct22 +main, contracts, wordsenseRefunded, ulwish, boost; +taw.unlisted (oct17), +taw.gems (GEMS), +taw.raceWords (oct14)
+  for (const k of ['wa_solo_chain_best', 'wa_solo_fuse_best', 'wa_satrush_lexicon', 'wa_frenchrush_lexicon', 'wa_daily', 'taw.themeRefundPending', 'taw.bio']) assert.ok(PROGRESS_KEYS.includes(k), k);
+  assert.ok(!PROGRESS_KEYS.some((k) => k.startsWith('taw.dailyBlitz')), 'the retired DAILY BLITZ keys stay out');
+  assert.ok(PROGRESS_KEYS.includes('taw.raceWords'));
   assert.ok(PROGRESS_KEYS.includes('taw.gems'));
   // earlier: +forge, forgeFromMomentum, claims, rankClaimed, frenzyUntil (Andy oct2); +wallTierSeen (N4); +xpv10, rbgate, pv10notice (PV10); +markRolls, permanentMarks, winsCarry, overdrive, rrnotice (RR)
   for (const k of ['taw.xpv10', 'taw.rbgate', 'taw.pv10notice', 'taw.econ']) assert.ok(PROGRESS_KEYS.includes(k), k);
@@ -155,4 +160,22 @@ test('RR: rolled marks + wins carry round-trip; a local pending RR notice goes w
   assert.equal(m.get('taw.permanentMarks'), '["kraken"]');
   assert.equal(m.get('taw.winsCarry'), '0.4');
   assert.equal(m.has('taw.rrnotice'), false);
+});
+
+test('season 2 (Andy oct8): a save code carries every taw.s2.* progress key and restores them; device keys stay out', () => {
+  const mk = (o) => {
+    const m = new Map(Object.entries(o));
+    return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, m };
+  };
+  const src = mk({ 'taw.s2.xp': '{"lv":40}', 'taw.s2.rebirths': '3', 'taw.s2.gems': '{"bal":900}', 'taw.s2.platePick': '2', 'taw.musicMuted': '1', 'taw.wins': '5' });
+  const code = exportSave(src);
+  const dst = mk({});
+  const r = importSave(code, dst);
+  assert.equal(r.ok, true);
+  assert.equal(dst.m.get('taw.s2.xp'), '{"lv":40}');
+  assert.equal(dst.m.get('taw.s2.rebirths'), '3');
+  assert.equal(dst.m.get('taw.s2.gems'), '{"bal":900}');
+  assert.equal(dst.m.get('taw.wins'), '5');
+  assert.equal(dst.m.has('taw.s2.platePick'), false, 'a display choice is not progress');
+  assert.equal(dst.m.has('taw.musicMuted'), false, 'device keys never travel');
 });

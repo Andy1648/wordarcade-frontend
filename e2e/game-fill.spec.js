@@ -23,7 +23,7 @@
 // so SAT is gated on .sr-app. This gate covers all five, plus the FUSE 26-tile strip.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
-import { menuReady, modeEntry, revealMode } from './support/menu.js';
+import { menuReady, modeEntry, revealMode, satSetupGo } from './support/menu.js';
 
 const ME = 'e2e-player';
 async function enterMpGame(page, gameType) {
@@ -51,9 +51,8 @@ async function enterSat(page) {
   await page.goto('/?satRush=1&portal=1');
   await menuReady(page);
   await page.waitForTimeout(300);
-  await modeEntry(page, 'sat-rush').click({ force: true });
-  await page.getByRole('button', { name: 'Play' }).click();
-  await page.getByRole('button', { name: /BRIEFING/ }).click();
+  await (await revealMode(page, 'sat-rush')).click({ force: true });
+  await page.getByRole('button', { name: /BRIEFING/ }).click(); await satSetupGo(page);
   await page.locator('.sr-brief-page').waitFor({ state: 'visible', timeout: 6000 });
   await page.getByRole('button', { name: 'Start the run' }).click();
   await page.locator('.sr-slots').waitFor({ state: 'visible', timeout: 8000 });
@@ -156,7 +155,7 @@ async function measure(page) {
   });
 }
 
-// FUSE's core mechanic is lighting every letter for a life, so all 26 alphabet tiles MUST be
+// FUSE's core mechanic is lighting every letter for FRENZY, so all 26 alphabet tiles MUST be
 // visible and countable — a grid once clipped the 13th tile in each row (m / z vanished). Checked
 // down to 390x844 (phone portrait), where the strip is a single column of its own.
 test.describe('FUSE alphabet strip shows all 26 tiles', () => {

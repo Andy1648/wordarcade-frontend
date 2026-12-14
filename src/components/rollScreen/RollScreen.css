@@ -13,18 +13,19 @@
   z-index: 120;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 24px 40px max(28px, env(safe-area-inset-bottom));
+  gap: 10px;
+  padding: 18px 28px max(18px, env(safe-area-inset-bottom));
   background-color: #0d0618;
   background-image: repeating-linear-gradient(-28deg, transparent 0 46px, rgba(92, 15, 163, 0.16) 46px 50px);
   color: #fff;
   font-family: 'Space Mono', monospace;
   font-weight: 700;
   overflow: hidden;
-  --gut: 40px;
-  --cw: 144px; --cs: 0.8; /* a reel card's width; the slot adds the 16px gap */
+  --gut: 28px;
+  /* NIGHT oct8 #4: bigger cards (names >= 24px rendered); the slot adds the 16px gap */
+  --cw: 173px; --cs: 0.9611;
   --slot: calc(var(--cw) + 16px);
-  --band: calc(var(--cw) * 1.4444 + 92px);
+  --band: calc(var(--cw) * 1.6667 + 40px); /* gear card v4: the card is 180×300 — --cw shrank 13% so the band keeps its height */
 }
 
 /* while ROLL / INDEX covers the page (RollScreen sets html[data-roll-cover]), what it covers is not rendered at all:
@@ -38,12 +39,34 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 /* ---- top: INDEX n/N · ROLL · gems pill + close ---- */
 .rs-top {
   position: relative;
-  z-index: 1;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* ← MENU · INDEX · EQUIPPED (takes the slack, may wrap to two lines) · gems. Overlap audit oct29: EQUIPPED was an
+     `auto` column with nowrap, so at 1024 the row was ~100px wider than the screen and the squeezed cells overlapped. */
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
+.rs-title { display: none; }
+/* EQUIPPED <stat> - the worn mark's number in its tier colour (RollV3 mockup) */
+.rs-equipped {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 56px;
+  padding: 4px 16px;
+  box-sizing: border-box;
+  background: #1a0b2e;
+  border: 4px solid #000;
+  box-shadow: 6px 6px 0 #000;
+}
+.rs-equipped-k, .rs-equipped-v { white-space: nowrap; line-height: 1.15; min-width: 0; }
+@media (max-width: 900px) { .rs-equipped-v { white-space: normal; } }
+.rs-equipped-k { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k20); color: #2EFFE0; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rs-equipped-v { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k22); color: var(--rs-tier, #c79bff); -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
 .rs-index-btn,
 .rs-close {
   min-height: 56px;
@@ -59,15 +82,30 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   border-radius: 0;
   box-shadow: 6px 6px 0 #000;
   cursor: pointer;
-  transition: transform 80ms;
+  transition: transform 120ms;
 }
 .rs-index-btn { justify-self: start; display: inline-flex; align-items: center; gap: 10px; padding: 0 20px; }
-.rs-index-n { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #FFE94A; }
-.rs-close { padding: 0; font-family: 'Space Mono', monospace; font-weight: 700; }
+.rs-close { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; }
+/* EXPRESSIVE TOP ROW (Andy oct9 "index icon … so boring and tiny"): Bungee, black-stroked, palette colours — the
+   destination word in its colour, the count in yellow and a size up */
+.rs-close,
+.rs-index-k,
+.rs-index-n {
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+}
+.rs-close { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
+.rs-index-k { font-size: var(--fs-k20); color: #2EFFE0; -webkit-text-stroke: 3px #000; }
+.rs-index-n { font-size: var(--fs-k24); color: #FFE94A; -webkit-text-stroke: 4px #000; }
+
 .rs-index-btn:hover,
 .rs-close:hover { transform: translate(-2px, -2px); }
 .rs-index-btn:active,
-.rs-close:active { transform: translate(4px, 4px); }
+.rs-close:active { transform: translate(6px, 6px); box-shadow: 0 0 0 #000; } /* the face sinks onto its shadow (NIGHT oct8 #7) */
 .rs-title {
   margin: 0;
   font-family: 'Bungee Shade', 'Bungee', sans-serif;
@@ -78,7 +116,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   letter-spacing: 0.04em;
   color: #2EFFE0;
 }
-.rs-topr { justify-self: end; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rs-topr { grid-column: 4; justify-self: end; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .rs-sub { display: flex; align-items: center; gap: 10px; }
 .rs-gems-bal {
   display: inline-flex;
@@ -131,7 +169,13 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   display: grid;
   align-content: center;
   min-height: 0;
-  margin: 0 calc(var(--gut) * -1);
+  /* NIGHT oct8 #4 (RollV3): the reel sits in ONE panel - a thick purple frame, ink drop, the band inside it */
+  margin: 0;
+  padding: 8px 0 6px;
+  background: #08030f;
+  border: 6px solid #9A1AFF;
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 #000;
 }
 .rs-shake { display: grid; justify-items: center; gap: 10px; }
 .rs-reel { position: relative; width: 100%; }
@@ -140,12 +184,15 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   z-index: 1;
   width: 100%;
   height: var(--band);
-  overflow: hidden;
+  /* Andy oct15 night "the gear animations seem to be cut off by an invisible line": the band was overflow:hidden and
+     only 20px taller than a card, so every EPIC+ aura was sliced flat top + bottom. Clip SIDEWAYS only (the reel
+     still ends at the panel's edges); the auras now breathe above and below the band. */
+  overflow: clip visible;
   box-sizing: border-box;
   background-color: #08030f;
   background-image: repeating-linear-gradient(90deg, transparent 0 158px, rgba(255, 255, 255, 0.03) 158px 160px);
-  border-top: 6px solid #000;
-  border-bottom: 6px solid #000;
+  border-top: 0;
+  border-bottom: 0;
 }
 /* the mockup's edge fades: the band darkens toward both ends so the eye stays on the pointer */
 .rs-win::before,
@@ -153,26 +200,35 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   content: '';
   position: absolute;
   z-index: 2;
-  top: 0;
-  bottom: 0;
+  /* oct15 afternoon (Andy "the cover is not covering the cards"): the band clips sideways only, so cards + auras poke
+     above / below it — the fades reach that far too. oct17: --rs-up (band → the panel's top frame, measured in Reel.jsx)
+     both ways — far enough for every glow, never past the frame onto the top bar, never down over the FOUND row */
+  top: calc(-1 * var(--rs-up, 0px));
+  bottom: calc(-1 * var(--rs-down, 0px)); /* nov6: frame to frame — stopping mid-panel drew a hard edge under the tell */
   width: min(360px, 28%);
   pointer-events: none;
 }
 .rs-win::before { left: 0; background: linear-gradient(90deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-win::after { right: 0; background: linear-gradient(270deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-track {
+  /* dec14 Chromebook pass: Reel.jsx measures the band's reach (--rs-up / --rs-down) on .rs-win, re-measured when the
+     result line LANDS. Inherited custom properties restyle EVERY descendant when they change — the 44 cards under the
+     track, ~2,300 elements, ~0.5–1 s at 4x CPU right on the landing. Only the overlay layers beside the track read
+     them, so the track pins its own: its computed style never changes and the restyle stops here. */
+  --rs-up: 0px;
+  --rs-down: 0px;
   position: absolute;
-  top: calc((var(--band) - 12px - var(--cw) * 1.4444) / 2);
+  top: calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px);
   left: calc(50% - var(--slot) / 2);
   display: flex;
   width: calc(var(--slot) * 44);
 }
 .rs-slot { flex: none; width: var(--slot); display: grid; justify-items: center; }
-.rs-cell { --mc-w: var(--cw); --mc-s: var(--cs); }
-.rs-cell.is-blank { width: var(--cw); height: calc(var(--cw) * 1.4444); background: #1a0b2e; border: 5px solid #000; border-radius: 10px; box-sizing: border-box; }
+.rs-cell { position: relative; --mc-w: var(--cw); --mc-s: var(--cs); } /* relative: an EPIC+ cell's GearFx aura is laid round it */
+.rs-cell.is-blank { width: var(--cw); height: calc(var(--cw) * 1.6667); background: #1a0b2e; border: 5px solid #000; border-radius: 10px; box-sizing: border-box; }
 /* the two SHADES (Reel.jsx): band-coloured plates left / right of the landing slot; their opacity (one animation each)
    fades the other cards — 22% during the slowdown, 35% once landed */
-.rs-shade { position: absolute; z-index: 1; top: 0; bottom: 0; background: #08030f; opacity: 0; pointer-events: none; }
+.rs-shade { position: absolute; z-index: 1; top: calc(-1 * var(--rs-up, 0px)); bottom: calc(-1 * var(--rs-down, 0px)); background: #08030f; opacity: 0; pointer-events: none; }
 .rs-shade.is-l { left: 0; right: calc(50% + var(--cw) / 2 + 6px); }
 .rs-shade.is-r { left: calc(50% + var(--cw) / 2 + 6px); right: 0; }
 /* the pointer: a yellow bar (a rectangle) between two triangles (inline SVG) */
@@ -181,6 +237,24 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-ptr-tri { position: absolute; left: 0; display: block; }
 .rs-ptr-tri.is-top { top: -2px; }
 .rs-ptr-tri.is-bot { bottom: -2px; }
+/* PARKED (design audit nov2: the bar ran through the landed card's name + stats, "EGG T|MER"): at rest the bar and the
+   bottom triangle fade out and the top triangle rises until its tip sits at the card's top edge (never past the
+   panel's frame: --rs-up). Finite transitions, transform/opacity only; a spin (is-parked off) brings them back. */
+/* is-ptr-live (Reel.jsx): the transition is on only once this Reel has spun — a mount (first open, back from the INDEX)
+   sits parked at once instead of sliding in when the mount measure sets --rs-up */
+.rs-win.is-ptr-live .rs-ptr-bar, .rs-win.is-ptr-live .rs-ptr-tri { transition: opacity 200ms ease-out, transform 240ms cubic-bezier(.2, 1.3, .4, 1); }
+.rs-win.is-parked .rs-ptr-bar,
+.rs-win.is-parked .rs-ptr-tri.is-bot { opacity: 0; }
+.rs-win.is-parked .rs-ptr-tri.is-top {
+  transform: translateY(max(calc(-1 * max(0px, var(--rs-up, 0px)) - 6px), calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px - 28px)));
+}
+/* THE TELL (R4): a flat tier-colour plate over the band's whole panel (a rectangle, frame to frame) whose opacity pulses in the last cells of an
+   EPIC+ spin, and a second pointer in the tier colour that fades in over the yellow one — the colour says WHICH
+   rarity before the card is shown. Both rest at opacity 0; Reel.jsx animates them (finite, opacity only). */
+/* z 3: over the edge fades (z 2), so the tint is one even layer frame to frame; the pointer (z 3, later) stays on top */
+.rs-tell { position: absolute; z-index: 3; inset: calc(-1 * var(--rs-up, 0px)) 0 calc(-1 * var(--rs-down, 0px)); background: var(--rs-tier, #B04BFF); opacity: 0; pointer-events: none; }
+.rs-ptr-tell { position: absolute; inset: 0; opacity: 0; }
+.rs-ptr-bar.is-tell { background: currentColor; }
 /* the rarity light: the ray fan asset as a tinted mask BEHIND the band, opacity/transform only (EPIC+) */
 .rs-light {
   position: absolute;
@@ -205,6 +279,14 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-part { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; opacity: 0; }
 
 /* ---- the result LINE: NAME · ×1.5 · WINS · ★ — pops in once ---- */
+/* Andy nov2 "the cover that dims the left and right side after rolling also covers the words under the cards": the
+   shades + edge fades live in .rs-win (z-index 1) and reach --rs-up BELOW the band, so on a tall stage (1920) or a
+   narrow one (390) they ran over the result line. The line (and the FOUND row) stack ABOVE the band (z-index 2) —
+   the dim only darkens the cards beside the landing slot, never text. The burst (.rs-parts, z 3) stays on top. */
+.rs-result-slot,
+.rsx-coll { position: relative; z-index: 2; }
+/* nov6: the slot holds the line's usual two rows from the start, so the result landing never shoves the band up (the cards
+   jumped ~9px on the land). Short / phone screens keep the 44px floor (media below): they have no height to reserve. */
 .rs-result-slot { min-height: 44px; display: grid; place-items: center; padding: 0 var(--gut); max-width: 100%; box-sizing: border-box; }
 .rs-result {
   display: flex;
@@ -236,7 +318,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   padding: 2px 8px;
   font-family: 'Space Mono', monospace;
   font-weight: 700;
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   text-transform: uppercase;
   color: #000;
   background: #2EFFE0;
@@ -246,14 +328,20 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 }
 .rs-chip.is-new { background: #FFE94A; transform: rotate(-4deg); }
 .rs-chip.is-extra { background: var(--rs-tier, #2EFFE0); }
+.rs-chip.is-dupe { background: #fff; font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k18); transform: rotate(4deg); }
 .rs-card-extra { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+/* CRIT (oct8): the gear's extra lines on their own row under the MAIN — crit yellow numbers, white kinds */
+.rs-res-crit { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; }
+.rs-crit-line { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.rs-crit-num { font-size: var(--fs-k22); line-height: 1.1; color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.rs-crit-kind { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-k16); color: #fff; }
 @keyframes rs-pop {
   0% { transform: scale(0.2) rotate(-8deg); opacity: 0; }
   60% { transform: scale(1.12) rotate(2deg); opacity: 1; }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
-/* ---- bottom: pity · ROLL · AUTO ---- */
+/* ---- bottom: pity panels · ROLL (+ the big EPIC+ IN line under it) · AUTO + SKIP ---- */
 .rs-controls {
   position: relative;
   z-index: 1;
@@ -262,51 +350,103 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   align-items: center;
   gap: 20px;
 }
-.rs-pity { width: min(300px, 100%); display: grid; gap: 10px; justify-self: start; }
-.rs-pity-top { display: flex; align-items: baseline; gap: 10px; }
-.rs-pity-lbl { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); letter-spacing: 0.04em; color: #B04BFF; }
-.rs-pity-n { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-h2); line-height: 1; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
-.rs-pity-bar { position: relative; height: 22px; overflow: hidden; background: #1a0b2e; border: 4px solid #000; box-shadow: 4px 4px 0 #000; }
+.rs-pity { width: min(340px, 100%); display: grid; gap: 12px; justify-self: start; }
+.rs-pity-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px 10px;
+  background: #1a0b2e;
+  border: 4px solid #000;
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 #000;
+}
+.rs-pity-lbl { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k20); letter-spacing: 0.02em; color: #D88BFF; white-space: nowrap; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rs-pity-row.is-leg .rs-pity-lbl { color: #FFC23D; }
+.rs-pity-n { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k32); line-height: 1; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.rs-pity-bar { grid-column: 1 / -1; position: relative; height: 14px; overflow: hidden; background: #0d0618; border: 3px solid #000; }
 .rs-pity-fill { position: absolute; inset: 0; background: #B04BFF; transform-origin: 0 50%; transition: transform 400ms ease-out; }
-.rs-pity-leg { font-size: var(--fs-label); color: #c9b8e8; }
+.rs-pity-row.is-leg .rs-pity-fill { background: #FFC23D; }
+.rs-pity-row.is-epic { grid-template-columns: auto minmax(0, 1fr); }
+.rs-pity-row.is-epic .rs-pity-bar { grid-column: auto; }
 
+.rs-rollcol { display: grid; justify-items: center; gap: 10px; }
+.rs-pity-big { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k20); color: #D88BFF; letter-spacing: 0.04em; white-space: nowrap; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rs-pity-big b { margin-left: 8px; font-weight: 400; font-size: var(--fs-k38); line-height: 1; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; vertical-align: -4px; }
+
+/* THE ROLL BUTTON (RollV3): yellow slab, a darker lip, an ink drop, a 1deg resting tilt (a primary CTA). PRESSED is
+   real: the face sinks onto its shadow (translate = the shadow offset, the shadow collapses) - plus a 120 ms squash on
+   pointer-down (RollScreen pressFx). */
 .rs-roll {
   width: 380px;
-  height: 140px;
+  height: 118px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   font-family: 'Bungee', sans-serif;
   text-transform: uppercase;
   color: #000;
   background: #FFE94A;
   border: 6px solid #000;
-  border-radius: 0;
-  box-shadow: 8px 8px 0 #000;
+  border-radius: 8px;
+  box-shadow: inset 0 -12px 0 #F2A900, 8px 8px 0 #000;
   cursor: pointer;
-  transition: transform 80ms;
+  transform: rotate(-1deg);
+  /* transform only: the shadow change on :active is a static toggle, never animated (ANIMATION BUDGET) */
+  transition: transform var(--k-t-press, 120ms) var(--k-e-settle, ease-out);
 }
-.rs-roll-lbl { font-size: var(--fs-h1); line-height: 1; white-space: nowrap; }
-.rs-roll.is-free .rs-roll-lbl,
-.rs-roll.is-short .rs-roll-lbl { font-size: var(--fs-h2); }
-.rs-roll-price { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-panel); line-height: 1; }
+.rs-roll-lbl { font-size: var(--fs-h2); line-height: 1; white-space: nowrap; } /* R4: "HOLD TO ROLL" (12 chars) fits the 380 slab at h2 */
+.rs-roll-price { display: inline-flex; align-items: center; gap: 8px; padding: 2px 16px; border-radius: 999px; background: #000; color: #2EFFE0; font-size: var(--fs-k22); line-height: 1.2; }
 .rs-roll-gem { flex: none; }
-.rs-roll.is-rolling { background: #8a7f3a; }
-.rs-roll.is-short { background: #5a4f8a; color: #fff; }
-.rs-roll:hover { transform: translate(-2px, -2px); }
-.rs-roll:active { transform: translate(4px, 4px); }
+.rs-roll-price.is-free { color: #FFE94A; letter-spacing: 0.04em; }
+.rs-roll.is-rolling { background: #c9b84a; }
+/* HOLD TO ROLL (NIGHT oct8 R4): the charge fill is ONE rectangle crossing the face (transform only — the same
+   hard-stop stripe the kit's HOLD TO BUY uses); it drains on an early release. CHARGED: the face flips cyan with
+   "RELEASE!" — a static colour toggle, never animated. The label sits above the fill. */
+.rs-hold { position: relative; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.rs-hold-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; pointer-events: none; }
+.rs-hold-fill {
+  position: absolute;
+  inset: 0;
+  background-color: #fff7b0;
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0) 0 8px, rgba(255, 255, 255, 0.7) 8px 16px);
+  border-right: 5px solid #000;
+  box-sizing: border-box;
+  transform: translateX(-101%);
+  transition: transform 180ms ease-out;
+}
+.rs-roll.is-holding .rs-hold-fill { transform: translateX(0); transition: transform var(--rs-hold-ms, 500ms) linear; will-change: transform; }
+.rs-roll.is-charged .rs-hold-fill { transform: translateX(0); transition: none; }
+.rs-roll.is-charged { background: #2EFFE0; box-shadow: inset 0 -12px 0 #14b09a, 8px 8px 0 #000; }
+.rs-roll.is-charged .rs-hold-fill { background-color: #2EFFE0; background-image: none; border-right: 0; }
+.rs-roll.is-holding, .rs-roll.is-charged { transform: rotate(-1deg) translate(4px, 4px); box-shadow: inset 0 -8px 0 #F2A900, 4px 4px 0 #000; }
+.rs-roll.is-charged { box-shadow: inset 0 -8px 0 #14b09a, 4px 4px 0 #000; }
+.rs-roll.is-charged .rs-roll-lbl { color: #000; }
+.rs-roll-lbl, .rs-roll-price { position: relative; z-index: 1; }
+
+.rs-roll.is-short { background: #5a4f8a; color: #fff; box-shadow: inset 0 -12px 0 #3d3466, 8px 8px 0 #000; overflow: hidden; }
+/* how far along the next roll is: a flat bar across the button, set once per render (a static transform) */
+.rs-roll-fill { position: absolute; inset: 0; background: #2EFFE0; opacity: 0.32; transform-origin: 0 50%; pointer-events: none; }
+/* the way forward, where the pity line sits (the two pity readouts beside the button stay) */
+.rs-earn { min-height: 44px; padding: 0 20px; font-family: 'Bungee', sans-serif; font-weight: 400; text-transform: uppercase; font-size: var(--fs-panel); color: #000; background: #2EFFE0; border: 4px solid #0d8f7f; border-radius: 8px; box-shadow: 4px 4px 0 #000; cursor: pointer; transition: transform 80ms; }
+.rs-earn:hover { transform: translate(-1px, -1px); }
+.rs-earn:active { transform: translate(3px, 3px); }
+@media (prefers-reduced-motion: reduce) { .rs-earn { transition: none; } }
+.rs-roll:hover { transform: rotate(-1deg) translate(-2px, -2px); box-shadow: inset 0 -12px 0 #F2A900, 10px 10px 0 #000; }
+.rs-roll:active { transform: rotate(-1deg) translate(8px, 8px); box-shadow: inset 0 -6px 0 #F2A900, 0 0 0 #000; }
 
 .rs-opts { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .rs-auto-btn {
   min-height: 72px;
   padding: 0 22px;
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-body);
+  font-family: 'Bungee', sans-serif;
+  font-weight: 400;
+  font-size: var(--fs-k24);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: #fff;
   background: #1a0b2e;
   border: 5px solid #000;
@@ -314,7 +454,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   box-shadow: 6px 6px 0 #000;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 80ms;
+  transition: transform 120ms;
 }
 .rs-auto-btn.is-locked { color: #8f7fb0; cursor: not-allowed; }
 .rs-auto-btn.is-locked:hover, .rs-auto-btn.is-locked:active { transform: none; }
@@ -322,22 +462,65 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-auto-btn.is-epic { background: #B04BFF; color: #000; }
 .rs-auto-btn.is-legendary { background: #FFC23D; color: #000; }
 .rs-auto-btn:hover { transform: translate(-2px, -2px); }
-.rs-auto-btn:active { transform: translate(4px, 4px); }
-.rs-auto-cap { font-size: var(--fs-label); color: #c9b8e8; }
-.rs-pick { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-label); color: #c9b8e8; }
-.rs-select {
-  min-height: 44px;
-  padding: 0 10px;
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-body);
-  color: #fff;
-  background: #1a0b2e;
-  border: 3px solid #5c0fa3;
-  box-shadow: 3px 3px 0 #000;
-  cursor: pointer;
+.rs-auto-btn:active { transform: translate(6px, 6px); box-shadow: 0 0 0 #000; }
+/* the AUTO word + its state, both Bungee, black-stroked (Andy oct9 "auto roll … so boring and tiny") */
+.rs-auto-k,
+.rs-auto-v { font-size: var(--fs-k24); line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.rs-auto-k { color: #2EFFE0; }
+.rs-auto-v { color: #fff; }
+.rs-auto-v.is-off { color: #FF4FA3; }
+.rs-auto-v.is-gate { color: #FFE94A; }
+.rs-auto-btn.is-on .rs-auto-k,
+.rs-auto-btn.is-on .rs-auto-v { color: #fff; }
+.rs-auto-btn.is-locked .rs-auto-k { color: #c79bff; }
+/* 060 GUARANTEED ROLL: USE <TIER>+ TICKET — joins AUTO in the options cluster, the ticket's tier colour as its plate
+   (flat fill, darker outline of the same hue, the hard black offset like AUTO). Only drawn for a server-listed ticket. */
+.rs-ticket-btn {
+  min-height: 72px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'Bungee', sans-serif; font-size: var(--fs-k24); text-transform: uppercase; white-space: nowrap; color: #fff;
+  background: var(--tk, #FFC23D); border: 5px solid var(--tk-edge, #a87400); border-radius: 0; box-shadow: 6px 6px 0 #000;
+  cursor: pointer; transform: rotate(1deg); transition: transform 120ms;
 }
-.rs-select option { color: #0d0618; background: #fff; }
+.rs-ticket-btn.is-rare { --tk: #3D8BFF; --tk-edge: #1d4fa8; }
+.rs-ticket-btn.is-epic { --tk: #B04BFF; --tk-edge: #6a1aa8; }
+.rs-ticket-btn.is-legendary { --tk: #FFC23D; --tk-edge: #a87400; }
+.rs-ticket-btn.is-mythic { --tk: #FF3D7F; --tk-edge: #a8164e; }
+.rs-ticket-btn:hover { transform: rotate(1deg) translate(-2px, -2px); }
+.rs-ticket-btn:active { transform: rotate(1deg) translate(6px, 6px); box-shadow: 0 0 0 #000; }
+.rs-ticket-btn:disabled { cursor: progress; }
+/* dec14 small laptops: the controls' side column is ~330px at 1093x614 and OPEN LEGENDARY+ ROLL (nowrap, ~410px) ran left
+   over ROLL — the button now stays inside its column and its words wrap onto a second line when they must */
+.rs-opts { min-width: 0; max-width: 100%; }
+.rs-ticket-btn { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+.rs-ticket-k, .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.rs-ticket-k { color: #FFE94A; }
+.rs-ticket-btn .va { width: 48px; height: 48px; margin: -8px 0; } /* 065: the sealed vessel, not a die */
+.rs-ticket-n { color: #2EFFE0; }
+.rs-overlay.is-reduced .rs-ticket-btn { transition: none; }
+.rs-chip.is-ticket { background: #FFE94A; font-family: 'Bungee', sans-serif; text-transform: uppercase; transform: rotate(-3deg); }
+/* DOUBLE ROLLS (oct22): which of the two spins this is — a yellow plate on every reveal, a flat cyan chip on the FIRST spin's
+   line only (the last spin's line already carries the "+EXTRA" chip, and a phone line has no room for both) — static */
+.rs-chip.is-double { background: #2EFFE0; font-family: 'Bungee', sans-serif; text-transform: uppercase; transform: rotate(2deg); }
+.rs-cut-double {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-k16);
+  color: #000;
+  background: #FFE94A;
+  border: 3px solid #B39A00;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  padding: 4px 12px;
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+/* ---- the RARE flash (over the band) and the EPIC+ rarity WASH (over the screen): flat colour, opacity one-shots ---- */
+/* the FLASH and the TELL span the whole panel inside its frame (--rs-up / --rs-down): a band-sized plate drew a hard line
+   through the cards' glow above and below the band */
+.rs-flash { position: absolute; inset: calc(-1 * var(--rs-up, 0px)) 0 calc(-1 * var(--rs-down, 0px)); z-index: 3; background: #fff; opacity: 0; pointer-events: none; }
+.rs-wash { position: absolute; inset: 0; z-index: 2; background: var(--rs-tier, #B04BFF); opacity: 0; pointer-events: none; }
+.rs-ptr { transform-origin: 50% 0; }
 
 /* ---- the slowdown dim + the DIM / FULL reveal: absolute layers of this overlay ---- */
 .rs-dim { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; }
@@ -352,7 +535,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   pointer-events: none;
   container-type: inline-size;
   cursor: pointer;
-  background: rgba(5, 2, 10, 0.82);
+  background: rgba(5, 2, 10, 0.9);
   --mc-w: 216px;
   --mc-s: 1.2;
 }
@@ -368,19 +551,11 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   opacity: 0;
 }
 .rs-cut.is-dim .rs-cut-rays,
-.rs-cut.is-dim .rs-cut-tier,
-.rs-cut.is-dim .rs-cut-keep { display: none; }
+.rs-cut.is-dim .rs-cut-tier { display: none; }
 .rs-cut-shake { position: relative; display: grid; justify-items: center; gap: 14px; padding: 16px; text-align: center; }
 .rs-cut.is-dim .rs-cut-shake { gap: 18px; }
-.rs-cut-tier {
-  font-family: 'Bungee', sans-serif;
-  font-size: var(--fs-panel);
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: #fff;
-  -webkit-text-stroke: 4px #000;
-  paint-order: stroke fill;
-}
+/* the tier line is a TierBanner (markCard/TierBanner.jsx, gear UI v3) — the reveal slams it once */
+.rs-cut-tier { display: grid; justify-items: center; padding: 0 1.2em; }
 /* "1 IN X" — HUGE on a full reveal (cqw FIT: "1 IN 100,000" fits a 320px phone) */
 .rs-cut-stamp {
   font-family: 'Bungee', sans-serif;
@@ -394,9 +569,167 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 }
 .rs-cut.is-full .rs-cut-stamp { font-size: min(11cqw, 92px); -webkit-text-stroke: 8px #000; }
 .rs-cut-mark { display: grid; justify-items: center; }
-.rs-cut-keep { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #fff; opacity: 0; }
-.rs-parts.is-cut { top: 50%; }
+.rs-cut-keep { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k22); color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; opacity: 0; }
+.rs-parts.is-cut { top: 50%; z-index: 0; } /* inside .rs-cut-mark: centred on the card, painted under it */
 .rs-cut .rs-part { width: 34px; height: 34px; left: -17px; top: -17px; }
+
+/* ---- ROLL REVEAL v2 (Reel.jsx + revealPlan.js): the flip, its escalating layers, the stats extension ----
+   Every piece of art is an asset in /public/fx (card-back, card-back-edge as a mask, sheen, sparkle, burst-ring as a
+   mask); CSS only places them and the WAAPI one-shots move them (transform / opacity). Nothing loops; will-change is
+   set by the animation helper while a node plays and cleared when it stops. LITE (RARE) is a lighter
+   backdrop that closes by itself. */
+/* design audit nov2: the reveal backdrop is SOLID on every kind — a 90% plate let a ghost of the landed reel card (and
+   the ROLL slab) read through, so the stats showed THREE times and ROLL's halves stuck out beside the stats plate */
+/* …but never a dead black void: an OPAQUE tier-tinted panel colour (the SealedRollReveal scrims) wearing the overlay's
+   own hard-stop stripe texture in the tier colour. Flat colours + hard stops — no soft gradient, nothing shows through. */
+.rs-cut, .rs-cut.is-lite, .rs-cut.is-dim, .rs-cut.is-full {
+  background-color: #12082a;
+  background-image: repeating-linear-gradient(-28deg, transparent 0 46px, color-mix(in srgb, var(--rs-tier, #9A1AFF) 16%, transparent) 46px 50px);
+}
+.rs-cut.is-rare { background-color: #08122e; }
+.rs-cut.is-epic { background-color: #16062c; }
+.rs-cut.is-legendary { background-color: #261604; }
+.rs-cut.is-mythic { background-color: #2e061e; }
+.rs-cut.is-secret { background-color: #04080c; }
+/* ONE stat block: the reveal CARD carries the MAIN stat + substats (hiding them left blank plates on the art), so the
+   side plate (RevealStats) now only says what the card can't — perks, a duplicate's gems — and is gone when there is
+   neither. THE CARD DOMINATES: Reel.jsx sizes it from the viewport (reelPlan.revealCardW — ~65% of the height on
+   desktop, ~75% of the width on a phone) by inline --mc-w / --mc-s; these are the fallbacks before that runs. */
+.rs-cut { --mc-w: 252px; --mc-s: 1.4; }
+.rs-cut.is-full { --mc-w: 288px; --mc-s: 1.6; }
+/* the oct14 "larger stat reveals" HIT lives on the card now: on the reveal card the MAIN stat is drawn at display size
+   (36 card-px — 60px rendered at 1366×768), its label a touch smaller so both still fit the 44-px hero plate */
+/* the big card's EPIC+ aura reaches the stamp + TAP on a phone (they stack tight): the words stay ON TOP of it */
+.rs-cut-double, .rs-cut-tier, .rs-cut-stamp, .rs-cut-keep { position: relative; z-index: 2; }
+/* the reveal card's BACKPLATE (replaces the soft GearFx aura — no blur, no glow): a flat tier-colour plate, outlined in
+   its darker shade, with the house hard ink shadow. SQUARE to the card (nov4): tilted, the card's border sliced across
+   the plate's and read as one card cut by another — now its border shows whole, a mat round the card */
+.rv-plate {
+  position: absolute;
+  left: -3.5%;
+  top: -2.5%;
+  width: 107%;
+  height: 105%;
+  box-sizing: border-box;
+  background: var(--rs-tier, #9A1AFF);
+  border: 5px solid color-mix(in srgb, var(--rs-tier, #9A1AFF) 55%, #000);
+  border-radius: 14px;
+  box-shadow: 8px 8px 0 #000;
+  pointer-events: none;
+}
+/* MYTHIC / SECRET wear their frame variant (horns / glitch brackets) round the card — that IS their border; a plate
+   under it had the horns sliced across its edge, two borders fighting. One frame, no plate. */
+.rs-cut.is-mythic .rv-plate, .rs-cut.is-secret .rv-plate { display: none; }
+/* only REAL stats on the reveal: the empty substat slots ("—") are hidden; the plate centres what is left */
+.rs-cut-card .mc-sub.is-none { display: none; }
+.rs-cut-card .mc-hero { gap: 0; padding-top: 0; }
+.rs-cut-card .mc-num { font-size: calc(var(--mc-u) * 36); line-height: 0.9; }
+.rs-cut-card .mc-hero.is-l .mc-num { font-size: calc(var(--mc-u) * 34); }
+.rs-cut-card .mc-hero.is-xl .mc-num { font-size: calc(var(--mc-u) * 26); }
+/* the face is drawn at 180x260 and scaled down by --mc-s to fit the phone (0.93 at 360x640 put this caption at 9px):
+   it never RENDERS under the 13px --fs-label floor, so the floor is divided by that scale */
+.rs-cut-card .mc-kind { font-size: max(calc(var(--mc-u) * 9.8), calc(13px / var(--mc-s, 1))); -webkit-text-stroke: 2.5px #000; }
+.rs-cut.is-lite .rs-cut-rays,
+.rs-cut.is-lite .rs-cut-tier { display: none; }
+.rs-cut.is-lite .rs-cut-stamp { font-size: min(7cqw, 40px); -webkit-text-stroke: 5px #000; }
+.rv-dim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.rv-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.rv-body { display: grid; justify-items: center; align-items: center; gap: 14px; min-width: 0; }
+.rs-cut-mark { position: relative; }
+/* dec12: a MYTHIC / SECRET frame variant hangs its star (~0.15 card widths) and brackets (~0.1) past the card, outside its box — the stack's gap
+   never saw them, so they ran into "1 IN N" above and TAP TO CONTINUE below (revealCardW reserves the room) */
+.rs-cut.is-mythic .rs-cut-mark, .rs-cut.is-secret .rs-cut-mark { margin: calc(var(--mc-w) * 0.16) 0 calc(var(--mc-w) * 0.11); }
+@media (min-width: 721px) and (max-height: 760px) { .rs-cut.is-full .rs-cut-stamp { font-size: min(11cqw, 64px); -webkit-text-stroke-width: 6px; } }
+.rv-rattle, .rv-card { position: relative; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); }
+.rv-face { position: absolute; left: 0; top: 0; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); } /* sized: the EPIC+ GearFx aura is laid round it */
+.rv-back { position: absolute; left: 0; top: 0; width: calc(var(--mc-w) * 1.0444); opacity: 0; }
+.rv-back-art { display: block; width: 100%; height: auto; }
+.rv-edge {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--rs-tier, #FFC23D);
+  -webkit-mask: url(/fx/card-back-edge.svg) center / 100% 100% no-repeat;
+  mask: url(/fx/card-back-edge.svg) center / 100% 100% no-repeat;
+}
+.rv-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--mc-w) * 1.9);
+  height: calc(var(--mc-w) * 1.9);
+  margin: calc(var(--mc-w) * -0.95) 0 0 calc(var(--mc-w) * -0.95);
+  opacity: 0;
+  pointer-events: none;
+  background: var(--rs-tier, #B04BFF);
+  -webkit-mask: url(/fx/burst-ring.svg) center / contain no-repeat;
+  mask: url(/fx/burst-ring.svg) center / contain no-repeat;
+}
+.rv-ring.is-2 { background: #fff; }
+.rv-sparks { position: absolute; inset: 0; pointer-events: none; }
+.rv-spark {
+  position: absolute;
+  width: calc(34px * var(--mc-s, 1));
+  height: calc(34px * var(--mc-s, 1));
+  margin: calc(-17px * var(--mc-s, 1)) 0 0 calc(-17px * var(--mc-s, 1));
+  opacity: 0;
+}
+/* the STATS EXTENSION — the GEAR SHEET v2 hierarchy: MAIN biggest (yellow Bungee), extras quiet, the PERK on cyan */
+.rv-stats { display: grid; gap: 8px; justify-items: center; text-align: center; min-width: 0; max-width: min(100%, 380px); }
+/* EPIC+: the stats on their own panel plate wearing the rare-gear glow (GearFx); the layer fades in with the MAIN stat */
+.rv-stats.is-glow, .rv-stats.is-plated { position: relative; isolation: isolate; padding: 14px 20px 16px; box-sizing: border-box; }
+.rv-stats-bg { position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; }
+.rv-stats-plate { position: absolute; inset: 0; background: #1a0b2e; border: 4px solid var(--rs-tier, #9A1AFF); border-radius: 8px; box-shadow: 6px 6px 0 #000; }
+.rv-main { display: grid; justify-items: inherit; gap: 0; transform-origin: 50% 60%; }
+.rv-main-num {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-k76); /* Andy oct14 "larger stat reveals on rolls": was k60 */
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: #FFE94A;
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #000;
+  white-space: nowrap;
+}
+.rv-main-num.is-l { font-size: var(--fs-k60); } /* oct14: was k44 — the long figures (+300S, ×2.5) read as big as the short ones */
+/* EXPRESSIVE TEXT (gear UI v3, Andy oct9 "i dont want plain text anywhere"): every line inked Bungee, never small mono */
+.rv-main-kind { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k30); line-height: 1.05; letter-spacing: 0.02em; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rv-extras { display: grid; gap: 4px; justify-items: inherit; margin-top: 4px; }
+.rv-extra { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; max-width: 100%; }
+.rv-extra-num { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k31); color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
+.rv-extra-kind { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k22); color: #FF4FA3; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rv-perk {
+  display: grid;
+  gap: 2px;
+  justify-items: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 12px 8px;
+  background: #2EFFE0;
+  color: #0d0618;
+  border: 3px solid #128f7e;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+}
+.rv-perk-kick { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k16); letter-spacing: 0.1em; color: #2EFFE0; background: #0d0618; padding: 2px 8px 1px; margin-bottom: 3px; border-radius: 4px; transform: rotate(-2deg); }
+.rv-perk-line { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k18); line-height: 1.12; color: #0d0618; }
+.rv-dupe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+.rv-dupe-k { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k18); letter-spacing: 0.03em; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+.rv-stars { display: inline-flex; gap: 3px; }
+.rv-star { position: relative; display: block; width: 22px; height: 22px; }
+.rv-star svg { display: block; }
+.rv-star .rv-star-fill { position: absolute; left: 0; top: 0; }
+.rv-dupe-next { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-k18); color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; white-space: nowrap; }
+/* wide screens: the stats sit BESIDE the card (the sheet's layout), left-aligned */
+@media (min-width: 720px) {
+  .rv-body { grid-template-columns: auto auto; justify-content: center; column-gap: 40px; }
+  .rv-stats { max-width: 380px; }
+  .rv-stats { justify-items: start; text-align: left; }
+  .rv-main { transform-origin: 0 60%; }
+  .rv-dupe { justify-content: flex-start; }
+}
 
 /* SHINY: one small badge (asset, no text) — the result line, the cards */
 .mr-shiny {
@@ -410,17 +743,29 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 }
 .rs-result .mr-shiny { position: static; }
 
+/* ---- tall desktops (1920x1080): the 200px card sat in a 800px panel — the reel scales up to fill it (LAYOUT PASS R4b) ---- */
+@media (min-width: 1200px) and (min-height: 900px) {
+  .rs-overlay { --cw: 250px; --cs: 1.3889; --band: calc(var(--cw) * 1.6667 + 48px); }
+  .rs-cut { --mc-w: 306px; --mc-s: 1.7; } /* the reveal card stays a step above the reel's */
+  .rs-cut.is-full { --mc-w: 342px; --mc-s: 1.9; }
+}
+
 /* ---- shorter laptops (1366x657, 1280x551) ---- */
 @media (max-height: 760px) {
-  .rs-overlay { gap: 8px; padding-top: 14px; padding-bottom: max(16px, env(safe-area-inset-bottom)); --cw: 120px; --cs: 0.6667; --band: calc(var(--cw) * 1.4444 + 44px); }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 48px; height: 48px; }
-  .rs-title { font-size: var(--fs-h2); }
-  .rs-roll { height: 112px; width: 340px; }
-  .rs-auto-btn { min-height: 60px; }
+  .rs-overlay { gap: 8px; padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); --cw: 187px; --cs: 1.0389; --band: calc(var(--cw) * 1.6667 + 22px); }
+  .rs-index-btn, .rs-gems-bal { min-height: 48px; height: 48px; }
+  .rs-equipped { min-height: 48px; }
+  .rs-roll { height: 96px; width: 340px; }
+  .rs-roll-lbl { font-size: var(--fs-k34); } /* "HOLD TO ROLL" at h2 (42px) ran border to border on the 340 slab */
+  .rs-auto-btn { min-height: 56px; }
+  .rs-pity { gap: 8px; }
+  .rs-pity-row { padding: 6px 12px 8px; }
+  .rs-pity-n { font-size: var(--fs-k28); }
 }
 @media (max-height: 600px) {
-  .rs-overlay { --cw: 104px; --cs: 0.5778; --band: calc(var(--cw) * 1.4444 + 28px); }
-  .rs-roll { height: 92px; }
+  .rs-overlay { --cw: 111px; --cs: 0.6167; --band: calc(var(--cw) * 1.6667 + 16px); }
+  .rs-roll { height: 84px; }
+  .rs-pity-row.is-leg { display: none; }
   .rs-roll-lbl { font-size: var(--fs-h2); }
   .rs-result-slot { min-height: 36px; }
   .rs-cut { --mc-w: 180px; --mc-s: 1; }
@@ -439,51 +784,113 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 
 /* ---- phones ---- */
 @media (max-width: 480px) {
-  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 144px; --cs: 0.8; --band: calc(var(--cw) * 1.4444 + 44px); }
-  .rs-top { grid-template-columns: auto 1fr; gap: 8px; }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
-  .rs-close { min-width: 44px; }
+  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 160px; --cs: 0.8889; --band: calc(var(--cw) * 1.6667 + 12px); } /* dec12: 160 (was 146) — the cards' stat lines read 13px */
+  .rs-top { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; }
+  /* NO GEMS on a phone: the −N chip HANGS under the gems pill as a badge (beside it, it ran into INDEX at 360 wide; as a
+     second row it pushed the band out of the stage — LAYOUT PASS R4b). It is only ever up with no spin running (a paid
+     roll clears it), so lifting it over the stage never fights the slowdown dim. */
+  .rs-sub { position: relative; }
+  .rs-sub:has(.rs-msg[data-need]) { z-index: 4; }
+  .rs-msg { position: absolute; right: 0; top: calc(100% + 6px); }
+  .rs-equipped { display: none; }
+  .rs-topr { grid-column: 4; }
+  .rs-index-btn, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
   .rs-index-btn { padding: 0 10px; letter-spacing: 0; gap: 6px; }
-  .rs-index-n { font-size: var(--fs-body); }
+  .rs-index-n { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
   .rs-title { display: none; }
   .rs-gems-bal { padding: 0 10px; gap: 6px; }
   .rs-gems-bal .gem-icon { width: 22px; height: 22px; }
-  .rs-need { font-size: var(--fs-label); padding: 2px 6px; }
+  .rs-need { font-size: var(--fs-body); padding: 2px 6px; }
   .rs-topr { gap: 8px; }
-  .rs-res-name, .rs-res-num { -webkit-text-stroke: 3px #000; }
-  .rs-res-kind { font-size: var(--fs-label); }
+  /* the result LINE on a phone is TWO rows (name · NEW / stat · ×N · +EXTRA) — it was reserved one, and the second
+     pushed the band's top out of the stage (LAYOUT PASS R4b): the slot reserves two tight rows, the band gives 4px */
+  .rs-result-slot { min-height: 52px; }
+  .rs-result { gap: 2px 8px; }
+  .rs-res-name, .rs-res-num { font-size: var(--fs-k18); -webkit-text-stroke: 3px #000; }
+  .rs-res-kind { font-size: var(--fs-k14); }
+  .rs-crit-num { font-size: var(--fs-k18); }
+  .rs-crit-kind { font-size: var(--fs-k14); }
+  .rs-res-crit { gap: 0 12px; }
+  .rs-chip { padding: 1px 6px; font-size: var(--fs-k14); border-width: 2px; box-shadow: 2px 2px 0 #000; }
+  .rs-chip.is-dupe { font-size: var(--fs-k16); }
   .rs-res-pips { --pip: 16px; }
   .rs-controls { gap: 10px 12px; }
   .rs-roll { width: 100%; height: 92px; box-shadow: 6px 6px 0 #000; }
-  .rs-roll-lbl { font-size: var(--fs-hero); }
-  .rs-roll.is-free .rs-roll-lbl, .rs-roll.is-short .rs-roll-lbl { font-size: var(--fs-h1); }
+  .rs-roll-lbl { font-size: var(--fs-h2); }
   .rs-pity { gap: 6px; }
-  .rs-pity-lbl { font-size: var(--fs-label); }
   .rs-pity-n { -webkit-text-stroke: 4px #000; }
   .rs-pity-bar { height: 16px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
-  .rs-pity-leg { font-size: var(--fs-micro); }
   .rs-auto-btn { min-height: 48px; padding: 0 10px; letter-spacing: 0; border-width: 4px; box-shadow: 4px 4px 0 #000; }
-  /* phones: ROLL · then the pity bars · then AUTO + its caption + SKIP on one full-width row */
+  .rs-auto-k, .rs-auto-v { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; text-shadow: 2px 2px 0 #000; }
+  /* phones: ROLL · then the pity bars · then AUTO on one full-width row */
   .rs-controls { grid-template-columns: minmax(0, 1fr); }
   .rs-pity { grid-row: 2; width: 100%; }
   .rs-opts { grid-row: 3; justify-self: stretch; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-  .rs-auto-cap, .rs-pick { font-size: var(--fs-micro); }
+  .rs-auto-btn { flex: 1 1 0; } /* the ONE auto control (Andy oct11): AUTO fills the row — beside the RATES icon */
+  .rs-opts .rs-rates-btn { flex: none; min-width: 48px; min-height: 48px; justify-content: center; border-width: 4px; box-shadow: 4px 4px 0 #000; }
+  .rs-opts:has(.rs-ticket-btn) .rs-auto-btn { flex: 0 1 auto; }
+  /* phones: TIER+ on top, TICKET ×N under it (one line clipped at 360 wide); USE goes — the plate is the verb */
+  .rs-ticket-btn { flex: 1 1 0; min-width: 0; flex-wrap: wrap; justify-content: center; align-content: center; min-height: 48px; padding: 3px 8px; gap: 2px 6px; border-width: 4px; box-shadow: 4px 4px 0 #000; }
+  .rs-ticket-k { display: none; }
+  .rs-ticket-btn .va { width: 30px; height: 30px; margin: 0; }
+  .rs-ticket-v { flex: 0 0 100%; text-align: center; }
+  .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { font-size: var(--fs-k16); -webkit-text-stroke: 3px #000; text-shadow: 2px 2px 0 #000; }
   .rs-cut { --mc-w: 180px; --mc-s: 1; }
   .rs-cut.is-full { --mc-w: 200px; --mc-s: 1.1111; }
 }
 @media (max-width: 480px) and (max-height: 700px) {
-  .rs-overlay { --cw: 92px; --cs: 0.5111; --band: calc(var(--cw) * 1.4444 + 24px); }
-  .rs-roll { height: 76px; }
-  .rs-roll-lbl { font-size: var(--fs-h1); }
+  /* 112px cards left a hole under the band at 360x640 — 120 fills it (the two-row result line still fits: the EPIC+ bar
+     row below pays for it) */
+  .rs-overlay { --cw: 104px; --cs: 0.5778; --band: calc(var(--cw) * 1.6667 + 10px); }
+  .rs-stage { padding: 6px 0 4px; }
+  .rs-shake { gap: 6px; }
+  .rs-roll { height: 72px; }
+  .rs-roll-lbl { font-size: var(--fs-panel); }
+  .rs-rollcol { gap: 6px; }
+  .rs-pity-big { line-height: 1; }
+  /* short phones (360x640): the EPIC+ BAR row goes — its number is the big EPIC+ IN headline right above it — so the
+     two-row result line fits the stage (LAYOUT PASS R4b; the legendary row stays: it carries the other number) */
+  .rs-pity-row.is-epic { display: none; }
   .rs-auto-btn { min-height: 44px; }
-  .rs-auto-cap { display: none; }
-  .rs-cut, .rs-cut.is-full { --mc-w: 162px; --mc-s: 0.9; }
+  .rs-opts { flex-wrap: nowrap; }
+  .rs-opts:has(.rs-auto-btn.is-on) { flex-wrap: wrap; }
+  .rs-opts { gap: 6px; }
+  .rs-auto-btn { padding: 0 8px; }
+}
+/* THE REVEAL ON A PHONE (Andy oct17 "the gear animations dont fully show on roll screen"): the full-size reveal — banner,
+   odds, a 200px card, the stats plate, TAP TO CONTINUE — is ~890px tall, so on a 390x844 phone the plate ran off the
+   bottom of the screen. Every phone up to 960 tall gets the compact reveal (it was only ≤700 tall). */
+@media (max-width: 480px) and (max-height: 960px) {
+  .rs-cut, .rs-cut.is-full { --mc-w: 200px; --mc-s: 1.1111; }
+  .rv-body { gap: 8px; }
+  .rv-stats { gap: 4px; }
+  .rv-stats.is-glow, .rv-stats.is-plated { padding: 8px 14px 10px; }
+  .rv-main-num { font-size: var(--fs-k44); }
+  .rv-main-num.is-l { font-size: var(--fs-k38); }
+  .rv-main-kind { font-size: var(--fs-k24); }
+  .rv-extra-num { font-size: var(--fs-k24); }
+  .rv-extra-kind { font-size: var(--fs-k18); }
+}
+/* SHORT phones (360x640): even the compact reveal measured 818px tall in a 640 screen — the plate's last lines and TAP TO
+   CONTINUE were off the bottom. A smaller card (the plate below it repeats every stat) and tighter plate type. */
+@media (max-width: 480px) and (max-height: 700px) {
+  .rs-cut, .rs-cut.is-full { --mc-w: 150px; --mc-s: 0.8333; }
+  .rs-cut-shake { gap: 6px; padding: 10px 12px; }
+  .rv-stats.is-glow, .rv-stats.is-plated { padding: 6px 12px 8px; }
+  .rv-main-num { font-size: var(--fs-k34); }
+  .rv-main-num.is-l { font-size: var(--fs-k30); }
+  .rv-main-kind { font-size: var(--fs-k20); }
+  .rv-extras { gap: 0; margin-top: 2px; }
+  .rv-extra-num { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; text-shadow: 2px 2px 0 #000; }
+  .rv-extra-kind { font-size: var(--fs-k15); }
+  .rv-perk { padding: 4px 10px 5px; }
+  .rv-perk-kick { font-size: var(--fs-k13); }
+  .rv-perk-line { font-size: var(--fs-k15); }
 }
 
 /* the in-game REDUCE MOTION toggle (RollScreen adds .is-reduced) — the same as the OS setting below */
 .rs-overlay.is-reduced .rs-result,
 .rs-overlay.is-reduced .mc .mc-cog,
-.rs-overlay.is-reduced .mc .mc-shine::after,
 .rs-overlay.is-reduced .mc .mc-glow,
 .rs-overlay.is-reduced .mark-pip.is-newest { animation: none; }
 .rs-overlay.is-reduced .rs-pity-fill,
@@ -493,3 +900,125 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   .rs-result { animation: none; }
   .rs-pity-fill { transition: none; }
 }
+
+/* RATES (gear card v4, Andy oct11 "have a rate icon … popup"): a small button beside INDEX; the popup lists YOUR NEXT
+   ROLL's odds per tier (RatesPop.jsx reads the roll's own table). Flat panel, ink, hard shadow; nothing loops. */
+.rs-top-pair { display: inline-flex; align-items: center; gap: 10px; justify-self: start; min-width: 0; }
+/* RATES lives in the options cluster with AUTO (overlap audit oct29 — it was squeezed out of the top row) */
+/* the RATES button + popup themselves live in RatesPop.css (the GEMS shop shelf shows the same popup) */
+@media (max-width: 520px) {
+  .rs-rates-btn { padding: 0 8px; }
+  .rs-rates-k { display: none; } /* the ⓘ disc carries it on a phone */
+}
+
+/* ===== THE SHOWCASE (oct15 night — RollShowcase.jsx): the stage's empty band above / below the reel ===== */
+.rs-stage { row-gap: clamp(10px, 2vh, 28px); }
+@media (min-width: 721px) and (min-height: 700px) { .rs-result-slot { min-height: 58px; } }
+@media (min-width: 721px) and (min-height: 700px) and (max-height: 820px) { .rs-stage { row-gap: 8px; } }
+/* THE CHASE rides the stage's empty BOTTOM-LEFT corner, out of the flow (the reel's height is never traded for it) */
+.rsx-chase { display: none; position: absolute; z-index: 4; bottom: 18px; left: 26px; grid-auto-flow: column; align-items: center; gap: 18px; pointer-events: none; }
+.rsx-chase-k { order: 2; writing-mode: horizontal-tb; max-width: 7ch; line-height: 1.3; }
+.rsx-chase-k, .rsx-coll-k {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-label);
+  letter-spacing: 3px;
+  color: #c9b8ff;
+}
+.rsx-fan { display: flex; justify-content: center; align-items: flex-end; }
+/* a hand just dealt: tilted, overlapping, the middle (SECRET) one on top */
+.rsx-fan-card { --mc-w: 84px; --mc-s: 0.4667; position: relative; margin: 0 -9px; }
+.rsx-fan-card.is-0 { transform: rotate(-9deg) translateY(8px); z-index: 1; }
+.rsx-fan-card.is-1 { transform: translateY(-4px) scale(1.08); z-index: 2; }
+.rsx-fan-card.is-2 { transform: rotate(8deg) translateY(8px); z-index: 1; }
+.rsx-coll { display: none; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 16px; }
+.rsx-chip {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 6px 12px 8px;
+  background: #120a1c;
+  border: 3px solid var(--te);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+}
+.rsx-chip-t { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); letter-spacing: 1px; color: var(--t); }
+.rsx-chip-n { font-family: "Bungee", cursive; text-transform: uppercase; font-size: var(--fs-panel); line-height: 1; color: #fff; }
+.rsx-chip-n i { font-style: normal; color: #8a7aa8; }
+.rsx-chip-bar { grid-column: 1 / -1; height: 6px; background: #0d0618; border: 2px solid #000; overflow: hidden; }
+.rsx-chip-bar span { display: block; height: 100%; background: var(--t); transform-origin: left; }
+.rsx-chip.is-done { background: #1f1630; }
+/* only where the stage has the room — the reel's own height is never traded for it */
+@media (min-width: 900px) and (min-height: 760px) { .rsx-coll { display: flex; } }
+@media (min-width: 1600px) and (min-height: 1000px) { .rsx-chase { display: grid; } }
+/* OVERLAP AUDIT #2 (#5): while the first-roll tip is up its line owns the band between the reel and ROLL — the showcase
+   that fills that band (FOUND chips, THE CHASE; all zeros on the fresh save that sees the tip) steps out, layout kept so
+   nothing shifts, and is back the moment the tip is tapped away */
+.rs-overlay.is-tut .rsx-coll,
+.rs-overlay.is-tut .rsx-chase { visibility: hidden; }
+
+/* oct15 afternoon (Andy "cover is not covering the cards"): while the reveal cut-scene is up, the landed card's result
+   line under the reel (stats, NEW chip) sits ABOVE the dim and showed through beside the reveal card — hide it then */
+body:has(.rs-cut.is-on) .rs-overlay .rs-result-slot { opacity: 0; transition: opacity 120ms ease-out; }
+body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opacity 160ms ease-out; }
+
+/* ===== HOUSE-STYLE CHROME (design audit nov2 #9): the buttons round the gold-standard cards read as thin flat boxes — a
+   dark face inside a purple hairline. Every control here is now a SOLID kit button: a flat coloured face, a thick
+   outline in the darker shade of that face, 8px corners, the hard black offset, Bungee. Press = the face sinks onto its
+   shadow (transform only). The pity bars are chunky meters, not hairlines. Static at rest. ===== */
+.rs-close,
+.rs-index-btn,
+.rs-rates-btn,
+.rs-auto-btn,
+.rs-ticket-btn { border-radius: 8px; }
+.rs-close,
+.rs-rates-btn,
+.rs-auto-btn { background: #9A1AFF; border: 5px solid #5c0fa3; }
+.rs-index-btn { background: #3D8BFF; border: 5px solid #1a4fb3; font-family: 'Bungee', sans-serif; font-weight: 400; text-transform: uppercase; }
+.rs-index-k { color: #fff; }
+.rs-rates-btn { transition: transform 120ms; }
+.rs-rates-k { font-size: var(--fs-k20); text-shadow: 2px 2px 0 #000; }
+@media (hover: hover) { .rs-rates-btn:hover { transform: translate(-2px, -2px); } }
+.rs-rates-btn:active { transform: translate(6px, 6px); box-shadow: 0 0 0 #000; }
+.rs-auto-v.is-off { color: #FFE94A; }
+.rs-auto-btn.is-rare { border-color: #1a4fb3; }
+.rs-auto-btn.is-epic { border-color: #6a1fb8; }
+.rs-auto-btn.is-legendary { border-color: #b07a10; }
+.rs-auto-btn.is-locked { background: #3a2a5a; border-color: #241838; }
+/* EQUIPPED is a read-out, not a button: a panel framed in the worn gear's tier colour */
+.rs-equipped { border: 5px solid var(--rs-tier-edge, #5c0fa3); border-radius: 8px; }
+/* the pity METERS: a thick tier-dark outline, a deep well, the hard offset, rounded ends */
+.rs-pity-row { border-color: #5c0fa3; }
+.rs-pity-bar { height: 22px; box-sizing: border-box; background: #0d0618; border: 4px solid #6a1fb8; border-radius: 6px; box-shadow: 3px 3px 0 #000; }
+.rs-pity-row.is-leg .rs-pity-bar { border-color: #b07a10; }
+/* the FOUND chips' little bars: a real meter, not a 6px line */
+.rsx-chip { border-width: 4px; }
+.rsx-chip-bar { height: 12px; box-sizing: border-box; border: 3px solid #000; border-radius: 4px; }
+@media (max-height: 760px) {
+  .rs-pity-bar { height: 18px; }
+}
+/* a 768-tall window: the thicker FOUND chips pushed the band up, and the parked pointer ran out of headroom (--rs-up) */
+@media (max-height: 800px) { .rsx-chip-bar { height: 8px; border-width: 2px; } }
+@media (max-width: 480px) {
+  .rs-close, .rs-index-btn, .rs-rates-btn, .rs-auto-btn, .rs-equipped { border-width: 4px; }
+  .rs-pity-bar { height: 18px; border-width: 3px; }
+  .rs-opts .rs-rates-btn { border-width: 4px; }
+}
+
+/* PHONES (dec12 back/close sweep): ← MENU is the kit hull at its one phone size (116x48) like every other screen, so the
+   INDEX button gives up its word (kept for screen readers) and shows the blue face + n/N — at 390 and 360 wide the word
+   ran INDEX under the gems pill. */
+@media (max-width: 420px) {
+  .rs-index-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rs-index-btn { padding: 0 10px; }
+}
+
+/* dec12 gears pass: a perk line breaks evenly — "FREE 60S OVERDRIVE EVERY 15 / MIN" left one word on its own line */
+.rv-perk-line { text-wrap: balance; }
+
+/* dec12 profile pass: the REEL cards' stat lines never render under 13px (they were 11–12px at 1366x625 / 390x844). The
+   face is drawn at 180 wide and scaled by --cs, so the floor is divided by it — capped at 16 card units so a very small
+   card (360x640) never overflows its plate. Sizes only: the reel pool (828) is untouched. */
+.rs-cell .mc-sub, .rs-cell .mc-hero:not(.is-ach) .mc-kind { font-size: max(calc(var(--mc-u) * 14), min(calc(13px / var(--mc-s, 1)), calc(var(--mc-u) * 16))); }

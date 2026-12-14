@@ -7,6 +7,7 @@
 // with the live mark tiers (COMMON 1.1 · LEGENDARY 3 · MYTHIC +90 BASE).
 // No flag here: node --test runs each file in its own process, and this one never sets ?season2=1.
 import test from 'node:test';
+import { substatsOf } from './markRollsCore.js';
 import assert from 'node:assert/strict';
 
 const mem = new Map();
@@ -21,7 +22,7 @@ globalThis.localStorage = {
 
 const { SEASON2 } = await import('./season.js');
 const { statBoard, statChain, boardMult } = await import('./statBoard.js');
-const { perWordRateNow, bankWordWins, getWins } = await import('./wins.js');
+const { perWordRateNow, bankWordWins, getWins, minWordsFor } = await import('./wins.js');
 const { letterXpNow, creditLetterXp, resetLetterXp } = await import('./letterXp.js');
 const { roundWordXp, KEY_LADDER } = await import('./xp.js');
 const { ROLL_STATE_KEY } = await import('./markRolls.js');
@@ -43,8 +44,10 @@ const STATES = [
   { k: 2, r: 3 },
   { k: 5, r: 10 },
 ];
-const MARKS = [null, 'mk-bomber', 'mk-sprinter', 'mk-sparky', 'mk-eclipse', 'mk-singularity'];
-const LIVE_TIER = { common: 1.1, rare: 1.25, epic: 1.5, legendary: 3, mythic: 10, secret: 25 };
+// GEAR POOL v2: the RARE floor's +% WINS / +% XP / +BASE WINS, and the one-mode WINS gears (DETONATOR — WORD BOMB, RARE;
+// HEADMASTER — SAT RUSH, LEGENDARY), which must pay in their mode and nowhere else
+const MARKS = [null, 'mk-smith', 'mk-scholar', 'mk-cyclone', 'mk-eclipse', 'mk-singularity', 'mk-detonator', 'mk-headmaster'];
+const LIVE_TIER = { rare: 1.25, epic: 1.5, legendary: 3, mythic: 10, secret: 25 };
 
 function seed({ k, r }, mark) {
   mem.clear();
@@ -56,15 +59,22 @@ function seed({ k, r }, mark) {
     localStorage.setItem(MARKS_EQUIPPED_KEY, mark);
   }
 }
-function liveMark(mark) {
+function liveMark(mark, mode = null) {
   const out = { wins: 1, xp: 1, winsBase: 0, xpBase: 0 };
   if (!mark) return out;
   const m = rollMarkById(mark);
   const f = LIVE_TIER[m.tier];
   if (m.stat.kind === 'winsPct') out.wins = f;
+  // a one-mode WINS gear: 2× the tier's percent, in its own mode only
+  if (mode && m.stat.kind === `${{ wordBomb: 'wb', blitz: 'blitz', satRush: 'sat', chain: 'chain', fuse: 'fuse', wordRace: 'race' }[mode]}WinsPct`) out.wins = 1 + 2 * (f - 1);
   if (m.stat.kind === 'xpPct') out.xp = f;
-  if (m.stat.kind === 'baseWins') out.winsBase = (f - 1) * 10;
+  if (m.stat.kind === 'baseWins') out.winsBase = 2 * (f - 1) * 10; // ×2 (Andy oct11 BASE_WINS_SCALE)
   if (m.stat.kind === 'baseXp') out.xpBase = (f - 1) * 10;
+  // gear card v4: the gear's substat rows add BASE WINS / BASE XP on top of the MAIN (★0 here — the seeds own one copy)
+  for (const x of substatsOf(mark, null)) {
+    if (x.kind === 'baseWins') out.winsBase += x.value;
+    if (x.kind === 'baseXp') out.xpBase += x.value;
+  }
   return out;
 }
 function shownNum(t) {
@@ -89,9 +99,11 @@ test('LIVE: BASE × every chip = TOTAL (exact AND as printed) = the payout = 10 
         assert.equal(by.mode, modeX, `${tag}: MODE`);
         assert.equal(by.rebirth, 5 ** st.r, `${tag}: REBIRTH 5^R`);
         assert.equal(by.ascend, undefined, `${tag}: no STARS chip with the flag off`);
-        const lm = liveMark(mark);
+        const lm = liveMark(mark, key);
         assert.ok(Math.abs(by.mark - lm.wins) < 1e-9, `${tag}: MARK ×${lm.wins} (was ${by.mark})`);
-        relClose(c.chips.reduce((p, x) => p * x.mult, c.base), c.total, 0.05 / Math.max(1, c.total) + 1e-12, `${tag} exact`);
+        // the payout's grid is a tenth of a win, and roundWordXp rounds at 12 significant digits first (a double rounding at
+        // rebirth-10 sizes), so exact vs TOTAL can differ by up to one tenth, not half of one
+        relClose(c.chips.reduce((p, x) => p * x.mult, c.base), c.total, 0.1 / Math.max(1, c.total) + 1e-12, `${tag} exact`);
         const shown = c.chips.reduce((p, x) => p * shownNum(boardMult(x.mult)), shownNum(formatRate(c.base)));
         relClose(shown, c.total, 0.002 + 0.05 / c.total, `${tag} printed chips vs TOTAL`); // + the payout's tenth-of-a-win grid
         relClose(shownNum(formatRate(c.total)), shown, 0.006, `${tag} as printed`);
@@ -100,8 +112,9 @@ test('LIVE: BASE × every chip = TOTAL (exact AND as printed) = the payout = 10 
         const formula = 10 * ((10 + lm.winsBase) / 10) * modeX * 5 ** st.r * lm.wins * idx;
         assert.equal(c.total, roundWordXp(formula * 10) / 10, `${tag}: TOTAL is the live formula`);
         const before = getWins();
-        const paid = bankWordWins({ mode: key, prevWords: 0, nowWords: 3, wordLength: 5 });
-        assert.equal(paid, Math.floor(roundWordXp(3 * c.total * 10) / 10), `${tag}: the bank paid 3 × TOTAL`);
+        const gate = minWordsFor(); // the rebirth-scaled gate (3 + 1 per 5 rebirths, Andy oct16)
+        const paid = bankWordWins({ mode: key, prevWords: 0, nowWords: gate, wordLength: 5 });
+        assert.equal(paid, Math.floor(roundWordXp(gate * c.total * 10) / 10), `${tag}: the bank paid ${gate} × TOTAL`);
         assert.equal(getWins() - before, paid);
         n += 1;
       }

@@ -1,0 +1,423 @@
+/* DailyWheel.css — THE DAILY WHEEL panel. Flat panel, colored outline, hard black offset shadow. The wheel art is
+   real assets (public/wheel/*); CSS only places them and moves them (transform/opacity). Nothing loops at rest. */
+.dw-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  background: var(--scrim);
+}
+.dw {
+  --dw-c: var(--k-pink, #FF4FA3);
+  /* THE WHEEL DOMINATES (oct28 redesign, Andy "it's so small … there's overlap"). PHONE / PORTRAIT: the wordmark, the
+     wheel as wide as the panel, the foot — stacked; the wheel takes everything the head + foot leave (330 = the
+     wordmark plate + the streak / ODDS row + the foot's one fixed height + padding). */
+  --wd: min(600px, calc(100vw - 40px), calc(100dvh - 330px));
+  --dw-drop-x: 0px; /* where the landing's prize drops: into the result card under the wheel */
+  --dw-drop-y: calc(var(--wd) * 0.62);
+  position: relative;
+  width: min(640px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 14px;
+  background: var(--k-panel, #1a0b2e);
+  border: 5px solid #b0186a;
+  border-radius: 8px;
+  box-shadow: 10px 10px 0 #000;
+}
+/* portrait: the side column dissolves, so the head reads above the wheel and the foot below it */
+.dw-side { display: contents; }
+.dw-head { order: 0; }
+.dw-stage { order: 1; }
+.dw-foot { order: 2; }
+/* DESKTOP / LANDSCAPE: the wheel fills the panel's height on the right; the wordmark + SPIN column reads first, on its left */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  .dw {
+    --dw-side: clamp(330px, 28vw, 440px);
+    --wd: min(880px, calc((100dvh - 78px) / 1.062), calc(100vw - 120px - var(--dw-side)));
+    --dw-drop-x: calc(var(--wd) * -0.5 - 28px - var(--dw-side) * 0.5); /* …or in the column on its left */
+    --dw-drop-y: calc(var(--wd) * 0.1);
+    width: auto;
+    flex-direction: row;
+    gap: 28px;
+    padding: 16px 24px 16px 22px;
+  }
+  .dw-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    width: var(--dw-side);
+    align-self: stretch;
+    padding-top: 52px; /* the ✕'s row: the wordmark always starts under it */
+  }
+}
+/* a big desktop's wheel is ~830px: the column's controls grow with it (zoom, not transform — it lays out, so nothing
+   it grows into can be overlapped unseen) */
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) and (min-height: 860px) {
+  .dw-foot, .dw-head-row { zoom: 1.3; }
+}
+.dw-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  border: 3px solid #7a5fa8;
+  border-radius: 8px;
+  background: var(--k-panel-deep, #12071f);
+  box-shadow: 3px 3px 0 #000;
+  color: #fff;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-k20);
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 2;
+}
+.dw-close:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.dw-close:disabled { opacity: 0.35; cursor: default; } /* mid-spin: the result lands before anything closes */
+.dw-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 50px; /* the ✕ sits in the corner: the wordmark never runs under it */
+}
+/* THE WORDMARK: painted (public/wheel/title-v1.webp, ChatGPT oct28) — no CSS lettering */
+.dw-title { margin: 0; width: 100%; line-height: 0; }
+.dw-title-art { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; aspect-ratio: 900 / 323; user-select: none; }
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) {
+  .dw-head { padding: 0; gap: 14px; }
+  .dw-title-art { width: 100%; }
+}
+.dw-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 3px solid #7a5fa8;
+  border-radius: 8px;
+  background: var(--k-panel-deep, #12071f);
+  box-shadow: 3px 3px 0 #000;
+  font-family: 'Bungee', cursive;
+  font-size: var(--fs-k16);
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fff;
+  transform: rotate(-1.5deg);
+}
+.dw-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; } /* the week row first; ODDS drops under it when the column is narrow */
+.dw-streak.is-hot { border-color: #D9381E; color: var(--k-orange, #FF6B3D); }
+.dw-streak.is-super { border-color: #a87400; color: var(--k-gold, #FFC23D); }
+.dw-streak-b { color: var(--k-yellow, #FFE94A); }
+/* THE WEEK ROW (nov3 design-research move 18): seven days on one plate — numbered pips (spun = cyan, stamped; today =
+   yellow, lit; HOT days ringed orange), then DAY 7: the painted wheel with its ×2 sticker, bigger than any pip. */
+.dw-week { gap: 4px; padding: 4px 8px 4px 6px; }
+.dw-pip {
+  flex: none; width: 30px; height: 30px; box-sizing: border-box; display: grid; place-items: center;
+  border: 3px solid #4b3577; border-radius: 6px; background: #241142; color: #b9a6dc;
+  font-family: 'Bungee', cursive; font-size: var(--fs-k16); line-height: 1; text-transform: uppercase;
+}
+.dw-pip.is-hot { border-color: #D9381E; }
+.dw-pip.is-done { background: var(--k-cyan, #2EFFE0); border-color: #0f9c8a; color: #000; }
+.dw-pip.is-today { background: var(--k-yellow, #FFE94A); border-color: #a87400; color: #000; box-shadow: 2px 2px 0 #000; }
+.dw-day7 { position: relative; flex: none; width: 44px; height: 44px; margin: -6px 0 -6px 2px; box-sizing: border-box; padding: 2px; border: 3px solid transparent; border-radius: 8px; }
+.dw-day7.is-today { background: var(--k-yellow, #FFE94A); border-color: #a87400; box-shadow: 2px 2px 0 #000; }
+.dw-day7.is-done { background: var(--k-cyan, #2EFFE0); border-color: #0f9c8a; }
+.dw-day7 img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.dw-day7.is-next img { filter: saturate(.7); }
+.dw-day7-x {
+  position: absolute; right: -8px; bottom: -4px; padding: 1px 4px; border: 2px solid #000; border-radius: 6px;
+  background: var(--k-gold, #FFC23D); color: #000; font: 400 var(--fs-k16) 'Bungee', cursive; line-height: 1; text-transform: uppercase; transform: rotate(-8deg);
+}
+@media (max-width: 420px) {
+  /* a phone: the row takes the head's whole width (the ✕ only guards the wordmark's line) so the week + ODDS stay ONE line */
+  .dw-head-row { flex-wrap: nowrap; gap: 6px; margin-inline: -42px; }
+  .dw-head-row .dw-odds-btn { min-width: 0; padding: 0 10px; }
+  .dw-week { gap: 3px; padding: 3px 6px 3px 4px; }
+  .dw-pip { width: 26px; height: 26px; border-width: 2px; }
+  .dw-day7 { width: 38px; height: 38px; }
+}
+
+/* ---- the wheel ---- */
+.dw-stage { position: relative; padding-top: calc(var(--wd) * 0.062); } /* the pointer stands proud of the rim: its headroom is the stage's own */
+.dw-wheel {
+  position: relative;
+  width: var(--wd);
+  height: var(--wd);
+  container-type: size;
+}
+/* THE PAINTED RIM (rim-v2.webp, ChatGPT oct28) is the whole wheel box; its inner lip runs --dw-open of its half-width,
+   so the code-exact FACE (face.svg: disc = 0.918 of its box) is sized to reach just past it and tuck under the lip */
+.dw-wheel { --dw-open: 0.742; --dw-rot: calc((var(--dw-open) + 0.016) / 0.918); }
+.dw-face, .dw-rim, .dw-lit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dw-rotor { position: absolute; inset: calc((1 - var(--dw-rot)) * 50%); transform: rotate(0deg); container-type: size; }
+.dw-face, .dw-rim, .dw-lit { pointer-events: none; user-select: none; }
+/* the chase lights: two lit-bulb sets over the rim, dark at rest (the spin + the landing blink them, WAAPI opacity) */
+.dw-lit { opacity: 0; }
+/* the winning wedge's flash: the face's own wedge, white, turned to the landed slot (rests invisible) */
+.dw-wedge { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.dw-slice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+/* the wedge's NAME on its outer band — big Bungee, white over a heavy ink stroke, turns with the wheel */
+.dw-slice-lab {
+  position: absolute;
+  left: 50%;
+  top: 12.6cqw; /* r = 37.4 of the face's ~45: the outer band, clear of the rim's lip and of the prize below it */
+  transform: translate(-50%, -50%);
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: 6.4cqw;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  -webkit-text-stroke: 1.5cqw #000;
+  paint-order: stroke fill;
+  text-shadow: 0.5cqw 0.6cqw 0 #000;
+}
+.dw-slice-lab.is-long { font-size: 4.7cqw; -webkit-text-stroke-width: 1.1cqw; }
+.dw-slice.is-jackpot .dw-slice-lab { color: #FFE94A; }
+.dw-slice-ico {
+  /* the painted prize IS the slice: big, centred in the wedge, always upright to the viewer (JSX counter-rotates it),
+     inked off the wedge with a static hard shadow */
+  position: absolute;
+  left: 50%;
+  top: 26.5cqw; /* r = 23.5: the widest stretch of the wedge clear of the hub and of the name */
+  width: 18.5cqw;
+  height: 18.5cqw;
+  object-fit: contain;
+  filter: drop-shadow(0.7cqw 0.7cqw 0 #0d0618);
+}
+.dw-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 15cqw;
+  height: 15cqw;
+  min-width: 64px;
+  min-height: 64px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.dw-hub img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dw-hub-l {
+  position: relative;
+  font-family: 'Bungee', cursive;
+  font-size: 4.3cqw;
+  text-transform: uppercase;
+  color: #fff;
+  -webkit-text-stroke: 0.55cqw #000;
+  paint-order: stroke fill;
+}
+.dw-hub:disabled { cursor: default; }
+.dw-hub:not(:disabled):active { transform: translate(-50%, -50%) scale(0.94); }
+.dw-pointer {
+  /* THE FLAPPER (pointer-v2.webp, ChatGPT oct28): its gold cap stands above the rim, the tip reaches just past the lip
+     into the top wedge's band; it pivots on the cap */
+  position: absolute;
+  left: 50%;
+  top: -5.9cqw;
+  width: 10.4cqw;
+  margin-left: -5.2cqw;
+  z-index: 1;
+  transform-origin: 50% 11.8%;
+  pointer-events: none;
+}
+
+/* ---- the foot ---- */
+.dw-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  /* ONE height for every phase (ready: the SPIN plate, landed: the result card + NEXT line): the foot used to shrink
+     while spinning, so the centred panel re-centred and the wheel JUMPED the instant it started to turn */
+  min-height: 122px;
+}
+@media (min-width: 900px) and (min-aspect-ratio: 6/5) { .dw-foot { gap: 14px; } }
+.dw-msg {
+  margin: 0;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k15);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-dim, #c9b8e8);
+  text-align: center;
+}
+.dw-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 6px 14px 6px 8px;
+  border: 4px solid #12A99A;
+  border-radius: 8px;
+  background: var(--k-panel-deep, #12071f);
+  box-shadow: 4px 4px 0 #000;
+}
+.dw-result.is-ticket, .dw-result.is-cosmetic { border-color: #a87400; }
+.dw-result img { width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(3px 3px 0 #000); }
+.dw-result-t { display: flex; flex-direction: column; }
+.dw-result-l {
+  font-family: 'Bungee', cursive;
+  font-size: var(--fs-panel);
+  line-height: 0.98;
+  text-transform: uppercase;
+  color: #fff;
+}
+.dw-result-s {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k13);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-dim, #c9b8e8);
+}
+.dw-odds-btn {
+  min-width: 112px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid #7a5fa8;
+  border-radius: 8px;
+  background: var(--k-panel-deep, #12071f);
+  box-shadow: 3px 3px 0 #000;
+  color: var(--k-dim, #c9b8e8);
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k15);
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.dw-odds-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+
+/* ---- the odds sheet (inside the panel, over the wheel) ---- */
+.dw-odds {
+  position: absolute;
+  inset: 0; /* the whole panel: nothing of the wheel's foot / close peeks around it */
+  z-index: 2; /* over the wheel's pointer (z 1) */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--k-panel, #1a0b2e);
+  border: 3px solid #5d4a78;
+  border-radius: 8px;
+}
+.dw-odds > * { width: min(100%, 620px); align-self: center; }
+.dw-odds-h {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k16);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-yellow, #FFE94A);
+}
+.dw-odds ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dw-odds li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--k-panel-deep, #12071f);
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k15);
+  text-transform: uppercase;
+  color: #fff;
+}
+.dw-odds-ico { width: 34px; height: 34px; object-fit: contain; flex: none; }
+.dw-odds li { border-left: 5px solid var(--o-c); }
+.dw-odds-n { flex: 1; }
+.dw-odds-p { color: var(--k-yellow, #FFE94A); }
+.dw-odds-f {
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-k13);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--k-dim, #c9b8e8);
+}
+.dw-odds-x {
+  width: auto;
+  margin-top: auto;
+  align-self: center;
+  min-width: 120px;
+  min-height: 44px;
+  border: 3px solid #b0186a;
+  border-radius: 8px;
+  background: var(--k-pink, #FF4FA3);
+  color: #000;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k16);
+  letter-spacing: 0.1em;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.dw-odds-x:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+
+/* short screens (1280x600 laptops, 360x640 phones): the odds sheet tightens so all 8 rows + BACK fit, no scroll */
+/* short phones (360x640): a smaller wordmark + the ✕'s gutter, so the wheel keeps the height */
+@media (max-height: 700px) and (max-aspect-ratio: 6/5) {
+  .dw { --wd: min(600px, calc(100vw - 40px), calc(100dvh - 336px)); }
+  .dw-result img { width: 64px; height: 64px; }
+  .dw-head { padding: 0 46px; gap: 6px; }
+  .dw-title-art { width: min(100%, 220px); }
+}
+@media (max-height: 700px) {
+  .dw-odds { gap: 6px; padding: 12px 14px; }
+  .dw-odds ul { gap: 4px; }
+  .dw-odds li { min-height: 32px; }
+  .dw-odds-ico { width: 28px; height: 28px; }
+}
+@media (max-height: 560px) and (max-aspect-ratio: 6/5) {
+  .dw { --wd: min(300px, 84vw, calc(100dvh - 250px)); gap: 6px; padding-top: 8px; }
+}
+
+/* THE JACKPOT LANDING's prize: bursts out of the hub, then drops into the result card (rests invisible) */
+.dw-pop { position: absolute; left: 50%; top: 50%; z-index: 3; width: 46cqw; height: 46cqw; opacity: 0; transform: translate(-50%, -50%); pointer-events: none; }
+.dw-pop-art, .dw-pop-burst { position: absolute; left: 50%; top: 50%; object-fit: contain; transform: translate(-50%, -50%); }
+.dw-pop-art { width: 70%; height: 70%; filter: drop-shadow(1cqw 1cqw 0 #000); }
+.dw-pop-burst { width: 150%; height: 150%; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .dw-pop, .dw-lit, .dw-wedge { display: none; } }
+
+/* OFFLINE: the disabled SPIN + RETRY side by side (they stack on a narrow foot) */
+.dw-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; }
+.dw-off .kb-lockchip { font-size: var(--fs-body); } /* the reason reads at the 16px floor */
+/* EARNED SPINS (Andy nov4 "dont have daily spin for free"): until today's game words are in, the foot shows how far —
+   a chunky bar (transform-only fill, static), the words left, and PLAY back to the menu. The hub stays disabled. */
+.dw-earn { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.dw-earn-bar { position: relative; display: grid; place-items: center; width: 240px; height: 34px; overflow: hidden; box-sizing: border-box; border: 3px solid #000; border-radius: 8px; background: #241142; box-shadow: 3px 3px 0 #000; }
+.dw-earn-fill { position: absolute; inset: 0; background: var(--k-cyan, #2EFFE0); transform-origin: left center; }
+/* the count rides ON the bar; PLAY's own line says how many are left */
+.dw-earn-t { position: relative; font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-k16); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; white-space: nowrap; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+/* a short phone: PLAY alone (its line carries the count) — the wheel keeps its size, the foot its SPIN height */
+@media (max-height: 700px) and (max-aspect-ratio: 6/5) { .dw-earn-bar { display: none; } }
+
+/* dec12 PC FILL: a wide PC window that is not tall (1920×743) has room in the side column: the result card + the streak
+   row grow into it (zoom: it lays out; the 1080-tall rule above already zooms the foot) */
+@media (min-width: 1500px) and (min-aspect-ratio: 6/5) and (max-height: 859px) {
+  .dw-foot, .dw-head-row { zoom: 1.2; }
+}

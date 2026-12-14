@@ -1,5 +1,6 @@
 // RoomScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { useSound } from '../contexts/SoundContext';
 import WaveText from './WaveText';
 import Mascot from './Mascot';
@@ -7,13 +8,19 @@ import LayeredWord from './LayeredWord';
 import useFitZoom from '../hooks/useFitZoom';
 import PlayerDot from './PlayerDot';
 import { resolvePlayerColor } from '../playerColors';
-import { inviteLink } from '../share/links.js';
 import { track } from '../lib/analytics';
 import { DIFFICULTIES, difficultyDesc, difficultyReadout } from '../difficulty';
-import { SEASON2 } from '../progress/season';
+import { SEASON2, V3 } from '../progress/season';
+import KitIcon from './kit/KitIcon.jsx';
+import RoomHeroButton, { SeatHero } from '../cast/RoomHeroButton.jsx';
+import { readMain } from '../cast/cast.js';
 import './RoomScreen.css';
 import './kit/tokens.css';
+
+const MAX_NAME_LENGTH = 20; // same cap as the lobby / browser name fields
 import './RoomScreenV2.css';
+import FitText from './kit/FitText.jsx';
+import useAutoStartSec from '../hooks/useAutoStartSec.js';
 
 // P9c/9d (claude/mockups/v2/RoomSettings.dc.html LOBBY): the SEASON2 skin — the code as LETTER TILES, an 8-SEAT grid
 // (empty seats drawn as open slots), a big START. Same handlers, same server messages; live (flag OFF) is untouched.
@@ -72,7 +79,72 @@ function botDifficultyLabel(key) {
  * players instead see the current difficulty as read-only text and a
  * "waiting for host" message.
  */
-export default function RoomScreen({ room, myId, playerColors = {}, preselectedGame, serverError, startPending, diffPending, botPending, onLeave, onSetGameType, onSetDifficulty, onStartGame, onAddBot, onRemoveBot }) {
+/**
+ * YOUR name in the roster is editable (Andy oct15 "change your name even after you join a multiplayer lobby"): tap it,
+ * type, Enter / tap away saves (set_name — the server only takes it between games), Escape cancels.
+ */
+function RenameName({ name, onRename, host = false }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name);
+  const inputRef = useRef(null);
+  useEffect(() => {
+    if (editing && inputRef.current) inputRef.current.select();
+  }, [editing]);
+  const save = () => {
+    const next = draft.trim();
+    setEditing(false);
+    if (next && next !== name) onRename(next);
+  };
+  const start = () => { setDraft(name); setEditing(true); };
+  // the EDIT tag rides the TAG row with HOST, under the name — never beside it (Andy oct26: on a laptop the seat's
+  // name line is ~100px beside the hero, and "NAME EDIT" ran under the hero / past the seat). A tap on it renames too.
+  const tags = (
+    <span className="room-seat-tags">
+      {host ? <span className="room-host-badge">HOST</span> : null}
+      {editing ? null : <span className="room-rename-hint" aria-hidden="true" onClick={start}>EDIT</span>}
+    </span>
+  );
+  if (!editing) {
+    return (
+      <>
+        <button
+          type="button"
+          className="room-player-name room-rename-btn"
+          translate="no"
+          onClick={start}
+          aria-label="Change your name"
+          title="Change your name"
+        >
+          <FitText>{name}</FitText>
+        </button>
+        {tags}
+      </>
+    );
+  }
+  return (
+    <>
+      <input
+        ref={inputRef}
+        className="room-player-name room-rename-input"
+        value={draft}
+        maxLength={MAX_NAME_LENGTH}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') save();
+          if (e.key === 'Escape') { setDraft(name); setEditing(false); }
+        }}
+        aria-label="Your name"
+        autoComplete="off"
+        spellCheck={false}
+      />
+      {tags}
+    </>
+  );
+}
+
+export default function RoomScreen({ room, myId, playerColors = {}, preselectedGame, serverError, startPending, diffPending, botPending, onLeave, onSetGameType, onSetDifficulty, onStartGame, onAddBot, onRemoveBot, onRename, onSetHero }) {
   // Start / difficulty / bot are one-shot, server-acked actions: their guards
   // (disable-on-click + recover-on-ack/error) live in App via useOneShotAction
   // and arrive here as the *Pending booleans, so a repeated identical error can
@@ -104,17 +176,30 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
   }, [room]);
   useEffect(() => () => clearTimeout(joinPopTimerRef.current), []);
 
-  // ---- Invite link (the frictionless join loop) ----
-  // COPY writes the ?join=CODE deep link to the clipboard (with a brief ✓
-  // confirmation); SHARE opens the native sheet where the platform has one
-  // (mobile). Both are room-code-pure — no game state touched. These hooks MUST
-  // sit ABOVE the `if (!room) return null` guard so they run on every render
-  // (Rules of Hooks) — they were previously declared after it, which called
-  // useState/useRef/useEffect conditionally and could desync React's hook state.
-  const [inviteCopied, setInviteCopied] = useState(false);
-  const inviteCopiedTimerRef = useRef(null);
-  const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
-  useEffect(() => () => clearTimeout(inviteCopiedTimerRef.current), []);
+  // AUTO-START (nov12, every public lobby): the server's clock (room_update.autoStartInMs), counted down here
+  const autoSec = useAutoStartSec(room);
+
+  // (Andy oct21: no COPY INVITE LINK / SHARE row — the code tiles copy the code; heroes get the room instead.)
+  // R3 oct8: the CODE itself is copyable — tap the tiles, get the five letters (a friend on a call wants the code). Same brief ✓ beat, its own timer.
+  const [codeCopied, setCodeCopied] = useState(false);
+  const codeCopiedTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(codeCopiedTimerRef.current), []);
+
+  // HEROES IN EVERY SEAT (oct21): tell the room your equipped hero once it holds a roster entry for you, and again
+  // whenever you pick another (RoomHeroButton onPicked). Sent only when the room's copy differs from what we last sent,
+  // so a room_update storm never re-sends. Cosmetic: no game state. Above the guard: Rules of Hooks.
+  const [myHeroId, setMyHeroId] = useState(() => readMain());
+  const sentHeroRef = useRef(null);
+  const myRoomHero = room ? (room.players.find((p) => p.id === myId) || {}).hero : undefined;
+  const inRoom = !!(room && room.players.some((p) => p.id === myId));
+  const roomCode = room ? room.code : null;
+  useEffect(() => {
+    if (!SEASON2 || !onSetHero || !inRoom || !myHeroId) return;
+    const key = `${roomCode}:${myHeroId}`; // per room: a new room always hears your hero
+    if (myRoomHero === myHeroId || sentHeroRef.current === key) return;
+    sentHeroRef.current = key;
+    onSetHero(myHeroId);
+  }, [inRoom, roomCode, myRoomHero, myHeroId, onSetHero]);
 
   // Scale the lobby to the viewport (see hooks/useFitZoom.js). Above the guard: Rules of Hooks.
   const boxRef = useRef(null);
@@ -132,11 +217,13 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
 
   // ---- Solo bot opponent (Word Bomb / Category Blitz) ----
   const humanCount = room.players.filter((p) => !p.isBot).length;
-  const bot = room.players.find((p) => p.isBot);
+  // the SOLO bot the host added (its difficulty / remove controls); LOBBY bots are drawn as players (backend #43)
+  const bot = room.players.find((p) => p.isBot && !p.lobbyBot);
   // The host can add ONE bot when they're alone in a bot-capable mode. (The
-  // server enforces the same; this just shows/hides the control.)
+  // server enforces the same; this just shows/hides the control.) A public room the LOBBY BOTS have filled has no
+  // seat for one, so the button hides there (dec12: it showed on an 8/8 room).
   const canAddBot =
-    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot;
+    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot && room.players.length < SEATS;
 
   function handleAddBot(difficulty) {
     sound.click();
@@ -163,53 +250,35 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
     onLeave();
   }
 
-  async function handleCopyInvite() {
-    sound.click();
-    const link = inviteLink(room.code);
-    try {
-      await navigator.clipboard.writeText(link);
-      setInviteCopied(true);
-      clearTimeout(inviteCopiedTimerRef.current);
-      inviteCopiedTimerRef.current = setTimeout(() => setInviteCopied(false), 1600);
-      track('invite_link_copied', { method: 'copy' });
-    } catch {
-      // Clipboard blocked (permissions / http): fall back to the native sheet
-      // if there is one; otherwise select-able prompt is overkill — just no-op.
-      if (canNativeShare) handleShareInvite();
-    }
-  }
-
-  async function handleShareInvite() {
+  async function handleCopyCode() {
     sound.click();
     try {
-      await navigator.share({
-        title: 'TYPE A WORD',
-        text: `join my room — type fast. die slow. code ${room.code}`,
-        url: inviteLink(room.code),
-      });
-      track('invite_link_copied', { method: 'native' });
+      await navigator.clipboard.writeText(String(room.code));
+      setCodeCopied(true);
+      clearTimeout(codeCopiedTimerRef.current);
+      codeCopiedTimerRef.current = setTimeout(() => setCodeCopied(false), 1400);
+      track('room_code_copied');
     } catch {
-      /* user cancelled the sheet — nothing to do */
+      /* clipboard blocked: nothing to do */
     }
   }
 
   return (
     <div className="room-wrap" data-skin={SEASON2 ? 'v2' : undefined}>
       <div className="room-box" ref={boxRef}>
+        {/* OVERLAP AUDIT (oct29): everything but START lives in .room-main, START in .room-foot. On a landscape desktop
+            .room-main is display:contents (the SHARE | SETUP grid is unchanged); on a phone it is the box's scroll
+            region and the foot sits UNDER it — START used to be position:sticky over the scrolling card, so it covered
+            GAME MODE at 390x844 and the bot's ✕ at 360x640. */}
+        <div className="room-main">
         {/* THE WAY OUT, IN THE CORNER CLUSTER. It was a full-width LEAVE ROOM button at the
             very bottom of the box, below the start button — the last thing on a screen whose
             job is the code at the top. Same control, same class, same handler; it now sits
             where every other screen keeps its exit (cf. SoloExit) and is >=44px. */}
         <div className="room-corner">
-          <button
-            className={`room-leave-btn${leaving ? ' disabled' : ''}`}
-            onClick={handleLeave}
-            disabled={leaving}
-          >
-            ← LEAVE
-          </button>
+          <KitBackButton label="LEAVE" tone="leave" ariaLabel="Leave the room" className={`room-leave-btn${leaving ? ' disabled' : ''}`} onClick={handleLeave} disabled={leaving} />
         </div>
-        {/* TWO COLUMNS ON A LANDSCAPE DESKTOP (fix/join-screens-scale): SHARE (code, invite, roster)
+        {/* TWO COLUMNS ON A LANDSCAPE DESKTOP (fix/join-screens-scale): SHARE (code, roster)
             on the left, SETUP (bot / mode / difficulty / start) on the right. One stacked column was
             ~820px tall at design size, so on a 625px laptop the only way to fit it was to shrink the
             whole screen to 0.6 — and at 8 players START went off the bottom. On phones and portrait
@@ -230,29 +299,20 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
             accessible name, and the beat reaction. */}
         <div className="room-code" translate="no" aria-label={`Room code ${room.code}`}>
           {SEASON2 ? (
-            <span className="room-code-tiles" aria-hidden="true">
-              {String(room.code).split('').map((ch, i) => <span key={i} className="room-code-tile">{ch}</span>)}
-            </span>
+            <button
+              type="button"
+              className={`room-code-tiles${codeCopied ? ' is-copied' : ''}`}
+              onClick={handleCopyCode}
+              aria-label={`Copy room code ${room.code}`}
+              title="Copy the code"
+            >
+              {String(room.code).split('').map((ch, i) => <span key={i} className="room-code-tile" aria-hidden="true">{ch}</span>)}
+              <span className="room-code-copied" aria-live="polite">{codeCopied ? '✓ CODE COPIED' : 'TAP TO COPY'}</span>
+            </button>
           ) : (
             <LayeredWord className="room-code-face" text={room.code} accent="#ffe94a" />
           )}
         </div>
-        {/* CLUTTER PASS: no "SHARE THIS CODE" — the COPY INVITE LINK / SHARE buttons under it say it. */}
-
-        {/* One-tap invite: copies (or natively shares, where supported) a
-            ?join=CODE deep link that drops a friend STRAIGHT into this room —
-            no name prompt, no code typing. */}
-        <div className="room-invite-row">
-          <button className="room-invite-btn" onClick={handleCopyInvite}>
-            {inviteCopied ? '✓ LINK COPIED' : '⧉ COPY INVITE LINK'}
-          </button>
-          {canNativeShare && (
-            <button className="room-invite-btn room-invite-share" onClick={handleShareInvite}>
-              📣 SHARE
-            </button>
-          )}
-        </div>
-
         {SEASON2 && isHost ? <div className="room-you-host">YOU ARE HOST</div> : null}
         <div className="room-players-label">{SEASON2 ? <>PLAYERS <b>{room.players.length}/{SEATS}</b></> : `PLAYERS (${room.players.length})`}</div>
         <div className="room-players-list">
@@ -272,16 +332,24 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                   className="room-player-chip"
                   style={{ '--pc': pc.color, '--pc-dark': pc.dark }}
                 >
-                  <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                  <span className="room-player-name" translate="no">{player.name}</span>
-                  {player.id === room.hostId && <span className="room-host-badge">HOST</span>}
+                  {/* oct18: YOUR seat shows your hero as a button — tap to change it */}
+                  {/* oct21 HEROES IN EVERY SEAT: everyone else's seat shows THEIR hero (room_update), else BOMB */}
+                  {SEASON2 && player.id === myId ? <RoomHeroButton onPicked={setMyHeroId} />
+                    : SEASON2 ? <SeatHero id={player.hero} />
+                    : <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />}
+                  {player.id === myId && onRename ? (
+                    <RenameName name={player.name} onRename={onRename} host={player.id === room.hostId} />
+                  ) : (
+                    <FitText className="room-player-name" translate="no">{player.name}</FitText>
+                  )}
+                  {player.id === room.hostId && !(player.id === myId && onRename) && <span className="room-host-badge">HOST</span>}
                   {SEASON2 && player.id === myId ? <span className="room-you-badge">YOU</span> : null}
-                  {player.isBot && (
+                  {player.isBot && !player.lobbyBot && (
                     <span className="room-bot-badge">
                       BOT · {botDifficultyLabel(player.botDifficulty)}
                     </span>
                   )}
-                  {player.isBot && isHost && (
+                  {player.isBot && !player.lobbyBot && isHost && (
                     <button
                       className="room-bot-remove"
                       disabled={botPending}
@@ -352,7 +420,16 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                       onClick={() => handleAddBot(d.key)}
                     >
                       <span className="room-addbot-name">{d.label}</span>
-                      <span className="room-addbot-desc">{d.desc}</span>
+                      {/* Andy oct10: say what beating it PAYS in gems (season 2's table — v3/econ BOT_WIN_BY_DIFF) */}
+                      {V3.econ && V3.econ.BOT_WIN_BY_DIFF[d.key] ? (
+                        <span className="room-addbot-gems" data-gems={V3.econ.BOT_WIN_BY_DIFF[d.key]}>
+                          <KitIcon name="gems" size={24} shadow={1} extras={false} />
+                          <b>+{V3.econ.BOT_WIN_BY_DIFF[d.key]}</b>
+                          <span className="room-addbot-gems-u">WIN</span>
+                        </span>
+                      ) : (
+                        <span className="room-addbot-desc">{d.desc}</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -406,7 +483,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                     }}
                   >
                     <span className="room-difficulty-name">{diff.label}</span>
-                    <span className="room-difficulty-desc">{difficultyDesc(diff.key)}</span>
+                    <span className="room-difficulty-desc">{difficultyDesc(diff.key).split(' · ').map((part) => <span key={part} className="room-difficulty-part">{part}</span>)}</span>
                   </button>
                 ))}
               </div>
@@ -416,6 +493,10 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
           </>
         )}
 
+        </div>
+        </div>
+
+        <div className="room-foot">
         {/* A bounced start (server rejection: room full, game already going, etc.)
             re-enables the button via the effect above - surface WHY right next to
             START so the host isn't left guessing. Host-only (only they see START);
@@ -424,6 +505,11 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
           <div className="room-error" role="alert">{serverError}</div>
         )}
 
+        {autoSec != null ? (
+          <div className="room-autostart" role="status" data-testid="room-autostart">
+            {autoSec > 0 ? <>STARTS IN <b>{autoSec}</b></> : 'STARTING…'}
+          </div>
+        ) : null}
         {isHost ? (
           <button
             className="room-start-btn"
@@ -441,7 +527,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
               : 'START GAME'}
             {SEASON2 && canStart && !startPending ? <span className="room-start-mode">{gameTypeLabel(room.gameType)}</span> : null}
           </button>
-        ) : (
+        ) : autoSec != null ? null : (
           <div className="room-waiting-msg">WAITING FOR HOST...</div>
         )}
         </div>

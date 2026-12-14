@@ -3,7 +3,7 @@
 // separate from the JSX components means adding a 7th game later is a
 // one-entry addition here, not a structural change to GameCard.jsx.
 //
-// `artKey` must match an exported component name in GameArt.jsx -
+// `artKey` (cards without painted `artLayers`) must match an exported component name in GameArt.jsx -
 // GameCard looks it up dynamically rather than each game having its own
 // hardcoded SVG inline.
 
@@ -12,11 +12,15 @@
 // `node --test`, which is the repo's unit runner. See gameData.test.js.
 import { SAT_RUSH_ENABLED } from './satRush/config.js';
 import { WORD_RACE_ENABLED } from './race/config.js';
+import { ODDBALL_ART } from './oddball/art.js';
+import { MODE_NAME, MODE_NAME_CARD } from './oddball/name.js';
 
 const BASE_GAMES = [
   {
     id: 'word-bomb',
     artKey: 'WordBombArt',
+    // Andy oct14 art run: the painted card (public/cards/wb-*.webp) replaces the code-drawn scene
+    artLayers: { bg: '/cards/wb-bg.webp', hero: '/cards/wb-hero.webp', fx: '/cards/wb-fx.webp' },
     name: 'WORD\nBOMB',
     description: 'USE THE LETTERS BEFORE TIME RUNS OUT.',
     baseColor: '#FF6B3D',
@@ -34,6 +38,8 @@ const BASE_GAMES = [
   {
     id: 'category-blitz',
     artKey: 'CategoryBlitzArt',
+    // Andy oct14 art run: the painted card — the brain + buzzer stand higher (the buzzer is at the art's bottom)
+    artLayers: { bg: '/cards/cb-bg.webp', hero: '/cards/cb-hero.webp', fx: '/cards/cb-fx.webp', heroY: '-19%', heroScale: 0.7 },
     name: 'CATEGORY\nBLITZ',
     // THE CARD SAYS "BLITZ". `name` stays the full title — it is what the mode dialog shows
     // and what the card's aria-label reads out, and neither is width-constrained. The CARD is:
@@ -41,8 +47,9 @@ const BASE_GAMES = [
     // name gets, so this one card was set 8px smaller than the rest at every width (14.2 vs
     // 22.3 at 390, 12 vs 16 at 360) purely because its longest word is longer. Shorter word,
     // same size as its neighbours. Nothing else reads cardName; id/routes/SEO are untouched.
-    cardName: 'BLITZ',
-    description: 'NAME AS MANY AS YOU CAN. IF IT’S ON THE LIST, IT SCORES.',
+    // Andy oct14 "category blitz only says blitz on game card": the card shows the full CATEGORY / BLITZ again (the
+    // card's name fit shrinks the longer word to fit, like any long name)
+    description: 'EVERY CATEGORY HAS ITS TOP ANSWERS. HIT ONE, IT SCORES.',
     baseColor: '#3DA8FF',
     iconBg: '#fff',
     badgeText: 'SOLO/MULTI', // no spaces — matches Word Bomb's badge and fits the pill (fix/qa-sweep §3)
@@ -65,6 +72,10 @@ const BASE_GAMES = [
 const SAT_RUSH_GAME = {
   id: 'sat-rush',
   artKey: 'SatRushArt',
+  // nov2 (design audit: SAT was drawn in CSS boxes next to fully painted siblings): the painted 3-layer card, kept IN the
+  // manga sub-style (cream paper, black ink, halftone, violet the one spot colour) — the rooftop with its WANTED posters,
+  // the dictionary bounty hunter (a paper-white knockout rim keeps it off the ink), torn posters + pages on hover
+  artLayers: { bg: '/cards/sat-bg-v2.webp', hero: '/cards/sat-hero-v2.webp' }, // nov2 v2: flash-cartoon test panic (Andy: v1 read as AI slop, the hero floated)
   name: 'SAT\nRUSH',
   description: 'SAT VOCAB, ARCADE SPEED. SOLO.',
   baseColor: '#F2EFE7', // off-white paper (not pure white — that reads disabled)
@@ -87,7 +98,18 @@ const SAT_RUSH_GAME = {
 // house 4px black outline.
 const CHAIN_GAME = {
   id: 'chain',
-  artKey: 'ChainArt',
+  // Andy oct24 "redesign chain and fuse game cards" — the painted, COMPONENT card: the vault backdrop, the chain-link
+  // brawler, hover FX, and PARTS for its act (cardLayers/cardActs.js ACTS.chain): the lasso whips, the vault flash
+  // blows out where the chain snapped, two broken links fly off. Parts sit in card % (centre x / y, width).
+  artLayers: {
+    bg: '/cards/ch-bg.webp', hero: '/cards/ch-hero-v2.webp', fx: '/cards/ch-fx.webp', heroY: '-6%', heroScale: 0.8, // dec6 v2: a teal bomb LEAPING a chain of stepping tiles (Andy: v1 read as brainrot)
+    act: 'chain',
+    parts: [
+      { id: 'flash', src: '/cards/ch-flash.webp', x: 49, y: 19, w: 58, under: true },
+      { id: 'link', src: '/cards/ch-link.webp', x: 40, y: 22, w: 28 },
+      { id: 'link2', src: '/cards/ch-link.webp', x: 60, y: 20, w: 24 },
+    ],
+  },
   name: 'CHAIN',
   description: "EACH WORD STARTS ON THE LAST ONE'S LETTER.",
   // LOWERED 20 -> 2 (was 15 before 150a885 raised it). The LV15->20 / LV22->25 raise was
@@ -96,9 +118,10 @@ const CHAIN_GAME = {
   // reasoning survives contact with an acquisition push: a gate measured in thousands of typed
   // letters is a wall in front of a first session, not a reward curve. CHAIN and FUSE are now
   // reachable inside the first couple of games — see FUSE below and progress/modeAccess.js.
-  // N1 (Andy oct2 ~22:40): EXACTLY LV50 — Andy's number, not a sim estimate. A mode you've played is
+  // Andy oct9: EXACTLY LV25 (was LV50, N1 oct2) — Andy's number, not a sim estimate. A mode you've played is
   // never locked again (progress/modeAccess.js), so nobody who already plays CHAIN loses it.
-  unlockLevel: 50,
+  // This is the ONE source: every "UNLOCKS AT LV n" (GameCard, LockedPreviewDialog, MobileMenu) reads it.
+  unlockLevel: 25,
   baseColor: '#2EFFE0', // teal field (the mode's accent)
   iconBg: '#0D2B28', // dark teal so the cyan link icon reads
   badgeText: 'SOLO',
@@ -110,10 +133,21 @@ const CHAIN_GAME = {
 };
 const FUSE_GAME = {
   id: 'fuse',
-  artKey: 'FuseArt',
+  // Andy oct24: the painted, COMPONENT card — the fireworks storeroom, the sneaky firecracker (shh), hover FX, and
+  // PARTS for its act (ACTS.fuse): a tiptoe two-step, the fuse FLARES (flash + spark) and coughs a smoke puff. The
+  // pieces ride the hero's frame (onHero), placed on its fuse tip.
+  artLayers: {
+    bg: '/cards/fu-bg.webp', hero: '/cards/fu-hero-v2.webp', fx: '/cards/fu-fx.webp', heroY: '-4%', heroScale: 0.7, // dec6 v2: a yellow bomb SNEAKING a tile, fuse almost gone
+    act: 'fuse',
+    parts: [
+      { id: 'flash', src: '/cards/fu-flash.webp', x: 84, y: 11, w: 44, onHero: true },
+      { id: 'spark', src: '/cards/fu-spark.webp', x: 84.5, y: 11, w: 30, onHero: true },
+      { id: 'smoke', src: '/cards/fu-smoke.webp', x: 79, y: 14, w: 24, onHero: true },
+    ],
+  },
   name: 'FUSE',
   description: 'SNEAK THE LETTERS INTO A WORD. BEAT THE FUSE.',
-  unlockLevel: 100, // N1 (Andy oct2 ~22:40): EXACTLY LV100 — Andy's number. Played = never locked (modeAccess.js).
+  unlockLevel: 50, // Andy oct9: EXACTLY LV50 (was LV100, N1 oct2) — Andy's number. Played = never locked (modeAccess.js).
   baseColor: '#FFE94A', // yellow field (the mode's accent)
   iconBg: '#2A1A0E', // burnt-cord dark so the flame icon reads
   badgeText: 'SOLO',
@@ -131,12 +165,15 @@ const FUSE_GAME = {
 const WORD_RACE_GAME = {
   id: 'word-race',
   artKey: 'WordRaceArt',
+  // nov2 (design audit: RACE was the one neon card still drawn in CSS / SVG): the painted 3-layer card —
+  // the neon starting-line stadium, the sprinting keycap racer, and flying keycaps + checkered scraps on hover
+  artLayers: { bg: '/cards/race-bg-v2.webp', hero: '/cards/race-hero-v2.webp' }, // nov2 v2: a letter tile sprinting the track (v1 cut its feet off)
   name: 'WORD\nRACE',
   cardName: 'RACE',
   description: 'SAME WORDS FOR EVERYONE. FIRST TO 25.', // H6: not "25 WINS" (the currency)
   baseColor: '#FF4FA3',
   iconBg: '#1a0b2e',
-  badgeText: 'MULTI',
+  badgeText: 'SOLO/MULTI', // takes bots: playable alone (Andy oct28)
   badgeBg: '#000',
   badgeColor: '#FF4FA3',
   textColor: '#000',
@@ -144,15 +181,39 @@ const WORD_RACE_GAME = {
   enabled: true,
 };
 
-// SAT RUSH (when enabled) keeps slot 3; CHAIN + FUSE are the new slots 4 and 5,
-// so the stagger/rotation rules keyed to those slots land on the new cards.
+// ODDBALL (dec6, replaced MINER — Andy: "the miner is horribly built … rebuilding"): the solo rare-answer game. Name the
+// answer nobody else will; the rarer it is, the more it scores. TODAY'S 6 (one shared set a day + a share card) and
+// ENDLESS. The card skips the mode dialog (Homepage handleOpenDialog): one tap and the first prompt is up.
+const ODDBALL_GAME = {
+  id: 'oddball',
+  artKey: 'WordRaceArt',
+  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '0%', heroScale: 1 },
+  name: MODE_NAME,
+  cardName: MODE_NAME_CARD, // two lines like WORD / BOMB
+  description: 'NAME THE ANSWER NOBODY ELSE WILL.',
+  baseColor: '#12B7C4',
+  iconBg: '#2a0b4e',
+  badgeText: 'SOLO/MULTI',
+  badgeBg: '#000',
+  badgeColor: '#C58BFF',
+  textColor: '#000',
+  descColor: '#2a0b4e',
+  enabled: true,
+};
+
+// WORD BOMB, CATEGORY BLITZ, ODDBALL, then SAT RUSH and the solo modes.
 export const GAMES = [
   ...BASE_GAMES,
+  ODDBALL_GAME, // always the 3rd card (Andy dec9): ALWAYS_SHOWN below keeps it there
   ...(SAT_RUSH_ENABLED ? [SAT_RUSH_GAME] : []),
   CHAIN_GAME,
   FUSE_GAME,
   ...(WORD_RACE_ENABLED ? [WORD_RACE_GAME] : []),
 ];
+
+// The modes the desktop menu's six never drop, whatever you play most (progress/menuModes.js): the first three, so
+// ODDBALL is the 3rd card for everyone.
+export const ALWAYS_SHOWN = ['word-bomb', 'category-blitz', 'oddball'];
 
 // THE FEATURED MODE, DERIVED — the same flag GameCard reads to draw the ribbon, so the menu
 // cannot point at one card and quote another. The XP-bar hint under the bar ("N WORDS TO LEVEL

@@ -221,10 +221,11 @@ QUIET-BY-DEFAULT law (same spirit as the menu's "idle = remove"):
 - **Speed lines are endgame-only** (hidden until the final "spell-along" stage).
 - **Beat response = the violet plate rattling ~1px** further off-register for ~120ms
   (scaled by `--beat-intensity`). That is the entire beat response — no page flash.
-- **Stamps / the SILVER negative-reprint invert / the miss page-tear are EVENTS** —
-  they enter, land, and are gone; nothing new loops while a state holds. SILVER TONGUE
-  is expressed by INVERSION (the page reprints ink-on-paper → paper-on-ink), not by
-  added elements. `prefers-reduced-motion` turns stamps into opacity fades and kills
+- **Stamps / the miss page-tear / the 3-2-1 / the poster change are EVENTS** — they
+  enter, land, and are gone; nothing new loops while a state holds. The 3-2-1 is three
+  ink numerals stamped on a fresh sheet (the screentone plate slides in off-register),
+  then the sheet is PULLED off the first poster; between words the stamped poster slides
+  off and the next is dealt in. Paper moving, never a fade. `prefers-reduced-motion` turns stamps into opacity fades and kills
   the flashes/rattle; state stays legible (shape + text, never colour alone).
 
 WANTED-POSTER structure (the play screen is ONE bounty poster — `WordCard`; the
@@ -236,13 +237,11 @@ ESCAPEE):
   **DESCRIPTION** = the gloss, **KNOWN ALIASES** = the root line with cousins in
   muted violet; a root-null word omits the ALIASES row) → mugshot **SLOTS**
   (centred) → the **REWARD** footer (the multiplier lives HERE — the bounty is the
-  ante: reward + ante note + pips + drain bar) → fine print.
+  ante: the multiplier + its drain bar, nothing that repeats them) → fine print.
 - Event framing is print, not corner tags: **deep cut** = the MOST WANTED header
-  + a red deep-cut overline (`--redink`); **revenant** = an ESCAPED overprint (a
-  red double-ruled stamp slapped across the header at ~4°, HELD for the whole word
-  as a state marker, reading `ESCAPED ×N — REWARD DOUBLED`); clear/miss = the
-  corner STAMP; silver = the whole poster reprints in negative (invert extends to
-  every poster element). The cover is a newspaper FRONT PAGE — gazette name, the
+  + a heavy frame rule; **revenant** = an ESCAPED overprint in the header, HELD for
+  the whole word (`ESCAPED ×N — REWARD ×2`) + a broken frame rule; clear = a STAMP
+  across the settled poster, which leaves with it; a miss = the re-encode card. The cover is a newspaper FRONT PAGE — gazette name, the
   SAT RUSH masthead, a ruled dateline, the paper PLAY button — and nothing else:
   Play opens the MODE SELECT (two paper cards, **BRIEFING** and **LINEUP**, one
   line each; the last choice preselected with the violet plate). The old
@@ -252,12 +251,10 @@ ESCAPEE):
   mode: BRIEFING teaches by making you study, LINEUP by the suspects narrowing.)
 - Sanctioned copy (the bounty voice — keep it, don't drift): clear **CAPTURED!!**
   (alt **CLOSE!**), miss **ESCAPED!!**, revenant **ESCAPED ×N — REWARD DOUBLED**,
-  deep cut **MOST WANTED** header, silver **SILVER TONGUE!**; ante note **ANTE —
-  CAPTURE NOW FOR MORE** / final **LAST CALL — IT'S PRINTING** (briefing) ·
-  **LAST CALL — TWO LEFT** (lineup); the spell-along row **MUGSHOT PRINTING… · 1×
-  SCRAPS** (briefing only); the LINEUP suspect panel **SUSPECTS · N STANDING**
+  deep cut **MOST WANTED** header; the REWARD label turns **LAST CALL** (red ink) at the
+  final stage; **LAST WORD** / **LAST LIFE** flags; the LINEUP suspect panel **SUSPECTS · N STANDING**
   with a **CLEARED** alibi stamp on eliminated suspects; results entry stamp
-  **CASE CLOSED**; the miss line "the fugitive was X — it'll be back". (Verbs are
+  **CASE CLOSED**. (Verbs are
   CAPTURE, not ANSWER.)
 
 ---

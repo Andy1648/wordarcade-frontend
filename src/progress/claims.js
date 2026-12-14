@@ -21,6 +21,7 @@
 import { grantWins } from './wins.js';
 import { storedLevel } from './xp.js';
 import { startBoost } from './boost.js';
+import { grantGems } from './gemsCore.js';
 // PROGRESSION v3 (SEASON2, default OFF — Andy phase 3: "no wins for ranking up, and remove ALL menu claim
 // notifications. Every claim lives in ACHIEVEMENTS and pays gems"): with the flag ON nothing enters this inbox —
 // achievement / rank / layer / collection / welcome claims are CUT (v3/achievements.js pays gems for play
@@ -31,7 +32,7 @@ export const CLAIMS_KEY = 'taw.claims';
 
 // E4 (Andy oct2 evening: "TOO MANY REWARDS"). Only ACHIEVEMENTS and STATS milestones (rank-ups) go
 // through the claim inbox. Everything else either applies at once, silently, or is cut:
-//   inbox    achievement, rank                   — the rewards worth a moment
+//   inbox    achievement, rank, weekprize        — the rewards worth a moment
 //   instant  code, boost                         — typing the code IS the claim (BOOST starts now)
 //            mark                                — owned on unlock; the MARKS button's NEW dot says so
 //            layer (forge / stars / auto / marks) — the system simply opens
@@ -40,7 +41,7 @@ export const CLAIMS_KEY = 'taw.claims';
 //                                                   crossed, itemised on that run's receipt like any bonus,
 //                                                   and the COLLECTION tab's "+N WINS" stays true
 //   cut      welcome back                        — a gift for being away; wins come only from playing (O9)
-const INBOX_KINDS = new Set(['achievement', 'rank']);
+const INBOX_KINDS = new Set(['achievement', 'rank', 'weekprize']); // weekprize (Andy oct12): a top-10 week is worth a moment
 const CUT_KINDS = new Set(['welcome']);
 export function claimPolicy(kind, id) {
   if (INBOX_KINDS.has(kind)) return 'inbox';
@@ -55,11 +56,13 @@ export const CLAIM_KINDS = {
   achievement: 'ACHIEVEMENT',
   collection: 'COLLECTION',
   welcome: 'WELCOME BACK',
-  rank: 'RANK UP',
+  rank: 'NEW TITLE',
   mark: 'NEW MARK',
   layer: 'NEW SYSTEM',
   code: 'CODE',
   boost: 'BOOST',
+  gemcode: 'GEMS',
+  weekprize: 'WEEKLY TOP 10',
 };
 
 // Per-kind side effects of claiming (a NEW MARK becomes owned, …). Registered by the owning module.
@@ -218,7 +221,19 @@ export function claimAll() {
 // A 'boost' claim starts (or extends) the BOOST timer: ×meta.mult on every mode for meta.min minutes.
 registerClaimHandler('boost', (c) => {
   const m = (c && c.meta) || {};
-  startBoost(m.mult, m.min);
+  startBoost(m.mult, m.min, undefined, !!m.od);
+});
+
+// ---- GEMS codes (Andy oct10, migration 030): pay through the one gem door ------------------------------------------
+registerClaimHandler('gemcode', (c) => {
+  const m = (c && c.meta) || {};
+  grantGems(m.gems, 'code', { detail: c && c.id });
+});
+
+// ---- WEEKLY TOP 10 (Andy oct12, migration 034): the server paid the place once; claiming it banks the gems -------------
+registerClaimHandler('weekprize', (c) => {
+  const m = (c && c.meta) || {};
+  grantGems(m.gems, 'weekly', { detail: c && c.id });
 });
 
 // ---- NEW SYSTEM layers (STEP 49 reveal moments) -------------------------------------------------

@@ -77,6 +77,7 @@
   line-height: 1;
   color: #ffe94a;
   -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill; /* dec13: the stroke goes BEHIND the fill — drawn over it, it buried a phone's +13.9M in black */
   text-shadow: 4px 4px 0 #000;
 }
 .wins-earned-label {
@@ -125,3 +126,8 @@
     font-size: var(--fs-h1);
   }
 }
+
+/* dec12: the pre-game 3-2-1 (.countdown-overlay, z 50) dims EVERYTHING under it; the pill and the WPM chip ride z 60
+   for the rest of the game, so while the countdown is up they drop under its scrim instead of glowing on top of it. */
+body:has(.countdown-overlay) .wins-hud,
+body:has(.countdown-overlay) .wpm-hud { z-index: 49; }

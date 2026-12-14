@@ -11,14 +11,15 @@ export const MODES = {
     // start (audit #4). JOIN (with a code) stays as the secondary action in ModeDialog.
     // C2: PLAY SOLO now leads this dialog, so a second button called just "PLAY" read as the same
     // thing twice. It opens a room you share — say so.
-    create: 'WITH FRIENDS',
+    // Andy oct8: the three actions read SOLO / CREATE ROOM / JOIN — say what each one does.
+    create: 'CREATE ROOM',
   },
   blitz: {
     accent: '#3DA8FF', bg: ['#052a4a', '#03101f'], anim: 'streaks',
     chip: 'SOLO/MULTI', t1: 'CATEGORY', t2: 'BLITZ',
-    liner: 'IF IT’S ON THE LIST, IT SCORES.',
-    // PLAY (not CREATE) — see the note on bomb above.
-    create: 'PLAY',
+    liner: 'NAME THE TOP ANSWERS. 30 SECONDS.',
+    // Andy oct10: CREATE ROOM + JOIN, the same two buttons as every room mode.
+    create: 'CREATE ROOM',
   },
   // Solo modes (CHAIN / FUSE). `solo: true` flips ModeDialog to a single PLAY
   // button. `name` is the whole-word title (these aren't a two-word split).
@@ -32,12 +33,24 @@ export const MODES = {
   // a private room to share, and JOIN WITH CODE.
   race: {
     accent: '#FF4FA3', bg: ['#3a0620', '#16030c'], anim: 'streaks',
-    chip: 'MULTI', t1: 'WORD', t2: 'RACE',
+    chip: 'SOLO/MULTI', t1: 'WORD', t2: 'RACE',
     // H6: race/config.js RACE_WORDS = 25 whole words, the same for everyone. (It said "SAME LETTERS.
     // FIRST TO 12 WINS." — wrong number, wrong unit, and "WINS" read as the currency.)
     liner: 'SAME WORDS. FIRST TO 25.',
-    create: 'PRIVATE ROOM',
+    create: 'CREATE ROOM',
     lead: 'QUICK MATCH',
+  },
+  // SAT RUSH (Andy oct8: "should be a popup as well"): the same dialog as CHAIN / FUSE, but its PLAY is the
+  // mode pick — BRIEFING or LINEUP — so the old cover + PICK YOUR BEAT pages are skipped from the menu.
+  sat: {
+    accent: '#FFE94A', bg: ['#2b2620', '#120f0b'], anim: 'streaks', solo: true,
+    chip: 'SOLO', name: 'SAT RUSH', t1: 'SAT', t2: 'RUSH',
+    liner: 'TYPE THE WORD BEFORE IT SPELLS ITSELF.',
+    create: 'PLAY',
+    choices: [
+      { id: 'briefing', label: 'BRIEFING', line: 'STUDY 5 WORDS, THEN HUNT THEM' },
+      { id: 'lineup', label: 'LINEUP', line: 'NO STUDY · PICK FROM THE SUSPECTS' },
+    ],
   },
   fuse: {
     accent: '#FFE94A', bg: ['#3a2a06', '#160f03'], anim: 'flame', solo: true,

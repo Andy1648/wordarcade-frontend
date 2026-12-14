@@ -55,12 +55,16 @@
   z-index: 1;
   height: 44px;
   box-sizing: border-box;
-  background: var(--k-well);
+  /* NIGHT oct8 #8: the empty track carries a static hard-stop hatch (flat bands, no blend) so the bar reads as a
+     physical channel; the fill (scaleX) stays one solid yellow, so the Oct 2 glide is untouched */
+  background-color: var(--k-well);
+  background-image: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(255, 255, 255, 0.06) 8px 14px);
   border: var(--k-ink-l) solid var(--k-ink);
   box-shadow: 5px 5px 0 var(--k-ink);
   transform: skewX(var(--k-skew-bar));
   overflow: hidden;
 }
+.kx-track { position: absolute; inset: 0; overflow: hidden; }
 .kx-fill {
   position: absolute;
   inset: 0;
@@ -68,6 +72,8 @@
   transform: scaleX(0);
   background: var(--k-yellow);
 }
+/* the GHOST (NIGHT oct8 #3): a pale flat layer under the fill — it jumps to the target, the fill follows */
+.kx-ghost { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: #FFF6B8; opacity: 0.55; }
 .kx-fill-hi { position: absolute; left: 0; right: 0; top: 3px; height: 3px; background: var(--k-yellow-hi); }
 /* the level-wrap sweep: one band that rests offscreen left; FX.barSweep carries it across */
 .kx-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; background: var(--k-white); transform: translateX(-100%); opacity: 0; pointer-events: none; }
@@ -87,8 +93,104 @@
 .kx-read-s { margin: 0 6px; font-size: var(--fs-k20); color: var(--k-dim); -webkit-text-stroke: var(--k-stroke-l) var(--k-ink); paint-order: stroke fill; }
 .kx-read-u { margin-left: 6px; font-size: var(--fs-k16); color: var(--k-yellow); -webkit-text-stroke: var(--k-stroke-m) var(--k-ink); paint-order: stroke fill; }
 
+/* LV INSIDE (NIGHT oct8 #1b): the LV numeral rides the bar's own plate at its left edge — an ink slab the full bar
+   height, its right edge the bar's skew; the track (fill + sweep) starts after it, so 0 % still reads as empty. */
+.kx.is-lvin { --kx-plate: max(92px, calc(var(--kx-lv-ch, 1) * 19px + 44px)); } /* grows with the digits (nov30: LV 4,321 clipped) */
+.kx.is-lvin .kx-track { left: var(--kx-plate); }
+.kx-lvplate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--kx-plate);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--k-panel);
+  border-right: var(--k-ink-m) solid var(--k-ink);
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+.kx-lvplate-in { display: flex; align-items: baseline; gap: 5px; transform: skewX(12deg); }
+.kx.is-lvin .kx-lvplate .kx-lv-k { margin-right: 0; font-size: var(--fs-k14); color: var(--k-dim); -webkit-text-stroke: 0; }
+.kx.is-lvin .kx-lvplate .kx-lv-n { font-size: var(--fs-k26); color: var(--k-yellow); -webkit-text-stroke: 0; text-shadow: none; }
+
 @media (max-width: 600px) {
   .kx-lv-n { font-size: var(--fs-k44); }
   .kx-bar { height: 36px; }
   .kx-read-n { font-size: var(--fs-k20); }
 }
+
+/* JUICE P1 — the GOAL plate (goal-gradient): the next reward rides the bar's RIGHT end, the mirror of the LV plate.
+   The track and the readout stop short of it. NEAR (the last 10 % of a level) is a static recolour, never a loop. */
+.kx.is-goal { --kx-goalw: max(74px, calc(var(--kx-goal-ch, 1) * 19px + 40px)); }
+.kx.is-goal .kx-track { right: var(--kx-goalw); }
+.kx.is-goal .kx-read { right: calc(var(--kx-goalw) + 14px); }
+.kx-goal {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--kx-goalw);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--k-panel);
+  border-left: var(--k-ink-m) solid var(--k-ink);
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+.kx-goal-in { display: flex; align-items: baseline; gap: 4px; transform: skewX(12deg); }
+.kx-goal .kx-lv-k { margin-right: 0; font-size: var(--fs-k14); color: var(--k-dim); -webkit-text-stroke: 0; }
+.kx-goal-n { font-size: var(--fs-k26); color: var(--k-dim); }
+/* NEAR: the next level lights up — yellow plate, ink numeral (Andy: no glow, no gradient) */
+.kx.is-near .kx-goal { background: var(--k-yellow); }
+.kx.is-near .kx-goal .kx-lv-k,
+.kx.is-near .kx-goal-n { color: var(--k-ink); }
+
+@media (max-width: 600px) {
+  .kx.is-goal { --kx-goalw: max(52px, calc(var(--kx-goal-ch, 1) * 15px + 14px)); }
+  .kx.is-goal .kx-read { right: calc(var(--kx-goalw) + 8px); }
+  .kx-goal .kx-lv-k { display: none; }
+  .kx-goal-n { font-size: var(--fs-k20); }
+  .kx.is-goal .kx-read-u { display: none; }
+}
+
+/* NEAR MISS (Andy oct22): in the last stretch of a level the readout becomes "38 KEYS TO LV 8" — the bar is nearly full (yellow)
+   by then, so the line is INK on the fill; one finite pop-in (transform / opacity), nothing at rest. The XP readout stays in
+   the DOM (the climb writes to it). Phones keep just "38 KEYS" — the plate beside it already says which level. */
+.kx.has-near .kx-read { opacity: 0; }
+/* Andy oct22 "5 bars … and then 0/5 again": the bar IS the read-out — no "n / m XP" over it at rest. The figure stays in
+   the DOM (the climb writes it, tests read it); the NEAR countdown is the only number the bar ever shows. */
+.kx-read { display: none; }
+.kx-near {
+  position: absolute; right: 18px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap;
+  font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k20); color: var(--k-ink);
+  transform: skewX(12deg); animation: kx-near-in 260ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.kx.is-goal .kx-near { right: calc(var(--kx-goalw) + 24px); }
+.kx-near-to { margin-left: .4em; }
+@keyframes kx-near-in { from { opacity: 0; transform: skewX(12deg) translateY(6px) scale(.9); } to { opacity: 1; transform: skewX(12deg); } }
+@media (max-width: 600px) {
+  .kx.is-goal .kx-near { right: calc(var(--kx-goalw) + 14px); }
+  .kx-near { font-size: var(--fs-k16); }
+  .kx-near-to { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kx-near { animation: none; } }
+
+/* LEVEL CHEST (oct22): a small gem badge pinned over the goal plate's top-right corner when the next level pays a chest —
+   the painted gem + "+10", ink on cyan, a hard offset shadow; static (the plate's own bump / slam carry the motion). */
+.kx-goal-chest {
+  position: absolute; top: -22px; right: -12px; z-index: 3; display: inline-flex; align-items: center; gap: 2px;
+  padding: 1px 7px 1px 3px; font-family: var(--k-display); font-size: var(--fs-k14); color: var(--k-ink);
+  background: #2EFFE0; border: 2px solid #0d0618; border-radius: 8px; box-shadow: 2px 2px 0 #000; transform: rotate(6deg);
+  white-space: nowrap; pointer-events: none;
+}
+.kx-goal-chest img { width: 20px; height: 20px; object-fit: contain; }

@@ -42,15 +42,39 @@ export function newRequestId() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+/**
+ * Where local lands after a GRANTED server rebirth / ascension: the server's new count, but never below local + 1.
+ * A grant must never LOWER local progress (BETTERTHANANDY oct19): a board row left at R0 by the pre-054 "lower push =
+ * reset" bug can't climb back (a submit never raises rebirths), so lb_rebirth answered 1 and landing on it took a R26
+ * save to R1. The row stays the server's business; the save only ever goes up.
+ */
+export function grantTarget(server, local) {
+  const s = Number(server);
+  const l = Number(local);
+  const next = (Number.isFinite(l) && l > 0 ? Math.floor(l) : 0) + 1;
+  return Number.isFinite(s) && s > next ? Math.floor(s) : next;
+}
+
 /** The RPC isn't deployed (PostgREST PGRST202 / a 404): the client keeps the local rebirth. */
 export function isNotDeployed(err) {
   const m = String((err && (err.code || err.message)) || '');
   return /PGRST202|http_404|Could not find the function/i.test(m);
 }
+/** daan (oct27): the server ANSWERED with an error (a 4xx: no_profile, a bad argument …) — retrying the same id can never
+ *  succeed, so it is not "offline". Kept as offline before, the unanswered id blocked EVERY board push for good (settle
+ *  said "still unanswered" forever) and the row froze. 408 / 429 are transient (the request may still land). */
+export function isServerRefusal(err) {
+  const st = Number(err && err.status);
+  return st >= 400 && st < 500 && st !== 408 && st !== 429 && !isNotDeployed(err);
+}
+/** serverEnabled()'s answer when a NAMED player's caps probe failed: refuse as offline, never rebirth locally (a local
+ *  rebirth the server never sees left the board row behind the save for good — daan oct27). */
+export const SERVER_UNREACHABLE = 'offline';
 
 /**
  * @param {object} d
- * @param {() => Promise<boolean>} d.serverEnabled   profile + board on + lb_caps.rebirth_rpc (fresh probe)
+ * @param {() => Promise<boolean|'offline'>} d.serverEnabled   profile + board on + lb_caps.rebirth_rpc (fresh probe);
+ *   'offline' = a named player whose probe failed (refused, never a local rebirth)
  * @param {() => Promise<boolean>} d.pushStats       push current stats (waits out the 5 s board throttle if needed)
  * @param {(fn:string, body:object) => Promise<any>} d.call  the RPC (throws on HTTP error, err.code = message)
  * @param {() => string|null} d.secret
@@ -103,6 +127,10 @@ export function makeRebirthFlow(d) {
         clearPending(key);
         return { ok: false, reason: 'not_ready' };
       }
+      if (isServerRefusal(e)) {
+        clearPending(key);
+        return { ok: false, reason: 'error' };
+      }
       return { ok: false, reason: 'offline', pending: p }; // keep the id: the retry re-sends the SAME one
     }
     if (!res || typeof res !== 'object') return { ok: false, reason: 'offline', pending: p };
@@ -124,7 +152,7 @@ export function makeRebirthFlow(d) {
   function applyServer(res, key) {
     const p = res.pending;
     let out;
-    if (!p || d.localRebirths() === p.from) out = { ...d.applyLocal(Number(res.rebirths)), applied: true };
+    if (!p || d.localRebirths() === p.from) out = { ...d.applyLocal(grantTarget(res.rebirths, d.localRebirths())), applied: true };
     else out = { rc: d.localRebirths(), stars: 0, applied: false }; // already applied by an earlier settle
     clearPending(key); // AFTER the apply: dying in between re-sends the id, and the `from` check skips a 2nd apply
     return out;
@@ -141,14 +169,16 @@ export function makeRebirthFlow(d) {
     busy = true;
     try {
       let server = false;
-      try { server = await d.serverEnabled(); } catch { server = false; }
+      try { server = await d.serverEnabled(); } catch { server = SERVER_UNREACHABLE; }
+      if (server === SERVER_UNREACHABLE) return { ok: false, reason: 'offline', mode: 'server' };
       if (!server) return localRebirth();
       try { await d.pushStats(); } catch { /* the server checks whatever it has */ }
       const res = await request('lb_rebirth', PENDING_REBIRTH_KEY);
       if (res.reason === 'not_ready') return localRebirth();
       if (res.ok) {
         const a = applyServer(res, PENDING_REBIRTH_KEY);
-        return { ok: true, mode: 'server', rc: Number(res.rebirths), stars: a.stars, applied: a.applied, replay: !!res.replay };
+        // rc = the LOCAL count it landed on (grantTarget), never a stale-low row's answer
+        return { ok: true, mode: 'server', rc: Number(a.rc), stars: a.stars, applied: a.applied, replay: !!res.replay };
       }
       const { pending: _p, ...rest } = res;
       void _p;
@@ -174,7 +204,8 @@ export function makeRebirthFlow(d) {
     busy = true;
     try {
       let server = false;
-      try { server = await d.serverEnabled(); } catch { server = false; }
+      try { server = await d.serverEnabled(); } catch { server = SERVER_UNREACHABLE; }
+      if (server === SERVER_UNREACHABLE) return { ok: false, reason: 'offline', mode: 'server' };
       if (!server) return localAscend();
       try { await d.pushStats(); } catch { /* the server checks whatever it has */ }
       const res = await request('lb_ascend', PENDING_ASCEND_KEY);
@@ -251,7 +282,14 @@ export function rebirthRefusalText(res) {
   }
   if (res.reason === 'wait') {
     const s = Math.max(1, Math.ceil(Number(res.retry_in) || 0));
+    // 039: the daily cap can be hours away — say hours then
+    if (s >= 3600) return `DAILY LIMIT — NEXT REBIRTH IN ${Math.floor(s / 3600)}H ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}M`;
     return `NEXT REBIRTH IN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  if (res.reason === 'words') {
+    // 035: game words since the last rebirth (menu typing never counts)
+    const n = Math.max(1, Number(res.need) - Number(res.have) || 1);
+    return `PLAY ${formatNum(n)} MORE ${n === 1 ? 'WORD' : 'WORDS'} IN A GAME FIRST`;
   }
   if (res.reason === 'rate') return 'TOO FAST — TRY AGAIN';
   if (res.reason === 'offline') return 'COULDN’T REACH THE SERVER — TRY AGAIN';

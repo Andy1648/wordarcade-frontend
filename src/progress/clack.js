@@ -8,7 +8,6 @@
 // no-immediate-repeat rule and an ODD count so it never lines up with typing rhythm — timbre
 // variation is what actually kills the machine-gun feel. The existing pitch (0.94–1.06) and gain
 // (±12%) jitter are kept EXACTLY (already tasteful — not widened). DEFAULT OFF (school-lab audience).
-import { getEquippedSoundPack } from './shop.js';
 import { ensureCtx, audioCtx, masterNode, registerVoice } from '../audio/audioCore.js';
 
 // Sound params keyed by the equipped SOUND PACK. `silent` is null — plays nothing (its shop
@@ -125,7 +124,11 @@ function voice(ctx, when, cfg, rate, gainJitter, gainScale, cutoffMul) {
 // position (capped +24 semitones). Non-blocking; no-op if disabled. NEVER blocks the keydown handler.
 export function playClack(step = 0) {
   if (!enabled) return;
-  const cfg = PARAMS[getEquippedSoundPack()];
+  press(PARAMS.thock, step); // the one click (SOUND PACKS retired nov2 — no pack to pick)
+}
+
+// one keypress (+ its scheduled release) in the timbre `cfg`, `step` up the pentatonic ladder
+function press(cfg, step) {
   if (!cfg) return; // 'silent' pack — plays nothing; multiplier still applies
   if (!ensureCtx()) return;
   const ctx = audioCtx();

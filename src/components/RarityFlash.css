@@ -42,3 +42,6 @@
     opacity: 0;
   }
 }
+
+/* CHAIN + FUSE: low on the card, under the typing box. At 30% the word landed straight across the field on a short laptop. */
+.solo-root .rarity-flash { top: 80%; font-size: var(--fs-h1); }

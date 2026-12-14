@@ -10,6 +10,9 @@
 // reject nudges the input. NO infinite animation: the mascot's idle breathe is switched off inside
 // .wr-root (WordRace.css). Under reduced motion nothing moves and every fact is still on screen as
 // text: the lane counts (7/12), the countdown number, the reject reason, the placings.
+import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
+import { copyText } from '../share/copyText.js';
+import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import Mascot from '../components/Mascot';
@@ -37,10 +40,26 @@ import './WordRace.css';
 import { noteTypedLetters } from '../progress/letterXp.js';
 import RebirthReadyButton from '../components/RebirthReadyButton.jsx';
 import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems';
+import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
+import { XpEarnedLine, useGameXpRunMark } from '../components/xp/XpEarned';
 import { payGameResult } from '../progress/gems';
+import { grantGems } from '../progress/gemsCore';
+import { V3 } from '../progress/season';
 import { otherSeatIds } from '../progress/seats';
+import { minWordsFor } from '../progress/wins';
+import { usePlayClock } from '../progress/playClock.js';
+import { WatchPill, WatchBar, WatchersChip } from '../components/watch/WatchBits.jsx';
+import FitText from '../components/kit/FitText.jsx';
+import ComboMeter from '../components/ComboMeter';
+import { TierSlam } from '../components/FeelLadder';
+import { heatTier } from '../juice/ladder';
+import { recordBestStreak } from '../solo/bestStreak.js';
+import CastArt from '../cast/CastArt.jsx';
+import useSeatHeroes from '../cast/useSeatHeroes.js';
 
 // H4: the WINNER popup — its own lazy chunk (shared with GameScreen), fetched only on a win.
+// THE PROGRESS PARADE on the race-over (nov14: every mode's end screen; results/ResultsParade.jsx) — its own lazy chunk
+const ResultsParade = lazyWithReload(() => import('../components/results/ResultsParade.jsx').catch(() => ({ default: () => null })), 'ResultsParade');
 const WinnerPopup = lazyWithReload(() => import('../components/WinnerPopup'), 'WinnerPopup');
 
 const ACCENT = '#FFE94A';
@@ -66,6 +85,14 @@ function useNow(active) {
   return now;
 }
 
+/** A watcher's hero line: who leads and how far (a tie names the first). Pure. */
+export function leaderLine(racers, target) {
+  const live = (racers || []).filter((r) => !r.left);
+  if (!live.length) return 'THE FIELD LEFT';
+  const top = live.reduce((a, b) => (b.index > a.index ? b : a));
+  return top.index > 0 ? `${String(top.name || '').toUpperCase()} LEADS · ${top.index}/${target}` : 'THEY ARE OFF';
+}
+
 export default function WordRaceScreen({
   race,
   myId,
@@ -78,8 +105,15 @@ export default function WordRaceScreen({
   onLocalReject,
   onRematch,
   onLeave,
+  watchOnly = false, // SPECTATE (nov9): watching a public race from the room list - never a racer
+  watchers = 0, // how many are watching (room_update.watchers)
+  roomPlayers = null, // room_update.players: every player's equipped hero (set_hero)
 }) {
+  const heroOf = useSeatHeroes(roomPlayers, myId);
+  usePlayClock(); // TIME PLAYED on the profile (Andy oct21: race time was never counted)
   const [text, setText] = useState('');
+  const overRef = useRef(null); // the race-over panel: the parade's tap-to-skip surface + its fit box
+  const [overNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
   const [shakeSeq, setShakeSeq] = useState(0);
   const inputRef = useRef(null);
   const status = race ? race.status : 'countdown';
@@ -98,6 +132,23 @@ export default function WordRaceScreen({
   const nextFragment = me && race ? race.fragments[myIndex + 1] || null : null;
   const upcoming = wordsMode && race ? race.fragments.slice(myIndex + 1, myIndex + 5) : [];
   const used = useMemo(() => new Set(race?.myWords || []), [race?.myWords]);
+
+  // THE PERFECT STREAK (nov12, the Word Bomb pass — Andy: "they need to feel benefits of playing"): words in a row typed with
+  // no wrong letter and no reject. A typo or a reject breaks it (the shatter says so at 4+). Local and display-only: it pays
+  // nothing and never reaches the server. The race-over names the run's best and whether it beat your record.
+  const [streak, setStreak] = useState(0);
+  const [brk, setBrk] = useState({ key: 0, count: 0 });
+  const streakRef = useRef(0);
+  const dirtyRef = useRef(false); // a wrong letter was typed on the word in hand
+  const peakRef = useRef(0);
+  const setStreakTo = (n) => {
+    const had = streakRef.current;
+    streakRef.current = n;
+    if (n > peakRef.current) peakRef.current = n;
+    if (n === 0 && had >= 2) setBrk((b) => ({ key: b.key + 1, count: had }));
+    setStreak(n);
+  };
+  const breakStreak = () => { if (streakRef.current > 0) setStreakTo(0); };
 
   // CHALLENGE LINK (race/challenge.js, spec challenge-link.md v1). A RECEIVED challenge always works
   // (no flag): read once from the boot stash. It lives for ONE race — the race it was opened for —
@@ -118,6 +169,11 @@ export default function WordRaceScreen({
   useEffect(() => {
     setSentIndex(0);
     setText('');
+    streakRef.current = 0;
+    peakRef.current = 0;
+    dirtyRef.current = false;
+    setStreak(0);
+    setBrk({ key: 0, count: 0 });
   }, [seed]);
   // A rejected word (only possible if the race ended under it) hands the cursor back to the server.
   useEffect(() => {
@@ -131,8 +187,13 @@ export default function WordRaceScreen({
     // ENTIRE WORDS clear the box the moment the word is typed (sendWord), so a late accept must not
     // wipe the NEXT word already being typed.
     if (result.accepted) {
+      if (!result.local) noteAcceptedWord(result.word, { mode: 'race' }); // THE UNLISTED (oct20): any mode
       if (!wordsMode) setText('');
-    } else setShakeSeq((n) => n + 1);
+      if (!wordsMode && !result.local) setStreakTo(streakRef.current + 1); // ENTIRE WORDS count at the send (sendWord)
+    } else {
+      setShakeSeq((n) => n + 1);
+      breakStreak();
+    }
     // Only a NEW result should act — resultSeq is the event counter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultSeq]);
@@ -142,6 +203,8 @@ export default function WordRaceScreen({
   }, [live]);
 
   function sendWord(word) {
+    setStreakTo(dirtyRef.current ? 0 : streakRef.current + 1);
+    dirtyRef.current = false;
     setSentIndex(myIndex + 1);
     setText('');
     onSubmit(word);
@@ -158,6 +221,11 @@ export default function WordRaceScreen({
     if (live && !finished && fragment && clean.toLowerCase() === fragment) {
       sendWord(fragment);
       return;
+    }
+    // a wrong letter breaks the streak the moment it is typed (fixing it does not mend it)
+    if (live && fragment && clean && !fragment.startsWith(clean.toLowerCase()) && !dirtyRef.current) {
+      dirtyRef.current = true;
+      breakStreak();
     }
     setText(clean);
     if (hasBreak && clean) submitWord(clean);
@@ -196,16 +264,30 @@ export default function WordRaceScreen({
   const standings = over?.standings || [];
   const myPlace = standings.find((s) => s.id === myId)?.place || null;
   const iWon = !!over && over.winnerId === myId;
+  const [peak, setPeak] = useState(null);
+  useEffect(() => { setPeak(over && !watchOnly ? recordBestStreak('race', peakRef.current) : null); }, [!!over, watchOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // GEMS (Andy oct5): this race's ledger mark (taken as each race goes live) and ONE payout at race over — the
   // standings rank everyone, a racer placed below me is beaten. READ-ONLY on the race (gems.payGameResult dedupes).
   const gemsSince = useGemsRunMark(live);
+  const xpSince = useGameXpRunMark(live); // GAME XP (oct21): this race's words
+  const speedPaid = useRef(new Set());
   useEffect(() => {
-    if (!over) return;
+    if (!over || watchOnly) return; // a watcher played nothing: no result, no speed gems
     const mine = standings.find((s) => s.id === myId);
     const myPl = mine ? mine.place : Infinity;
     const rivals = standings.filter((s) => s.id !== myId).map((s) => ({ id: s.id, isBot: !!s.isBot, beaten: Number.isFinite(s.place) && s.place > myPl }));
-    payGameResult({ key: `race-${seed || ''}-${over.winnerId || ''}`, iWon, rivals, selfIds: otherSeatIds(), mode: 'word-race' });
+    const key = `race-${seed || ''}-${over.winnerId || ''}`;
+    payGameResult({ key, iWon, rivals, selfIds: otherSeatIds(), mode: 'word-race' });
+    // SPEED GEMS (season 2, Andy oct10 "for the word race it can be based on speed"): every racer, 1 gem per 2 words a
+    // minute (v3/econ raceSpeedGems), timed from GO to the race's end. Once per race (the same key payGameResult dedupes).
+    const E = V3.econ;
+    if (E && E.raceSpeedGems && race?.goAt && !speedPaid.current.has(key)) {
+      speedPaid.current.add(key);
+      const min = Math.max(1 / 6, (Date.now() - race.goAt) / 60000); // never below 10 s (a dropped clock can't pay ×∞)
+      const n = E.raceSpeedGems(((race.myWords || []).length) / min);
+      if (n > 0) grantGems(n, 'speed', { mode: 'word-race' });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
@@ -248,17 +330,15 @@ export default function WordRaceScreen({
         await navigator.share({ text, url });
         return;
       }
-    } catch {
-      /* cancelled / unsupported — fall through to the clipboard */
+    } catch (err) {
+      // a closed share sheet is the player's choice — don't also copy behind their back (dec12); anything else falls through
+      if (err && err.name === 'AbortError') return;
     }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShareLabel('COPIED');
-      clearTimeout(shareTimerRef.current);
-      shareTimerRef.current = setTimeout(() => setShareLabel(null), 1600);
-    } catch {
-      /* clipboard blocked — nothing else to offer */
-    }
+    // the clipboard (or the old execCommand copy); a failure SAYS so instead of doing nothing (dec12)
+    const ok = await copyText(`${text} ${url}`);
+    setShareLabel(ok ? 'COPIED' : 'COPY FAILED');
+    clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = setTimeout(() => setShareLabel(null), 1600);
   }
 
   const rejectCopy = result && !result.accepted
@@ -268,7 +348,8 @@ export default function WordRaceScreen({
     : null;
 
   return (
-    <div className="wr-root wall-surface" data-race-status={status}>
+    <div className="wr-root wall-surface" data-race-status={status} data-heat={live && !over ? heatTier(streak) : 0}>
+      <div className="wr-heat" aria-hidden="true" />
       <header className="wr-head">
         <span className="wr-chip">WORD RACE</span>
         {challenge && (
@@ -280,6 +361,8 @@ export default function WordRaceScreen({
           {status === 'over' ? 'FINISHED' : clockText(timeLeft)}
         </span>
         <div className="wr-head-actions">
+          {watchOnly ? <WatchPill /> : null}
+          <WatchersChip n={watchers} />
           {audioSlot}
           <button type="button" className="wr-btn wr-btn-ghost" onClick={onLeave}>
             LEAVE
@@ -299,7 +382,7 @@ export default function WordRaceScreen({
               data-racer-index={r.index}
             >
               <span className="wr-lane-name">
-                <span className="wr-lane-name-txt">{r.name}</span>
+                <FitText className="wr-lane-name-txt" translate="no">{r.name}</FitText>
                 {isMe && <span className="wr-tag wr-tag-me">YOU</span>}
                 {r.isBot && <span className="wr-tag">BOT</span>}
                 {r.left && <span className="wr-tag">LEFT</span>}
@@ -311,7 +394,8 @@ export default function WordRaceScreen({
                   ))}
                 </div>
                 <div className="wr-runner-slide" aria-hidden="true">
-                  <Mascot pose={won || r.index >= target ? 'celebrate' : 'run'} size={36} className="wr-runner" />
+                  {/* each racer runs as THEIR hero (nov12: every lane wore the same mascot) */}
+                  <CastArt className="wr-runner" id={heroOf(r.id)} live={false} sizes="48px" data-hero={heroOf(r.id)} />
                 </div>
               </div>
               <span className="wr-lane-count">
@@ -327,6 +411,13 @@ export default function WordRaceScreen({
           <div className="wr-hero" aria-live="polite">
             {/* GEMS: the drop pop — one pooled node inside this positioned hero (aria-hidden itself) */}
             <GemPop />
+            {/* THE STREAK rides the word to type and grows with the tier; one pooled tier slam above it */}
+            {!watchOnly && live && !finished ? (
+              <>
+                <div className="wr-streak"><ComboMeter count={streak} brk={brk} /></div>
+                <div className="wr-feel" aria-hidden="true"><TierSlam count={streak} /></div>
+              </>
+            ) : null}
             {counting ? (
               <>
                 <span className="wr-count" key={Math.ceil(goIn / 1000)}>
@@ -336,13 +427,15 @@ export default function WordRaceScreen({
                     human rival; keyed on the race seed so a rematch announces it again. */}
                 {hasHumanRival(racers, myId) && <MatchWinBanner key={seed || 'race'} mode="word-race" />}
               </>
+            ) : watchOnly ? (
+              <span className="wr-hero-done" data-testid="watch-leader">{leaderLine(racers, target)}</span>
             ) : finished ? (
               <span className="wr-hero-done">FINISHED — WAITING ON THE FIELD</span>
             ) : fragment && wordsMode ? (
               <>
                 <span className="wr-sr">Type the word {fragment}</span>
                 {/* The word, lit as you type it: typed-right letters in the accent, a wrong letter red. */}
-                <span className="wr-typeword" aria-hidden="true">
+                <span className="wr-typeword" aria-hidden="true" style={{ '--ch': Math.max(fragment.length, text.length) }}>
                   {fragment.split('').map((ch, i) => {
                     const t = text[i] ? text[i].toLowerCase() : null;
                     const cls = t == null ? '' : t === ch ? ' is-ok' : ' is-bad';
@@ -369,7 +462,11 @@ export default function WordRaceScreen({
             ) : null}
           </div>
 
+          {watchOnly ? (
+            <WatchBar>YOU&apos;RE WATCHING · A SEAT OPENS IF THEY RACE AGAIN</WatchBar>
+          ) : (<>
           <form className={`wr-form${shakeSeq ? ` wr-shake-${shakeSeq % 2}` : ''}`} onSubmit={submit}>
+            <UnlistedSlot />
             <input
               ref={inputRef}
               className="wr-input"
@@ -387,9 +484,8 @@ export default function WordRaceScreen({
               spellCheck={false}
               enterKeyHint="send"
             />
-            <button type="submit" className="wr-btn wr-btn-go" disabled={!live || finished || !text.trim()}>
-              SEND
-            </button>
+            {/* Andy oct8: no SEND button — the exact word sends itself; ENTER / the keyboard's send key
+                still submits the form. */}
           </form>
           <p className={`wr-toast${rejectCopy ? ' is-reject' : ''}`} role="status" data-reason={result && !result.accepted ? result.reason : ''}>
             {rejectCopy || (result && result.accepted ? `✓ ${result.word.toUpperCase()}` : ' ')}
@@ -397,11 +493,12 @@ export default function WordRaceScreen({
           <p className="wr-earn" aria-label="Earned this race">
             +{formatNum(earned?.wins || 0)} WINS
           </p>
+          </>)}
         </section>
       )}
 
       {over && (
-        <section className="wr-over" aria-live="polite">
+        <section className="wr-over" aria-live="polite" ref={overRef}>
           {/* H4: WINNER popup — a pointer-events:none layer inside this results panel. */}
           {iWon && winnerPay && (
             <Suspense fallback={null}>
@@ -412,7 +509,9 @@ export default function WordRaceScreen({
             <Mascot pose={iWon ? 'celebrate' : 'panic'} emote={iWon ? 'celebrate' : 'slump'} size={96} />
             <div>
               <h2 className="wr-over-title">
-                {iWon ? 'YOU WIN!' : over.winnerId ? `${ordinal(myPlace || standings.length)} PLACE` : 'NO FINISHERS'}
+                {watchOnly
+                  ? (over.winnerId ? `${String(standings.find((s) => s.id === over.winnerId)?.name || 'SOMEONE').toUpperCase()} WINS` : 'NO FINISHERS')
+                  : iWon ? 'YOU WIN!' : over.winnerId ? `${ordinal(myPlace || standings.length)} PLACE` : 'NO FINISHERS'}
               </h2>
               {verdict ? (
                 <p className={`wr-over-why wr-verdict${verdict.win ? ' is-win' : ''}`} data-testid="challenge-verdict">
@@ -427,14 +526,16 @@ export default function WordRaceScreen({
               )}
             </div>
           </div>
+          {peak && peak.run >= 2 ? (
+            <p className="wr-peak" data-heat={heatTier(peak.run)} data-testid="race-peak">
+              <b>{formatNum(peak.run)}</b> PERFECT IN A ROW{peak.isNew ? <>{' '}<i>· NEW RECORD</i></> : peak.best > peak.run ? <>{' '}<i>{`· RECORD ${formatNum(peak.best)}`}</i></> : null}
+            </p>
+          ) : null}
           <ol className="wr-standings">
             {standings.map((s) => (
               <li key={s.id} className={s.id === myId ? 'is-me' : ''} data-standing-id={s.id}>
                 <span className="wr-st-place">{ordinal(s.place)}</span>
-                <span className="wr-st-name">
-                  {s.name}
-                  {s.isBot ? ' (BOT)' : ''}
-                </span>
+                <FitText className="wr-st-name" translate="no">{`${s.name}${s.isBot ? ' (BOT)' : ''}`}</FitText>
                 <span className="wr-st-words">{plural(s.words, 'WORD')}</span>
               </li>
             ))}
@@ -443,17 +544,24 @@ export default function WordRaceScreen({
           <p className="wr-earn wr-earn-final">
             {(earned?.wins || 0) > 0
               ? <>YOU BANKED +{formatNum(earned?.wins || 0)} WINS</>
-              : <>NO WINS THIS RACE — 3 WORDS START THE BANK</>}
+              : <>NO WINS THIS RACE — {minWordsFor()} WORDS START THE BANK</>}
           </p>
+          {/* GAME XP this race (oct21) — under the wins, hidden when none */}
+          <XpEarnedLine since={xpSince} />
           {/* GEMS earned this race — always its own line, never hidden (Andy oct5) */}
           <GemsEarnedLine since={gemsSince} />
+          <ContractDoneLine since={gemsSince} />
+          {/* THE PROGRESS PARADE: the quests / contract / league rows this race moved, in the panel's flow */}
+          {watchOnly ? null : <Suspense fallback={null}><ResultsParade cardRef={overRef} inFlow narrow={overNarrow} gemsSince={gemsSince} /></Suspense>}
           <div className="wr-over-actions">
             {/* REBIRTH READY → ×5 FOREVER (Andy oct3): first, when the gate is reached — leaves through
                 the race's EXISTING onLeave (the room leave path); the menu runs the rebirth + ceremony. */}
-            <RebirthReadyButton onGo={onLeave} />
-            <button type="button" className="wr-btn wr-btn-go" onClick={onRematch} disabled={rematchPending}>
-              {isHost ? 'RACE AGAIN' : 'BACK TO LOBBY'}
-            </button>
+            {watchOnly ? null : <RebirthReadyButton onGo={onLeave} />}
+            {watchOnly ? null : (
+              <button type="button" className="wr-btn wr-btn-go" data-parade-again onClick={onRematch} disabled={rematchPending}>
+                {isHost ? 'RACE AGAIN' : 'BACK TO LOBBY'}
+              </button>
+            )}
             <button type="button" className="wr-btn wr-btn-ghost" onClick={onLeave}>
               MENU
             </button>
@@ -470,7 +578,7 @@ export default function WordRaceScreen({
           </div>
           {/* NEAR-MISS (dormant, ?nearmiss=1): race has no claim prompt, so it takes the same slot
               under the exits; tapping it is RACE AGAIN. */}
-          <NearMiss mode="word-race" onPlay={onRematch} disabled={rematchPending} />
+          {watchOnly ? null : <NearMiss mode="word-race" onPlay={onRematch} disabled={rematchPending} />}
         </section>
       )}
     </div>

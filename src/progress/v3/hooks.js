@@ -3,31 +3,40 @@
 // live game's eager chunk carries no v3 logic at all (payload ratchet, e2e/payload-budget.spec.js). The setters take
 // one-letter keys (that is what keeps them small); each swap object below names what it replaces. Imports the live
 // modules it extends — this chunk loads after them, so there is no cycle at evaluation time.
-import { keyTierCost as keyTierCostV, doRebirth, getRebirths, getKeyTier, saveRebirths, saveKeyTier, saveProgress, loadProgress, rebirthThreshold, rebirthMult, roundWordXp, finiteCap } from '../xp.js';
+import { powerPriceUnlockMult } from './unlocks.js';
+import { keyTierCost as keyTierCostV, doRebirth, getRebirths, getKeyTier, saveRebirths, saveKeyTier, saveProgress, rebirthThreshold, rebirthMult, roundWordXp, finiteCap } from '../xp.js';
 import { MARK_TIERS } from '../marks.js';
 import { POP_STYLES, SOUND_PACKS, getOwned, saveOwned, equip, itemById, isOwned } from '../shop.js';
 import { getWins } from '../wins.js';
-import { loadGemState, saveGemState, tellBalance, grantGems, PER_PLAYER_BEATEN as LIVE_PER_PLAYER } from '../gemsCore.js';
-import { statOf, mainMultOf, loadRollState, wornMarkId, markBaseXp, TIER_MAIN, TIER_PCT, ROLL_MARKS, statBaseValue } from '../markRollsCore.js';
+import { loadGemState, saveGemState, tellBalance, grantGems } from '../gemsCore.js';
+import { statOf, mainMultOf, loadRollState, wornMarkId, markBaseXp, TIER_MAIN, TIER_PCT, ROLL_MARKS, statBaseValue, statHits } from '../markRollsCore.js';
+import { noteRebirthPerks } from '../markPerks.js'; // FIREBIRD's AFTERPARTY on the season-2 rebirth door
 import {
-  cosmeticGemPrice, canAscend, starsForAscend, xpPerLetter as xpPerLetterV3, WINS_BASE, WORD_REF, starMult, powerXpMult,
-  rebirthMult as rebirthMultV3, rebirthGate, powerCostAt, rebirthGems, DROP_CHANCE, DROP_MIN, DROP_MAX, BOT_WIN,
-  PER_PLAYER_BEATEN, ROLL_PRICE, STREAK_BONUS, modeMult, levelAfterRebirth, MARK_MULT,
+  cosmeticGemPrice, popGemPrice, canAscend, starsForAscend, xpPerLetter as xpPerLetterV3, WINS_BASE, WORD_REF, powerXpMult,
+  rebirthMult as rebirthMultV3, rebirthGate, powerCostAt, rebirthGems, LEVEL_UP, DROP_CHANCE, DROP_MIN, DROP_MAX, BOT_WIN, BOT_WIN_BY_DIFF,
+  winnerPot, ROLL_PRICE, STREAK_BONUS, modeMult, MARK_MULT,
 } from './econ.js';
 import { needV3, creditXpV3 } from './curve.js';
 import { getStarsV3, saveStarsV3, mark2Id, saveMark2Id, bumpCounter, maxCounter, S2_PREFIX } from './store.js';
+import { bumpHeroWin } from '../../cast/heroWins.js';
 import { featureOpen } from './unlocks.js';
+import { unlistedEntry, ownsUnlistedId } from '../../unlisted/unlistedIds.js'; // a leaf
+import { hardestBot } from '../botDiff.js';
 import { liveRankV3 } from './ranks.js';
 import { stockXpMult } from './stock.js'; // the SHOP's STOCK timed effects (P3)
+import { takeLevelChests } from './levelChest.js'; // LEVEL CHESTS: every 5th level of a climb (Andy oct22)
+import { readBoostSlot } from '../boost.js';
+import { frenzyXpMult } from '../frenzy.js'; // FUSE FRENZY = ×5 XP per key for 5 min in season 2 (Andy oct8)
 
+export const LV_GEMS_KEY = `${S2_PREFIX}lvgems`; // { r, peak }: the climb whose levels have paid LEVEL_UP gems (Andy oct10)
 export const SERVER_FLAG_KEY = `${S2_PREFIX}server`; // the server hook's note (read at the NEXT boot)
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 const pos = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
 
-// MARKS (PROGRESSION FINAL): the MAIN multiplier by tier — COMMON ×1.1 · RARE ×1.25 · EPIC ×1.5 · LEGENDARY ×2 ·
-// MYTHIC ×3 · SECRET ×5. marks.js MARK_TIERS holds the part above ×1 (the live season's LEGENDARY ×3 / MYTHIC ×10 /
+// MARKS (PROGRESSION FINAL): the MAIN multiplier by tier — RARE ×1.4 (the floor — GEAR POOL v2 removed COMMON) · EPIC ×1.8 · LEGENDARY ×3 ·
+// MYTHIC ×10 · SECRET ×25 (GEAR OP, Andy oct9 — was ×1.25 / 1.5 / 2 / 3 / 5; LEGENDARY+ raised to the live season oct11). marks.js MARK_TIERS holds the part above ×1 (the live season's LEGENDARY ×3 / MYTHIC ×10 /
 // SECRET ×25); this lazy chunk loads only with the SEASON2 flag, so the live numbers are untouched with it off.
-// The roll stats read the same ladder as a percent (markRollsCore TIER_PCT: +10 / +25 / +50 / +100 / +200 / +400 %).
+// The roll stats read the same ladder as a percent (markRollsCore TIER_PCT: +40 / +80 / +200 / +900 / +2,400 %).
 // NUMBERS AUDIT (Andy item 5): every ROLLED mark's stat (markRollsCore ROLL_MARKS[].stat) was sized from TIER_PCT
 // when that module LOADED — before this chunk re-tiered it — so in season 2 a LEGENDARY +% WINS / XP mark still paid
 // +200% (×3, FINAL ×2), a SECRET +2,400% (×25, FINAL ×5) and a MYTHIC +90 BASE (×10, FINAL ×3), on the card AND in the
@@ -50,32 +59,33 @@ applyFinalMarkTiers();
 
 // ---- xp.js (__v3) ---------------------------------------------------------------------------------------------------
 export const xpSwap = {
-  a: needV3, // needAt: XP for the next level = 400 × 1.06^(level−1) (closed-form carry)
-  b: powerXpMult, // keyXpMult: POWER 2.5^P
-  // rebirthPow: 2^R × (1 + ★) — the receipt's REBIRTH row (and the shop's ×N → ×N) carries ★ in season 2
-  c: (rc) => rebirthMultV3(rc) * starMult(getStarsV3()),
-  /** levelXpPerLetter: (10 + mark base) × 2.5^POWER × 2^R × (1 + ★) × MARK. */
+  a: needV3, // needAt: XP for the next level = 100 × 1.15^(level−1) (closed-form carry)
+  b: powerXpMult, // keyXpMult: the KEY ladder ×1, 2, 5 … 1000, then ×2.15 a tier
+  c: (rc) => rebirthMultV3(rc), // rebirthPow: 3^R — the receipt's REBIRTH row (and the shop's ×N → ×N)
+  /** levelXpPerLetter: (10 + mark base) × KEY × 3^R × MARK (× OVERDRIVE through the callers' boostMult). */
   d(keyTier, rebirthCount, markMult = 1, baseAdd) {
     return xpPerLetterV3({
       power: fin(keyTier, getKeyTier()),
       rebirths: fin(rebirthCount, getRebirths()),
-      stars: getStarsV3(),
       mark: pos(markMult, 1),
       markBase: baseAdd === undefined ? markBaseXp() : pos(baseAdd, 0),
-    }) * stockXpMult(); // the STOCK's +25% XP · 10 MIN (×1 when none is running)
+    }) * stockXpMult() * frenzyXpMult(); // the STOCK's +25% XP · 10 MIN, and a FRENZY's ×5 (×1 when none runs)
   },
-  // modePower: the FINAL MODE table (WB / Blitz ×1 · RACE ×1.5 · CHAIN ×2 · SAT ×3 · FUSE ×1) — the receipt reads it
+  // modePower: the FINAL MODE table (WB / Blitz ×1 · RACE ×1.5 · CHAIN ×2 · SAT ×5 · FUSE ×1) — the receipt reads it
   j: (mode) => modeMult(mode),
-  e: rebirthGate, // tableRebirthThreshold: LV > 25 × (R+1) → the level needed is 25 × (R+1) + 1 (no grandfathering)
-  f: () => (WINS_BASE * 10) / WORD_REF, // keyTierXp: 22 wins a 5-letter word = 44 a letter in the receipt's ×10 units
-  g: powerCostAt, // keyTierCostAt: P → P+1 costs 300 × 8^P wins
-  h: (state, gain) => creditXpV3(state, gain), // creditXp: O(1) carry — levels reach the thousands
-  /** xpPerWord (×10 "XP" units): (22 + mark) × len/5 × MODE × 2^R × (1 + ★) × MARK × BOOST (× FRENZY on FUSE). */
+  e: rebirthGate, // tableRebirthThreshold: LV ≥ 15 + 18·R (no grandfathering)
+  f: () => (WINS_BASE * 10) / WORD_REF, // keyTierXp: 10 wins a 5-letter word = 20 a letter in the receipt's ×10 units
+  g: (t) => { const c = powerCostAt(t); const k = powerPriceUnlockMult(); return k === 1 ? c : Math.round(c * k); }, // keyTierCostAt: T → T+1 costs 150 × 5^T wins (× 0.75 from R15 — REBIRTH ROAD)
+  h: (state, gain) => creditXpV3(state, gain), // creditXp: O(1) carry
+  /** xpPerInput (v4 "SIMPLE"): a MENU key pays the FULL rate — 1 × 2^T × 3^R × MARK (× BOOST / OVERDRIVE through the
+   *  caller's markMult). No ×0.2 share, no rounding, no floor: T1 = 2 a key, T2 = 4. The ONLY source of XP. */
+  k: ({ keyTier, rebirthCount, markMult = 1, baseAdd } = {}) => xpSwap.d(keyTier, rebirthCount, markMult, baseAdd),
+  /** xpPerWord (×10 "XP" units): (10 + mark) × len/5 × MODE × 3^R × MARK × BOOST (× FRENZY on FUSE). */
   i({ mode = 'menu', rebirthCount, wordLength = 1, bonusMult = 1, baseWinsAdd = 0 } = {}) {
     const len = Math.floor(pos(wordLength, 1));
     // a worn +N BASE WINS mark scales the base by (10 + N) / 10, exactly as the live receipt shows it (wins.wordWinsBase)
     const base = ((WINS_BASE * 10) / WORD_REF) * ((10 + pos(baseWinsAdd, 0)) / 10);
-    return roundWordXp(finiteCap(base * len * modeMult(mode) * rebirthMultV3(fin(rebirthCount, getRebirths())) * starMult(getStarsV3()) * pos(bonusMult, 1)));
+    return roundWordXp(finiteCap(base * len * modeMult(mode) * rebirthMultV3(fin(rebirthCount, getRebirths())) * pos(bonusMult, 1)));
   },
 };
 
@@ -84,27 +94,29 @@ export const starsSwap = {
   a: () => 0, // starsForRebirth
   b: (level, rc) => ({ stars: 0, nextIn: Math.max(0, rebirthThreshold(rc) - level), badTime: false }), // rebirthAdvice
   c: () => ({ ok: false, locked: true }), // buyPerk: no star perks — ★ multiply XP and wins instead
-  /** rebirthWithStars: ONE rebirth — SPENDS 25 × (R+1) levels (the leftovers stay), R + 1, POWER kept. No gems,
-   *  no ★, no layer claim. (The server's lb_rebirth does the same subtraction on the stored row — 026.) */
+  /** rebirthWithStars: ONE rebirth — back to LV 1, R + 1 (×3 forever), KEY kept, +rebirthGems(R) gems. No ★, no layer claim.
+   *  (The server's lb_rebirth does the same on the stored row — 027.) */
   d() {
-    const left = levelAfterRebirth(loadProgress().level, getRebirths());
-    const rc = doRebirth(); // R + 1 (and the run's peak into records); it writes LV1 …
-    saveProgress({ level: left, intoLevel: 0 }); // … then the leftover levels land
+    const rc = doRebirth(); // R + 1 (and the run's peak into records); LV1
     bumpCounter('reb'); // ACHIEVEMENTS: REBIRTH (every climb)
+    gemsSwap.d(rc); // GEMS: 25 × the new R (Andy oct11 — levels no longer pay)
+    noteRebirthPerks(); // FIREBIRD's AFTERPARTY (GEAR EXPANSION oct21)
     return { rc, stars: 0 };
   },
   e: () => ({ keys: 0, forges: 0 }), // runAutomation: no AUTO-KEY / AUTO-FORGE (R2 unlocks AUTO ROLL)
 };
 
 /**
- * ASCEND (R = 10 + 5 × ★): rebirths and POWER → 0, level → 1, ★ + 1. `target` = the server's new ★ total (local
+ * ASCEND — HIDDEN in FINAL v2 (econ.canAscend is always false; lb_ascend refuses). Kept for later: R = 10 + 5 × ★ →
+ * rebirths and POWER → 0, level → 1, ★ + 1. `target` = the server's new ★ total (local
  * lands exactly on it), null = local. Returns { ok, stars, added } — ok:false below the ascension gate.
  */
 export function ascend(target = null) {
   const rb = getRebirths();
   const before = getStarsV3();
   if (target == null && !canAscend(rb, before)) return { ok: false, stars: before, added: 0 };
-  const after = Number.isFinite(target) && target >= 0 ? Math.floor(target) : before + starsForAscend(rb, before);
+  // a granted ascension never LOWERS ★ (a stale-low board row's answer — rebirthFlow.grantTarget, BETTERTHANANDY oct19)
+  const after = Number.isFinite(target) && target >= 0 ? Math.max(Math.floor(target), before + 1) : before + starsForAscend(rb, before);
   saveStarsV3(after);
   saveRebirths(0);
   saveKeyTier(0); // POWER resets on ascension (it is kept through rebirths)
@@ -121,17 +133,40 @@ export const gemsSwap = {
     const v = rng();
     return DROP_MIN + Math.floor((v >= 0 && v < 1 ? v : 0) * (DROP_MAX - DROP_MIN + 1));
   },
-  b: () => 0, // noteLevelReached: levels pay no gems in v3 (LEVEL_UP 0 — they reach millions)
+  /** noteLevelReached (Andy oct10 "more ways to get gems"): LEVEL_UP gems for each level above THIS CLIMB's peak — a
+   *  rebirth starts a new climb (levels pay again, bounded by the rebirth gate). The first sight of a climb (an
+   *  existing save at install, or a fresh rebirth) only records the level — nothing is back-paid. */
+  b(level) {
+    const L = Number.isFinite(level) ? Math.floor(level) : 0;
+    const rc = getRebirths();
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(LV_GEMS_KEY) || 'null'); } catch { st = null; }
+    const save = (o) => { try { localStorage.setItem(LV_GEMS_KEY, JSON.stringify(o)); } catch { /* blocked */ } };
+    if (!st || st.r !== rc) { save({ r: rc, peak: L }); return 0; } // a new climb: record, never back-pay
+    if (L <= st.peak) return 0;
+    const n = L - st.peak;
+    const chest = takeLevelChests(st.peak, L); // oct22: a small gem chest on each 5th level reached (daily-capped)
+    save({ r: rc, peak: L });
+    const gems = (LEVEL_UP > 0 ? n * LEVEL_UP : 0) + chest;
+    return gems > 0 ? grantGems(gems, 'level', { detail: `lv-${L}` }) : 0;
+  },
   c: ROLL_PRICE, // ROLL_PRICE_GEMS: 75
-  // noteRebirth: FINAL — a rebirth pays no gems (games only)
+  // noteRebirth: rebirthGems(rc) — 25 × R (Andy oct11); rebirthWithStars (xpSwap above) calls it
   d: (rc) => (rebirthGems(rc) > 0 ? grantGems(rebirthGems(rc), 'rebirth', { detail: Number.isFinite(rc) ? `rb-${rc}` : null }) : 0),
 };
 /** gems.gameResultPayout in season 2: the live payout re-priced on the v3 table. */
 export const flatStreak = (livePayout) => (o) => {
   const p = livePayout(o);
-  // the v3 table: bot win +18, +15 per player beaten, a FLAT +4 streak (the live lines carry 3 / 3 per player / +1×)
-  const v3 = { bot: () => BOT_WIN, placement: (l) => (l.amount / LIVE_PER_PLAYER) * PER_PLAYER_BEATEN, streak: () => STREAK_BONUS };
-  const lines = p.lines.map((l) => (v3[l.reason] ? { ...l, amount: v3[l.reason](l) } : l));
+  // the v3 table (Andy oct10): a bots-only win pays by the hardest bot (+15 / +30 / +60); a game with PEOPLE in it is
+  // WINNER TAKES ALL — 30 × the people playing (you included), nothing for a loss; a FLAT +4 streak.
+  const hb = hardestBot(o && o.rivals);
+  const self = new Set((o && o.selfIds) || []);
+  const people = ((o && o.rivals) || []).filter((r) => r && !r.isBot && !self.has(r.id)).length;
+  const v3 = { bot: () => (hb && BOT_WIN_BY_DIFF[hb]) || BOT_WIN, streak: () => STREAK_BONUS };
+  const lines = p.lines
+    .filter((l) => l.reason !== 'placement')
+    .map((l) => (v3[l.reason] ? { ...l, amount: v3[l.reason](l) } : l));
+  if (people > 0 && o && o.iWon) lines.unshift({ reason: 'placement', amount: winnerPot(people + 1) });
   return { ...p, lines, total: lines.reduce((t, l) => t + l.amount, 0) };
 };
 /** gems.payGameResult in season 2: the live pay + the BEAT BOTS / WIN MULTIPLAYER counters on a win. */
@@ -141,6 +176,7 @@ export const countingResult = (livePay) => (o = {}) => {
   if (o.iWon && !p.repeat && list.length) {
     const self = new Set(o.selfIds || []);
     bumpCounter(list.some((r) => r && !r.isBot && !self.has(r.id)) ? 'mp' : 'bots');
+    bumpHeroWin(); // GOLD variants: 100 wins with a hero (bots + online), counted for the equipped hero
   }
   return p;
 };
@@ -163,7 +199,8 @@ export function itemGemPrice(id) {
   const list = POP_STYLES.some((i) => i.id === id) ? POP_STYLES : SOUND_PACKS.some((i) => i.id === id) ? SOUND_PACKS : null;
   if (!list) return 0;
   const k = list.filter((i) => i.price > 0).findIndex((i) => i.id === id);
-  return k < 0 ? 0 : cosmeticGemPrice(k + 1);
+  if (k < 0) return 0;
+  return list === POP_STYLES ? popGemPrice(k + 1) : cosmeticGemPrice(k + 1);
 }
 export const shopSwap = {
   /** buy: a cosmetic for GEMS (equips it). Returns { ok, reason?, wins, gems }. */
@@ -211,27 +248,19 @@ export const rankSwap = {
 
 // ---- boost.js (__v3): the R3 unlock — a 2nd BOOST slot that runs alongside and multiplies ----------------------------
 export const BOOST2_KEY = `${S2_PREFIX}boost2`;
-function readSlot2() {
-  try {
-    const o = JSON.parse(localStorage.getItem(BOOST2_KEY) || 'null');
-    return o && Number(o.until) > 0 && Number(o.mult) > 1 ? { until: Number(o.until), mult: Number(o.mult) } : null;
-  } catch {
-    return null;
-  }
-}
 const slot2Mult = (now) => {
-  const b = readSlot2();
+  const b = readBoostSlot(BOOST2_KEY);
   return b && b.until > now ? b.mult : 1;
 };
 /** boost.js codeBoostMult / startBoost in season 2, wrapping the live ones (slot 1 stays theirs). */
 export const boostSwap = (liveMult, liveStart) => ({
   a: (now = Date.now()) => liveMult(now) * slot2Mult(now), // the 2nd slot multiplies
   /** while slot 1 runs and R3 opened the 2nd slot, a new boost runs there (extended like slot 1) */
-  b(mult, minutes, now = Date.now()) {
-    if (!(liveMult(now) > 1 && featureOpen('boost2'))) return liveStart(mult, minutes, now);
+  b(mult, minutes, now = Date.now(), od = false) {
+    if (!(liveMult(now) > 1 && featureOpen('boost2'))) return liveStart(mult, minutes, now, od);
     const m = Number(mult) > 1 ? Math.floor(Number(mult)) : 3;
     const min = Number(minutes) > 0 ? Number(minutes) : 10;
-    const cur = readSlot2();
+    const cur = readBoostSlot(BOOST2_KEY);
     const live = cur && cur.until > now;
     const next = { until: (live ? cur.until : now) + min * 60000, mult: live ? Math.max(cur.mult, m) : m };
     try {
@@ -244,20 +273,33 @@ export const boostSwap = (liveMult, liveStart) => ({
 });
 
 // ---- the R5 unlock: a 2nd MARK slot (+N% WINS / +N% XP only — minimal model) -----------------------------------
+/** Can this gear sit in the 2nd slot? An OWNED rolled gear, or an OWNED UNLISTED one (Andy oct19 "the unlisted gears
+ *  i have i cant equip as 2nd gear") — it has a stat of its own now, so it pays through the same door. */
+function owns2(id, s) {
+  if (!id) return false;
+  if (s && s.marks && s.marks[id]) return true;
+  return !!unlistedEntry(id) && ownsUnlistedId(id);
+}
 export function mark2Factor(kind, opts, s, wornId) {
   if (opts.markId !== undefined || !featureOpen('mark2')) return 1;
   const id2 = mark2Id();
-  if (!id2 || id2 === wornId || !(s && s.marks && s.marks[id2])) return 1;
+  if (!id2 || id2 === wornId || !owns2(id2, s)) return 1;
   const st2 = statOf(id2, s);
-  const m = st2 ? (st2.kind === kind ? 1 + st2.value / 100 : 1) : mainMultOf(id2, s);
+  const m = st2 ? (statHits(st2, kind, opts) ? 1 + st2.value / 100 : 1) : mainMultOf(id2, s); // a one-mode WINS gear pays in its mode
   return m > 0 ? m : 1;
 }
-/** Wear `id` in the 2nd MARK slot (R5+, an owned rolled mark, not the worn one; null empties it). */
+/** CRIT (markRollsCore.critTotals reads it as V3.c2): the 2nd slot's gear id when it counts — the same door as
+ *  mark2Factor (R5, an owned rolled gear that is not the worn MAIN) — else null. */
+export function mark2For(s, wornId) {
+  if (!featureOpen('mark2')) return null;
+  const id2 = mark2Id();
+  return id2 && id2 !== wornId && owns2(id2, s) ? id2 : null;
+}
+/** Wear `id` in the 2nd MARK slot (R5+, an owned rolled or UNLISTED gear, not the worn one; null empties it). */
 export function equipMark2(id) {
   if (!featureOpen('mark2')) return false;
   if (id == null) return saveMark2Id(null);
-  const s = loadRollState();
-  return !!(s && s.marks && s.marks[id]) && id !== wornMarkId() && saveMark2Id(id);
+  return owns2(id, loadRollState()) && id !== wornMarkId() && saveMark2Id(id);
 }
 
 // ---- the SERVER-FLAG hook (for later) ---------------------------------------------------------------------------
@@ -278,7 +320,7 @@ export function noteServerSeason(caps) {
 // at the storage layer, so the live modules carry no key logic (and the season-1 save is never touched). Patched once,
 // by install, before anything reads them (main.jsx renders after install). Named-property access (localStorage['k'])
 // and Object.keys see the raw keys (the e2e reads the season-1 save that way).
-export const S2_KEYS = ['taw.xp', 'taw.xpv10', 'taw.rebirths', 'taw.keytier', 'taw.wins', 'taw.winsLifetime', 'taw.winsCarry', 'taw.gems', 'taw.records', 'taw.rbgate', 'taw.claims'];
+export const S2_KEYS = ['taw.xp', 'taw.xpv10', 'taw.rebirths', 'taw.keytier', 'taw.wins', 'taw.winsLifetime', 'taw.winsCarry', 'taw.gems', 'taw.records', 'taw.rbgate', 'taw.claims', 'taw.overdrive'];
 const KEYSET = new Set(S2_KEYS);
 export const s2MapKey = (k) => (KEYSET.has(k) ? S2_PREFIX + String(k).slice(4) : k);
 /** Map the season-2 keys on `target` (default: Storage.prototype; the node shims pass their localStorage object). */
@@ -311,12 +353,9 @@ export function rawStorage(storage = globalThis.localStorage) {
   };
 }
 
-// ---- the menu (PROGRESSION FINAL): real dictionary words only — useXpCapture reads these through V3.hooks ------------
-export { createMenuWordJudge, menuWordXp } from './menuWords.js';
-
 // ---- AUTO REBIRTH (PROGRESSION FINAL — the R2 unlock): a toggle on the REBIRTH screen; Homepage runs it ------------------
 export const AUTO_REBIRTH_KEY = `${S2_PREFIX}autoRebirth`;
-/** Is AUTO REBIRTH on (and unlocked — R2, or any ★)? */
+/** Is AUTO REBIRTH on (and unlocked — R2)? */
 export function autoRebirthOn() {
   try {
     return featureOpen('autoRebirth') && localStorage.getItem(AUTO_REBIRTH_KEY) === '1';

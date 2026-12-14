@@ -112,14 +112,20 @@
 /* Promote ONLY while a transform/opacity animation is running (never on the idle node):
    the face composites its transform on hover/press and on each beat kick; the ::after
    beat-glow composites opacity on a kick. The two magnet wrappers are JS-toggled above. */
+/* The card face's own transform inputs are REGISTERED NON-INHERITED (dec12 perf). Unregistered, a custom property inherits:
+   every beat edge (html[data-beat] → --card-beat) and every hover (--card-hover / --card-tilt) restyled each card's WHOLE
+   layered subtree (~25 nodes a card, ~190 on the menu per beat edge, measured at 4x CPU). Registered with inherits:false they
+   change only the .game-card that reads them. Only .game-card reads these three — keep it that way (a descendant reading one
+   would now see the initial value). --cs is NOT registered: the roll screen's cells inherit it. */
+@property --card-beat { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-hover { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-tilt { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
 .game-card:hover,
 .game-card:focus-within,
 .game-card:active,
 html[data-beat='true'] .game-card {
   will-change: transform;
-}
-html[data-beat='true'] .game-card::after {
-  will-change: opacity;
 }
 
 /* BEAT PULSE — the card face consumes the shared beat clock (html[data-beat='true'] for
@@ -127,10 +133,10 @@ html[data-beat='true'] .game-card::after {
    by the kick strength so soft beats barely move. No new animation: it just retargets
    --card-beat and the face's existing 120ms transform transition eases in and back out. */
 html[data-beat='true'] .game-card {
-  --card-beat: calc(1 + 0.02 * var(--beat-intensity, 1));
+  --card-beat: calc(1 + 0.01 * var(--beat-intensity, 1)); /* oct15: halved */
 }
 html[data-beat='true'] .game-card.featured {
-  --card-beat: calc(1 + 0.03 * var(--beat-intensity, 1)); /* the flagship pulses harder */
+  --card-beat: calc(1 + 0.015 * var(--beat-intensity, 1)); /* the flagship pulses harder (oct15: halved) */
 }
 
 .game-card.dashed-border {
@@ -143,7 +149,7 @@ html[data-beat='true'] .game-card.featured {
 .game-card:hover {
   /* Speed every background animation up ~40% (see GameCardArt.css). */
   --spd: 0.6;
-  --card-hover: 1.06;
+  --card-hover: 1; /* Andy oct15: tilt, no jump-out (was 1.06) */
   --card-tilt: -1.6deg;
   box-shadow:
     inset 0 0 0 3px rgba(255, 255, 255, 0.62),
@@ -194,7 +200,6 @@ html[data-beat='true'] .game-card.featured {
 .game-card::after {
   /* Two tunables — easy to change: */
   --beat-glow-peak: 0.9;    /* peak opacity on a kick (then scaled by --beat-intensity) */
-  --beat-glow-blur: 22px;   /* neon bloom softness */
   content: '';
   position: absolute;
   inset: 0;
@@ -205,19 +210,11 @@ html[data-beat='true'] .game-card.featured {
   /* INSET so the neon blooms INWARD from the edge — an outer glow would be clipped
      by the card's overflow:hidden. The 2px spread keeps the inward rim from reading
      too faint. */
-  box-shadow: inset 0 0 var(--beat-glow-blur) 2px var(--card-glow, #fff);
+  box-shadow: inset 0 0 0 4px var(--card-glow, #fff); /* dec12 FLAT: a hard inner rim, no bloom */
 }
 
-/* One-shot per kick; data-beat is cleared between hits, so it re-fires cleanly. */
-html[data-beat='true'] .game-card::after {
-  animation: card-beat-glow 130ms ease-out;
-}
-
-@keyframes card-beat-glow {
-  0% { opacity: 0; }
-  30% { opacity: calc(var(--beat-glow-peak) * var(--beat-intensity, 1)); }
-  100% { opacity: 0; }
-}
+/* Andy oct15 "for beat sync, no flashing for anything": the beat no longer fires this glow —
+   the card only BOUNCES on the beat. */
 
 /* ===== SAT RUSH — manga (cream paper / black ink) card overrides ===== */
 /* Solid black ink border (the base translucent-black edge reads grey on cream),
@@ -237,15 +234,13 @@ html[data-beat='true'] .game-card::after {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    6px 6px 0 #111,
-    0 14px 32px -8px rgba(0, 0, 0, 0.75);
+    6px 6px 0 #111;
 }
 [data-game='sat-rush'] .game-card:hover {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    4px 4px 0 #111,
-    0 18px 40px -8px rgba(0, 0, 0, 0.85);
+    4px 4px 0 #111;
 }
 
 /* BEAT — ink, not neon. The neon inset glow is replaced by a Ben-Day halftone
@@ -258,15 +253,6 @@ html[data-beat='true'] .game-card::after {
   background-size: 7px 7px;
   mix-blend-mode: multiply;
 }
-html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
-  animation: sat-ink-beat 160ms ease-out;
-}
-@keyframes sat-ink-beat {
-  0% { opacity: 0; }
-  28% { opacity: calc(0.4 * var(--beat-intensity, 1)); }
-  100% { opacity: 0; }
-}
-
 /* CHROMATIC GLITCH-POP (prototype): a one-shot RGB-split fringe + neon flash fired
    when a card is clicked to open its dialog (GameCard.jsx toggles .game-card--glitch
    for ~200ms). Pure accent — adds NO transform to the card; the card->dialog FLIP
@@ -294,7 +280,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
   0%   { opacity: 0; }
   15%  { opacity: 1; box-shadow: inset var(--glitch-off, 4px) 0 0 rgba(255, 46, 196, 0.9), inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(46, 255, 224, 0.9); }
   30%  { opacity: 1; box-shadow: inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(255, 46, 196, 0.7), inset var(--glitch-off, 4px) 0 0 rgba(46, 255, 224, 0.7); }
-  45%  { opacity: 0.8; box-shadow: inset 0 0 12px var(--card-glow, #fff); }
+  45%  { opacity: 0.8; box-shadow: inset 0 0 0 4px var(--card-glow, #fff); }
   100% { opacity: 0; }
 }
 
@@ -329,14 +315,21 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
   pointer-events: none; /* the whole card face stays ONE click target */
 }
 
-/* Corner ribbon (FEATURED / AI BUILT) — a diagonal banner cropping the top-left
+/* Corner ribbon (FEATURED / AI JUDGED) — a diagonal banner cropping the top-left
    corner (the card's overflow:hidden clips its bleed; it's aria-hidden so the
    viewport-integrity clip walk skips its intentional off-corner overhang). */
 .game-card-ribbon {
   position: absolute;
-  top: clamp(14px, 4.4cqw, 22px);
-  left: -46px;
-  transform: rotate(-45deg);
+  /* CENTRED ON THE CORNER DIAGONAL (Andy oct14 "the left end of those are cut off"): the band's middle sits at
+     (19cqw, 19cqw) and it is 80cqw long, so BOTH ends always run off the card edges (clipped clean by the card) and
+     the text sits in the visible middle at every card size — the old fixed left:-46px left the text crowding the
+     clipped edge on some sizes. */
+  top: 19cqw;
+  left: 19cqw;
+  width: 80cqw;
+  box-sizing: border-box;
+  text-align: center;
+  transform: translate(-50%, -50%) rotate(-45deg);
   /* DISPLAY FACE + STAMP WEIGHT (fix/card-polish): the badge now reads as a bold
      banner slapped on the card, not a hairline mono strip. Bungee, bigger, thick
      black rules top+bottom, and a hard offset shadow so it lifts off the corner. */
@@ -346,7 +339,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
   font-weight: 400;
   font-size: clamp(13px, 4.4cqw, 17px);
   letter-spacing: 0.02em;
-  padding: 8px 52px;
+  padding: 8px 0;
   border-top: 3px solid #000;
   border-bottom: 3px solid #000;
   /* Hard offset shadow (no blur — house rule) so the banner reads as a stamp lifted
@@ -355,6 +348,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
   text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.22);
   white-space: nowrap;
 }
+.game-card .game-card-ribbon { position: absolute; } /* theme/arcane.css (unscoped) sets position:relative on it */
 .game-card-ribbon.is-featured { background: var(--theme-accent, #FFE94A); color: #000; }
 .game-card-ribbon.is-ai { background: #3DA8FF; color: #001a33; }
 
@@ -376,7 +370,8 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
      put the FEATURED / AI BUILT band over the mode NAME once a short viewport's squat card brought
      the bar up into the corner (card-fit gate (f)). The ribbon is decoration; the name is not. */
   z-index: 5;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.8) 46%, transparent 100%);
+  /* dec12 FLAT: two hard bands (dark under the name, a lighter lip above it) — no fade ramp over the art */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0 72%, rgba(0, 0, 0, 0.5) 72% 100%);
 }
 
 .game-card-name {
@@ -456,6 +451,8 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
 /* Andy oct5: the real pay per word is the card's ONE number — the reward yellow, at the line's fit-to-slot size
    (the payout line is already the card's second-loudest type); " / WORD" stays the line's plain colour. */
 .game-card-payout-num { color: #ffe94a; }
+/* Andy oct10: "BASE 285 / WORD" — the line's plain colour, so the number stays the loud part. */
+.game-card-payout-base { white-space: nowrap; }
 
 /* THE XP LINE, directly above the wins line and the louder of the two — XP is what the bar on
    the same screen is counting, and it is the bigger number. Same cqw sizing as the payout (this
@@ -658,7 +655,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
   .game-card-foot .game-card-payout { font-size: clamp(13px, 11cqw, 15px); line-height: 1.5; }
   .game-card-limited-tag { display: none; }
   .game-card-payout { font-size: clamp(13px, 18cqw, 20px); }
-  .game-card-ribbon { font-size: clamp(13px, 3.6cqw, 14px); padding: 6px 46px; }
+  .game-card-ribbon { font-size: clamp(13px, 3.6cqw, 14px); padding: 6px 0; }
   /* The LABEL stays — "UNLOCKS AT LV 2" is the whole answer, and it is the one thing a locked
      card must say. The SUB ("YOU'RE LV 1 · 1 TO GO") goes: at 12px it wraps to three lines and
      the plaque then covers the card's own name, and the half it adds — your current level — is
@@ -757,7 +754,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
 }
 /* FUSE is a fire card — a warm hue turns muddy under CHAIN's cool dim, so gate it
    WARMER & LIGHTER (still locked + plaqued) so it reads HOT, not brown. FUSE only;
-   do NOT "correct" this to match CHAIN's dim (see GameArt.jsx FuseArt note). */
+   do NOT "correct" this to match CHAIN's dim. */
 .game-card-magnet[data-game='fuse'] .game-card.locked .game-card-art {
   filter: saturate(1) brightness(0.82);
 }
@@ -877,9 +874,7 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
     .game-card-name { font-size: clamp(22px, min(22cqw, 20cqh), calc(40px * var(--card-k, 1))); }
     [data-game='sat-rush'] .game-card-name { font-size: clamp(22px, 18cqw, calc(34px * var(--card-k, 1))); }
     .game-card-ribbon {
-      top: clamp(14px, 4.4cqw, calc(22px * var(--card-k, 1)));
-      left: calc(-46px * var(--card-k, 1));
-      padding: calc(8px * var(--card-k, 1)) calc(52px * var(--card-k, 1));
+      padding: calc(8px * var(--card-k, 1)) 0;
       font-size: clamp(13px, 4.4cqw, calc(17px * var(--card-k, 1)));
     }
     .game-card-badge { font-size: clamp(13px, 3.4cqw, calc(14px * var(--card-k, 1))); }
@@ -905,3 +900,135 @@ html[data-beat='true'] [data-game='sat-rush'] .game-card::after {
 @media (max-width: 1699px) {
   .game-card-bonus-word { display: none; }
 }
+/* SAT RUSH's payout on its cream foot: the NUMBER in the mode's red ink (the dark cards' yellow is unreadable on paper) */
+.game-card-foot .game-card-payout-num { color: #c8321e; }
+
+/* ---- Andy oct10: the WINS line reads big, with its icon; the GEM-FRIENDLY badge (1–3 mini gems) top-right ---- */
+.game-card-payout { display: inline-flex; align-items: center; flex-wrap: wrap; column-gap: 0.25em; }
+.game-card-payout-ico { width: 1.6em; height: 1.6em; flex: 0 0 auto; }
+.game-card-payout-num {
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-weight: 400;
+  font-size: var(--fs-k24);
+  line-height: 1;
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 #000;
+}
+.game-card-gems {
+  position: absolute;
+  top: clamp(8px, 2.6cqw, 12px);
+  right: clamp(8px, 2.6cqw, 12px);
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  background: #0d0618;
+  border: 3px solid #000;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+}
+.game-card-gems .is-dim { opacity: 0.25; }
+/* SAT RUSH: the badge sits top-right like every other card (Andy oct11); the masthead's title row leaves it room */
+.game-card-magnet[data-game='sat-rush'] .game-card-gems { padding: 3px 4px; }
+/* Andy oct22 "a bit of overlapping on card": a flat 30cqw reserve was narrower than the 3-gem badge on a 1280 column
+   (~200px card), so SAT RUSH ran under it. The reserve is now the badge's own width (3 gems + its padding/border +
+   its corner inset), the gems scale down with the card, and the name sizes to what's left. */
+.game-card-magnet[data-game='sat-rush'] { --sr-gem: clamp(13px, 7cqw, 18px); }
+.game-card-magnet[data-game='sat-rush'] .game-card-mh-row { padding-right: calc(3 * var(--sr-gem) + 30px); box-sizing: border-box; }
+.game-card-magnet[data-game='sat-rush'] .game-card-name { font-size: clamp(14px, 9.6cqw, 28px); white-space: nowrap; }
+.game-card-magnet[data-game='sat-rush'] .game-card-gems .kit-icon { width: var(--sr-gem); height: var(--sr-gem); }
+.game-card-foot .game-card-payout { display: flex; flex-wrap: nowrap; justify-content: center; }
+
+/* Andy oct14 "category blitz only says blitz on game card": the card says CATEGORY / BLITZ again. CATEGORY is 8 letters
+   (every other card's longest word is <= 5), so its name is sized for the long word — ~14cqw fits it inside the bar at
+   every column width (card-fit gate). Placed last + data-game specificity so it wins every breakpoint's rule. */
+.game-card-magnet[data-game='category-blitz'] .game-card-name,
+[data-game='category-blitz'] .game-card .game-card-name { font-size: clamp(14px, min(13.5cqw, 12cqh), 30px); }
+
+/* ===== PAINTED CARD LAYERS (Andy oct14 art run — "the biggest images out there … animation, just don't overcrowd it").
+   One 2:3 frame per layer (backdrop / hero / FX), cropped to the card the same way so they always line up. The hero
+   stands a little smaller and higher than the frame so the title bar keeps the bottom. Motion: the hero pops in ONCE,
+   lifts on hover; the FX tiles are invisible at rest and burst outward on hover. Transform / opacity only, finite. */
+.game-card .game-card-art.gc-layers { position: absolute; inset: 0; overflow: hidden; } /* theme/arcane.css (unscoped) sets .game-card-art to position:relative, which collapsed it to 0px */
+.gc-l {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  pointer-events: none;
+  user-select: none;
+}
+.gc-l-hero {
+  /* per card (gameData artLayers.heroY / heroScale): where the hero stands so the title bar keeps the bottom */
+  transform: translate(0, var(--gc-hy, -11%)) scale(var(--gc-hs, 0.76));
+  transform-origin: 50% 40%;
+  /* oct15 (Andy "even slower and a larger range of motion for the heroes"): the lean eases in over 1.1s (was 650ms, 220 before) */
+  transition: transform 220ms cubic-bezier(0.2, 1.3, 0.4, 1), rotate 1100ms cubic-bezier(0.3, 0, 0.2, 1);
+  /* fill BACKWARDS only: a `both` fill held the entrance's end transform for good, which silently overrode the
+     hover lift below (an animation beats a declaration) */
+  animation: gc-hero-in 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 1 backwards;
+  /* which way "forward" is for this hero (Andy oct15 "tilting forward as if it was running"): the bomb sprints at
+     you down-left, the brain leans right into its buzzer */
+  --gc-lean: -9deg;
+}
+[data-game='category-blitz'] .gc-l-hero { --gc-lean: 9deg; }
+.gc-l-fx {
+  opacity: 0;
+  transform: scale(0.9);
+  /* oct15 night: the FX drift in slower too (was 200 / 360ms) */
+  transition: opacity 800ms ease-out, transform 1600ms cubic-bezier(0.2, 1, 0.3, 1);
+}
+/* HOVER (Andy oct15 "the hero doesnt need to jiggle, just a subtle tilt is enough"): the hero only LEANS forward —
+   the separate `rotate` property, eased in and back out by the transition above. No lift, no grow, no run. */
+.game-card:hover .gc-l-hero { rotate: var(--gc-lean); }
+.game-card:hover .gc-l-fx { opacity: 0.9; transform: scale(1.08); }
+@keyframes gc-hero-in {
+  from { opacity: 0; transform: translate(0, calc(var(--gc-hy, -11%) + 13%)) scale(calc(var(--gc-hs, 0.76) - 0.16)); }
+  to { opacity: 1; transform: translate(0, var(--gc-hy, -11%)) scale(var(--gc-hs, 0.76)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-l-hero { animation: none; transition: none; }
+  .game-card:hover .gc-l-hero { rotate: none; }
+  .gc-l-fx { transition: none; }
+}
+
+/* SQUAT CARD (feat/menu-six-grid): six cards on a very short desktop (1280x551, 1163x501) are wider than 0.9:1 —
+   the fit-math's last resort. The name then rises into the top corners, where the gem badge and the FEATURED /
+   AI JUDGED ribbon sit; drop those two decorations (no text the card owes: the rating is in the mode dialog, the
+   ribbon in the card's accessible name) so nothing lands on the name. Any 3:4-ish card keeps them. */
+@container (min-aspect-ratio: 9 / 10) and (max-height: 190px) {
+  .game-card-gems,
+  .game-card-ribbon,
+  .game-card-badge { display: none; } /* the badge: what the short-screen rule already drops on every non-featured card */
+  /* the name sizes off the card's HEIGHT (a 162x128 card at 1163x501 had a 144px title bar) and the bar drops its top
+     padding — the name and the pay line both stay, whole */
+  .game-card .game-card-titlebar { padding-top: 4px; }
+  .game-card-magnet .game-card .game-card-titlebar .game-card-name { font-size: clamp(16px, min(15cqh, 18cqw), 30px); }
+}
+/* A NARROW paper card (SAT RUSH's foot, six cards at the 162px minimum): "BASE 50 / WORD" is a nowrap row that ran
+   ~3px past the card on CI's font metrics (viewport-integrity 1163x501). Under 176px the row may wrap — "/ WORD" drops
+   whole to its own centred line (the same height the per's own internal wrap already took) instead of overflowing. */
+@container (max-width: 175px) {
+  .game-card-foot .game-card-payout { flex-wrap: wrap; row-gap: 0; }
+  .game-card-foot .game-card-payout-per { white-space: nowrap; }
+}
+
+/* A WIDE card (dec10: the filled menu's cards, wider than tall): the painted frames are 2:3, so covering the box crops the
+   hero to its face. The backdrop still covers; the hero stands WHOLE on the right, clear of the name on the left. */
+@container (min-aspect-ratio: 9 / 10) {
+  .game-card .gc-l-hero { object-fit: contain; object-position: 100% 50%; --gc-hy: 0%; --gc-hs: 1.12; transform-origin: 100% 45%; }
+  .game-card .gc-l-fx { object-fit: contain; object-position: 100% 50%; }
+}
+/* a card under ~230px wide: the pay line steps down a size and stays on ONE line ("BASE 10 / WORD"); a long number drops "/ WORD" whole */
+@container (min-width: 121px) and (max-width: 230px) {
+  .game-card .game-card-payout { font-size: var(--fs-label); flex-wrap: wrap; column-gap: 0.15em; }
+  .game-card .game-card-payout-num { font-size: var(--fs-k18); }
+  .game-card .game-card-payout-per { white-space: nowrap; }
+}
+/* the lock plaque breaks as "UNLOCKS AT / LV 50", never "... LV / 50" */
+.game-card-lock-label { text-wrap: balance; }
+@container (min-width: 220px) { .game-card-lock-plaque { max-width: 96%; padding-inline: 10px; } .game-card-lock-label { white-space: nowrap; } }

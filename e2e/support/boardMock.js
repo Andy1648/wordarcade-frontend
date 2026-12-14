@@ -5,7 +5,7 @@
 import { isNameBlocked } from '../../src/leaderboard/nameFilter.js';
 import { decideSubmit } from '../../src/leaderboard/submitRules.js';
 import { decideRebirth, decideAscend } from '../../src/leaderboard/rebirthRules.js';
-import { decideSubmitFinal } from '../../src/leaderboard/finalRules.js'; // 026: FINAL's season-2 write
+import { decideSubmitFinal } from '../../src/leaderboard/finalRules.js'; // 027: FINAL v2's season-2 write
 import { decideSeason2Claim, peekSeason2Grant } from '../../src/leaderboard/season2Rules.js';
 import { s2WeekGains, compareWeekS2 } from '../../src/leaderboard/s2Board.js';
 
@@ -143,13 +143,13 @@ export async function mockBoard(page, seed = [], { caps = false, shared = null, 
       if (out.grant) db.grants.set(pid, out.grant);
       return json(200, out.result);
     }
-    // 022/026: the season-2 board write (p_econ 13) — the real rule (finalRules.decideSubmitFinal, 026)
+    // 022/027: the season-2 board write (p_econ 13) — the real rule (finalRules.decideSubmitFinal, 027)
     if (caps && season2 && url.pathname.endsWith('/rpc/lb_submit3') && body.p_econ === 13) {
       calls.submit += 1;
       calls.submitS2 = (calls.submitS2 || 0) + 1;
       const row = rows.find((r) => r.id === secrets.get(body.p_secret));
       if (!row) return json(404, { message: 'no_profile' });
-      const d = decideSubmitFinal( // 026 supersedes 022's write (decideSubmitS2 kept for its own tests)
+      const d = decideSubmitFinal( // 027 supersedes 022's write (decideSubmitS2 kept for its own tests)
         { level: row.level, rebirths: row.rebirths || 0, lifetime_words: row.lifetime_words || 0, lifetime_letters: row.lifetime_letters || 0, submitted_at: row.submitted_at ?? null, econ: row.econ || 0 },
         { level: body.p_level, rebirths: body.p_rebirths, words: body.p_lifetime_words, letters: body.p_lifetime_letters },
         Date.now(),
@@ -253,12 +253,34 @@ export async function mockBoard(page, seed = [], { caps = false, shared = null, 
       return json(200, id ? all.filter((r) => `eq.${r.id}` === id) : all.slice(0, Number(url.searchParams.get('limit') || 100)));
     }
     if (season2 && url.pathname.endsWith('/leaderboard_s2')) {
-      // 022: season-2 rows (econ 13) only, ★ → rebirths → level → words
+      // 028: season-2 rows (econ 13) only, ★ → rebirths → level → words → the season-1 rank (a row's `s1_rank` seed);
+      // `earned` = anything earned in season 2
+      const s1 = (r) => (r.s1_rank > 0 ? r.s1_rank : Infinity);
       const all = rows.filter((r) => r.econ === 13).slice()
-        .sort((a, b) => (b.stars || 0) - (a.stars || 0) || (b.rebirths || 0) - (a.rebirths || 0) || b.level - a.level || b.lifetime_words - a.lifetime_words)
-        .map((r, i) => { const o = { ...r, rank: i + 1, stars: r.stars || 0 }; delete o.submitted_at; return o; });
+        .sort((a, b) => (b.stars || 0) - (a.stars || 0) || (b.rebirths || 0) - (a.rebirths || 0) || b.level - a.level || b.lifetime_words - a.lifetime_words || (s1(a) === s1(b) ? 0 : s1(a) < s1(b) ? -1 : 1))
+        .map((r, i) => {
+          const o = { ...r, rank: i + 1, stars: r.stars || 0, earned: (r.rebirths || 0) > 0 || r.level > 1 || r.lifetime_words > 0 || (r.stars || 0) > 0, s1_rank: r.s1_rank || null };
+          delete o.submitted_at;
+          return o;
+        });
       const id = url.searchParams.get('id');
-      return json(200, id ? all.filter((r) => `eq.${r.id}` === id) : all.slice(0, Number(url.searchParams.get('limit') || 100)));
+      // the row above a rank (fetchRowAbove: rival pings + the ghost past the board): `rank=lt.N&order=rank.desc`
+      const lt = /^lt\.(\d+)$/.exec(url.searchParams.get('rank') || '');
+      let seen = lt ? all.filter((r) => r.rank < Number(lt[1])) : all;
+      // the players just passed (BoardClimb's fetchRowsBelow): `rank=gt.N&order=rank.asc`
+      const gt = /^gt\.(\d+)$/.exec(url.searchParams.get('rank') || '');
+      if (gt) seen = seen.filter((r) => r.rank > Number(gt[1]));
+      // the rows around a rank (fetchAround: MY LEAGUE): `rank=gte.A&rank=lte.B&order=rank.asc`
+      for (const f of url.searchParams.getAll('rank')) {
+        const m = /^(gte|lte)\.(\d+)$/.exec(f);
+        if (m) seen = seen.filter((r) => (m[1] === 'gte' ? r.rank >= Number(m[2]) : r.rank <= Number(m[2])));
+      }
+      // the board, my own row + the places around my last rank in one read (fetchBoard):
+      // `or=(rank.lte.N,id.eq.ME[,and(rank.gte.A,rank.lte.B)])`
+      const or = /^\(rank\.lte\.(\d+),id\.eq\.([^,)]+)(?:,and\(rank\.gte\.(\d+),rank\.lte\.(\d+)\))?\)$/.exec(url.searchParams.get('or') || '');
+      if (or) seen = seen.filter((r) => r.rank <= Number(or[1]) || r.id === or[2] || (or[3] && r.rank >= Number(or[3]) && r.rank <= Number(or[4])));
+      if (url.searchParams.get('order') === 'rank.desc') seen = seen.slice().reverse();
+      return json(200, id ? all.filter((r) => `eq.${r.id}` === id) : seen.slice(0, Number(url.searchParams.get('limit') || 100)));
     }
     if (url.pathname.endsWith('/leaderboard')) {
       // PostgREST answers 400 for a column the view doesn't have (pre-017 `econ`)

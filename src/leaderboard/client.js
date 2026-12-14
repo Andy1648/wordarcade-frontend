@@ -9,20 +9,24 @@
 // stores only its SHA-256 and every write goes through a SECURITY DEFINER function that checks it
 // (supabase/migrations/001_leaderboard.sql). Lose the secret (clear storage) and the name stays on
 // the board, owned by nobody — exactly what a guest handle should do.
-import { getRebirths, storedLevel } from '../progress/xp.js';
+import { getRebirths, saveRebirths, storedLevel } from '../progress/xp.js';
 // PROGRESSION v3 (SEASON2, default OFF; 022_season2_board.sql): the season-2 client submits econ 13 ONLY when lb_caps
 // says season2 (never season-2 numbers onto the season-1 board), reads public.leaderboard_s2 (★ → R → level), and
-// skips the cloud save (it backs up the season-1 keys; season 2's is phase 4). lb_rebirth / lb_ascend name season 2
+// backs the save up once the season-2 reset has run (Andy oct17: a second device with the same name started fresh — the
+// cloud save was off in season 2 — and its LV 1 push reset the shared board row). lb_rebirth / lb_ascend name season 2
 // in the lazy serverRebirth.js.
 import { SEASON2, V3 } from '../progress/season.js';
-import { MASTERY_MODES, masteryWords } from '../progress/mastery.js';
+import { GAME_WORD_MODES, masteryWords } from '../progress/mastery.js';
 import { perWordRateNow } from '../progress/wins.js';
 import { getLetters } from '../progress/letters.js';
-import { backupNow, restoreIfAhead, parseRecoveryCode, wipeProgressKeys, localScore, DEV_RESET_NOTICE_KEY, ECON_RPC_VERSION_V10, econRpcArg } from '../save/cloudSave.js';
+import { backupNow, restoreIfAhead, parseRecoveryCode, wipeProgressKeys, localScore, DEV_RESET_NOTICE_KEY, ECON_RPC_VERSION_V10, econRpcArg, resetOutcome } from '../save/cloudSave.js';
 import { exportSave } from '../save/saveBackup.js';
+// lazy: keeps the gzip codec out of the initial bundle (payload ratchet)
+const packBlob = async (code) => (await import('../save/cloudCodec.js')).packBlob(code);
 import { queueClaim } from '../progress/claims.js';
-import { flagOn } from '../lib/featureFlags.js';
+import { flagOn, flagDefaultOn } from '../lib/featureFlags.js';
 import { rankChange, ownDropSince, rivalPing, nextRivalLog, RIVAL_MAX_RANK } from './rival.js';
+import { OVERDRIVE_MULT } from '../progress/overdrive.js';
 
 const RAW_URL = (import.meta.env && import.meta.env.VITE_SUPABASE_URL) || '';
 const KEY = (import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) || '';
@@ -33,7 +37,13 @@ export const LEADERBOARD_ENABLED = !!(BASE && KEY);
 
 const SECRET_KEY = 'taw.lb.secret';
 const PROFILE_KEY = 'taw.lb.profile';
-export const BOARD_SIZE = 10; // Andy oct2 LB10: the board shows the TOP 10; anyone below gets a pinned row with their real rank
+export const BOARD_SIZE = 100; // Andy oct28: the TOP 100 (50 oct14, 20 oct13, 10 oct2); anyone below gets a pinned row with their real rank
+/** The board's BANDS (Andy oct14 "separators … so people feel special"): a rank's band, or null past the board. */
+export const BOARD_BANDS = [{ top: 10, tone: 'gold' }, { top: 25, tone: 'cyan' }, { top: 50, tone: 'violet' }, { top: 100, tone: 'stone' }];
+export function rankBand(rank) {
+  const r = Number(rank);
+  return BOARD_BANDS.find((b) => r >= 1 && r <= b.top) || null;
+}
 const SUBMIT_EVERY_MS = 30 * 1000;
 // The board view this client reads: the season-2 board (022 — ★ → R → level, econ-13 rows) with the SEASON2 flag.
 const BOARD_VIEW = SEASON2 ? 'leaderboard_s2' : 'leaderboard';
@@ -53,6 +63,7 @@ export async function rpc(fn, body) {
     if (data && (data.code === '23505' || /duplicate key/i.test(code))) code = 'username_taken';
     const err = new Error(code);
     err.code = code;
+    err.status = r.status; // daan oct27: a 4xx is the server's ANSWER (no_profile …), only a 5xx / no response is "offline"
     throw err;
   }
   return data;
@@ -126,6 +137,15 @@ export function getMyProfile() {
 function saveMyProfile(p) {
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ id: p.id, username: p.username })); } catch { /* ignore */ }
 }
+/** SIGN IN WITH GOOGLE's restore (auth.js, 085): this device now holds `secret` — a NEW device secret the server added
+ *  to the signed-in account's board row — and that row's name. Every later call proves the row with it. */
+export function adoptSecret(secret, profile) {
+  try { localStorage.setItem(SECRET_KEY, secret); } catch { /* blocked */ }
+  writeSecretCookie(secret);
+  if (profile && profile.id) saveMyProfile(profile);
+  boardChecked = false;
+  lastSubmit = 0;
+}
 
 // ---- what the board shows about me -----------------------------------------------------------
 // PV10: the AUTHORITATIVE level (xp.js resolves the v10 shape, converts a legacy one, and ignores a
@@ -141,7 +161,7 @@ function readLevel() {
 /** The numbers this browser reports: level, rebirths, lifetime words + LETTERS (STEP 51), WINS/WORD. */
 export function myStats() {
   let words = 0;
-  for (const m of MASTERY_MODES) words += masteryWords(m) || 0;
+  for (const m of GAME_WORD_MODES) words += masteryWords(m) || 0; // WORD RACE included (oct14) — the server's rebirth gate counts these
   let wpw = 0;
   try { wpw = perWordRateNow({ mode: 'word-bomb' }).rate || 0; } catch { wpw = 0; }
   let letters = 0;
@@ -160,7 +180,7 @@ export function boardCaps() {
       // econ: the p_econ to send (cloudSave econRpcArg) — 12 once 018_rebirth_rush.sql runs, 10 with only 016/017
       // (the version-gated lb_submit3 / lb_save2 / lb_load2 exist), 0 = neither (old RPCs)
       // boardEcon: 017_board_reality.sql — the board views carry `econ` (which economy a row last submitted on)
-      .then((c) => ({ letters: !!(c && c.letters), cjk: !!(c && c.cjk), cloud: !SEASON2 && !!(c && c.cloud), weekly: !!(c && c.weekly), econ: SEASON2 ? +(c && c.econ2) || 0 : econRpcArg(c && c.econ), boardEcon: !!(c && c.board_econ), season2Reset: SEASON2 && !!(c && c.season2_reset) }))
+      .then((c) => ({ letters: !!(c && c.letters), cjk: !!(c && c.cjk), cloud: SEASON2 ? !!(c && c.cloud && c.season2_reset) : !!(c && c.cloud), weekly: !!(c && c.weekly), econ: SEASON2 ? +(c && c.econ2) || 0 : econRpcArg(c && c.econ), boardEcon: !!(c && c.board_econ), season2Reset: SEASON2 && !!(c && c.season2_reset) }))
       .catch(() => ({ letters: false, cjk: false, cloud: false, weekly: false, econ: 0, boardEcon: false }));
   }
   return capsPromise;
@@ -181,6 +201,8 @@ export async function claimName(username) {
   if (!LEADERBOARD_ENABLED || !secret) throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
   const row = await rpc('lb_claim', { p_secret: secret, p_username: username });
   saveMyProfile(row);
+  // SIGN IN WITH GOOGLE (085): signed in before there was a name to link — the new name links now (lazy, never awaited)
+  try { if (localStorage.getItem('taw.auth')) import('./auth.js').then((m) => m.linkThisDevice()).catch(() => {}); } catch { /* blocked */ }
   lastSubmit = 0;
   const pushed = await submitStats(true);
   // Seed the rank-up baseline with where the claim landed — but only if my stats actually reached
@@ -193,6 +215,7 @@ export async function claimName(username) {
 }
 
 let lastSubmit = 0;
+let boardChecked = false; // SEASON2: this page load's save is not behind its own board row (submitStats)
 // 021: what the last push carried and whether the DB's 5 s throttle would have taken it — so the server-checked
 // rebirth pushes fresh stats only when they changed, and waits out the throttle instead of being silently dropped.
 // pushMeta.last = { at, level, rebirths, words, likely } — read (and marked stale) by the lazy serverRebirth.js
@@ -217,7 +240,19 @@ export async function submitStats(force = false, { internal = false } = {}) {
   const now = Date.now();
   if (!force && now - lastSubmit < SUBMIT_EVERY_MS) return false;
   lastSubmit = now;
-  const s = myStats();
+  let s = myStats();
+  // SECOND DEVICE (Andy oct17): the name is a device secret every device that holds it shares, so a browser whose save
+  // is BEHIND the board row (a fresh device, a wiped one with no cloud copy yet) must not push — the server took a lower
+  // push as a RESET and the account looked wiped everywhere. Checked once a page load (boardGuard.js is lazy — off the
+  // menu's first load); a failed read skips this push.
+  if (SEASON2 && !boardChecked) {
+    let ok = false;
+    // B3: a row AHEAD on rebirths is adopted (saveRebirths), then the push re-reads the numbers it sends
+    try { ok = await (await import('./boardGuard.js')).pushAllowed({ base: BASE, headers: headers(), view: BOARD_VIEW, id: (getMyProfile() || {}).id, local: s, adopt: (n) => saveRebirths(n) }); } catch { ok = false; }
+    if (!ok) return false;
+    boardChecked = true;
+    s = myStats();
+  }
   try {
     const caps = await boardCaps();
     // v3 (SEASON2): caps.econ is lb_caps.econ2 = 13 once 022 runs (the season-2 board); before that it is 0 and the
@@ -257,6 +292,8 @@ export async function submitStats(force = false, { internal = false } = {}) {
     pushMeta.last = { at: Date.now(), level: s.level, rebirths: s.rebirths, words: s.lifetimeWords, likely: !p || now - p.at > 5000 };
     // STEP 52: the cloud save rides the same push (throttled to once a minute; never lowers).
     if (caps.cloud) backupNow({ rpc, secret: getSecret(), econ: caps.econ });
+    // 031 PROFILES: the card's gear / BASE / POWER ride the push (lazy; only when changed)
+    if (SEASON2) import('./showcase.js').then((m) => m.pushShowcase({ rpc, secret: getSecret() })).catch(() => {});
     return true;
   } catch {
     return false;
@@ -272,11 +309,13 @@ export async function submitStats(force = false, { internal = false } = {}) {
  * and report { restored: true } (the caller reloads). Also re-learns the profile after a wipe.
  */
 export async function restoreFromCloud({ restore = true } = {}) {
-  if (!LEADERBOARD_ENABLED) return { restored: false }; // (v3: caps.cloud is off in season 2 — its save is local, phase 4)
+  if (!LEADERBOARD_ENABLED) return { restored: false }; // (v3: caps.cloud waits for lb_caps.season2_reset — 023's lb_load2 takes econ 13)
   const secret = peekSecret();
   if (!secret) return { restored: false };
   const caps = await boardCaps();
   if (!caps.cloud) return { restored: false };
+  // SEASON 2: the reset's boot wipe settles first — a restore imported before it would be wiped right back
+  if (SEASON2 && V3.boot && !(await V3.boot.catch(() => true))) return { restored: false };
   const r = await restoreIfAhead({ rpc, secret, restore, econ: caps.econ });
   if (r.id && r.username && !getMyProfile()) saveMyProfile({ id: r.id, username: r.username });
   if (r.resetAll) return obeyDevReset(secret);
@@ -294,7 +333,7 @@ export async function obeyDevReset(secret = peekSecret()) {
   wipeProgressKeys(localStorage, [SECRET_KEY, PROFILE_KEY]);
   let acked = false;
   try {
-    const r = await rpc('lb_reset_ack', { p_secret: secret, p_blob: exportSave(), p_score: localScore().toString() });
+    const r = await rpc('lb_reset_ack', { p_secret: secret, p_blob: await packBlob(exportSave()), p_score: localScore().toString() });
     acked = !!(r && r.reset);
   } catch {
     acked = false;
@@ -307,37 +346,44 @@ export async function obeyDevReset(secret = peekSecret()) {
   return { restored: false, reset: true, acked };
 }
 /**
- * N2 (Andy oct2): Stats → RESET ALL PROGRESS. Wipes every taw.* progress key but KEEPS the claimed
- * name + device secret, then asks the server (014 lb_self_reset — the admin reset path from 012) to
- * overwrite the cloud save with the fresh one and zero the board row. If the server half can't happen
- * (no name, offline, 014 not run yet) it falls back to the old local reset and drops the name + secret
- * too — keeping them without a server reset would let the next boot RESTORE the old cloud save (it is
- * strictly ahead) and silently undo the reset. Returns { server }.
+ * N2 (Andy oct2): Stats → RESET ALL PROGRESS. With a claimed name the SERVER resets first (014 lb_self_reset — the
+ * admin reset path from 012: the cloud save becomes the fresh one, the board row goes to zero) and only THEN is this
+ * browser wiped, keeping the name + device secret.
+ * daan (oct27): it used to wipe first and, when the server could not be reached, ALSO drop the name, the secret and its
+ * cookie — the player lost the account for good (the row was orphaned; the next device had to claim a new name). Now a
+ * server that can't be reached ABORTS the reset (nothing is wiped, { aborted: true }); only a server without 014 (the
+ * RPC is missing) or a browser with no name falls back to the old local-only reset. Returns { server, aborted? }.
  */
 export async function selfReset() {
   const secret = peekSecret();
-  wipeProgressKeys(localStorage, [SECRET_KEY, PROFILE_KEY]);
-  let server = false;
-  if (secret && LEADERBOARD_ENABLED && getMyProfile()) {
+  const named = !!(secret && LEADERBOARD_ENABLED && getMyProfile());
+  let answer = null;
+  let error = null;
+  if (named) {
     try {
-      const r = await rpc('lb_self_reset', { p_secret: secret, p_blob: exportSave(), p_score: localScore().toString() });
-      server = !!(r && r.reset);
-    } catch {
-      server = false;
+      answer = await rpc('lb_self_reset', { p_secret: secret, p_blob: await packBlob(exportSave(EMPTY_STORAGE)), p_score: '0' });
+    } catch (e) {
+      error = e;
     }
   }
-  if (!server) {
-    // the old local-only reset — and the secret's cookie mirror too, or the next boot re-adopts the
-    // secret from it and restores the old cloud save (the same undo, one layer down)
-    wipeProgressKeys(localStorage, []);
-    try {
-      document.cookie = `${SECRET_COOKIE}=; max-age=0; path=/; samesite=lax; secure`;
-    } catch {
-      /* no cookies */
-    }
+  const plan = resetOutcome({ named, answer, error });
+  if (plan === 'abort') return { server: false, aborted: true };
+  if (plan === 'server') {
+    wipeProgressKeys(localStorage, [SECRET_KEY, PROFILE_KEY]);
+    return { server: true };
   }
-  return { server };
+  // 'local': the old local-only reset — and the secret's cookie mirror too, or the next boot re-adopts the secret
+  // from it and restores the old cloud save (the server never reset it)
+  wipeProgressKeys(localStorage, []);
+  try {
+    document.cookie = `${SECRET_COOKIE}=; max-age=0; path=/; samesite=lax; secure`;
+  } catch {
+    /* no cookies */
+  }
+  return { server: false };
 }
+// a fresh save (what a reset leaves): no keys at all
+const EMPTY_STORAGE = { length: 0, key: () => null, getItem: () => null };
 /** The one-shot "reset by the dev" notice (set by obeyDevReset before the reload): peek, then clear. */
 export function hasDevResetNotice() {
   try {
@@ -376,9 +422,11 @@ export async function adoptRecoveryCode(code) {
   return { ok: true, restored: r.restored, username: loaded && loaded.username };
 }
 
-/** The top of the board + (if I have a name and I'm below it) my own row. */
+/** The top of the board + (if I have a name and I'm below it) my own row, + the 2 players either side of it (`near`, null
+ *  when they did not come along: ask fetchNeighbours). */
 // 017: `econ` is selected only once lb_caps says the view has it — and a PostgREST 400 (unknown column, e.g.
 // the view was rebuilt by an older migration after 017) falls back to the select without it, for the session.
+let keepColBroken = false; // 028 (earned / s1_rank) not on the server yet
 let econColBroken = false;
 /** True when a board row's wins/word is from the CURRENT economy (or the DB can't say yet — pre-017). */
 export function rowEconCurrent(row) {
@@ -392,24 +440,81 @@ export function rowEconCurrent(row) {
 export async function fetchBoard(limit = BOARD_SIZE) {
   if (!LEADERBOARD_ENABLED) return { rows: [], me: null };
   const caps = await boardCaps();
-  // v3: the season-2 board carries ★ (its order is ★ → R → level; 022)
+  // v3: the season-2 board carries ★ (its order is ★ → R → level; 022) and, from 028, `earned` + `s1_rank` (everyone
+  // keeps their season-1 place until they earn something; a row that has not earned shows "—")
+  const keep = SEASON2 && !keepColBroken ? ',earned,s1_rank' : '';
   const base = `rank,id,username,level,rebirths,lifetime_words,${caps.letters ? 'lifetime_letters,' : ''}wins_per_word${SEASON2 ? ',stars' : ''}`;
-  let cols = caps.boardEcon && !econColBroken ? `${base},econ` : base;
-  let r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&order=rank.asc&limit=${limit}`, { headers: headers() });
+  let cols = `${caps.boardEcon && !econColBroken ? `${base},econ` : base}${keep}`;
+  // ONE read (dec10): the top rows, my own row AND the places around where I last stood, in one select. Every read of this
+  // view ranks the whole board (~1 s on the live DB in dec), and these were four reads, three of them one after another.
+  const mine = getMyProfile();
+  const one = SEASON2 && mine && mine.id;
+  const at = one ? Number(getLastRank()) || 0 : 0;
+  const pick = `${one ? `or=(rank.lte.${limit},id.eq.${encodeURIComponent(mine.id)}${at > limit ? `,and(rank.gte.${at - 8},rank.lte.${at + 8})` : ''})&` : ''}order=rank.asc&limit=${one ? limit + 18 : limit}`;
+  const read = () => fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&${pick}`, { headers: headers() });
+  let r = await read();
+  // the database stops a board read at ~3 s (500, code 57014), which a busy moment can reach: ask once more, quietly
+  if (r.status >= 500) { await new Promise((ok) => setTimeout(ok, 800)); r = await read(); }
+  if (!r.ok && r.status === 400 && keep) {
+    keepColBroken = true; // 028 not run yet: 022's view has no earned / s1_rank
+    cols = cols.slice(0, -keep.length);
+    r = await read();
+  }
   if (!r.ok && r.status === 400 && cols !== base) {
     econColBroken = true;
     cols = base;
-    r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&order=rank.asc&limit=${limit}`, { headers: headers() });
+    r = await read();
   }
   if (!r.ok) throw Object.assign(new Error(`http_${r.status}`), { code: `http_${r.status}` });
-  const rows = await r.json();
-  const mine = getMyProfile();
+  let rows = await r.json();
   let me = null;
-  if (mine && mine.id && !rows.some((x) => x.id === mine.id)) {
+  let near = null;
+  if (one) {
+    const got = rows;
+    rows = got.filter((x) => Number(x.rank) <= limit);
+    me = got.find((x) => x.id === mine.id && Number(x.rank) > limit) || null;
+    const by = (d) => me && got.find((x) => Number(x.rank) === Number(me.rank) + d);
+    const [a, b, c, d] = [by(-2), by(-1), by(1), by(2)];
+    if (a && b && c && d) near = { above: [a, b], below: [c, d] };
+  } else if (mine && mine.id && !rows.some((x) => x.id === mine.id)) {
     const r2 = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&id=eq.${encodeURIComponent(mine.id)}`, { headers: headers() });
     if (r2.ok) me = (await r2.json())[0] || null;
   }
-  return { rows, me };
+  return { rows, me, near };
+}
+
+/** How many players the all-time board holds (a HEAD count, no rows) — for YOUR row's "TOP n%" (Andy oct17). null when
+ *  offline / off / the count fails; never throws. */
+export async function fetchBoardCount() {
+  if (!LEADERBOARD_ENABLED) return null;
+  try {
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=id`, { method: 'HEAD', headers: { ...headers(), Prefer: 'count=exact' } });
+    if (!r.ok) return null;
+    const n = Number(String(r.headers.get('content-range') || '').split('/')[1]);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+/** "TOP n%" for a rank among `total` players: rounded UP, never below 1% (a #1 of 4,000 reads TOP 1%). */
+export function topPercent(rank, total) {
+  const r = Number(rank); const t = Number(total);
+  if (!(r >= 1) || !(t >= 1) || r > t) return null;
+  return Math.max(1, Math.ceil((r / t) * 100));
+}
+
+/** AROUND YOU (Andy oct14): the rows ranked `span` above and below `rank` on the all-time board — for a player past
+ *  the top 20, who is otherwise only ever shown the top. [] when offline / off. */
+export async function fetchAround(rank, span = 2) {
+  const r0 = Math.floor(Number(rank) || 0);
+  if (!LEADERBOARD_ENABLED || r0 < 1) return [];
+  const cols = `rank,id,username,level,rebirths,lifetime_words${SEASON2 ? ',stars' : ''}`;
+  try {
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&rank=gte.${Math.max(1, r0 - span)}&rank=lte.${r0 + span}&order=rank.asc`, { headers: headers() });
+    return r.ok ? await r.json() : [];
+  } catch {
+    return [];
+  }
 }
 
 // ---- BB3: THIS WEEK (013_weekly_board.sql) ------------------------------------------------------
@@ -670,12 +775,41 @@ function readRivalLog() {
 function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+/** The `n` rows ranked just below `rank` on the live board - the players you just passed (the end screen's climb, nov2).
+ *  [] on any failure. One GET. */
+export async function fetchRowsBelow(rank, n = 2) {
+  if (!LEADERBOARD_ENABLED) return [];
+  try {
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=rank,id,username&rank=gt.${Number(rank)}&order=rank.asc&limit=${Number(n)}`, { headers: headers() });
+    return r.ok ? (await r.json()) || [] : [];
+  } catch {
+    return [];
+  }
+}
+/** YOUR NEIGHBOURHOOD past the board (Andy nov2: "2 above, you, 2 below"): the `n` players ranked just above and just
+ *  below `rank`, each list in board order (best first), never me. { above: [], below: [] } on any failure. One GET. */
+export async function fetchNeighbours(rank, n = 2) {
+  const out = { above: [], below: [] };
+  if (!LEADERBOARD_ENABLED) return out;
+  const mine = getMyProfile();
+  const cols = `rank,id,username,level,rebirths,lifetime_words${SEASON2 ? ',stars' : ''}`;
+  const r0 = Number(rank);
+  try {
+    // one read for both sides (dec10: each read of this view ranks the whole board): the ranks are gapless, so the players
+    // around me are a rank range; one spare each side covers me having moved a place since
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&rank=gte.${Math.max(1, r0 - n - 1)}&rank=lte.${r0 + n + 1}&order=rank.asc`, { headers: headers() });
+    const rows = r.ok ? ((await r.json()) || []).filter((x) => !mine || x.id !== mine.id) : [];
+    out.above = rows.filter((x) => Number(x.rank) < r0).slice(-n);
+    out.below = rows.filter((x) => Number(x.rank) > r0).slice(0, n);
+  } catch { /* offline: nobody to show */ }
+  return out;
+}
 /** The row just above `rank` on the live board (not me), or null. One GET. */
 export async function fetchRowAbove(rank) {
   if (!LEADERBOARD_ENABLED) return null;
   const mine = getMyProfile();
   try {
-    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=rank,id,username,level,rebirths&rank=lt.${Number(rank)}&order=rank.desc&limit=2`, { headers: headers() });
+    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=rank,id,username,level,rebirths${SEASON2 ? ',stars' : ''}&rank=lt.${Number(rank)}&order=rank.desc&limit=2`, { headers: headers() });
     if (!r.ok) return null;
     const rows = await r.json();
     return (rows || []).find((x) => !mine || x.id !== mine.id) || null;
@@ -685,7 +819,7 @@ export async function fetchRowAbove(rank) {
 }
 /** { kind: 'passed', name, from, to, levels } when a rival ping should show, else null. Records it. */
 export async function rivalCheck({ before, now, prev, cur, epoch = boardSeenEpoch }) {
-  if (!flagOn('rival')) return null;
+  if (!flagDefaultOn('rival')) return null; // Andy oct14: ON for everyone (real players only — static bots never pass you)
   // cheap guards first: no board read unless this drop could ping
   if (rankChange(before, now) !== 'drop' || ownDropSince(prev, cur) || now > RIVAL_MAX_RANK) return null;
   const passer = await fetchRowAbove(now);
@@ -725,6 +859,7 @@ export const REDEEM_REASONS = {
   rate_limited: 'TOO MANY TRIES — WAIT AN HOUR',
   not_ready: 'CODES AREN’T SWITCHED ON YET',
   offline: 'COULDN’T REACH THE SERVER — TRY AGAIN',
+  need_name: 'CLAIM A NAME ON THE LEADERBOARD FIRST', // 035: a TESTER code flags a named player
 };
 export function normaliseCode(raw) {
   return String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
@@ -750,6 +885,21 @@ export async function redeemCode(raw) {
   // none of these fields and this is exactly the old wins code. Floats are fine (no-caps).
   const wins = Math.max(0, Number(res.wins) || 0);
   const label = String(res.label || res.code).toUpperCase();
+  // Andy oct10 (migration 030): a GEMS code pays gems now; an OVERDRIVE code starts OVERDRIVE (season 2's
+  // OVERDRIVE is a BOOST timer — the same door the shop's OVERDRIVE card uses) for boost_min minutes.
+  if (res.kind === 'gems') {
+    const gems = Math.max(0, Math.floor(Number(res.gems) || 0));
+    queueClaim({ id: `code:${res.code}`, kind: 'gemcode', label: `GEMS — ${label}`, amount: 0, meta: { gems } });
+    return { ok: true, code: res.code, kind: 'gems', gems, wins: 0, label: res.label || res.code };
+  }
+  // 035: a TESTER code (the op code — it lives only in the redeem_codes table, never in this bundle) flagged this
+  // player is_tester on the server; nothing to grant here
+  if (res.kind === 'tester') return { ok: true, code: res.code, kind: 'tester', wins: 0, label: res.label || res.code };
+  if (res.kind === 'overdrive') {
+    const min = Number(res.boost_min) > 0 ? Number(res.boost_min) : 5;
+    queueClaim({ id: `code:${res.code}`, kind: 'boost', label: `OVERDRIVE — ${label}`, amount: 0, meta: { mult: OVERDRIVE_MULT, min, od: true } });
+    return { ok: true, code: res.code, kind: 'overdrive', mult: OVERDRIVE_MULT, min, wins: 0, label: res.label || res.code };
+  }
   if (res.kind === 'boost') {
     const mult = Number(res.boost_mult) > 1 ? Math.floor(Number(res.boost_mult)) : 3;
     const min = Number(res.boost_min) > 0 ? Number(res.boost_min) : 10;
@@ -760,3 +910,10 @@ export async function redeemCode(raw) {
   queueClaim({ id: `code:${res.code}`, kind: 'code', label: `CODE — ${label}`, amount: wins, meta: perLevel ? { perLevel: true } : undefined });
   return { ok: true, code: res.code, wins, perLevel, label: res.label || res.code };
 }
+
+/** 050 TITLES: re-send the showcase now (the player just picked a title on their profile card). Lazy, best-effort. */
+export function pushShowcaseNow() {
+  if (!SEASON2) return;
+  import('./showcase.js').then((m) => m.pushShowcase({ rpc, secret: getSecret() })).catch(() => {});
+}
+

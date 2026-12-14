@@ -20,13 +20,20 @@ const say = (k) => (payload) => {
 };
 
 V3.Trophy = S2Trophy;
+// THE ONE-NOTICE RULE (SEASON 2 checklist, Andy oct6): the game has exactly ONE notice — the EDITOR'S NOTE welcome
+// (season2Boot.js). Every other progression / economy notice is gone: no rank-up banner, no unlock / bought /
+// dev-reset toast, no centre card (wrapFx). EXCEPT (Andy oct19 "I want pop-ups for the achievements"): the edge layer
+// is mounted again for ONE kind — a tier that just became claimable (S2Notify `check`); `news` stays off. And (save-safety
+// oct28) the WRITE DOWN YOUR CODE card at LV 15 / the first rebirth / LV 50 — an account-safety line, not progression news.
+const SILENT = true;
+const none = () => {};
 V3.Notify = (props) => (
   <Suspense fallback={null}>
-    <NotifyUi {...props} />
+    <NotifyUi {...props} news={!SILENT} />
   </Suspense>
 );
-V3.toast = say('pushToast'); // right-edge UNLOCK toast (KitEdgeToast)
-V3.rankUp = say('pushRankUp'); // top-edge RANK-UP banner (KitRankBanner) — v3 ranks, and the board's #N news
+V3.toast = SILENT ? none : say('pushToast'); // right-edge toast (KitEdgeToast)
+V3.rankUp = SILENT ? none : say('pushRankUp'); // top-edge RANK-UP banner (KitRankBanner)
 V3.fx = (api) => wrapFx(api, V3.toast);
 
 // PHASE 4 — THE SEASON 2 RESET (023_season2_reset.sql): the boot check (wipe a pre-season-2 save once the server reset

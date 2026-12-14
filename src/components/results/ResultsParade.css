@@ -1,0 +1,198 @@
+/* ResultsParade.css — the PROGRESS PARADE on the results card. The card's own construction (results/ResultsCard.css):
+   flat fills, black ink, hard offset shadows, a coloured left strip per row, Bungee + Space Mono, text ≥ 14 px. Only
+   transform / opacity animate (kitPlay, from JS); nothing loops. A row waiting for its beat is opacity 0 but keeps its
+   box (so the one fit pass measures the finished parade). */
+
+/* LAPTOP: the bottom of the PLAYERS column (same grid cell, under the podium rows) */
+.rs2 .rp {
+  grid-area: players;
+  align-self: end;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--u, 1));
+}
+/* PHONE: one column, one end layout. Until the tally lands the parade is not drawn; then the card is COLLAPSED
+   (data-parade-collapsed): the tally keeps only its summary row — GEMS + the WINS TOTAL side by side — and the parade
+   takes the freed space above it, in flow (nothing is ever laid over anything). */
+/* dec13 end-strip: STRETCH on a phone — the laptop's align-self: end (the grid cell) right-aligned the parade at its content
+   width in the phone's flex column, so a long nudge hung 54px past the card's left edge */
+.rs2 .rp.rp--narrow { display: none; gap: 7px; align-self: stretch; }
+.rs2--narrow[data-parade-collapsed] .rp.rp--narrow { display: flex; order: 1; flex: none; }
+.rs2--narrow[data-parade-collapsed] .rp.rp--narrow[data-phase='fit'] { visibility: hidden; }
+.rs2--narrow[data-parade-collapsed] .rs2-tally > :not(.rs2-sum):not(.rp) { display: none; }
+/* the freed height is shared above and below the progress block, so the PLAY AGAIN foot keeps its bottom edge */
+.rs2--narrow[data-parade-collapsed] .rs2-tally { flex: 1 1 auto; min-height: 0; justify-content: center; }
+.rs2--narrow[data-parade-collapsed] .rs2-sum { order: 2; flex-direction: row; align-items: stretch; }
+.rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-gems { flex: 0 0 auto; height: 52px; }
+.rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-total { flex: 1 1 0; min-width: 0; container: rs2ntotal / inline-size; }
+/* dec12: the figure never runs off the phone (+9,427 lost its last digit next to the gems box) — the laptop's own rule
+   (ResultsCard.css rs2total): (box − the wins icon − gap) ÷ its characters, never above its usual size */
+/* dec13: 0.74em a character is Bungee's widest measured total (+888M; +9,999 is 0.65) — at 0.84 a +19.8M printed at 14px
+   beside a 28px gems figure. The gem figure steps down a size so the WINS total, the one big number, gets the room */
+.rs2--narrow[data-parade-collapsed] .rs2-total-num { font-size: min(var(--fs-k44), calc((100cqi - 38px) / (var(--len, 4) * 0.74))); white-space: nowrap; }
+.rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-num { font-size: var(--fs-k20); }
+.rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-srcs,
+.rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-label { display: none; }
+
+.rp-wait { opacity: 0; }
+
+.rp-row {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  /* dec12: a MIN height — a label too long for one line wraps to a second and the row grows (the fit pass then drops a row if
+     the column is short), so no label or number is ever ellipsis-cut */
+  min-height: max(44px, calc(52px * var(--u, 1)));
+  padding-block: 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 4px;
+  background: #1a0b2e;
+  border: 4px solid #000;
+  border-left: 10px solid var(--rp-c, #2EFFE0);
+  box-shadow: 5px 5px 0 #000;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  color: #fff;
+}
+.rp-row--quest { --rp-c: #2EFFE0; cursor: pointer; }
+/* the painted QUEST PLATE (questArt.js card, nov14): a 9-slice — the rivet corners keep their own ratio, only the plain
+   edges stretch; its painted hard shadow replaces the CSS one. The art is the plate, so no flat fill / stripe under it. */
+.rp-row--quest.has-plate {
+  background: none;
+  border: 0 solid transparent;
+  padding: 3px 14px 3px 10px;
+  box-shadow: none;
+  border-image: url('/quests/quest-card-v1.webp') 50 52 44 52 fill / 15px 15px 13px 15px / 0 stretch;
+}
+.rp-row--quest.is-done { --rp-c: #FFE94A; }
+.rp-row--xp { --rp-c: #9A1AFF; }
+.rp-row--contract { --rp-c: #FF6B3D; }
+.rp-row--league { --rp-c: #FF4FA3; }
+.rp-row[role='button']:focus-visible,
+.rp-nudge:focus-visible { outline: 4px solid #2EFFE0; outline-offset: 2px; }
+
+.rp-art { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.rp-art img { display: block; width: 40px; height: 40px; object-fit: contain; }
+.rp-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rp-k {
+  display: block; min-width: 0;
+  font-size: var(--fs-k14); line-height: 1.05; text-wrap: balance; overflow-wrap: normal;
+}
+.rp-tier { font-weight: 400; color: var(--rp-c, #2EFFE0); }
+.rp-barline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rp-bar { position: relative; display: block; flex: 1 1 auto; min-width: 0; height: 10px; background: #0d0618; border: 3px solid #000; overflow: hidden; }
+.rp-fill { position: absolute; inset: 0; background: var(--rp-c, #2EFFE0); transform-origin: 0 50%; }
+.rp-bar--xp .rp-fill { background: #B04BFF; }
+.rp-n {
+  flex: none; min-width: 44px; text-align: right;
+  font-size: var(--fs-k18); line-height: 1; color: #fff;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill;
+}
+.rp-lv { font-size: var(--fs-k15); color: #FFE94A; }
+.rp-place { color: #FFE94A; }
+.rp-pips { display: flex; gap: 4px; }
+.rp-pips i { display: block; width: 22px; height: 9px; background: #0d0618; border: 3px solid #000; }
+.rp-pips i.is-on { background: #FF6B3D; }
+
+/* the DONE moment: the stamp (the kit's DONE — a painted one replaces it via questArt.js) where the count was, the wins
+   it paid at the end of its bar */
+.rp-done { flex: none; display: flex; align-items: center; justify-content: center; min-width: 58px; height: 100%; pointer-events: none; }
+.rp-stamp { position: relative; width: 58px; height: 30px; }
+.rp-stamp img { width: 64px; height: auto; display: block; }
+.rp-stamp-kit { position: absolute; left: 50%; top: 50%; transform: scale(.52); }
+.rp-pay { flex: none; font-size: var(--fs-k16); line-height: 1; color: #FFE94A; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.rp-chip {
+  display: inline-block; padding: 3px 7px 2px;
+  font-size: var(--fs-k14); line-height: 1; color: #000;
+  background: #FFE94A; border: 3px solid #a8740c; box-shadow: 3px 3px 0 #000;
+  transform: rotate(-6deg);
+}
+.rp-chip--kept { background: #FF6B3D; border-color: #b33c14; }
+.rp-chip--promo { background: #FF4FA3; border-color: #b3226a; }
+.rp-lvup { min-width: 0; }
+.rp-league { flex: none; font-size: var(--fs-k14); }
+/* dec13 end-strip: on a phone-width BOARD row (the race panel, 335px) the words column was squeezed to 22px and "▲9,999" ran
+   into "#1" — the column keeps its width, and on a narrow row the painted league art steps aside (the name pill stays) */
+.rp-row--league { container: rprow / inline-size; }
+.rp-row--league .rp-main { flex: 1 0 auto; }
+@container rprow (max-width: 380px) {
+  .rp-league .lg-badge-art { display: none; }
+  /* a PROMOTION on a narrow row (LEGEND pill + #1 + the PROMOTED stamp need ~290px of a 266px row): the stamp and the league
+     say the news, the place still rolls #from → #to — the "BOARD ▲N" words step aside rather than clip */
+  .rp-row--league:has(.rp-done) .rp-main { display: none; }
+  .rp-row--league:has(.rp-done) .rp-place { margin-left: auto; }
+}
+.rp-league .lg-badge { font-size: var(--fs-k14); }
+
+/* the NUDGE: one line, the quest closest to done — a tap opens the list */
+.rp-nudge {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px;
+  background: #FFE94A;
+  background-size: cover;
+  background-position: center;
+  border: 4px solid #a8740c;
+  box-shadow: 5px 5px 0 #000;
+  font-family: var(--k-display);
+  text-transform: uppercase;
+  color: #000;
+  cursor: pointer;
+}
+/* the painted NUDGE BANNER (questArt.js nudgeBanner, nov14): a 9-slice ribbon — the folded tails keep their ratio, the
+   plain band stretches; the text sits on the band, clear of the tails. */
+.rp-nudge.has-art {
+  background: none;
+  border: 0 solid transparent;
+  box-shadow: none;
+  padding: 6px 16px 6px 20px; /* the text area of the old flat nudge (12px + 4px border): a 9-slice must never re-wrap it */
+  border-image: url('/quests/nudge-banner-v1.webp') 40 175 40 175 fill / 7px 30px 7px 30px / 0 stretch;
+}
+.rp-nudge-t { font-size: var(--fs-k16); line-height: 1.1; text-wrap: balance; }
+/* dec12 fit sweep: in a narrow column (a phone, CHAIN's card at 1366x625) the line wraps, and the second line ran onto the
+   banner's bottom edge and the left tail. The text keeps clear of the band's edges and the tails at every width. */
+.rp-nudge.has-art { padding: 10px 26px 10px 30px; }
+.rp-nudge.has-art .rp-nudge-t { line-height: 1.05; }
+.rp-nudge-go { flex: none; font-size: var(--fs-k20); line-height: 1; }
+/* dec12 (1920x743 Blitz card): the line shrank to its balanced min-content and wrapped to three lines, the third on the
+   banner's shaded bottom fold, with the band's width empty beside it. The line takes the band's width. */
+.rp-nudge-t { flex: 1 1 auto; min-width: 0; }
+
+.rp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the PARADE takes the podium's spare room: the laptop column keeps the top 3 + YOU (the phone's own rule) */
+.rs2.has-parade:not(.rs2--narrow) .rs2-prow:not(.is-me):nth-child(n+4) { display: none; }
+/* a board climb the parade's LEAGUE row already shows is not said twice in the extras */
+.rs2[data-parade-league] .bc { display: none; }
+
+.rs2--narrow .rp-row { min-height: 46px; padding-right: 8px; }
+.rs2--narrow .rp-art,
+.rs2--narrow .rp-art img { width: 34px; height: 34px; }
+
+/* EVERY OTHER MODE (nov14): the parade is one more block in its end card's own column (Blitz, CHAIN / FUSE, Word Race, MINER,
+   SAT). Same rows, same timings; the fit pass drops rows until neither the card nor the page scrolls. */
+.rp.rp--flow { position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; flex: none; margin: 4px 0; text-align: left; }
+.rp.rp--flow.is-loading { display: none; }
+.rp.rp--flow[data-phase='fit'] { visibility: hidden; }
+.rp--flow .rp-row { min-height: 48px; }
+/* PHONE (data-parade-collapsed, set by the parade once it has rows): the tally keeps its summary — the WINS TOTAL, the XP + GEMS
+   line — and its per-source lines fold away (the same move Word Bomb's card makes); the reaction mascot steps down a size. The
+   freed height is the parade's. */
+[data-parade-collapsed] .wins-earned-line { display: none; }
+[data-parade-collapsed] .game-over-mascot .mascot-img { height: 64px; }
+[data-parade-collapsed] .game-over-mascot { margin-bottom: 0; }
+/* a SHORT phone (360x640): the reaction mascot steps aside and the best-streak line is one compact row of body type */
+@media (max-height: 720px) {
+  [data-parade-collapsed] .game-over-mascot { display: none; }
+  [data-parade-collapsed] .cb-peak { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-label); -webkit-text-stroke: 0; margin: 0; }
+  [data-parade-collapsed] .cb-peak b { font-size: var(--fs-body); }
+}
+/* nothing to show (no row this game, or the fit dropped them all): the empty block leaves the card's flow — no margin, no gap */
+.rp.rp--flow[data-rows='']:not(:has(.rp-nudge)) { display: none; }

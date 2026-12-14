@@ -4,7 +4,7 @@
 // (OWNED / EQUIPPED state; unaffordable items visible-but-dimmed). REBIRTH: count, multiplier,
 // next threshold, what's lost/kept, and the action (disabled with the requirement shown when
 // not eligible). Mode-dialog styling; static — no animation beyond the buttons' hover/press.
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './ShopScreen.css';
 import { takeRebirthNow, peekRebirthNow, isRebirthReadyNow } from '../progress/rebirthNow';
 import { POP_STYLES, SOUND_PACKS, getOwned, getEquipped, buy, equip, buyKeyPower } from '../progress/shop';
@@ -29,12 +29,10 @@ const keyMult = (m) => (m >= 1000 ? formatNum(m) : formatMultExact(m));
 const RETIRED_PERKS = new Set(['power', 'autoForge', 'head']);
 const LIVE_PERKS = PERKS.filter((p) => !RETIRED_PERKS.has(p.id));
 import ShopSticker from './ShopSticker';
-import RedeemCodes from './RedeemCodes';
 import RebirthCeremony from './RebirthCeremony';
 import OverlaySkeleton from './OverlaySkeleton';
 import { ownedMarkIds } from '../progress/marks';
 import { MASTERY_MODES, masteryWords } from '../progress/mastery';
-import { LEADERBOARD_ENABLED } from '../leaderboard/client';
 import { performRebirth, performAscend } from '../leaderboard/serverRebirth';
 import { rebirthRefusalText } from '../leaderboard/rebirthFlow';
 import { burst } from '../juice';
@@ -44,14 +42,15 @@ import { rarityClass, keyRarity } from '../lib/rarityStyle.js';
 import RarityFx from './rarity/RarityFx';
 import SpotlightTutorial from '../tutorials/SpotlightTutorial.jsx';
 import { dueHosted, hasSeenTutorial, markTutorialSeen } from '../tutorials/registry.js';
+import { lazyWithReload } from '../lib/chunkReload';
 
 
 const itemPrice = (id) => (SEASON2 ? V3.hooks.itemGemPrice(id) : (POP_STYLES.find((i) => i.id === id) || SOUND_PACKS.find((i) => i.id === id) || { price: Infinity }).price);
 
 // P3 (SEASON2 only): the v2 SHOP (Shop.dc.html — POWER + the gem STOCK) and the v2 REBIRTH screen (Rebirth.dc.html),
 // each its own lazy chunk. With the flag OFF the live SHOP / REBIRTH views below are untouched.
-const ShopV2 = lazy(() => import('./ShopV2.jsx'));
-const RebirthV2 = lazy(() => import('./RebirthV2.jsx'));
+const ShopV2 = lazyWithReload(() => import('./ShopV2.jsx'), 'ShopV2');
+const RebirthV2 = lazyWithReload(() => import('./RebirthV2.jsx'), 'RebirthV2');
 
 export default function ShopScreen(props) {
   if (SEASON2 && props.initialView === 'rebirth') {
@@ -127,7 +126,7 @@ function ShopScreenLive({ onBack, initialView = 'shop' }) {
   const keyTut = view === 'shop' && !keyTutDone && !autoMode
     ? dueHosted('shop', { keyAffordable: wins >= kpCost, keyTier, rebirths }, hasSeenTutorial)
     : null;
-  const cheapestUnowned = [...POP_STYLES, ...SOUND_PACKS]
+  const cheapestUnowned = [...POP_STYLES]
     .filter((i) => !owned.has(i.id))
     .sort((a, b) => itemPrice(a.id) - itemPrice(b.id))[0] || null;
 
@@ -350,31 +349,6 @@ function ShopScreenLive({ onBack, initialView = 'shop' }) {
                 />
               ))}
             </div>
-
-            <h3 className="shop-subtitle">SOUND PACKS</h3>
-            <div className="shop-grid shop-grid--compact">
-              {SOUND_PACKS.map((item) => (
-                <Card
-                  key={item.id}
-                  item={SEASON2 ? { ...item, price: itemPrice(item.id) } : item}
-                  type="soundPack"
-                  owned={owned}
-                  equipped={equipped}
-                  wins={shelfBalance}
-                  cheapestUnowned={cheapestUnowned}
-                  onBuy={onBuy}
-                  onEquip={onEquip}
-                />
-              ))}
-            </div>
-
-            {/* STEP 61: CODES — last, small; the shop's job is spending, a code is a side door. */}
-            {LEADERBOARD_ENABLED && (
-              <>
-                <h3 className="shop-subtitle">CODES</h3>
-                <RedeemCodes />
-              </>
-            )}
           </div>
         ) : (
           <div className="shop-body">
@@ -383,7 +357,7 @@ function ShopScreenLive({ onBack, initialView = 'shop' }) {
             <div className={`shop-rb-hero${advice.badTime ? ' is-bad' : ''}`}>
               {/* REBIRTH RUSH: every rebirth is ×5 XP & WINS, forever — the line names the step, then the
                   total it moves (×5^R → ×5^(R+1)). */}
-              <div className="shop-rb-hero-label">REBIRTH: ×{formatNum(SEASON2 ? V3.econ.REBIRTH_STEP : REBIRTH_POWER)} XP &amp; WINS</div>
+              <div className="shop-rb-hero-label">REBIRTH: ×{formatNum(SEASON2 ? V3.econ.rebirthStep(rebirths + 1) : REBIRTH_POWER)} XP &amp; WINS</div>
               <div className="shop-rb-hero-val">
                 ×{formatMult(rebirthMult(rebirths))} → ×{formatMult(nextMult)}
                 {rebirthReady && !SEASON2 && (
@@ -392,7 +366,7 @@ function ShopScreenLive({ onBack, initialView = 'shop' }) {
                     {formatNum(advice.stars)} <span className="shop-rb-star">★</span>
                   </>
                 )}
-                {rebirthReady && SEASON2 && <>{' · COSTS '}{formatNum(V3.econ.rebirthCost(rebirths))} LEVELS · KEEP THE REST</>}
+                
               </div>
               {rebirthReady && !SEASON2 && (
                 <div className="shop-rb-advice">
@@ -450,8 +424,8 @@ function ShopScreenLive({ onBack, initialView = 'shop' }) {
               </div>
             )}
 
-            {/* ASCEND (R = 10 + 5 × ★): ★ + 1; rebirths, levels and POWER reset. The ★ multiply XP and wins (1 + ★). */}
-            {SEASON2 && (
+            {/* ASCEND — hidden in PROGRESSION FINAL v2 (econ.ASCENSION_ON false). */}
+            {SEASON2 && V3.econ.ASCENSION_ON && (
               <div className="shop-ascend">
                 <h3 className="shop-subtitle">ASCEND — {formatNum(V3.store.getStarsV3())} ★</h3>
                 <button

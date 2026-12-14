@@ -57,7 +57,7 @@ function fakeServer(grant) {
 
 test('the flag is on and the storage layer maps the season keys (the setup this file relies on)', () => {
   assert.equal(S.SEASON2, true);
-  assert.equal(S.SEASON2_LIVE, false, 'the ONE flip line is still off');
+  assert.equal(S.SEASON2_LIVE, true, 'the ONE flip line is ON (Oct 8)'); // node still opts in per test
   mem.clear();
   localStorage.setItem('taw.xp', 'x');
   assert.ok(mem.has('taw.s2.xp') && !mem.has('taw.xp'));
@@ -185,16 +185,16 @@ test('offline: the claim throws → retry, nothing credited, the welcome stays p
   assert.equal(B.readWelcome().st, 'pending');
 });
 
-test('no board name: the base 300, once, keyed by the local flag (and its cookie mirror)', async () => {
+test('no board name: round5(300 + 40 × old R) on the local old run (R7 → 580), once, keyed by the local flag (and its cookie mirror)', async () => {
   seasonOneSave();
   mem.delete('taw.lb.profile');
   B.wipeForSeason2(rawFor());
   const rpc = async () => assert.fail('no server call without a name');
   const plan = await B.planWelcome({ rpc, secret: null, hasProfile: false, cookie: () => false });
-  assert.deepEqual([plan.server, plan.gems, plan.oldR], [false, 300, 7]);
+  assert.deepEqual([plan.server, plan.gems, plan.oldR], [false, 580, 7]);
   const g0 = G.getGems();
-  assert.deepEqual(await B.collectWelcome(plan, { rpc }), { ok: true, gems: 300 });
-  assert.equal(G.getGems(), g0 + 300);
+  assert.deepEqual(await B.collectWelcome(plan, { rpc }), { ok: true, gems: 580 });
+  assert.equal(G.getGems(), g0 + 580);
   assert.equal(await B.planWelcome({ rpc, hasProfile: false, cookie: () => false }), null, 'once');
   // RESET ALL PROGRESS wiped the local flag: the cookie mirror still says done
   mem.set('taw.s2.welcome', JSON.stringify({ st: 'pending', r: 0 }));
@@ -211,4 +211,46 @@ test('a fresh browser (no save at all) is stamped without a reload and gets the 
   assert.equal(raw()['taw.econ'], '13');
   assert.equal(shown.length, 1);
   assert.equal(shown[0].gems, 300);
+});
+
+// daan (oct27): a LIVE season-2 save whose econ stamp went missing (econMigrate stamps a missing one as 12) was wiped
+// WHOLE by this boot. A save with season-2 progress and no raw season-1 progress is re-stamped 13 and kept.
+test('a season-2 save that lost its stamp is KEPT and re-stamped 13 — never wiped', async () => {
+  for (const stamp of [null, '12']) {
+    mem.clear();
+    for (const [k, v] of Object.entries({
+      'taw.s2.xp': '{"lv":514,"f":0.2,"rc":27,"v":10}', 'taw.s2.rebirths': '27', 'taw.s2.gems': '{"bal":900}',
+      'taw.lb.secret': 'a'.repeat(48), 'taw.lb.profile': '{"id":"p1","username":"Daan"}',
+    })) mem.set(k, v);
+    if (stamp) mem.set('taw.econ', stamp);
+    assert.equal(B.isUnstampedSeason2Save(rawFor()), true);
+    const ok = await B.bootSeason2({ season2: true, enabled: true, caps: async () => ({ season2Reset: true }), show: () => {}, reload: () => assert.fail('no wipe reload'), rpc: async () => ({ found: false }) });
+    assert.equal(ok, true);
+    assert.equal(mem.get('taw.econ'), '13');
+    assert.equal(mem.get('taw.s2.rebirths'), '27', 'progress kept');
+  }
+  // a season-1 save with pre-launch taw.s2.* testing still has raw season-1 keys → still wiped (the e2e's case)
+  seasonOneSave();
+  assert.equal(B.isUnstampedSeason2Save(rawFor()), false);
+});
+
+test('dec10: a first visit holding only housekeeping marks is never reloaded, and keeps its room seat', async () => {
+  mem.clear();
+  for (const [k, v] of Object.entries({
+    'taw.themesRetired': '1', 'taw.s2.cosmeticsRetired': '1', 'taw.econ': '12', 'taw.s2.gems': '{"v":1,"bal":0}', 'taw.s2.owned': '[]',
+    'taw.records': '{"v":1,"longestCombo":0}', 'taw.ev.firstVisit': '1', 'taw.seats': '{"cw2ggk0s":{"id":"x"}}',
+  })) mem.set(k, v);
+  assert.equal(B.holdsProgress(rawFor()), false);
+  const ok = await B.bootSeason2({ season2: true, enabled: true, caps: async () => ({ season2Reset: true }), show: () => {}, reload: () => assert.fail('a first visit must not reload'), rpc: async () => ({ found: false }) });
+  assert.equal(ok, true);
+  assert.equal(mem.get('taw.econ'), '13');
+  assert.ok(mem.get('taw.seats'), 'the seat survives');
+});
+
+test('dec10: any real season-1 progress still counts as a save', () => {
+  for (const [k, v] of [['taw.xp', '{"level":2}'], ['taw.rebirths', '1'], ['taw.wins', '50'], ['taw.gems', '{"bal":10}'], ['taw.keytier', '2']]) {
+    mem.clear();
+    mem.set(k, v);
+    assert.equal(B.holdsProgress(rawFor()), true, k);
+  }
 });

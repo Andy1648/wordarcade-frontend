@@ -1,0 +1,45 @@
+{
+ "rule": {
+  "perGame": 6,
+  "slots": [
+   "known",
+   "known",
+   "kind",
+   "known",
+   "kind",
+   "any"
+  ],
+  "notes": [
+   "The first two prompts are always well known.",
+   "Never two kind-of-niche prompts in a row.",
+   "any = known 60%, kind 30%, fan 10%. Never more than one fan prompt per game.",
+   "Every existing live list counts as known unless listed in existingKind."
+  ]
+ },
+ "existingKind": [
+  "roman-emperors",
+  "greek-titans",
+  "irish-counties",
+  "japanese-prefectures",
+  "half-life-enemies",
+  "skyrim-races",
+  "norse-gods-and-goddesses",
+  "street-fighter-fighters",
+  "resident-evil-games",
+  "shakespeare-plays",
+  "english-and-british-monarchs",
+  "f1-circuits-2026-calendar",
+  "parts-of-a-plant-cell",
+  "organs-of-the-human-digestive-system",
+  "stardew-valley-villagers",
+  "olympic-track-and-field-events",
+  "premier-league-clubs-all-time",
+  "studio-ghibli-movies",
+  "apex-legends-legends",
+  "bones-of-the-human-body",
+  "mls-teams",
+  "donkey-kong-s-kong-family",
+  "european-national-capitals",
+  "league-of-legends-champions"
+ ]
+}
