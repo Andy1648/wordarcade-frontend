@@ -4,7 +4,7 @@
 // requirement / the price) and the member's VARIANT chips (GOLD fills with its wins, ELITE shows owned or locked).
 // Tapping a card opens HeroPreview on that variant, where the variant tabs (RIOT / GOLD / ELITE) preview the ones you
 // don't own — with their requirement or gem price and the one button that gets them. ‹ › flip members.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BOMB, CAST, NEW_CREW, LEGEND, CHASE, ELITE, GOLD, HERO_UNLOCK, heroById, ownsHero, heroGateMet, goldProgress, limitedDaysLeft } from './cast.js';
 import { buyHero } from './heroShop.js';
 import HeroCard from './HeroCard.jsx';
@@ -89,6 +89,18 @@ export default function HeroPicker({ current, onEquip, onBought, peekId = null, 
   const [peek, setPeek] = useState(peekId); // the variant being previewed (null = the grid)
   const [gems, setGems] = useState(getGems);
   const [hot, setHot] = useState(null); // the card under the pointer / focus plays its flipbook (the equipped one always does)
+  // closing a preview puts focus back on that hero's card (the one you were last looking at), like a popup's focus coming
+  // back to its opener (a11y/focusManager.js) — the preview is a view swap, not a popup, so it does it here
+  const gridRef = useRef(null);
+  const backTo = useRef(null);
+  const closePeek = useCallback(() => setPeek((cur) => { backTo.current = (memberOf(cur) || {}).id || null; return null; }), []);
+  useEffect(() => {
+    if (peek || !backTo.current || !gridRef.current) return;
+    const i = MEMBERS.findIndex((x) => x.id === backTo.current);
+    backTo.current = null;
+    const card = i >= 0 ? gridRef.current.querySelectorAll('[data-hero]')[i] : null;
+    if (card) { try { card.focus({ preventScroll: false }); } catch { /* gone */ } }
+  }, [peek]);
   useEffect(() => subscribeGems((v) => setGems(typeof v === 'number' ? v : getGems())), []);
   const buy = (id) => {
     const r = buyHero(id);
@@ -103,7 +115,7 @@ export default function HeroPicker({ current, onEquip, onBought, peekId = null, 
   if (peek) {
     const h = heroById(peek);
     const m = h && memberOf(peek);
-    if (h && m) return <HeroPreview h={h} variants={variantsOf(m)} onVariant={setPeek} current={current} gems={gems} onEquip={onEquip} onBuy={buy} onStep={step} onClose={() => setPeek(null)} />;
+    if (h && m) return <HeroPreview h={h} variants={variantsOf(m)} onVariant={setPeek} current={current} gems={gems} onEquip={onEquip} onBuy={buy} onStep={step} onClose={closePeek} />;
   }
   const next = nextHero();
   const have = ALL.filter((x) => ownsHero(x.id)).length;
@@ -117,7 +129,7 @@ export default function HeroPicker({ current, onEquip, onBought, peekId = null, 
         </span>
         <span className="hp2-gems"><KitIcon name="gems" size={26} shadow={2} extras={false} />{formatNum(gems)}</span>
       </div>
-      <div className="hp2-grid" onPointerOver={(e) => { const c = e.target.closest && e.target.closest('[data-hero]'); setHot(c ? c.getAttribute('data-hero') : null); }}
+      <div ref={gridRef} className="hp2-grid" onPointerOver={(e) => { const c = e.target.closest && e.target.closest('[data-hero]'); setHot(c ? c.getAttribute('data-hero') : null); }}
         onPointerLeave={() => setHot(null)} onFocus={(e) => { const c = e.target.closest && e.target.closest('[data-hero]'); if (c) setHot(c.getAttribute('data-hero')); }}>
         {MEMBERS.map((m, k) => {
           const v = shownVariant(m, current);
