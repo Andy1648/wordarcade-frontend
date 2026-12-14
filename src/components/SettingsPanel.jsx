@@ -13,7 +13,8 @@
 //
 // It opens from the ONE settings control (AudioControls: the desktop menu's named SETTINGS button in the left rail, the
 // phone rail's cog, the in-game cog) — no new fixed element of its own (CLAUDE.md NO ORPHAN FIXED UI).
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import { KitCloseButton } from './kit/KitButton.jsx';
 import './kit/tokens.css';
 import { createPortal } from 'react-dom';
@@ -265,6 +266,9 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
   const [back, setBack] = useState(() => Math.max(1, Math.round(getMasterVolume() * STEPS)) || STEPS);
   const reduceOn = useReduceMotion();
   const [beatOn, setBeatOn] = useState(() => beatSyncOn());
+  // keyboard audit: the sheet keeps Tab inside it and hands focus back to SETTINGS on close
+  const sheetRef = useRef(null);
+  useDialogFocus(sheetRef, { enabled: !!sheet, focusOnOpen: true });
   // the sheet is a modal: Esc closes it (the dim behind it does too)
   useEffect(() => {
     if (!sheet || !onClose) return undefined;
@@ -363,7 +367,7 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
   // the SHEET: centred over a dimmed screen (a tap on the dim or Esc closes it). AudioControls opens/closes it.
   return createPortal(
     <div className="sp-scrim" onClick={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
-      <div className="audio-panel--v2 sp-sheet" role="dialog" aria-modal="true" aria-label="Settings">
+      <div ref={sheetRef} className="audio-panel--v2 sp-sheet" role="dialog" aria-modal="true" aria-label="Settings">
         <div className="sp-head">
           <h2 className="sp-title">SETTINGS</h2>
           {/* CREDITS (Andy oct24 "put credits in settings"): in the title bar, beside CLOSE — no row of its own */}

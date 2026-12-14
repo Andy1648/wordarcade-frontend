@@ -8,6 +8,7 @@ import './kit/tokens.css';
 import { createPortal } from 'react-dom';
 import './LockedPreviewDialog.css';
 import ModeExample from './ModeExample';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 export default function LockedPreviewDialog({ game, level = 0, onClose }) {
   const panelRef = useRef(null);
@@ -27,6 +28,8 @@ export default function LockedPreviewDialog({ game, level = 0, onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [handleClose]);
+  // Tab stays in the panel (it walked onto the menu under the scrim) + focus returns to the card.
+  useDialogFocus(panelRef);
 
   if (!game) return null;
   const name = String(game.name || '').replace('\n', ' ');

@@ -1677,6 +1677,13 @@ function GameScreen({
   // to replace. A callback ref re-runs the effect the moment the node attaches, and
   // again if it is ever remounted.
   const [wbStage, setWbStage] = useState(null);
+  // KEYBOARD AUDIT (dec14): while the Word Bomb results card is up, the board under it is INERT — Tab walked onto
+  // LEAVE and the sound button hidden under the card (a focus ring nobody could see). DOM property only, no state.
+  useEffect(() => {
+    if (!wbStage) return undefined;
+    wbStage.inert = !!gameOver;
+    return () => { wbStage.inert = false; };
+  }, [wbStage, gameOver]);
   // The primitives wbRailFit needs: the chrome around each rail card's list and the
   // height of one of its rows. Measured on mount/resize ONLY (and once more the first
   // time a card actually has a row to sample), so the per-word fit below is arithmetic

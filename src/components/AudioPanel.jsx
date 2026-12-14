@@ -5,7 +5,8 @@
 //             PROGRESS — claude/mockups/v2/RoomSettings.dc.html).
 // Everything is OFF-by-default / persisted, and the AudioContext is only created or resumed INSIDE a user gesture
 // (enable*/ensureCtx run from the handlers), so nothing plays before the user asks for it.
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import { SEASON2 } from '../progress/season';
 import { enableEventSounds, disableEventSounds, isEventSoundsEnabled } from '../audio/gameSounds';
 import { enableClack, disableClack, isClackEnabled } from '../progress/clack';
@@ -37,6 +38,9 @@ export default function AudioPanel({ accent, musicMuted, onToggleMusic, sfxMuted
   const [events, setEvents] = useState(() => isEventSoundsEnabled());
   const [clack, setClack] = useState(() => isClackEnabled());
   const [vol, setVol] = useState(() => getMasterVolume());
+  // keyboard audit: Escape closes the popover and focus goes back to the cog (a popover, so Tab is not trapped)
+  const panelRef = useRef(null);
+  useDialogFocus(panelRef, { onEscape: onClose, trap: false, enabled: !SEASON2 }); // season 2 opens the SETTINGS sheet instead
   // REDUCE MOTION lives in this panel too: it is the app's one settings cluster (CLAUDE.md NO ORPHAN FIXED UI). OFF by
   // default and NOT the OS setting — managed school Chromebooks force prefers-reduced-motion: reduce.
   const reduceOn = useReduceMotion();
@@ -76,7 +80,7 @@ export default function AudioPanel({ accent, musicMuted, onToggleMusic, sfxMuted
   };
 
   return (
-    <div className="audio-panel" role="group" aria-label="Sound settings">
+    <div ref={panelRef} className="audio-panel" role="group" aria-label="Sound settings">
       <Toggle on={!musicMuted} onClick={onToggleMusic} glyph="♫" label="MUSIC" accent={accent} />
       {onToggleSfx && <Toggle on={!sfxMuted} onClick={onToggleSfx} glyph="💥" label="GAME SFX" accent={accent} />}
       <Toggle on={clack} onClick={toggleClack} glyph="⌨" label="KEYSTROKE" accent={accent} />

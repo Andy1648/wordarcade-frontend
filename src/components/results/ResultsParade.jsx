@@ -468,7 +468,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
             className={`rp-row rp-row--${r.kind}${r.kind === 'quest' && QUEST_ART.card ? ' has-plate' : ''}${r.done ? ' is-done' : ''}${phase === 'done' || i < shown ? '' : ' rp-wait'}`}
             data-kind={r.kind}
             data-quest={r.id || undefined}
-            {...(tap ? { role: 'button', tabIndex: 0, onClick: openList, onKeyDown: onKey, 'aria-label': `${r.q.text}: ${formatNum(r.to)} of ${formatNum(r.target)}${r.done ? ', done' : ''}. Open the quest list` } : {})}
+            {...(tap ? { role: 'button', tabIndex: phase === 'done' || i < shown ? 0 : -1, onClick: openList, onKeyDown: onKey, 'aria-label': `${r.q.text}: ${formatNum(r.to)} of ${formatNum(r.target)}${r.done ? ', done' : ''}. Open the quest list` } : {})}
           >
             {r.kind === 'quest' ? <QuestRow row={r} /> : r.kind === 'xp' ? <XpRow row={r} /> : r.kind === 'contract' ? <ContractRow row={r} /> : <LeagueRow row={r} />}
           </div>
@@ -478,7 +478,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
         <div
           className={`rp-nudge${QUEST_ART.nudgeBanner ? ' has-art' : ''}${nudge.signin ? ' is-signin' : ''}${phase === 'done' || shown > list.length ? '' : ' rp-wait'}`}
           role="button"
-          tabIndex={0}
+          tabIndex={phase === 'done' || shown > list.length ? 0 : -1} /* keyboard audit: not a tab stop while it is still invisible (rp-wait) */
           onClick={nudge.signin ? openSign : openList}
           onKeyDown={nudge.signin ? onSignKey : onKey}
           aria-label={nudge.signin ? `${nudge.text}. Save your progress` : `${nudge.text}. Open the quest list`}

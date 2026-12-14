@@ -129,6 +129,8 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return undefined;
+    // keyboard audit (dec14): remember the card that opened us, so closing hands focus back to it
+    const opener = document.activeElement !== document.body ? document.activeElement : null;
     shell.focus(); // shell is tabIndex=-1; keyboard user then Tabs through the controls inside
     const onTab = (e) => {
       if (e.key !== 'Tab') return;
@@ -147,7 +149,11 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
       }
     };
     shell.addEventListener('keydown', onTab);
-    return () => shell.removeEventListener('keydown', onTab);
+    return () => {
+      shell.removeEventListener('keydown', onTab);
+      const a = document.activeElement;
+      if ((!a || a === document.body || shell.contains(a)) && opener && opener.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
+    };
   }, []);
 
   const accent = mode.accent;

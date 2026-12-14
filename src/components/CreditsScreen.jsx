@@ -5,10 +5,15 @@
 import './CreditsScreen.css';
 import { KitBackButton } from './kit/KitButton.jsx';
 import './kit/tokens.css';
+import { useRef } from 'react';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 export default function CreditsScreen({ onBack }) {
+  // Keyboard: Escape goes back (like every other overlay), Tab stays on the page, focus lands on BACK.
+  const rootRef = useRef(null);
+  useDialogFocus(rootRef, { onEscape: onBack, focusOnOpen: true });
   return (
-    <div className="credits-wrap">
+    <div className="credits-wrap" ref={rootRef}>
       <div className="credits-box">
         <KitBackButton label="BACK" ariaLabel="Back to menu" className="credits-back-btn" onClick={onBack} />
 

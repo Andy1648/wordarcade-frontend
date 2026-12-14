@@ -11,6 +11,7 @@
 // card flips once (WAAPI); nothing loops at rest. Phones (< 700px) stack it unscaled into one fixed-height column —
 // no scroll anywhere (Andy oct21).
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 import { createPortal } from 'react-dom';
 import { today, reroll, msToReset, CONTRACTS_CHANGE } from '../../progress/contracts/live.js';
 import { BY_ID, TIER_GEMS, SWEEP_GEMS, MODE_NAME, MODE_GAME, progressOf, allDone } from '../../progress/contracts/pool.js';
@@ -122,6 +123,7 @@ export default function ContractsSheet({ onClose, onPlay, onTab = null }) {
   const [gems, setGems] = useState(() => getGems());
   const [swapped, setSwapped] = useState({ slot: -1, key: 0 });
   const ref = useRef(null);
+  useDialogFocus(ref); // keyboard audit: Tab stays on the sheet, focus returns to the DAILY tile
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useStageScale(ref);

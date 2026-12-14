@@ -41,6 +41,7 @@ import { wheelBoostUnlockMult } from '../../progress/v3/unlocks.js';
 import { grantKit, kitById, kitSrc } from '../../cast/kit.js';
 import { showRewarded, rewardedReady } from '../../ads/rewarded.js';
 import { holdBeats } from '../../hooks/useBeatSync';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 
 // the panel's own pointer moves never reach the menu's window listeners (wall parallax / magnetic cards): each one
 // restyled ~350 menu nodes a frame UNDER the wheel while it spun (measured: 400 ms of style recalc per spin at 1x CPU)
@@ -178,6 +179,10 @@ export default function DailyWheel({ onClose, onPaid, onPlay }) {
   const popArtRef = useRef(null);
   const popBurstRef = useRef(null);
   const resultRef = useRef(null);
+  const scrimRef = useRef(null);
+  // Tab stays on the wheel (it walked onto the shop cards under the scrim); focus lands inside on open
+  // and returns to the shop's wheel chest on close. Escape is handled below (odds first, never mid-spin).
+  useDialogFocus(scrimRef, { focusOnOpen: true });
   const restRef = useRef(0); // the wheel's current angle (deg)
   const timers = useRef([]);
   const live = useRef(true);
@@ -401,7 +406,7 @@ export default function DailyWheel({ onClose, onPaid, onPlay }) {
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="dw-scrim" role="dialog" aria-modal="true" aria-label="Daily wheel" data-testid="daily-wheel" onClick={(e) => { if (e.target === e.currentTarget) tryClose(); }} onPointerMove={stopMenuPointer} onMouseMove={stopMenuPointer}>
+    <div ref={scrimRef} className="dw-scrim" role="dialog" aria-modal="true" aria-label="Daily wheel" data-testid="daily-wheel" onClick={(e) => { if (e.target === e.currentTarget) tryClose(); }} onPointerMove={stopMenuPointer} onMouseMove={stopMenuPointer}>
       <div className="dw">
         <button type="button" className="dw-close" onClick={tryClose} disabled={st.phase === 'spinning'} aria-label="Close the daily wheel" data-testid="wheel-close">✕</button>
         <div className="dw-stage">
