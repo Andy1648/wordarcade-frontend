@@ -3741,11 +3741,11 @@ function GameScreen({
                     {typeof gameState.round === 'undefined' ? '1' : gameState.round}
                   </span>
                 </div>
-                <div className="wb-status-row">
+                <div className="wb-status-row wb-status-row--turn">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here. dec14: scaled into the
+                      70-110px beside its key, a 20-letter name drew at 8-9px on a laptop rail: it takes the row's whole width now */}
+                  <FitText className="wb-status-v wb-status-turn fit-end" min={0.6} translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a
