@@ -441,7 +441,7 @@ export default function StatsV2({ onBack, onMore }) {
                     </span>
                     <span className="st2-chip-names">
                       <span className="st2-chip-name">{r.label}</span>
-                      <FitText className="st2-chip-tag">{r.tag}</FitText>
+                      <FitText className="st2-chip-tag" min={0.65}>{r.tag}</FitText>
                     </span>
                   </div>
                   {/* Andy oct9 "make sure things fit": a long figure (×4.78M, 10 + 28) shrinks to the chip, never past it */}
