@@ -53,6 +53,9 @@ const PROBE = () => {
         if (el.offsetWidth < 8 || el.offsetHeight < 8) continue;
         // a pooled effect node waits at opacity 0 and is placed before it plays: a move nobody can see is not a jump
         if (getComputedStyle(el).opacity === '0' || (el.parentElement && getComputedStyle(el.parentElement).opacity === '0')) continue;
+        // …and one mid-effect (its own or its parent's one-shot running) is the effect, not the page's layout
+        const fx = (n) => n && n.getAnimations && n.getAnimations().some((a) => a.playState === 'running');
+        if (fx(el) || fx(el.parentElement)) continue;
         const p = pos(el); const f = first.get(el);
         if (!f) { first.set(el, p); continue; }
         const d = Math.max(Math.abs(p[0] - f[0]), Math.abs(p[1] - f[1]));
