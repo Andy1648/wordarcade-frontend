@@ -22,14 +22,14 @@ export function useOnline() {
   return online;
 }
 
-// `short` (the phone): one line fewer, so the five mode rows still fit under it on a 390x844 phone.
-export default function OfflineNote({ className = '', short = false }) {
+// One line for both layouts (dec14 payload trim: the PC had a longer variant), short enough for the phone menu.
+export default function OfflineNote({ className = '' }) {
   const online = useOnline();
   if (online) return null;
   return (
     <div role="status" className={`offline-note ${className}`.trim()} data-testid="offline-note">
       <span className="offline-note-k">OFFLINE</span>
-      <span className="offline-note-t">{short ? 'WORD BOMB & BLITZ NEED INTERNET. SOLO STILL PLAYS.' : 'CHAIN, FUSE & SAT RUSH STILL PLAY. WORD BOMB & CATEGORY BLITZ NEED INTERNET.'}</span>
+      <span className="offline-note-t">WORD BOMB & BLITZ NEED INTERNET. SOLO STILL PLAYS.</span>
     </div>
   );
 }

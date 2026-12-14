@@ -1160,31 +1160,16 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
   box-shadow: 3px 3px 0 #000;
   color: #0d0618;
   text-align: left;
-}
-.offline-note-k {
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-body);
-  line-height: 1.1;
-  letter-spacing: 0.12em;
-}
-.offline-note-t {
-  font-family: 'Space Mono', monospace;
-  font-weight: 700;
-  font-size: var(--fs-label);
-  line-height: 1.25;
+  font: 700 var(--fs-body)/1.2 'Space Mono', monospace; /* body size everywhere: 13px read 12.8 under the menus' fit scale */
   letter-spacing: 0.02em;
 }
+.offline-note-k { letter-spacing: 0.12em; }
 .hp-extras .hp-offline {
   flex-basis: 100%;
   max-width: 340px;
   margin-left: auto;
 }
-.homepage-stage[data-paged] .hp-extras .hp-offline { margin-left: 0; }
-@media (min-width: 1200px) {
-  .homepage-stage[data-paged] .hp-extras .hp-offline { margin-left: auto; }
-}
+@media (max-width: 1199px) { .homepage-stage[data-paged] .hp-extras .hp-offline { margin-left: 0; } }
 .hp-m-offline { flex: none; margin: 0 0 8px; padding: 6px 10px; }
 /* while it shows, the mode rows give back the room it takes (52px rows: still well over the 44px touch floor) */
 .hp-m:has(.hp-m-offline) .hp-m-row { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
-.hp-m-offline .offline-note-t { font-size: var(--fs-body); } /* --fs-label (13px) renders 12.8px under the phone menu's fit scale */

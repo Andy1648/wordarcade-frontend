@@ -13,6 +13,7 @@ import { modeEntry, menuReady } from './support/menu.js';
 import { layoutDefects } from './support/overlap.js';
 
 const SIZES = [[1920, 743], [1366, 625], [390, 844]];
+const RELOAD_FLAG = 'taw.chunkReload'; // src/lib/chunkReload.js RELOAD_FLAG_KEY
 const WS = /onrender\.com/;
 const SHOTS = process.env.FAIL_SHOTS || '';
 
@@ -134,5 +135,20 @@ for (const [W, H] of SIZES) {
     await expect(panel).toHaveCount(0);
     expect(page.url()).not.toMatch(/^chrome-error/);
     await expect(page.locator('[data-nav="profile"]:visible').first()).toBeVisible();
+    // dec14: BACK ONLINE, Chrome may keep that failed download failed for the page's life, so the screen can fail again
+    // like a stale build. It must say what happened — CONNECTION BACK, with its reload — never NEW VERSION READY.
+    // The app's one guarded reload is marked spent first (chunkReload.js's flag), so a failed reopen shows the boundary
+    // instead of reloading straight away.
+    await page.evaluate((k) => sessionStorage.setItem(k, '1'), RELOAD_FLAG);
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.locator('[data-nav="profile"]:visible').first().click();
+    await expect(panel.or(page.locator('[role="dialog"]')).first()).toBeVisible({ timeout: 10000 });
+    if (await panel.count()) {
+      await expect(panel.locator('.sb-title')).toHaveText('CONNECTION BACK');
+      await expect(panel.locator('.sb-back')).toHaveText(/RELOAD/);
+      await readable(page, '.screen-boundary .sb-panel');
+      await shot(page, 'connection-back');
+    }
   });
 }
