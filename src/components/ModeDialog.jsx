@@ -15,6 +15,7 @@ import { GEM_RATING } from './gemRating.js';
 import { perWordRateNow } from '../progress/wins';
 import { formatRate } from '../format';
 import useFitScale from '../lib/useFitScale.js';
+import FitText from './kit/FitText.jsx';
 
 
 // Open/close feel (fix/dialog-quality item 2): ONE transform+opacity transition on ONE element
@@ -60,6 +61,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   const closingRef = useRef(false);
 
   const modeKey = MODE_KEY[game.id] || 'bomb';
+  const TitleBox = modeKey === 'blitz' ? FitText : 'div'; // the one-line Blitz title fits its box (see the title below)
   const mode = MODES[modeKey];
   // SOLO variant (CHAIN / FUSE): one PLAY button + a per-word wins line, instead of
   // CREATE/JOIN. Driven by `onPlay` being wired AND the mode being flagged solo — the
@@ -116,8 +118,17 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   // LAYOUT effect: the listener exists from the commit that shows the dialog — a plain effect runs after paint, so
   // an Escape pressed the instant the dialog appears (CI's mode-dialog flake; a quick player) was lost.
   useLayoutEffect(() => {
+    // the Enter that OPENED this dialog can still be dispatching when it mounts (a loaded chunk mounts in the same event):
+    // only a key pressed after the mount counts
+    const mountedAt = performance.now();
     function onKey(e) {
       if (e.key === 'Escape') handleClose();
+      // Enter on the dialog ITSELF (focus lands on the shell when it opens) = its first, primary button — CREATE / the first
+      // choice / PLAY (dec12, the keyboard pass: Enter did nothing). Enter on a focused control keeps that control's own action.
+      else if (e.key === 'Enter' && !e.repeat && e.timeStamp > mountedAt && shellRef.current && document.activeElement === shellRef.current) {
+        const primary = shellRef.current.querySelector('.mode-dialog-btn-create:not(:disabled), .mode-dialog-btn:not(:disabled)');
+        if (primary) { e.preventDefault(); primary.click(); }
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -197,7 +208,9 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
           ) : null}
 
           <div className={`mode-dialog-lower${modeKey === 'blitz' ? ' mode-dialog-lower--blitz' : ''}`}>
-            <div className="mode-dialog-title" style={{ '--md-len': (isSolo ? String(mode.name) : `${mode.t1} ${mode.t2}`).length }}>
+            {/* the Blitz title is ONE line ("CATEGORY BLITZ"): a FitText box that stops short of the ✕ — in Bungee it never
+                scales; a wider fallback font (Google Fonts failed) shrinks to it instead of running under the ✕ */}
+            <TitleBox {...(modeKey === 'blitz' ? { as: 'div', min: 0.6 } : {})} className={`mode-dialog-title${modeKey === 'blitz' ? ' md-title-fit' : ''}`} style={{ '--md-len': (isSolo ? String(mode.name) : `${mode.t1} ${mode.t2}`).length }}>
               {isSolo ? (
                 <span className="mode-dialog-title-w2" style={{ color: accent }}>
                   {mode.name}
@@ -210,7 +223,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
                   </span>
                 </>
               )}
-            </div>
+            </TitleBox>
             <div className="mode-dialog-liner">{mode.liner}</div>
             <div className="mode-dialog-payrow" data-testid="mode-dialog-pay">
               {gemsLit ? (
