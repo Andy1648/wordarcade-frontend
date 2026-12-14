@@ -378,7 +378,12 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       scoreTick(total > 1 ? i / (total - 1) : 1);
       if (n.classList.contains('rp-nudge')) {
         const again = card && card.querySelector('.game-over-rematch, [data-parade-again]');
-        if (again) kitPlay(again, BUMP, { duration: 200, easing: 'ease-out' });
+        // A 6% bump on a wide bar (Blitz's ~500px PLAY AGAIN, MENU 10px beside it) grew it 15px a side, over MENU: cap the
+        // growth at 4px a side. One read, once per parade (not a per-frame path).
+        if (again) {
+          const s = Math.min(1.06, 1 + 8 / Math.max(1, again.offsetWidth));
+          kitPlay(again, s >= 1.06 ? BUMP : [BUMP[0], { ...BUMP[1], transform: `scale(${s.toFixed(4)})` }, BUMP[2]], { duration: 200, easing: 'ease-out' });
+        }
         return;
       }
       const fill = n.querySelector('.rp-fill');
