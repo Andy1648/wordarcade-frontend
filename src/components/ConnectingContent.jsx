@@ -17,30 +17,16 @@
 import { useOnline } from './OfflineNote.jsx';
 
 export default function ConnectingContent({ cold }) {
-  const online = useOnline();
-  if (!online) {
-    return (
-      <span className="connecting is-offline" aria-live="polite">
-        <span className="connecting-spinner" aria-hidden="true" />
-        <span className="connecting-spinner-rm" aria-hidden="true">⏳</span>
-        <span className="connecting-text">
-          <span className="connecting-main">NO INTERNET…</span>
-          <span className="connecting-sub">YOU DROP IN WHEN IT’S BACK.</span>
-        </span>
-      </span>
-    );
-  }
+  const offline = !useOnline();
+  const main = offline ? 'NO INTERNET…' : cold ? 'WAKING THE SERVER…' : 'CONNECTING…';
+  const sub = offline ? 'YOU DROP IN WHEN IT’S BACK.' : cold && '~30s — YOU DROP IN AUTOMATICALLY.';
   return (
-    <span className="connecting" aria-live="polite">
+    <span className={offline ? 'connecting is-offline' : 'connecting'} aria-live="polite">
       <span className="connecting-spinner" aria-hidden="true" />
       <span className="connecting-spinner-rm" aria-hidden="true">⏳</span>
       <span className="connecting-text">
-        <span className="connecting-main">
-          {cold ? 'WAKING THE SERVER…' : 'CONNECTING…'}
-        </span>
-        {cold && (
-          <span className="connecting-sub">~30s — YOU DROP IN AUTOMATICALLY.</span>
-        )}
+        <span className="connecting-main">{main}</span>
+        {sub && <span className="connecting-sub">{sub}</span>}
       </span>
     </span>
   );

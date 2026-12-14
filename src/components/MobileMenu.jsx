@@ -206,7 +206,7 @@ export default function MobileMenu({
              podium button included. On the phone it sits here under the LV strip; the mode rows flex shorter. */}
       {claimSlot}
       {/* NEEDS INTERNET, in flow (renders nothing online): the mode rows flex shorter, nothing is covered */}
-      <OfflineNote className="hp-m-offline" short />
+      <OfflineNote className="hp-m-offline" />
 
       {/* 1b. (oct21, Andy: "no one's really gonna be typing. I should just be tapping … I don't want a text box") the
              first-visit TYPE A WORD input is gone: a phone menu is taps only. */}
