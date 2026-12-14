@@ -2,7 +2,8 @@
 // the fade alone; playMotion pins while reduce is on and puts the original keyframes back when it is off.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stillFrames, playMotion, setReduceMotion } from './reduceMotion.js';
+import { playMotion, setReduceMotion, reduceMotionReady } from './reduceMotion.js';
+import { stillFrames } from './reduceMotionStill.js';
 
 const C = 'translate(-50%,-50%) ';
 const POP = [
@@ -33,9 +34,10 @@ function fakeAnim(frames) {
   return { plays: 0, effect: { getKeyframes: () => kf.map((f) => ({ ...f })), setKeyframes: (f) => { kf = f.map((x) => ({ ...x })); } }, play() { this.plays += 1; } };
 }
 
-test('playMotion pins under reduce, restores when reduce goes off, and always plays', () => {
+test('playMotion pins under reduce, restores when reduce goes off, and always plays', async () => {
   const a = fakeAnim(POP);
   setReduceMotion(true);
+  await reduceMotionReady();
   playMotion(a);
   assert.equal(new Set(a.effect.getKeyframes().map((f) => f.transform)).size, 1);
   playMotion(a); // a second play under reduce keeps it pinned
@@ -46,9 +48,10 @@ test('playMotion pins under reduce, restores when reduce goes off, and always pl
   assert.equal(a.plays, 3);
 });
 
-test('playMotion: keyframes re-set per spawn are pinned fresh, never swapped back to a stale original', () => {
+test('playMotion: keyframes re-set per spawn are pinned fresh, never swapped back to a stale original', async () => {
   const a = fakeAnim(POP);
   setReduceMotion(true);
+  await reduceMotionReady();
   playMotion(a);
   a.effect.setKeyframes([{ transform: 'scale(2)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }]);
   playMotion(a);

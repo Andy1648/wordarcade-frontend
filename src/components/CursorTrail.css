@@ -44,8 +44,3 @@
 @media (prefers-reduced-motion: reduce) {
   .cursor-trail { display: none; }
 }
-
-/* REDUCE MOTION (dec14 audit): the spray trail is pure decoration that chases the pointer — not drawn at all */
-@media (prefers-reduced-motion: reduce) {
-  .cursor-trail { display: none; }
-}

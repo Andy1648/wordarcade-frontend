@@ -41,6 +41,7 @@ function update(on) {
   const prev = reduceMotion();
   cached = on;
   applyAttr(on);
+  if (on) loadStill().catch(() => {});
   if (prev === on) return;
   for (const cb of [...subs]) {
     try {
@@ -81,6 +82,7 @@ let inited = false;
  *  changes made in another tab (the `storage` event never fires in the tab that wrote it). */
 export function initReduceMotion() {
   applyAttr(reduceMotion());
+  if (reduceMotion()) loadStill().catch(() => {});
   if (inited) return;
   inited = true;
   try {
@@ -93,60 +95,22 @@ export function initReduceMotion() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// POOLED WAAPI UNDER REDUCE MOTION (dec14 audit). A pooled effect (the menu key pops, the LEVEL N card, the wins stamp) is
-// created once and re-keyed per spawn, so it cannot pick its keyframes at creation. playMotion(anim) is the one door: with
-// reduce motion ON it PINS every moving property (transform / translate / scale / rotate) to the animation's RESTING pose — the
-// value at its most-opaque keyframe (the pose the player reads), or the last keyframe when nothing fades — so the effect
-// still fades in and out where it always did but nothing slides, pops, spins or shakes. OFF: the original keyframes (kept
-// from the last pin) are put back. Pure apart from the animation it is handed.
-const MOVE_KEYS = ['transform', 'translate', 'scale', 'rotate'];
-const pinned = new WeakMap(); // anim -> { orig, json }
-
-/** keyframes with every moving property pinned to the resting pose (see above); opacity / offsets / easing untouched */
-export function stillFrames(frames) {
-  if (!Array.isArray(frames) || !frames.length) return frames;
-  let rest = frames.length - 1;
-  let best = -1;
-  frames.forEach((f, i) => {
-    const o = f.opacity === undefined || f.opacity === null || f.opacity === '' ? null : Number(f.opacity);
-    if (o !== null && o > best) { best = o; rest = i; }
-  });
-  const pose = {};
-  for (const k of MOVE_KEYS) {
-    // the resting frame's value, else the nearest frame before it that sets the property, else any frame that does
-    let v;
-    for (let i = rest; i >= 0 && v === undefined; i -= 1) if (frames[i][k] !== undefined) v = frames[i][k];
-    for (let i = rest + 1; i < frames.length && v === undefined; i += 1) if (frames[i][k] !== undefined) v = frames[i][k];
-    if (v !== undefined) pose[k] = v;
-  }
-  return frames.map((f) => {
-    const g = { ...f };
-    for (const k of Object.keys(pose)) if (g[k] !== undefined) g[k] = pose[k];
-    return g;
-  });
+// POOLED WAAPI UNDER REDUCE MOTION (dec14 audit): playMotion(anim) is the one door for a pooled effect (the menu key pops, the
+// LEVEL N card, the wins stamp). With REDUCE MOTION on, it pins every moving property to the resting pose and keeps the fade
+// (reduceMotionStill.js — a lazy chunk, loaded as soon as the toggle is on); off, a never-pinned effect just plays.
+let still = null;
+let stillP = null;
+function loadStill() {
+  if (!stillP) stillP = import('./reduceMotionStill.js').then((m) => { still = m; return m; }, (e) => { stillP = null; throw e; });
+  return stillP;
 }
+/** resolves once the pinning half is loaded (tests; a pop played before then is pinned when it lands) */
+export function reduceMotionReady() { return loadStill(); }
 
 /** anim.play(), with its motion pinned while REDUCE MOTION is on (and restored when it is off) */
 export function playMotion(anim) {
   if (!anim) return;
-  try {
-    const fx = anim.effect;
-    if (fx && fx.getKeyframes && fx.setKeyframes) {
-      const cur = fx.getKeyframes();
-      const was = pinned.get(anim);
-      const isPinned = was && JSON.stringify(cur) === was.json;
-      if (reduceMotion()) {
-        if (!isPinned) {
-          fx.setKeyframes(stillFrames(cur));
-          pinned.set(anim, { orig: cur, json: JSON.stringify(fx.getKeyframes()) });
-        }
-      } else if (isPinned) {
-        fx.setKeyframes(was.orig);
-        pinned.delete(anim);
-      }
-    }
-  } catch {
-    /* a detached node: just play it */
-  }
-  anim.play();
+  if (still) { still.pinPlay(anim, reduceMotion()); return; }
+  if (!reduceMotion()) { anim.play(); return; } // the pinning half never loaded = nothing was ever pinned
+  loadStill().then((m) => m.pinPlay(anim, reduceMotion()), () => anim.play());
 }
