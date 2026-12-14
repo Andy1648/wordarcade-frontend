@@ -39,9 +39,13 @@ let preloadQueued = false;
 export function preloadRarityIndex() {
   if (index || loading || preloadQueued) return;
   preloadQueued = true;
+  // FIRST VISIT (dec14): not under the boot fuse / TYPE TO START splash / fight-card intro. A cold first visit's load +
+  // idle lands exactly on the splash, and the 100 KB fetch + ~0.2 s Map build (4x CPU) sat between the player's first
+  // keys and the gate. Nothing there needs it (a splash key's band is cosmetic); it waits for the menu, one check a second.
+  const busy = () => typeof document !== 'undefined' && !!document.querySelector('.loading-wrap, .splash-screen, .intro-overlay');
   const go = () => {
     const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn) => setTimeout(fn, 200);
-    idle(() => { loadRarityIndex(); }, { timeout: 2500 });
+    idle(() => { if (index || loading) return; if (busy()) setTimeout(go, 1000); else loadRarityIndex(); }, { timeout: 2500 });
   };
   if (typeof document === 'undefined' || document.readyState === 'complete') go();
   else window.addEventListener('load', go, { once: true });
