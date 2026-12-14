@@ -3347,11 +3347,6 @@ function GameScreen({
             </div>
           </div>
         </div>
-        {isLateJoiner && (
-          <div className="game-spectating" role="status">
-            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
-          </div>
-        )}
 
         {/* ===== TOP STACK: the fragment prompt. Its own grid area, with an EQUAL
             1fr track above and below the ring row, which is what centres the ring
@@ -3782,6 +3777,13 @@ function GameScreen({
         </div>
 
         <div className="wb-bottombar" ref={wbBarRef}>
+        {/* A LATE JOINER's line sits just above the field it will type into (dec12 waiting-states pass): it was centred in the
+            top band, on the TYPE A WORD CONTAINING label and the combo. */}
+        {isLateJoiner && (
+          <div className="game-spectating" role="status">
+            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
+          </div>
+        )}
         {/* PAUSE TO LEARN (P9c): an edge card in the bottom cluster (absolute, pointer-events:none), never centre. */}
         {learn ? <div className="wb-learn-anchor"><LearnCard key={learn.key} word={learn.word} combo={learn.combo} ms={learn.ms} onDone={() => setLearn(null)} /></div> : null}
         {watchOnly ? (
