@@ -7447,6 +7447,11 @@ html[data-beat='true'] .wb-belly {
 .game-stage--wb[data-seats='bare'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up { width: 100%; max-width: calc(190px * var(--wb-cols, 4)); justify-self: center; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-core { display: none; }
+/* the BARE board's ring is as wide as its plates (shrink-to-fit), so the seat cannot be a size container there - with
+   inline-size containment it measured 0 and every plate collapsed to 24px (viewport-integrity 1163x501). Its 30px plates
+   have no room for the 32px face anyway. */
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat { container-type: normal; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-ring-seats { gap: 4px; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { font-size: var(--fs-label); line-height: 13px; }
