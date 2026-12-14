@@ -45,7 +45,7 @@ for (const [vn, vp] of [['cb', { width: 1366, height: 768 }], ['phone', { width:
     await page.waitForTimeout(500);
     await shot(page, `${vn}-3-preview-win`);
     // a locked ELITE is shown for real in the preview (the card is a silhouette) with its price
-    await pv.getByRole('button', { name: '‹ ALL HEROES' }).click();
+    await pv.getByRole('button', { name: 'Back to all heroes' }).click();
     // one card per member (oct18): HEX's card → its ELITE tab previews ARCHMAGE HEX
     await expect(page.locator('.hc[data-hero="hex-elite"]')).toHaveCount(0);
     await page.locator('.hc[data-hero="hex"]').click();
@@ -63,7 +63,7 @@ for (const [vn, vp] of [['cb', { width: 1366, height: 768 }], ['phone', { width:
     await pv.getByRole('button', { name: 'Previous hero' }).click();
     await expect(pv).toHaveAttribute('data-hero', 'hex');
     // nov9: a LEGEND is gems only — no rebirth bar, no lock, just its price
-    await pv.getByRole('button', { name: '‹ ALL HEROES' }).click();
+    await pv.getByRole('button', { name: 'Back to all heroes' }).click();
     await page.locator('.hc[data-hero="mecha"]').click();
     if (!(await pv.isVisible())) await page.locator('.hc[data-hero="mecha"]').click();
     await expect(pv.locator('.hpv-prog')).toHaveCount(0);

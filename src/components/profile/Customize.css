@@ -42,7 +42,7 @@
 .cz-cap { align-items: center; text-align: center; }
 .cz-cap .skp-name { width: 100%; }
 /* a hero's PREVIEW is a page of its own: the stage steps aside and the preview takes the whole body */
-/* a hero's PREVIEW is a page of its own (it has ‹ ALL HEROES): the tab strip steps aside so it fits without a scroll */
+/* a hero's PREVIEW is a page of its own (it has its BACK): the tab strip steps aside so it fits without a scroll */
 .cz:has(.hpv) .cz-tabs { display: none; }
 /* (the body goes back to the pre-rework box: its own padding, the preview fits it as before) */
 .cz.is-hero .cz-body:has(.hpv) { display: block; overflow-y: auto; padding: 4px 10px 10px 2px; }
@@ -111,6 +111,31 @@
    a twelfth more (4:8) — the cards reach ~200px and every label stays ≥ 13px (e2e/small-laptop.spec.js). */
 @media (min-width: 900px) and (max-width: 1279px) {
   .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+}
+/* dec12 SHOP PASS: a hero's PREVIEW on the shop's COSMETICS shelf (PC). Its stage was sized by the WINDOW's height
+   (100dvh - 262px), but on the shelf it sits under the shop header + shelf tabs: at 1920x743 the stage ran off the
+   bottom and at 1366x625 the VERSIONS row did — the shelf scrolled. The shelf body is a size container now and the
+   preview is sized by IT: stage + panel fit, nothing scrolls (e2e/shop-pass.spec.js). */
+@media (min-width: 1000px) {
+  .sp2-shelf-cz .cz.is-hero .cz-body:has(.hpv) { container-type: size; overflow: hidden; padding-bottom: 2px; }
+  .sp2-shelf-cz .hpv { gap: 10px; }
+  .sp2-shelf-cz .hpv-stage { width: min(100%, calc((100cqh - 132px) / 0.92)); }
+  .sp2-shelf-cz .hpv-body { grid-template-columns: minmax(0, calc((100cqh - 132px) / 0.92)) minmax(0, 560px); gap: 40px; align-items: start; }
+  .sp2-shelf-cz .hpv-right { gap: 8px; }
+}
+@container (max-height: 480px) {
+  .sp2-shelf-cz .hpv-name { font-size: var(--fs-k38); -webkit-text-stroke-width: 5px; text-shadow: 3px 3px 0 #000; }
+  .sp2-shelf-cz .hpv-get { gap: 8px; margin-top: 0; }
+  .sp2-shelf-cz .hpv-vers { margin-top: 0; padding-top: 6px; gap: 4px; }
+  .sp2-shelf-cz .hpv-ver { width: 84px; }
+}
+/* dec12 SHOP PASS: on the shop shelf the split is narrower than PROFILE's card (the shop's POWER column sits beside it),
+   so at 1366 the frame tiles shrank LIGHTNING to 11.8px and the hero chips GOLD 0/100 to 11.7px. The shelf gives the
+   list the same twelfth the small-laptop band does (4:8) on every PC width. */
+@media (min-width: 1000px) {
+  .sp2-shelf-cz .cz-split { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  /* FRAME's stage column holds the 280px HOLD TO BUY (+ its tilt): it never goes under 300px, the tiles take the rest */
+  .sp2-shelf-cz .skp.cz-split { grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr); }
 }
 /* PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180, 1024x1366). Side by side, the try-on and a three-up grid split
    a portrait width, so each hero card was ~150px and FitText drew GOLD 0/100 / ELITE at 8–10px. A portrait tablet has the
