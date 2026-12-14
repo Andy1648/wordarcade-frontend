@@ -116,8 +116,17 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   // LAYOUT effect: the listener exists from the commit that shows the dialog — a plain effect runs after paint, so
   // an Escape pressed the instant the dialog appears (CI's mode-dialog flake; a quick player) was lost.
   useLayoutEffect(() => {
+    // the Enter that OPENED this dialog can still be dispatching when it mounts (a loaded chunk mounts in the same event):
+    // only a key pressed after the mount counts
+    const mountedAt = performance.now();
     function onKey(e) {
       if (e.key === 'Escape') handleClose();
+      // Enter on the dialog ITSELF (focus lands on the shell when it opens) = its first, primary button — CREATE / the first
+      // choice / PLAY (dec12, the keyboard pass: Enter did nothing). Enter on a focused control keeps that control's own action.
+      else if (e.key === 'Enter' && !e.repeat && e.timeStamp > mountedAt && shellRef.current && document.activeElement === shellRef.current) {
+        const primary = shellRef.current.querySelector('.mode-dialog-btn-create:not(:disabled), .mode-dialog-btn:not(:disabled)');
+        if (primary) { e.preventDefault(); primary.click(); }
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -129,8 +138,6 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return undefined;
-    // keyboard audit (dec14): remember the card that opened us, so closing hands focus back to it
-    const opener = document.activeElement !== document.body ? document.activeElement : null;
     shell.focus(); // shell is tabIndex=-1; keyboard user then Tabs through the controls inside
     const onTab = (e) => {
       if (e.key !== 'Tab') return;
@@ -149,11 +156,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
       }
     };
     shell.addEventListener('keydown', onTab);
-    return () => {
-      shell.removeEventListener('keydown', onTab);
-      const a = document.activeElement;
-      if ((!a || a === document.body || shell.contains(a)) && opener && opener.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
-    };
+    return () => shell.removeEventListener('keydown', onTab);
   }, []);
 
   const accent = mode.accent;

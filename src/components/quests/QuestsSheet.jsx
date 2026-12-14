@@ -9,7 +9,6 @@
 // Reads progress/questsLive.js; re-reads on QUESTS_CHANGE. Motion: the cards rise once (finite CSS), a swapped card
 // flips once (WAAPI); nothing loops at rest.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { createPortal } from 'react-dom';
 import { today, reroll, msToReset, QUESTS_CHANGE } from '../../progress/questsLive.js';
 import { board, TIER_WORD, WEEK, MODE_NAME, MODE_GAME, PAY_SHARE } from '../../progress/quests.js';
@@ -99,7 +98,6 @@ export default function QuestsSheet({ onClose, onPlay = null, onTab = null }) {
   const [left, setLeft] = useState(() => msToReset());
   const [swapped, setSwapped] = useState({ slot: -1, key: 0 });
   const ref = useRef(null);
-  useDialogFocus(ref); // keyboard audit: Tab stays on the sheet, focus returns to what opened it
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useStageScale(ref);

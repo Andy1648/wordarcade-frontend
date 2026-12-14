@@ -3,7 +3,6 @@
 // labelled ledger (claims.js → grantWins), so the wins toast + the balance tick exactly as before —
 // the difference is the player pressed the button.
 import { useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../lib/useDialogFocus';
 import { KitCloseButton } from '../components/kit/KitButton.jsx';
 import '../components/kit/tokens.css';
 import { claim, claimAll, claimAmount, CLAIM_KINDS } from '../progress/claims.js';
@@ -20,8 +19,6 @@ export default function ClaimsPanel({ onClose, onReveal, onStats }) {
   const list = useClaims();
   const [paid, setPaid] = useState(null); // { key, wins } for the stamp after a claim
   const closeRef = useRef(null);
-  const rootRef = useRef(null);
-  useDialogFocus(rootRef); // Tab stays in the panel; focus returns to the tile that opened it
   useEffect(() => {
     if (closeRef.current) closeRef.current.focus();
     const onKey = (e) => {
@@ -35,7 +32,6 @@ export default function ClaimsPanel({ onClose, onReveal, onStats }) {
   return (
     <div
       className="claims-overlay"
-      ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label="Rewards to claim"

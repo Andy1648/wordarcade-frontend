@@ -45,13 +45,21 @@ async function openRoll(page, query = '') {
 }
 const pity = (page) => page.getByTestId('roll-pity').innerText();
 const card = (page) => page.locator('[data-testid="mark-roll-result"]');
-const rollUiAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => {
+// The roll UI's own motion still running (the reel, the land, the reveal, the result pop). NOT counted — the sanctioned
+// REST motion of whatever cards are on screen, which may start at any moment by design:
+//   * GEAR TURN (Andy oct11): a shown card's cog turn + glyph bob (CSS infinite loops);
+//   * THE CARD SHINE (cardShine.js): a resting card's shine band sweeps on its tier's cadence from one shared scheduler —
+//     the first ~0.4 s + a random share of the cadence after the card mounts. Counting it made 'coming back from the
+//     INDEX' flake (~1 PR run in 3, dec14): the remounted landed card's first rest sweep could start inside the probe;
+//   * THE RARE-GEAR GLOW (GearFx): an EPIC+ landed card's aura breath on the same kind of shared scheduler.
+// RUNNING only: a finished one-shot (the rarity sweep's fill-mode both) stays in getAnimations() but moves nothing.
+const REST_MOTION = '.mc-sheen, .gfx';
+const rollUiAnims = (page) => page.evaluate((rest) => document.getAnimations().filter((a) => {
   const el = a.effect && a.effect.target;
-  // RUNNING only: a finished one-shot (the rarity sweep's fill-mode both) stays in getAnimations() but moves nothing
-  // GEAR TURN (Andy oct11): a shown card's cog turn + glyph bob are the sanctioned rest loop, not roll-UI motion
   return el && el.closest && el.closest('.rs-overlay') && a.playState === 'running'
-    && !(/^(mc-spin|mc-bob|mc-rock)$/.test(a.animationName || '') && a.effect.getTiming().iterations === Infinity);
-}).length);
+    && !(/^(mc-spin|mc-bob|mc-rock)$/.test(a.animationName || '') && a.effect.getTiming().iterations === Infinity)
+    && !el.closest(rest);
+}).length, REST_MOTION);
 // AUTO's other honest stop: the landed roll (or a double roll's extra) hit LEGENDARY+ — AUTO's top target. A gems-ran-out
 // stop is not one. (A roll never drops a hero any more — nov12.)
 const stoppedOnHit = (page) => page.evaluate(() => {

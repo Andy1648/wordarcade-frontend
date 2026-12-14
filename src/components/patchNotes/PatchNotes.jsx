@@ -6,7 +6,6 @@
 // the season-2 welcome's flight) → PLAY closes. Every motion is a finite transform/opacity one-shot; REDUCE MOTION:
 // no fan / rise, the gems land at once. Closing early (Esc / ✕) still credits the gift — it is never lost.
 import { useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { KitPill, KitIcon, KitButton, useCachedCenter } from '../kit/index.js';
 import GainLayer from '../gains/GainLayer.jsx';
 import { countMs } from '../gains/gainPlan.js';
@@ -40,8 +39,6 @@ export default function PatchNotes({ onClose }) {
     markPatchSeen();
     return grantGems(giftGems, 'start', { detail: `patch-${PATCH_ID}` });
   };
-  const pnRef = useRef(null);
-  useDialogFocus(pnRef); // keyboard audit: Tab stays on the notes; focus returns to NEWS
   const close = () => {
     pay();
     onClose();
@@ -56,7 +53,6 @@ export default function PatchNotes({ onClose }) {
         e.preventDefault();
         closeRef.current();
       }
-      if (e.key === 'Tab') return; // keyboard audit: Tab moves focus (useDialogFocus keeps it on the notes)
       if (e.target && e.target.closest && e.target.closest('.pn')) return;
       e.stopImmediatePropagation();
     };
@@ -98,7 +94,7 @@ export default function PatchNotes({ onClose }) {
   const rolls = PATCH_GIFT_ROLLS;
   const label = already ? 'CLOSE' : phase === 'done' ? 'PLAY' : phase === 'flying' ? 'COLLECTING' : 'COLLECT';
   return (
-    <div ref={pnRef} className="pn" role="dialog" aria-modal="true" aria-labelledby="pn-title" data-testid="patch-notes" data-phase={already ? 'done' : phase}
+    <div className="pn" role="dialog" aria-modal="true" aria-labelledby="pn-title" data-testid="patch-notes" data-phase={already ? 'done' : phase}
       onClick={(e) => { if (e.target === e.currentTarget && phase !== 'flying') close(); }}>
       <div className="pn-wallet">
         <KitPill ref={pill} kind="gems" value={wallet} ariaLabel={`Gems: ${formatNum(wallet)}`} />

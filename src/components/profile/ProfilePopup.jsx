@@ -7,7 +7,6 @@
 // oct28 (Andy "unecessarily cramped … reduced unecessary stuff"): the hero's tagline, CHANGE HERO and the YOUR HEROES
 // strip are gone — the HERO tab of CUSTOMIZE is the one place to pick. Lazy (its own chunk); pops in once, nothing loops.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useDialogFocus } from '../../lib/useDialogFocus';
 import { KitCloseButton } from '../kit/KitButton.jsx';
 import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
@@ -69,8 +68,6 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
     return ids.length ? { ids, equipped: null } : null;
   });
   const cardRef = useRef(null);
-  const scrimRef = useRef(null);
-  useDialogFocus(scrimRef); // keyboard audit: Tab stays in the profile (card + any reveal), focus returns to the plate
   const h = heroById(id) || BOMB;
   const me = getMyProfile();
   const st = myStats();
@@ -101,7 +98,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
   const revealDone = () => { const was = reveal; setReveal(null); if (was && was.equipped) setTimeout(() => setCheer((n) => n + 1), 200); };
 
   return createPortal(
-    <div ref={scrimRef} className="pf-scrim" role="presentation" onClick={onClose}>
+    <div className="pf-scrim" role="presentation" onClick={onClose}>
       <div ref={cardRef} className={`pf is-${view}`} role="dialog" aria-modal="true" aria-label="Your profile" data-testid="profile-popup"
         style={{ '--pf-c': h.color, '--pf-d': h.dark }} onClick={(e) => e.stopPropagation()}>
         <div className="pf-head">

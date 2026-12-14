@@ -153,9 +153,7 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
   // Escape / Enter finish it. Capture + stop so the panel underneath (MARKS / SHOP close on Escape) never sees it.
   useEffect(() => {
     const onKey = (e) => {
-      // keyboard audit (dec14): Tab dismisses too — the dim covers every other control, so a Tab past the tip walked
-      // onto buttons hidden under it. The first Tab ends the tip (focus goes back where it was); the next one moves on.
-      if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== 'Tab') return;
+      if (e.key !== 'Escape' && e.key !== 'Enter') return;
       e.preventDefault();
       e.stopImmediatePropagation();
       finish();
@@ -188,6 +186,7 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
       aria-label={`Tip: ${tutorial.line}`}
       tabIndex={-1}
       data-tut={tutorial.id}
+      data-focus-free="" /* it points at a tile OUTSIDE itself: Tab must reach it (a11y/focusManager.js) */
       onClick={finish}
     >
       {holeStyle ? (
