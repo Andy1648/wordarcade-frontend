@@ -993,8 +993,12 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    corner for the hour, and the name takes the band's whole left side */
 .sp2-card.is-epic.is-deal .sp2-gem { top: auto; bottom: -12px; }
 .sp2-card.is-epic.is-deal .sp2-band { padding-left: 6px; }
-@media (min-width: 1000px) and (max-width: 1199px) {
+/* dec14: 3 columns only under 1080px — a 1093x614 Chromebook has room for the 4 × 2 shelf (cells ~170px), and with 3 the
+   last row hung under the panel and the shelf scrolled */
+@media (min-width: 1000px) and (max-width: 1079px) {
   .sp2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
   .sp2-stock-head { flex-wrap: wrap; row-gap: 8px; }
   .sp2-stock-head .sp2-tab { font-size: var(--fs-k18); }
 }
@@ -1097,3 +1101,16 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    but overflow:hidden still let a focus/scrollIntoView scroll it sideways (scrollLeft 10 after opening COSMETICS), and
    the whole page slid left with MENU 5px off the window. clip keeps the box but makes it unscrollable. */
 @media (min-width: 1000px) { .sp2 { overflow: clip; } }
+
+/* dec14 1280x720: OVERDRIVE's deal-hour gem hangs 12px under its card, past the shelf's 9px bottom padding, so the 4 × 2
+   shelf scrolled by 7px. The padding covers the gem now (rows are sized from the content box, so they just shrink). */
+@media (min-width: 1000px) { .sp2-grid { padding-bottom: 16px; } }
+/* dec14 1080–1199px (the 4 × 2 shelf at ~160px cells, a 1093x614 Chromebook): the 16px tracked names ran out of their
+   bands — SEALED ROLL ellipsized past the gem, OVERDRIVE ran under the deal sash. The names drop to 14px untracked and
+   the deal hour takes the short-desktop sash (62px), so every name sits whole in its band. */
+@media (min-width: 1080px) and (max-width: 1199px) {
+  .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; }
+  .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 44px; }
+  .sp2-deal-t { font-size: var(--fs-k13); }
+}

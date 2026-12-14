@@ -17,6 +17,11 @@ const K = 0.5; // world pixels per metre
 const CX = 124; // where 0 m stands: far enough in that a room's standings (left, on a laptop) don't cover the cannon
 const INK = '#140826';
 const FOOT = 108; // css px the input bar needs under the ground line
+const PILE = 12; // world px: heroes closer than this before a launch are one pile (world.js queue)
+const QUEUE_GAP = 22; // the first in the queue stands this far in front of the cannon's spot (its mouth ends 7 px in)
+const QUEUE_STEP = 24; // the most room one hero in a queue gets; it shrinks to fit the screen…
+const QUEUE_MIN = 9; // …down to this (a phone with eight: they overlap, every face still shows)
+const TAG_ROWS = 8; // name tags that would sit on each other climb a line at a time, up to this many (eight in a phone's queue need seven)
 const SIGN_EVERY = 500;
 const ART = { world: '/oddball/world-v1.webp', cannon: '/oddball/cannon-v1.webp', boom: '/oddball/boom-v1.webp', sign: '/oddball/sign-v1.webp' };
 
@@ -198,6 +203,37 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     return s.hero;
   }
 
+  /** THE QUEUE (dec13): before a launch, everybody standing on one spot (all of a room at 0 m on the first prompt; two who
+   *  landed together later) was one pile — one sprite, one name tag. Each pile fans out along the ground: the one at the
+   *  cannon lines up in front of its mouth, any other spreads around where they landed, a step apart that shrinks to fit the
+   *  screen. Positions only (the art is the same), worked out from the actors each frame — no layout, no nodes.
+   *  Returns id -> x on screen (world px) for the heroes that move; everybody else stands at their own distance. */
+  function queue(you, cx) {
+    const youX = X(you.m) - cx;
+    const piles = [];
+    for (const q of actors) {
+      if (q.you || q.fly) continue;
+      const x = X(q.m) - cx;
+      const pile = piles.find((p) => Math.abs(p.x - x) < PILE);
+      if (pile) pile.list.push(q); else piles.push({ x, list: [q] });
+    }
+    const out = new Map();
+    for (const pile of piles) {
+      const n = pile.list.length;
+      const atCannon = Math.abs(pile.x - youX) < PILE;
+      if (n < 2 && !atCannon) continue;
+      if (atCannon) {
+        const from = youX + QUEUE_GAP;
+        const step = n > 1 ? Math.max(QUEUE_MIN, Math.min(QUEUE_STEP, (VW - 12 - from) / (n - 1))) : 0;
+        pile.list.forEach((q, j) => out.set(q.id, from + j * step));
+      } else {
+        const step = Math.max(QUEUE_MIN, Math.min(QUEUE_STEP, (VW - 24) / (n - 1)));
+        pile.list.forEach((q, j) => out.set(q.id, Math.min(VW - 12, Math.max(12, pile.x + (j - (n - 1) / 2) * step))));
+      }
+    }
+    return out;
+  }
+
   function step(dt) {
     for (const p of actors) {
       const f = p.fly;
@@ -273,6 +309,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
         if (flash > 0.12 && art.boom) sprite(art.boom, art.boom.width, art.boom.height, X(m) + 10 - cx, GY - 18);
       }
       const many = actors.length > 1;
+      const spot = loaded && many ? queue(you, cx) : null;
       let i = 0;
       const tags = [];
       for (const p of [...actors.filter((q) => q !== you), you]) { // you last: nobody stands in front of you
@@ -281,8 +318,9 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
         const s = poseOf(p);
         const off = p.you ? 0 : (i % 5) * 2 - 3;
         const y = loaded && p.armed && !still ? Math.abs(Math.sin(now / 130 + i)) * 4 : p.y;
-        if (s) sprite(s.img, s.w, s.h, X(p.m) - cx, GY + 6 + off - y, p.a);
-        if (many) tags.push({ text: String(p.name).slice(0, 10), x: X(p.m) - cx, y: GY - 36 + off - y, you: p.you });
+        const at = spot && spot.has(p.id) ? spot.get(p.id) : X(p.m) - cx;
+        if (s) sprite(s.img, s.w, s.h, at, GY + 6 + off - y, p.a);
+        if (many) tags.push({ text: String(p.name).slice(0, 10), x: at, y: GY - 36 + (spot ? 0 : off) - y, you: p.you }); // a queue's tags share one baseline: their rows line up
       }
       // name tags: yours first; one that would sit on another goes one line up, or is left out (the standings have it)
       const put = [];
@@ -290,7 +328,8 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
         const half = t.text.length * 2 + 1;
         t.x = Math.min(Math.max(t.x, half + 1), VW - half - 1); // a hero at the edge keeps a whole name tag over it
         const clash = () => put.some((o) => Math.abs(o.x - t.x) < o.half + half && Math.abs(o.y - t.y) < 8);
-        if (clash()) t.y -= 8;
+        // a line up for every clash, up to TAG_ROWS (a queue of eight at the cannon needs seven on a phone; a PC two)
+        for (let r = 1; r < TAG_ROWS && clash(); r++) t.y -= 8;
         if (clash()) continue;
         put.push({ x: t.x, y: t.y, half });
         if (blocks.some((b) => t.x + half > b.l && t.x - half < b.r && t.y + 6 > b.t && t.y - 1 < b.b)) continue;

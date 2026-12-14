@@ -1,10 +1,16 @@
-// e2e/gears-small-laptops.spec.js (dec14 GEARS sweep) — the roll screen on the two laptop sizes the sweeps had missed:
-// a 1093x614 Chromebook and a 1280x720 laptop, with a rich save and a LEGENDARY+ ticket waiting:
+// e2e/small-laptops.spec.js (dec14 sweeps) — the two laptop sizes the earlier sweeps had missed: a 1093x614 Chromebook
+// and a 1280x720 laptop. GEARS: the roll screen, with a rich save and a LEGENDARY+ ticket waiting:
 //   - the reel's cards and the result line stay INSIDE the reel panel's frame (1093x614: the CSS 187px cards ran up over
 //     INDEX / EQUIPPED / gems — the height fit ran only at >= 1200px wide; 1280x720: the fit measured before the ticket
 //     offer landed and grew the controls, so the band ran 8px over the panel's top and the result line 10px past its bottom);
 //   - OPEN LEGENDARY+ ROLL stays in its column (1093: nowrap ~410px in a ~330px column, over ROLL);
 //   - nothing on the screen overlaps, leaves the window or reads under 13px.
+// UPGRADES: the boosts shelf is the whole 4 × 2 in one view (1093: 3 columns hung the last row under the panel;
+//   1280: OVERDRIVE's deal gem made it scroll 7px) and every card's name sits whole in its band (1093: SEALED ROLL
+//   ellipsized, OVERDRIVE ran under the sash).
+// DAILY CONTRACTS: the stage is scaled to the window, so text is checked as DRAWN (font-size × the scale) — 1093 drew
+//   TODAY / the streak rule / NEW CONTRACTS IN / the tier tags at 11–12px.
+// (Wheel, profile, customize, leaderboard, rebirth and buy-gems were swept at both sizes too, and were clean.)
 // SHOTS=<dir> saves the pictures.
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -80,5 +86,50 @@ for (const [w, h] of [[1093, 614], [1280, 720]]) {
     expect(m.tkR, 'the ticket button stays on screen').toBeLessThanOrEqual(m.vw);
     const probs = await page.evaluate(fitProblems, { rootSel: '.rs-overlay', minFont: 13 });
     expect(probs).toEqual([]);
+  });
+}
+
+for (const [w, h] of [[1093, 614], [1280, 720]]) {
+  test(`${w}x${h}: UPGRADES — the boosts shelf fits whole, no scroll, every name whole in its band`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await boot(page, w, h, true);
+    await page.locator('[data-nav="shop"]:visible').first().click();
+    await page.locator('.sp2-grid .sp2-card').first().waitFor();
+    await page.waitForTimeout(900);
+    if (SH) await page.screenshot({ path: `${SH}/${w}x${h}-shop.png` });
+    const m = await page.evaluate(() => {
+      const g = document.querySelector('.sp2-grid');
+      const names = [...document.querySelectorAll('.sp2-grid .sp2-name')].filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => `${n.textContent} ${n.scrollWidth}>${n.clientWidth}`);
+      return { sh: g.scrollHeight, ch: g.clientHeight, names };
+    });
+    expect(m.sh, 'the shelf does not scroll').toBeLessThanOrEqual(m.ch + 1);
+    expect(m.names, 'no card name is cut').toEqual([]);
+    expect(await page.evaluate(fitProblems, { rootSel: '.sp2', minFont: 13 })).toEqual([]);
+  });
+
+  test(`${w}x${h}: DAILY CONTRACTS — every line draws at 13px or more; nothing overlaps or scrolls`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await boot(page, w, h, true);
+    await page.locator('[data-nav="contracts"]:visible').first().click();
+    const sheet = page.getByTestId('contracts-sheet');
+    await sheet.waitFor();
+    await page.waitForTimeout(1200);
+    if (SH) await page.screenshot({ path: `${SH}/${w}x${h}-contracts.png` });
+    const small = await page.evaluate(() => {
+      const scr = document.querySelector('.cx3-screen');
+      const k = parseFloat(getComputedStyle(scr).getPropertyValue('--cx-k')) || 1;
+      const out = [];
+      for (const el of scr.querySelectorAll('*')) {
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const px = parseFloat(getComputedStyle(el).fontSize) * k;
+        if (px < 12.95) out.push(`${el.className || el.tagName} "${el.textContent.trim().slice(0, 20)}" ${px.toFixed(1)}px`);
+      }
+      return out;
+    });
+    expect(small, 'text drawn under 13px').toEqual([]);
+    const sc = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+    expect(sc, 'the page does not scroll').toBeLessThanOrEqual(1);
   });
 }
