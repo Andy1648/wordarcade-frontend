@@ -146,6 +146,8 @@ const SITEMAP_URLS = [
   { loc: 'https://typeaword.com/sat-rush/', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://typeaword.com/chain/', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://typeaword.com/fuse/', changefreq: 'monthly', priority: '0.8' },
+  { loc: 'https://typeaword.com/privacy/', changefreq: 'yearly', priority: '0.2' },
+  { loc: 'https://typeaword.com/terms/', changefreq: 'yearly', priority: '0.2' },
 ]
 
 // DAILY BLITZ ANSWERS (api/daily-answers.js): /daily/answers + one page per finished day since launch. The build
@@ -201,7 +203,7 @@ const MODE_CARD = {
   canonical: MODE_PATH,
   title: `${MODE_NAME} — name what nobody else would | TYPE A WORD`,
   ogTitle: MODE_NAME,
-  description: `Name something nobody else would and get fired out of a cannon. The rarer your answer, the further you fly. Six new prompts a day, or play with friends. Free, no account.`,
+  description: `Name something nobody else would and get fired out of a cannon. The rarer your answer, the further you fly. Six prompts a day, or play friends. Free.`,
   image: 'https://typeaword.com/og-longshot.png',
   imageAlt: `${MODE_NAME}: a hero fired out of a cannon`,
 }

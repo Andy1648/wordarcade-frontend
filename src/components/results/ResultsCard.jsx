@@ -14,7 +14,7 @@
 // will-change only while playing). REDUCE MOTION lands every line at its final value at once. A tap on the card
 // fast-forwards. Nothing loops (the mockup's spinning rays, glowing own row and pulsing button are one-shots here).
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatNum, formatMultExact, formatShort } from '../../format';
+import { formatNum, formatMultExact, formatShort, formatStatRate } from '../../format';
 import { rollDigits, ROLL_MS } from '../../juice/rollDigits.js';
 import { heatTier } from '../../juice/ladder';
 import KitIcon from '../kit/KitIcon.jsx';
@@ -418,7 +418,9 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
           <div className="rs2-xp-top">
             <XpHex />
             {xpGained != null ? <N to={xpGained} at={T.xp + 200} ms={T.count * 2} prefix="+" className="rs2-xp-n" /> : <span className="rs2-xp-n">LEVELS</span>}
-            {perLetter > 0 ? <span className="rs2-xp-why">{formatNum(me.letters)} × {formatNum(perLetter)}</span> : null}
+            {/* the XP per letter is a RATE: season 2's game words pay a fraction of a key (0.2 share), and formatNum printed
+                "18 × 0" beside +3 — a sum that reads broken to a new player on their very first results card (dec13) */}
+            {perLetter > 0 ? <span className="rs2-xp-why" data-testid="rs2-xp-why">{formatNum(me.letters)} × {formatStatRate(perLetter)}</span> : null}
           </div>
           <div className="rs2-xp-bar-row">
             <span className="rs2-xp-lv">LV {formatNum(xp && xp.to ? xp.to.level : 1)}</span>
