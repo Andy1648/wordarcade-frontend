@@ -12,6 +12,7 @@ import { rarityOf } from './CastArt.jsx';
 import CastArt from './CastArt.jsx';
 import { kitPlay } from '../components/kit/motion.js';
 import { KitHoldButton, KitIcon } from '../components/kit/index.js';
+import { KitBackButton } from '../components/kit/KitButton.jsx';
 import FitText from '../components/kit/FitText.jsx';
 import { formatNum } from '../format';
 import './HeroPreview.css';
@@ -96,6 +97,19 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
+  // ESCAPE goes back to the hero grid (dec12, 838's follow-up): on the shop's COSMETICS shelf the shop's own window Escape
+  // closed the WHOLE shop from a hero's preview. This listens in the CAPTURE phase (ahead of the shop's bubble-phase one)
+  // and stops it there; a NEW HERO reveal or an odds pop on top keeps Escape for itself.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || !onClose) return;
+      if (document.querySelector('[data-testid="hero-unlock"], [data-testid="roll-rates-pop"], [data-testid="pack-odds-pop"]')) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   const r = rarityOf(h);
   const tier = r.tier || 'crew';
@@ -105,7 +119,8 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
   return (
     <div className={`hpv is-${tier}`} style={{ '--hpv-c': h.color, '--hpv-d': h.dark }} data-testid="hero-preview" data-hero={h.id}>
       <div className="hpv-top">
-        <button type="button" className="hpv-back" onClick={onClose}>‹ ALL HEROES</button>
+        {/* THE way back (804's one back hull): BACK to the hero grid — it was the last hand-made ‹ ALL HEROES button */}
+        <KitBackButton label="BACK" ariaLabel="Back to all heroes" onClick={onClose} className="hpv-back" />
         <span className="hpv-nav">
           <button type="button" className="hpv-arrow" onClick={() => onStep(-1)} aria-label="Previous hero">‹</button>
           <button type="button" className="hpv-arrow" onClick={() => onStep(1)} aria-label="Next hero">›</button>

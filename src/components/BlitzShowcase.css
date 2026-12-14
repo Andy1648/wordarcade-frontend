@@ -174,3 +174,9 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-moment, .sc-card, .sc-crown, .sc-round, .sc-uniq, .sc-award { animation: none; }
 }
+
+/* dec12 waiting-states pass: a seat's name printed at ~10px in a 400px card with half of it empty. The name's FitText box sat in a
+   shrink-to-fit flex row, so its width followed its own (already scaled) text and every re-fit shrank it again. The name now takes
+   the head's free width (flex basis 0), so it scales only when it truly runs out of room. */
+.sc-head > .sc-name { flex: 1 1 0; }
+.sc-name > .fit-box { flex: 1 1 0; }

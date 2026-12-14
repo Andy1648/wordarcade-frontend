@@ -482,6 +482,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-ticket-btn:hover { transform: rotate(1deg) translate(-2px, -2px); }
 .rs-ticket-btn:active { transform: rotate(1deg) translate(6px, 6px); box-shadow: 0 0 0 #000; }
 .rs-ticket-btn:disabled { cursor: progress; }
+/* dec14 small laptops: the controls' side column is ~330px at 1093x614 and OPEN LEGENDARY+ ROLL (nowrap, ~410px) ran left
+   over ROLL — the button now stays inside its column and its words wrap onto a second line when they must */
+.rs-opts { min-width: 0; max-width: 100%; }
+.rs-ticket-btn { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
 .rs-ticket-k, .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 .rs-ticket-k { color: #FFE94A; }
 .rs-ticket-btn .va { width: 48px; height: 48px; margin: -8px 0; } /* 065: the sealed vessel, not a die */

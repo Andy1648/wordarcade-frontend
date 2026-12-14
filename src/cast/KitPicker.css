@@ -59,3 +59,5 @@
 @media (prefers-reduced-motion: reduce) { .skp-tile, .skp-cta { transition: none; } }
 /* the phone: the HOLD TO BUY takes the row; its own sub line already says the price / what you're short */
 @media (max-width: 760px) { .skp-gems { display: none; } }
+/* a two-word frame name wraps to two lines at its full size (dec12 shop pass: BOMB SQUAD was FitText-shrunk to 10.8px) */
+.skp-t-name.is-wrap { display: block; text-align: center; text-wrap: balance; overflow-wrap: normal; }
