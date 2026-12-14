@@ -94,7 +94,8 @@ export default function CardLayers({ layers, fxOn, locked = false, priority = fa
     >
       <Layer className="gc-l gc-l-bg" src={layers.bg} priority={priority} imgRef={bgRef} />
       {parts.filter((p) => p.under).map((p) => <Part key={p.id} p={p} refs={els} />)}
-      {fxOn && layers.fx ? <img className="gc-l gc-l-fx" src={layers.fx} alt="" aria-hidden="true" draggable="false" decoding="async" /> : null}
+      {/* dec13 image weight: the FX layer gets the backdrop/hero 400px cut + srcset too (a hover fetched the 640 everywhere) */}
+      {fxOn && layers.fx ? <img className="gc-l gc-l-fx" src={layers.fx} srcSet={`${small(layers.fx)} 400w, ${layers.fx} 640w`} sizes={SIZES} alt="" aria-hidden="true" draggable="false" decoding="async" /> : null}
       {act ? (
         <div className="gc-actor" ref={(el) => { els.current.hero = el; }}>
           <Layer className="gc-l gc-l-hero" src={layers.hero} priority={priority} imgRef={heroRef} />
