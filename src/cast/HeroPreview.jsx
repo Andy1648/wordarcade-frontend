@@ -102,8 +102,9 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
   // and stops it there; a NEW HERO reveal or an odds pop on top keeps Escape for itself.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || !onClose) return;
+      if (e.key !== 'Escape' || !onClose || e.defaultPrevented) return;
       if (document.querySelector('[data-testid="hero-unlock"], [data-testid="roll-rates-pop"], [data-testid="pack-odds-pop"]')) return;
+      e.preventDefault();
       e.stopPropagation();
       onClose();
     };
