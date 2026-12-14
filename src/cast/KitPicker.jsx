@@ -96,7 +96,10 @@ export default function KitPicker({ hero, kit, onKit }) {
                 className={`skp-tile${k.id === s.id ? ' is-look' : ''}${k.id === worn ? ' is-worn' : ''}${mine ? ' is-own' : ' is-locked'}${chained ? ' is-chained' : ''}${k.rare ? ' is-rare' : ''}`}
                 style={{ '--t-c': k.color }} onClick={(e) => pick(e, k.id)} aria-label={`${k.name}${k.id === worn ? ', worn' : mine ? ', owned' : chained ? ', locked' : `, ${formatNum(k.price)} gems`}`}>
                 <span className="skp-t-art"><AvatarFrame preview={k.id} src={src} bg={h.color} still className="skp-t-badge" /></span>
-                <FitText className="skp-t-name fit-center">{k.name}</FitText>
+                {/* a two-word name (BOMB SQUAD) takes a second line instead of FitText shrinking it under 13px (dec12 shop pass) */}
+                {k.name.includes(' ')
+                  ? <span className="skp-t-name is-wrap">{k.name}</span>
+                  : <FitText className="skp-t-name fit-center">{k.name}</FitText>}
                 {tag
                   ? <span className={`skp-t-chip is-${tag.toLowerCase()}`}>{tag}</span>
                   : <span className="skp-t-chip is-price"><KitIcon name="gems" size={16} shadow={1} extras={false} />{formatNum(k.price)}</span>}
