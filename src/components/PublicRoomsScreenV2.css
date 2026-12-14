@@ -59,3 +59,18 @@
   .browser-wrap[data-skin="v2"] .browser-code-row { gap: 10px; }
 }
 .browser-wrap[data-skin="v2"] .browser-divider span { font-size: var(--fs-k14); }
+/* dec14 failure sweep: a refused join (no such code / already started / full) is the ONE line that says why the JOIN did
+   nothing — it read as a 13px red caps label under the button, smaller than the code tiles' count badge. Now a body-size
+   callout in the house card: flat pink fill, its darker outline, the hard black shadow. */
+.browser-wrap[data-skin="v2"] .browser-error {
+  margin: 12px 0 8px;
+  padding: 10px 14px;
+  font-size: var(--fs-k16);
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  color: #0d0618;
+  background: #FF4FA3;
+  border: 3px solid #B3246F;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+}
