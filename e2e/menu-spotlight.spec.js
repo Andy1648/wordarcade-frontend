@@ -41,13 +41,16 @@ test.describe('first-run menu spotlight', () => {
     await expect(page.locator('.spotlight-overlay')).toHaveCount(0);
     // …and the same keystroke must have credited XP (the spotlight never swallowed it).
     await expect.poll(() => intoLevel(page)).toBeGreaterThan(0);
-    // FIRST-RUN TOUR step 2 (Andy oct14): PLAY GAMES = WINS on the Word Bomb card; typing keeps it up, a tap ends it
+    // FIRST-RUN TOUR step 2 (Andy oct14): PLAY GAMES = WINS on the Word Bomb card. A typing burst still in flight keeps
+    // it up (its first 1.8 s); after that a letter ends it too (dec13 — before, only a tap did), never swallowed
     await expect(page.locator('.spotlight-caption-text')).toHaveText('PLAY GAMES = WINS', { timeout: 5_000 });
-    await page.waitForTimeout(800); // past its hold
-    await page.keyboard.type('abc');
+    await page.keyboard.type('abc'); // straight away: a burst still in flight (inside its hold + read window)
     await expect(page.locator('.spotlight-overlay')).toHaveCount(1);
-    await page.mouse.click(5, 300);
+    await page.waitForTimeout(2000); // past its read window
+    const before = await intoLevel(page);
+    await page.keyboard.press('KeyD');
     await expect(page.locator('.spotlight-overlay')).toHaveCount(0);
+    await expect.poll(() => intoLevel(page)).toBeGreaterThan(before);
     await page.reload();
     await page.waitForTimeout(3500);
     await expect(page.locator('.spotlight-overlay')).toHaveCount(0); // once ever

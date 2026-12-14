@@ -551,10 +551,11 @@
    looking forward to)") set the sizes: e2e/french-rush-longest.spec.js holds every one of them inside its box. */
 
 /* CHOICES: a choice's name sizes to its chip MINUS the chip's own padding + key badge (it was sized to the
-   whole chip, so a 14-letter name printed edge to edge, into the rule) */
+   whole chip, so a 14-letter name printed edge to edge, into the rule). The floor is 13px, not 16 (dec14): three
+   to a row at 1024x768 leave a ~190px chip and a 16px MANIFESTATION / RENSEIGNEMENT ran past its rule. */
 @media (min-width: 900px) {
   .fr-app .sr-suspect-word {
-    font-size: max(16px, min(clamp(18px, calc(var(--fr-k) * 1.15), 34px), calc((100cqw - 40px) / (var(--len, 8) * 0.8))));
+    font-size: max(var(--fs-k13, 13px), min(clamp(18px, calc(var(--fr-k) * 1.15), 34px), calc((100cqw - 40px) / (var(--len, 8) * 0.8))));
   }
 }
 @media (max-width: 520px) {

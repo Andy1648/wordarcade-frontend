@@ -395,7 +395,7 @@ export default function WordRaceScreen({
                 </div>
                 <div className="wr-runner-slide" aria-hidden="true">
                   {/* each racer runs as THEIR hero (nov12: every lane wore the same mascot) */}
-                  <CastArt className="wr-runner" id={heroOf(r.id)} live={false} data-hero={heroOf(r.id)} />
+                  <CastArt className="wr-runner" id={heroOf(r.id)} live={false} sizes="48px" data-hero={heroOf(r.id)} />
                 </div>
               </div>
               <span className="wr-lane-count">
