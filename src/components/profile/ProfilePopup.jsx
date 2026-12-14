@@ -139,7 +139,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
               {/* THE BANNER (nov2 design audit #14, research 5.1): three trackers, not a six-tile dashboard — the rest lives
                   in STATS — and up to three badges, your best */}
               <div className="pf-medals">
-                <Medal id="time" tone="#2EFFE0" value={formatPlayTime(play)} label="TIME PLAYED" />
+                <Medal id="time" tone="#2EFFE0" value={play > 0 ? formatPlayTime(play) : 'NEW'} label="TIME PLAYED" />
                 <Medal id="level" tone="#B04BFF" value={formatNum(st.level)} label="LEVEL" />
                 <Medal id="rebirths" tone="#FF6B3D" value={formatNum(st.rebirths)} label="REBIRTHS" />
               </div>
