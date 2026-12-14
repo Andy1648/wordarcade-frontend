@@ -7593,3 +7593,95 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-go-mid > :last-child,
   .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }
+
+
+/* SEAT NAMES ON A 2-4 SEAT RING PRINT AT 13px (dec14). The caps above (112px, the arc, the radial room to the bomb) were
+   written for a crowded ring; on 2-4 seats they drew a 16-letter name at 6.6-10.6px and the 20-letter cap at 5.9-8.5px,
+   even on a 1920 board. A 2-4 seat ring has the room - it was in the wrong place. Each seat is told where (the JSX's
+   wbFewSeatClass, from its angle; four seats now sit on the diagonals): */
+/* no tracking (20 letters = 143px at 13px, not 172) and a line box that hugs the letters (1.1, not ~1.35): every band
+   below is measured in name lines */
+.wb-ring.wb-ring-few .wb-seat .game-player-name-text { letter-spacing: 0; line-height: 1.1; }
+.wb-ring.wb-ring-few .wb-seat :is(.player-status, .player-typing) { margin: 0; } /* its own 3px top margin was the 3px it ran into the input by */
+/* a seat on the vertical axis (12 / 6 o'clock): nothing beside its name but air */
+.wb-ring.wb-ring-few .wb-seat--axis .game-player-name-text { max-width: min(176px, var(--wb-size, 320px)); }
+/* THE PAIR (3 / 9 o'clock): the right seat lifts its name past the bomb's top, the left seat drops its past the bomb's
+   foot, each running INWARD from its own outer edge, over / under the bomb */
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-name-text {
+  transform: none;
+  max-width: min(176px, calc(var(--wb-r) * 2 - var(--wb-seat-w) * 0.5));
+}
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-name-text {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: calc(50% + var(--wb-bomb-w) * 0.72 + 2px);
+  text-align: right;
+}
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-name-text {
+  right: auto;
+  left: 0;
+  bottom: auto;
+  top: calc(50% + var(--wb-bomb-w) * 0.72 + 2px);
+}
+/* TWO SEATS SHARING A HALF (the lower pair of three; the upper and lower pairs of four): each name runs inward from its
+   seat's OUTER edge, across the whole span (outer edge to outer edge). When the two names together are wider than that
+   span (--pair-ch letters at ~0.62em each), the right seat's name drops ONE ROW further out - a step, not a slide: the
+   clamp() is 0 or the full row. A lower seat's live status line steps out past the names; an upper seat's keeps hugging
+   its avatar from below (the top-seat rule above: the prompt is right above the names). */
+.wb-ring.wb-ring-few .wb-seat {
+  --nm-off: var(--wb-name-gap);
+  --st-off: calc(var(--wb-name-gap) + var(--wb-name-h));
+}
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r) {
+  --wb-span: calc(2 * var(--wb-r) * var(--wb-dx, 0.8) + var(--wb-seat-w));
+  --wb-stack: clamp(0px, (var(--pair-ch, 0) * var(--fs-label, 13px) * 0.62 + 12px - var(--wb-span)) * 1000, calc(var(--wb-name-h) + var(--wb-seat-h) * 0.12));
+  --st-off: calc(var(--wb-name-gap) + var(--wb-name-h) + var(--wb-stack));
+}
+.wb-ring.wb-ring-few .wb-seat--row2 { --nm-off: calc(var(--wb-name-gap) + var(--wb-stack)); }
+/* on MY turn my upper seat's YOUR TURN flag takes my name's row, and the flag is taller than a name: the stacked name
+   above it steps up the difference (only when stacked: --wb-stack is 0 otherwise) */
+.wb-ring.wb-ring-few:has(.wb-seat--run-l.wb-seat--name-out-up > .game-your-turn) .wb-seat--row2.wb-seat--name-out-up { --nm-off: calc(var(--wb-name-gap) + var(--wb-stack) * 1.5); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r) .game-player-name-text {
+  transform: none;
+  max-width: min(176px, var(--wb-span));
+}
+.wb-ring.wb-ring-few .wb-seat--run-l .game-player-name-text { left: 0; right: auto; text-align: left; }
+.wb-ring.wb-ring-few .wb-seat--run-r .game-player-name-text { left: auto; right: 0; text-align: right; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis):not(.wb-seat--name-out-up) .game-player-name-text { top: calc(100% + var(--nm-off)); bottom: auto; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis).wb-seat--name-out-up .game-player-name-text { top: auto; bottom: calc(100% + var(--wb-char-up) + var(--nm-off)); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r):not(.wb-seat--name-out-up) :is(.player-status, .player-typing) { top: calc(100% + var(--st-off)); bottom: auto; }
+/* THE SEAT ON THE CLOCK is drawn at 1.3x round its centre (turn ownership; the pointer is fitted to exactly that), and its
+   labels used to grow and slide out with it: on a 2-4 seat ring that put its name on the next row and its THEIR TURN line
+   into the input. Its labels are drawn at 1x, the same distance out from its (bigger) avatar as everyone else's: the
+   offset divided back by 1.3, the label scaled back by 1/1.3 from the edge it hangs on. */
+.wb-ring.wb-ring-few .game-player-card.current :is(.game-player-name-text, .player-status, .player-typing) { scale: 0.7692; transform-origin: 0 0; }
+.wb-ring.wb-ring-few .wb-seat--name-out-up .game-player-card.current .game-player-name-text { transform-origin: 0 100%; }
+.wb-ring.wb-ring-few .wb-seat--run-r:not(.wb-seat--name-out-up) .game-player-card.current .game-player-name-text { transform-origin: 100% 0; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-r.wb-seat--name-out-up, .wb-seat--side-r) .game-player-card.current .game-player-name-text { transform-origin: 100% 100%; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis):not(.wb-seat--name-out-up) .game-player-card.current .game-player-name-text { top: calc(100% + var(--nm-off) / 1.3); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis).wb-seat--name-out-up .game-player-card.current .game-player-name-text { bottom: calc(100% + var(--wb-char-up) + var(--nm-off) / 1.3); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r):not(.wb-seat--name-out-up) .game-player-card.current :is(.player-status, .player-typing) { top: calc(100% + var(--st-off) / 1.3); }
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-card.current .game-player-name-text { bottom: calc(50% + (var(--wb-bomb-w) * 0.72 + 2px) / 1.3); }
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-card.current .game-player-name-text { top: calc(50% + (var(--wb-bomb-w) * 0.72 + 2px) / 1.3); }
+/* THE TOP SEAT sits right under the prompt: its name hangs on the art's reserved overhang with no extra gap (the overhang is
+   already generous - the art fills ~0.2 of a seat, the reserve is 0.36), and on the clock the 1.3x art's reserve is taken at
+   0.7 (still clear of the art) - so the bigger avatar does not lift its name into the fragment's line (1920x1080: 6px) */
+.wb-ring.wb-ring-few .wb-seat--axis.wb-seat--name-out-up { --nm-off: 0px; }
+.wb-ring.wb-ring-few .wb-seat--axis.wb-seat--name-out-up .game-player-card.current .game-player-name-text { bottom: calc(100% + var(--wb-char-up) * 0.7); }
+/* the 6 o'clock seat (4 seats) sits right over the input: its name hugs its foot and its live status line hugs the name,
+   both drawn at 1x on the clock - not 1.3x into the input (1280x720 / 1366x768: 3px) */
+.wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) { --nm-off: 4px; --st-off: calc(4.5px + var(--fs-label, 13px) * 1.1); }
+.wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) .game-player-card.current :is(.player-status, .player-typing) { top: calc(100% + var(--st-off) / 1.3); }
+/* FOUR SEATS ON A SMALL RING: the band between the bomb and the 12 / 6 o'clock seat is where a side seat's name runs, and
+   when that seat is ON THE CLOCK its 1.3x avatar fills the band (a 228px ring, 1093x614: 6px left). The side name then
+   stops short of that avatar instead of running over it (FitText takes it down to fit, ~9px for 16 letters) - a step that
+   only engages on a ring under 250px (the 0-or-1 clamp); every bigger ring keeps the full width. */
+.wb-ring.wb-ring-few {
+  --wb-band-short: clamp(0px, (250px - var(--wb-size, 320px)) * 1000, 1px);
+}
+.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text,
+.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+  max-width: max(calc(var(--wb-r) - var(--wb-seat-w) * 0.15 - 4px), calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000));
+}
