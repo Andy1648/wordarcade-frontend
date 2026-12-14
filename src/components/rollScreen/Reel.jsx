@@ -296,7 +296,9 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     if (!stage) return undefined;
     const PROPS = ['--cw', '--cs', '--slot', '--band'];
     const fit = () => {
-      if (window.innerWidth < 1200) {
+      // dec14: every laptop, not only >= 1200px — a 1093x614 Chromebook kept the CSS 187px cards in a ~300px panel and
+      // they ran up over the top bar (INDEX / EQUIPPED / gems); phones keep their CSS sizes
+      if (window.innerWidth < 721) {
         for (const p of PROPS) win.style.removeProperty(p);
         return;
       }
@@ -322,7 +324,8 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
       const slotH = slot ? slot.offsetHeight : 0;
       const rest = (bottom - top) - win.offsetHeight - slotH; // the gaps + anything else stacked in the panel
       const bandMax = inner - rest - Math.max(slotH, RESULT_RESERVE) - 8; // the band's own 28px padding is the auras' room
-      const cw = Math.min(300, Math.max(Math.round(base * 0.85), Math.floor((bandMax - 28) / 1.6667)));
+      // the floor is 60% of the CSS size (was 85%: on a short laptop the band then needed more than the panel had)
+      const cw = Math.min(300, Math.max(Math.round(base * 0.6), Math.floor((bandMax - 28) / 1.6667)));
       if (Math.abs(cw - base) < 2) {
         for (const p of PROPS) win.style.removeProperty(p);
         return;
@@ -335,7 +338,17 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     };
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    // dec14: the PANEL can shrink after mount without a window resize — the ticket offer lands from the server and the
+    // controls under the reel grow (1280x720: the band then ran 8px over the panel's top frame and the result line 10px
+    // past its bottom). The panel's own box is set by the overlay's grid, never by the band, so re-fitting on its resize
+    // cannot loop (and an unchanged size writes nothing).
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      let last = stage.clientHeight;
+      ro = new ResizeObserver(() => { const hgt = stage.clientHeight; if (Math.abs(hgt - last) < 1) return; last = hgt; fit(); });
+      ro.observe(stage);
+    }
+    return () => { window.removeEventListener('resize', fit); if (ro) ro.disconnect(); };
   }, []);
 
   // ---- PLAY a spin (layout effect: the first frame is the frame the tap paints) ----

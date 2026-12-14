@@ -76,3 +76,23 @@
     .room-wrap[data-skin="v2"] .room-player-chip > .rh-btn { width: 76px; height: 96px; }
   }
 }
+/* A FULL ROOM ON A PC (dec12 waiting-states pass): five-plus seated players stack four 88–96px hero seats, and the lobby's fit-zoom
+   shrank the whole box to 0.78 at 1366x625 (0.86 at 1920x743) — names printed at 12.5px, under the 13px floor. Once the fifth seat
+   is TAKEN, a landscape PC's seats slim to one 64px row with a smaller stand, so the box keeps its full size. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) {
+    min-height: 64px; padding-top: 6px; padding-bottom: 6px; padding-right: 64px;
+  }
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip > .rh-btn {
+    width: 58px; height: 76px; right: 2px;
+  }
+  /* a bot's BOT · LEVEL badge may break once at its space so the 44px remove ✕ shares its row — on a row of its own the ✕ made every
+     seat row 124px tall (the rows are even) */
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-bot-badge {
+    flex: 0 1 auto; min-width: 0; max-width: calc(100% - 50px); white-space: normal; overflow-wrap: normal; word-break: keep-all;
+  }
+  /* one line, FitText scales it: the wider text column left a 20-letter name 1px short and it wrapped mid-word */
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name {
+    white-space: nowrap;
+  }
+}
