@@ -15,6 +15,7 @@ import { GEM_RATING } from './gemRating.js';
 import { perWordRateNow } from '../progress/wins';
 import { formatRate } from '../format';
 import useFitScale from '../lib/useFitScale.js';
+import FitText from './kit/FitText.jsx';
 
 const BIG_FIT = { max: 2.4 };
 
@@ -56,12 +57,17 @@ function darken(hex, f) {
  * CREATE/JOIN call back into App's existing room/join flow via onCreate/onJoin. Behind the
  * content sits a STATIC per-mode background (ModeDialogBackground — no canvas, no rAF).
  */
+// the art panel: a 2:3 card <= 230px on a PC, a full-width banner on a phone (ModeDialog.css)
+const ART_SIZES = '(max-width: 640px) 100vw, 230px';
+const cut = (src) => `${src.replace(/\.webp$/, '-400.webp')} 400w, ${src} 640w`;
+
 export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, onPlay, onPlaySolo, connecting, coldStart, gaveUp = null, onRetry, onPlayOffline, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds }) {
   const shellRef = useRef(null);
   const scrimRef = useRef(null);
   const closingRef = useRef(false);
 
   const modeKey = MODE_KEY[game.id] || 'bomb';
+  const TitleBox = modeKey === 'blitz' ? FitText : 'div'; // the one-line Blitz title fits its box (see the title below)
   const mode = MODES[modeKey];
   // SOLO variant (CHAIN / FUSE): one PLAY button + a per-word wins line, instead of
   // CREATE/JOIN. Driven by `onPlay` being wired AND the mode being flagged solo — the
@@ -204,13 +210,17 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
               the title, one hook line, the art and the choice. SAT RUSH / WORD RACE have no painted card yet, so none. */}
           {art ? (
             <div className="mode-dialog-art" aria-hidden="true" style={{ '--md-hy': art.heroY || '-11%', '--md-hs': art.heroScale || 0.76, borderColor: darken(game.baseColor, 0.45) }}>
-              <img className="mode-dialog-art-l" src={art.bg} alt="" draggable="false" decoding="async" />
-              <img className="mode-dialog-art-l mode-dialog-art-hero" src={art.hero} alt="" draggable="false" decoding="async" />
+              {/* dec13 image weight: the card's 400px cuts + srcset (a PC dialog draws the art <= 230px wide; it fetched the
+                  640s, ~200 KB per mode) - a phone banner / a 2x screen still picks the 640 */}
+              <img className="mode-dialog-art-l" src={art.bg} srcSet={cut(art.bg)} sizes={ART_SIZES} alt="" draggable="false" decoding="async" />
+              <img className="mode-dialog-art-l mode-dialog-art-hero" src={art.hero} srcSet={cut(art.hero)} sizes={ART_SIZES} alt="" draggable="false" decoding="async" />
             </div>
           ) : null}
 
           <div className={`mode-dialog-lower${modeKey === 'blitz' ? ' mode-dialog-lower--blitz' : ''}`}>
-            <div className="mode-dialog-title" style={{ '--md-len': (isSolo ? String(mode.name) : `${mode.t1} ${mode.t2}`).length }}>
+            {/* the Blitz title is ONE line ("CATEGORY BLITZ"): a FitText box that stops short of the ✕ — in Bungee it never
+                scales; a wider fallback font (Google Fonts failed) shrinks to it instead of running under the ✕ */}
+            <TitleBox {...(modeKey === 'blitz' ? { as: 'div', min: 0.6 } : {})} className={`mode-dialog-title${modeKey === 'blitz' ? ' md-title-fit' : ''}`} style={{ '--md-len': (isSolo ? String(mode.name) : `${mode.t1} ${mode.t2}`).length }}>
               {isSolo ? (
                 <span className="mode-dialog-title-w2" style={{ color: accent }}>
                   {mode.name}
@@ -223,7 +233,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
                   </span>
                 </>
               )}
-            </div>
+            </TitleBox>
             <div className="mode-dialog-liner">{mode.liner}</div>
             <div className="mode-dialog-payrow" data-testid="mode-dialog-pay">
               {gemsLit ? (
