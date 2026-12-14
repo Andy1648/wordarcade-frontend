@@ -1459,6 +1459,9 @@ function ComboLive({ combo, store, mine, other }) {
 }
 
 
+const NO_PROGRESS = {};
+const NO_RACE = { rows: [], top: 0 };
+
 // memo (dec12 churn pass): App re-renders ~2x a second in a game; with stable props from App (useStableEvent) a commit
 // that changes nothing GameScreen shows (e.g. a WS frame landing in useWebSocket's queue) now skips the whole board.
 export default memo(GameScreen);
@@ -3347,11 +3350,6 @@ function GameScreen({
             </div>
           </div>
         </div>
-        {isLateJoiner && (
-          <div className="game-spectating" role="status">
-            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
-          </div>
-        )}
 
         {/* ===== TOP STACK: the fragment prompt. Its own grid area, with an EQUAL
             1fr track above and below the ring row, which is what centres the ring
@@ -3782,6 +3780,13 @@ function GameScreen({
         </div>
 
         <div className="wb-bottombar" ref={wbBarRef}>
+        {/* A LATE JOINER's line sits just above the field it will type into (dec12 waiting-states pass): it was centred in the
+            top band, on the TYPE A WORD CONTAINING label and the combo. */}
+        {isLateJoiner && (
+          <div className="game-spectating" role="status">
+            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
+          </div>
+        )}
         {/* PAUSE TO LEARN (P9c): an edge card in the bottom cluster (absolute, pointer-events:none), never centre. */}
         {learn ? <div className="wb-learn-anchor"><LearnCard key={learn.key} word={learn.word} combo={learn.combo} ms={learn.ms} onDone={() => setLearn(null)} /></div> : null}
         {watchOnly ? (
@@ -4636,8 +4641,11 @@ function CategoryBlitzScreen({
     else if (!h.some((r) => r.round === roundResults.round)) h.push(roundResults);
   }, [roundResults]);
   const cbStageRef = useRef(null);
-  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || {} });
-  const overtake = useOvertake(juice ? race : { rows: [], top: 0 }, myId, categoryRound?.round, sound, cbStageRef);
+  // (dec12 churn pass: stable fallbacks + colorOf, so an App commit that changes none of the race's inputs no longer
+  // rebuilds the race or re-renders the memo'd RaceStrip / its rows)
+  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || NO_PROGRESS });
+  const overtake = useOvertake(juice ? race : NO_RACE, myId, categoryRound?.round, sound, cbStageRef);
+  const raceColorOf = useCallback((id) => resolvePlayerColor(playerColors, id).color, [playerColors]);
   // Near-miss / clutch callout: snapshot the EXISTING round-timer value at submit
   // (cbSubmitTimerRef) and surface how close a late accepted answer was.
   const cbSubmitTimerRef = useRef(0);
@@ -5406,7 +5414,7 @@ function CategoryBlitzScreen({
           )}
 
           {juice && !isSolo && (
-            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
+            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={raceColorOf} />
           )}
           {/* Opponents' live progress - hidden in solo (there are none). */}
           {!isSolo && !juice && (

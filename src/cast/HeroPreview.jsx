@@ -97,12 +97,13 @@ export default function HeroPreview({ h, variants = null, onVariant = null, curr
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
-  // Esc = BACK to the hero list, not out of the screen behind (dec12 shop pass: in UPGRADES it closed the whole shop). A
-  // capture listener runs before the shop's / profile's own Esc; the NEW HERO reveal over a fresh buy keeps its own Esc.
+  // ESCAPE goes back to the hero grid (dec12, 838's follow-up): on the shop's COSMETICS shelf the shop's own window Escape
+  // closed the WHOLE shop from a hero's preview. This listens in the CAPTURE phase (ahead of the shop's bubble-phase one)
+  // and stops it there; a NEW HERO reveal or an odds pop on top keeps Escape for itself.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelector('[data-testid="hero-unlock"]')) return;
+      if (e.key !== 'Escape' || !onClose || e.defaultPrevented) return;
+      if (document.querySelector('[data-testid="hero-unlock"], [data-testid="roll-rates-pop"], [data-testid="pack-odds-pop"]')) return;
       e.preventDefault();
       e.stopPropagation();
       onClose();
