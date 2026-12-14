@@ -225,13 +225,23 @@ function pickPosition(w, h, box, recent, half = POP_HALF, halfX = half) {
 // it is never cut), one per call. The new pop takes a free node; only with the whole pool busy does it reuse a node,
 // and then the oldest one already fading out.
 const startOf = (a) => a.startTime ?? 0;
+// LAZY POOLS (dec14, cold first visit): a pooled slot's WAAPI animation is built the FIRST time that slot is used, then
+// reused for good — still a fixed pool, never one per event. Built all at once on mount it was ~150 el.animate() calls
+// (~0.2 s at 4x CPU) inside the commit that shows the first-visit splash, and again when the menu mounted: work the
+// TYPE TO START gate waited behind. A null slot is a free slot (pickIndex); `get(i)` builds it.
+function lazyPool(n, make) {
+  const arr = new Array(n).fill(null);
+  arr.get = (i) => arr[i] || (arr[i] = make(i));
+  return arr;
+}
+
 function pickIndex(anims, poolSize, cap, nextRef) {
   const live = [];
   let free = -1;
   let fading = -1;
   for (let n = 0; n < anims.length; n++) {
     const a = anims[n];
-    if (a.playState !== 'running') { if (free === -1) free = n; }
+    if (!a || a.playState !== 'running') { if (free === -1) free = n; }
     else if (a.__retiring) { if (fading === -1 || startOf(a) < startOf(anims[fading])) fading = n; }
     else live.push(n);
   }
@@ -244,7 +254,7 @@ function pickIndex(anims, poolSize, cap, nextRef) {
     if (fading === -1) fading = o;
   }
   const i = free !== -1 ? free : fading !== -1 ? fading : nextRef.current % poolSize;
-  anims[i].__retiring = false;
+  if (anims[i]) anims[i].__retiring = false; // a lazy slot not built yet has no flag to clear
   nextRef.current = (i + 1) % poolSize;
   return i;
 }
@@ -339,7 +349,8 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
   // Create the pooled WAAPI animations ONCE (idle at rest).
   useEffect(() => {
     const popOpts = { duration: POP_MS, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' };
-    popAnimsRef.current = popElsRef.current.map((el) => {
+    popAnimsRef.current = lazyPool(POP_POOL, (i) => {
+      const el = popElsRef.current[i];
       const a = el.animate(
         [
           { transform: `${CENTER}translateY(8.96px)`, opacity: 0, offset: 0 },
@@ -352,8 +363,8 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       return a;
     });
 
-    letterAnimsRef.current = popElsRef.current.map((el) => {
-      const node = el.children[0];
+    letterAnimsRef.current = lazyPool(POP_POOL, (i) => {
+      const node = popElsRef.current[i].children[0];
       const a = node.animate(KEY_IN, { duration: KEY_IN_MS, fill: 'backwards' });
       a.cancel();
       a.onfinish = () => { node.style.willChange = ''; };
@@ -367,8 +378,8 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       a.onfinish = () => { el.style.willChange = ''; };
       return a;
     };
-    ringAnimsRef.current = ringElsRef.current.map((el) => idle(el, RING_MS));
-    sparkAnimsRef.current = sparkElsRef.current.map((el) => idle(el, SPARK_MS));
+    ringAnimsRef.current = lazyPool(POP_POOL, (i) => idle(ringElsRef.current[i], RING_MS));
+    sparkAnimsRef.current = lazyPool(POP_POOL, (i) => idle(sparkElsRef.current[i], SPARK_MS));
 
     const edgeOpts = { duration: EDGE_MS, easing: 'ease-out', fill: 'both' };
     edgeAnimsRef.current = edgeElsRef.current.map((el) => {
@@ -386,7 +397,8 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
 
     // Pooled particle shards — keyframes are re-set per spawn (direction varies), so
     // create them idle. transform/opacity only, finite SHARD_MS, fill:both.
-    shardAnimsRef.current = shardElsRef.current.map((el) => {
+    shardAnimsRef.current = lazyPool(SHARD_POOL, (i) => {
+      const el = shardElsRef.current[i];
       const a = el.animate(
         [
           { transform: 'translate(0,0) scale(1)', opacity: 1, offset: 0 },
@@ -464,7 +476,25 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       a.cancel();
       winsHintAnimRef.current = a;
     }
-    return undefined;
+    // WARM the lazy pools once the boot screen, the splash and the intro are gone, in one idle slot: from then on the
+    // menu runs exactly as the eager pools did (no slot is built mid-mash). Under the splash they stay empty.
+    let warmT = 0;
+    let warmIdle = 0;
+    const ric = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn) => setTimeout(fn, 200);
+    const warm = () => {
+      warmIdle = ric(() => {
+        if (document.querySelector('.loading-wrap, .splash-screen, .intro-overlay')) { warmT = setTimeout(warm, 1000); return; }
+        for (const pool of [popAnimsRef, letterAnimsRef, ringAnimsRef, sparkAnimsRef, shardAnimsRef]) {
+          const arr = pool.current;
+          if (arr && arr.get) for (let i = 0; i < arr.length; i++) arr.get(i);
+        }
+      }, { timeout: 3000 });
+    };
+    warmT = setTimeout(warm, 500);
+    return () => {
+      clearTimeout(warmT);
+      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(warmIdle);
+    };
   }, []);
 
   // Throw SHARD_PER_POP pooled shards from (x,y) — KEY TIER tier T2+ (item 1).
@@ -475,7 +505,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       const i = shardNextRef.current % SHARD_POOL;
       shardNextRef.current = (i + 1) % SHARD_POOL;
       const el = shardElsRef.current[i];
-      const anim = anims[i];
+      const anim = el ? anims.get(i) : null;
       if (!el || !anim) continue;
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
@@ -590,16 +620,15 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
   // KEY GROWTH dressing on pop node i: the burst ring (stage 1+) and sparkle (stage 2+) land as the +N hits. `colour`
   // null = stand down (a worn look paints its own burst; a crit has its own dress) — cancels whatever ran on this node.
   function dressGrowth(i, colour, hitMs = 90) {
-    const ra = ringAnimsRef.current[i];
-    const sa = sparkAnimsRef.current[i];
     const ring = ringElsRef.current[i];
     const spark = sparkElsRef.current[i];
-    if (ra) ra.cancel();
-    if (sa) sa.cancel();
+    if (ringAnimsRef.current[i]) ringAnimsRef.current[i].cancel(); // a slot never built has nothing to stand down
+    if (sparkAnimsRef.current[i]) sparkAnimsRef.current[i].cancel();
     if (ring) ring.style.willChange = ''; // a cancel never fires onfinish — drop the hint here
     if (spark) spark.style.willChange = '';
     const g = growthRef.current;
-    if (!colour || g.stage < 1 || prefersReducedMotion() || !ring || !ra) return;
+    if (!colour || g.stage < 1 || prefersReducedMotion() || !ring || !ringAnimsRef.current.get) return;
+    const ra = ringAnimsRef.current.get(i);
     if (layerRef.current && !layerRef.current.classList.contains('is-grown')) layerRef.current.classList.add('is-grown');
     const rot = Math.random() * 40 - 20;
     ring.style.backgroundColor = g.stage >= 3 ? TIER_GOLD : colour;
@@ -611,7 +640,8 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
     ]);
     ra.effect.updateTiming({ delay: hitMs });
     ra.play();
-    if (g.stage < 2 || !spark || !sa) return;
+    if (g.stage < 2 || !spark || !sparkAnimsRef.current.get) return;
+    const sa = sparkAnimsRef.current.get(i);
     if (!spark.getAttribute('src')) spark.setAttribute('src', SPARK_SRC); // fetched on the first stage-2 pop, never at paint
     const flip = Math.random() < 0.5 ? -1 : 1;
     spark.style.willChange = 'transform, opacity';
@@ -637,7 +667,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       const levelup = popCapRef.current && levelupAnimRef.current && levelupAnimRef.current.playState === 'running';
       const i = pickIndex(anims, POP_POOL, levelup ? POP_CAP_LEVELUP : POP_CAP, popNextRef);
       const el = popElsRef.current[i];
-      const anim = anims[i];
+      const anim = el ? anims.get(i) : null;
       if (!el || !anim) return;
       const sz = grownScale(scale);
       // a grown pop keeps its whole (estimated) width on screen — text length x glyph half-width x size, no layout read
@@ -665,7 +695,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       const key = el.children[0];
       key.style.color = keyed ? ink : '';
       key.style.textShadow = keyed && (lk || feelTier >= 3) ? `3px 3px 0 ${lk ? (lk.stroke === '#000' ? lk.shadow : lk.stroke) : '#000'}` : '';
-      const la = letterAnimsRef.current[i];
+      const la = letterAnimsRef.current.get ? letterAnimsRef.current.get(i) : null;
       if (la) {
         la.cancel();
         if (keyed && !prefersReducedMotion()) {
@@ -712,7 +742,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       const levelup = popCapRef.current && levelupAnimRef.current && levelupAnimRef.current.playState === 'running';
       const i = pickIndex(anims, POP_POOL, levelup ? POP_CAP_LEVELUP : POP_CAP, popNextRef);
       const el = popElsRef.current[i];
-      const anim = anims[i];
+      const anim = el ? anims.get(i) : null;
       if (!el || !anim) return;
       // Andy oct9: a crit lands in the OPEN — under the XP bar, across the bar's width (over the mode cards), never under
       // the rail tiles or half off-screen. Falls back to the safe-margin random spot when the bar isn't measured.
@@ -797,7 +827,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       const levelup = popCapRef.current && levelupAnimRef.current && levelupAnimRef.current.playState === 'running';
       const i = pickIndex(anims, POP_POOL, levelup ? POP_CAP_LEVELUP : POP_CAP, popNextRef);
       const el = popElsRef.current[i];
-      const anim = anims[i];
+      const anim = el ? anims.get(i) : null;
       if (!el || !anim) return;
       el.classList.remove('is-crit');
       el.classList.add('is-tap'); // hides the letter span, upsizes the "+N" (CSS)

@@ -24,6 +24,7 @@
 //   avoidTextIn    : a root whose VISIBLE TEXT the caption must never cover (see below)
 //   onDismiss      : called once, on the first key/pointer (caller persists the "seen" flag)
 //   holdMs         : ignore input for this long after mount · letterKeysDismiss: false = only tap / Enter / Esc / Space
+//   letterHoldMs   : letters dismiss only once the step has been up this long (a typing burst in flight is not a dismiss)
 //
 // WHY `dim` IS OPTIONAL. The wash is a 100vmax box-shadow at rgba(6,3,12,0.76) — it takes the whole
 // screen down to about a quarter brightness. On the MENU that is right: it is picking one bar out of
@@ -90,7 +91,7 @@ function textRects(root, skip) {
   return out;
 }
 
-export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim = true, avoidSelector = null, avoidTextIn = null, plateWhenCrowded = false, holdMs = 0, letterKeysDismiss = true, pad: PADX = PAD }) {
+export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim = true, avoidSelector = null, avoidTextIn = null, plateWhenCrowded = false, holdMs = 0, letterKeysDismiss = true, letterHoldMs = 0, pad: PADX = PAD }) {
   const [rect, setRect] = useState(null); // {left,top,width,height,right,bottom} of the target, or null
   const [place, setPlace] = useState(null); // {top,left[,compact,hidden]} px for the caption (anchored to the ring)
   const capRef = useRef(null);
@@ -341,14 +342,18 @@ export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim
 
   // Dismiss on the FIRST key/pointer — without ever swallowing it (no preventDefault).
   // holdMs: input in the first holdMs is not for this step (a tap still in flight from the intro / the step before).
-  // letterKeysDismiss={false}: typing letters keeps it up (the menu tour's step 2 lands while the player is still
-  // typing for XP) — a tap, Enter, Escape or Space dismisses it.
+  // letterKeysDismiss={false}: typing letters keeps it up — only a tap, Enter, Escape or Space dismisses it.
+  // letterHoldMs: letters DO dismiss it, but only after this long on screen (the menu tour's step 2 lands while the
+  // player is still typing for XP: a letter in that window is the old burst, not "I read it"). dec13: a step that only
+  // a tap closed stayed dimming the title while the player did exactly what step 1 told them — type.
   useEffect(() => {
     const t0 = performance.now();
     const fire = (e) => {
       if (doneRef.current) return;
-      if (holdMs && performance.now() - t0 < holdMs) return;
-      if (!letterKeysDismiss && e.type === 'keydown' && !['Enter', 'Escape', ' '].includes(e.key)) return;
+      const age = performance.now() - t0;
+      if (holdMs && age < holdMs) return;
+      const letter = e.type === 'keydown' && !['Enter', 'Escape', ' '].includes(e.key);
+      if (letter && (!letterKeysDismiss || age < letterHoldMs)) return;
       doneRef.current = true;
       onDismiss?.();
     };
@@ -360,7 +365,7 @@ export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim
       window.removeEventListener('keydown', fire, { capture: true });
       window.removeEventListener('pointerdown', fire, { capture: true });
     };
-  }, [onDismiss, holdMs, letterKeysDismiss]);
+  }, [onDismiss, holdMs, letterKeysDismiss, letterHoldMs]);
 
   const holeStyle = rect
     ? {
