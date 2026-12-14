@@ -581,6 +581,12 @@
   /* a gutter for the house ✕ in the corner (KitCloseButton, back/close sweep): beside the art a long title (WORD BOMB at
      1366x625) ran its last letter under it; it wraps instead (BLITZ keeps its one nowrap line and its own width) */
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title { padding-right: 24px; }
+  /* …but a size down keeps it ONE line where that is a small step (dec12): the column is the size container, the title fits
+     its letter count (a Bungee capital ~0.69em, 0.76 keeps a gap off the ✕) into the column minus the ✕ gutter — never under 43px (1366x768 fits; 1920x1080 would need 41px and wraps) */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-lower { container-type: inline-size; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title {
+    font-size: min(var(--fs-h1), 7.2vw, 54px, max(43px, calc((100cqw - 26px) / (var(--md-len, 9) * 0.76))));
+  }
 }
 /* BLITZ keeps its single column (the pack picker needs the width): the art is a banner over the title — only on a
    screen tall enough (≥ 1000px) that the six-across packs still show without a scroll (e2e/blitz-pack-picker-fit) */
