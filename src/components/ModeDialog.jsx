@@ -16,6 +16,8 @@ import { perWordRateNow } from '../progress/wins';
 import { formatRate } from '../format';
 import useFitScale from '../lib/useFitScale.js';
 
+const BIG_FIT = { max: 2.4 };
+
 
 // Open/close feel (fix/dialog-quality item 2): ONE transform+opacity transition on ONE element
 // (the shell), 200ms ease-out. No FLIP morph, no separate content transition, no canvas repaint
@@ -66,7 +68,9 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   // unlocked sibling of LockedPreviewDialog. Everything else (morph, bg, layout) is shared.
   const isSolo = !!onPlay && !!mode.solo;
   // dec12: on a PC the dialog grows to fill the screen (the `scale` property; the fades below drive `transform`)
-  useFitScale(shellRef);
+  // dec14 big screens: up to 2.4x (was the hook's 1.8) so a 2560x1440 dialog fills the screen too; the art is 640x960, so it
+  // never draws past its own pixels at the widest art column (260px x 2.4)
+  useFitScale(shellRef, BIG_FIT);
 
   // OPEN: fade + gentle scale-up the shell as ONE element (transform+opacity, 200ms). No FLIP
   // morph, no content stagger, no canvas repaint. `sourceEl` is unused now (the card→dialog

@@ -7526,6 +7526,15 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 1700px) and (min-height: 950px) {
   .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
 }
+/* HUGE SCREENS (dec14, Andy: space filled, bigger content): at 2560x1440 the 1.25x card used 60% of the width and its
+   verdict column broke GAME OVER mid-word (GAME OV / ER). The 2200x1250 tier (type.css) reads it 1.45x and wider, and the
+   verdict never breaks inside its word. */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  .game-over-card.cb-over-card { zoom: 1.45; max-width: min(1500px, calc((100vw - 200px) / 1.45)); }
+}
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main .game-over-title { white-space: nowrap; }
+}
 /* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
    its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
    awards strip goes two-up with THINK ALIKE (a two-name award) on a full-width line, so it stops wrapping to 4 lines. */
