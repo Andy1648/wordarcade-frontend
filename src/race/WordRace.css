@@ -662,6 +662,25 @@
 /* while the parade is up on a phone the GEMS line keeps its total and folds its sources (Word Bomb's card does the same) */
 .wr-over[data-parade-collapsed] .gems-earned-srcs { display: none; }
 
+/* A FULL RACE (dec12 waiting-states pass): eight lanes ran the race 154–289px past a PC window (1366x625, 1920x743) and a phone —
+   the 3-2-1 and then the word and the field fell off the bottom. From five racers the lanes tighten to one slim row each. */
+.wr-lanes:has(> .wr-lane:nth-child(5)) { gap: 2px; }
+.wr-lanes:has(> .wr-lane:nth-child(5)) > .wr-lane { padding-block: 0; }
+.wr-lanes:has(> .wr-lane:nth-child(5)) .wr-lane-name,
+.wr-lanes:has(> .wr-lane:nth-child(5)) .wr-lane-count { font-size: var(--fs-body); }
+.wr-lanes:has(> .wr-lane:nth-child(5)) .wr-track { --runner: 26px; height: 26px; }
+/* the race lobby's START RACE / ADD BOT were 44px chips under a 900px panel; the room screen's START and every end card's play-again
+   are full bars — same shape here: START first and widest, 56px tall */
+@media (min-width: 701px) {
+  .wr-lobby-actions > .wr-btn { min-height: 56px; padding: 0 24px; }
+  .wr-lobby-actions > .wr-btn-go { flex: 1 1 200px; max-width: 460px; font-size: max(20px, var(--fs-body)); }
+  .wr-lobby-actions > .wr-btn-ghost { flex: 0 1 160px; }
+}
+/* eight seats ran one row across a 1920 window, 185px each: a long name beside YOU + HOST shrank to 7px. The roster never goes past
+   four across (three under 1600px wide), so a seat is ~290–380px and the name prints at size (phones keep their one column) */
+@media (min-width: 701px) { .wr-roster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1600px) { .wr-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11 — matches Word Bomb): the feedback line (NEEDS "X" / ✓ WORD) sits JUST
    ABOVE the field instead of under it. Its 1.4em row is always there (a blank when quiet), so the field never jumps. */
 @media (min-width: 900px) {

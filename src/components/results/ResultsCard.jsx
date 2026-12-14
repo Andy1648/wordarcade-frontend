@@ -14,7 +14,7 @@
 // will-change only while playing). REDUCE MOTION lands every line at its final value at once. A tap on the card
 // fast-forwards. Nothing loops (the mockup's spinning rays, glowing own row and pulsing button are one-shots here).
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { formatNum, formatMultExact, formatShort } from '../../format';
+import { formatNum, formatMultExact, formatShort, formatStatRate } from '../../format';
 import { rollDigits, ROLL_MS } from '../../juice/rollDigits.js';
 import { heatTier } from '../../juice/ladder';
 import KitIcon from '../kit/KitIcon.jsx';
@@ -305,6 +305,28 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
   }, []);
   // a new tally line rendered while the tally runs (before paint, so it never flashes in early)
   useLayoutEffect(() => { if (lateRef.current) lateRef.current(); }, [lines.length]);
+  // HERO TIGHT (dec13 end-strip): on a short laptop (1366x625) the FOOT's extras wrap to two lines (REBIRTH READY over a TRY
+  // row), the foot row grows and the hero row shrinks under its content — the BEST WORD chip sat ON the REBIRTH READY button.
+  // When the hero's content is taller than its row, the flavour goes in two steps: 1 = the BEST WORD chip, 2 = the BEST STREAK
+  // chip too (at 1366x625 the streak chip then sat on the button). Measured on mount and when a part resizes (the extras arrive
+  // late), never per frame; a step is never undone (no show/hide flapping).
+  useLayoutEffect(() => {
+    const el = root.current;
+    const inner = el && el.querySelector('.rs2-hero-in');
+    if (!inner) return undefined;
+    const check = () => {
+      if (!el.isConnected) return;
+      for (let step = Number(el.dataset.heroTight || 0); step < 2; step += 1) {
+        if (!(inner.scrollHeight - inner.clientHeight > 1)) return;
+        el.dataset.heroTight = String(step + 1); // one more layout read below, after the drop — mount / resize only
+      }
+    };
+    check();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check);
+    if (ro) { ro.observe(inner); const foot = el.querySelector('.rs2-foot'); if (foot) ro.observe(foot); }
+    return () => { if (ro) ro.disconnect(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const heroLabel = iWon
     ? `You win. Placed #${place} of ${of}.`
@@ -396,7 +418,9 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
           <div className="rs2-xp-top">
             <XpHex />
             {xpGained != null ? <N to={xpGained} at={T.xp + 200} ms={T.count * 2} prefix="+" className="rs2-xp-n" /> : <span className="rs2-xp-n">LEVELS</span>}
-            {perLetter > 0 ? <span className="rs2-xp-why">{formatNum(me.letters)} × {formatNum(perLetter)}</span> : null}
+            {/* the XP per letter is a RATE: season 2's game words pay a fraction of a key (0.2 share), and formatNum printed
+                "18 × 0" beside +3 — a sum that reads broken to a new player on their very first results card (dec13) */}
+            {perLetter > 0 ? <span className="rs2-xp-why" data-testid="rs2-xp-why">{formatNum(me.letters)} × {formatStatRate(perLetter)}</span> : null}
           </div>
           <div className="rs2-xp-bar-row">
             <span className="rs2-xp-lv">LV {formatNum(xp && xp.to ? xp.to.level : 1)}</span>

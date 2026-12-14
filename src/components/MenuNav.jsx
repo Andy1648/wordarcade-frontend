@@ -108,10 +108,10 @@ const RAIL = [
 const ARIA = { shop: 'Open upgrades', gears: 'Open gears — roll and index', rebirth: 'Open rebirth', stats: 'Open stats' };
 const DOT_SAYS = { shop: ' — items available', gears: ' — a roll is ready or a new gear', rebirth: ' — ready', stats: '' };
 const NAME = { shop: 'Upgrades', gears: 'Gears', rebirth: 'Rebirth', stats: 'Stats' };
-/** "R2" → "rebirth 2", "LV10" → "level 10" (the locked button's spoken gate). */
+/** "R2" → "rebirth 2", "LV10" → "level 10", "75 GEMS" → "75 gems" (the locked button's spoken gate). */
 function sayGate(g) {
   const m = /^(R|LV)\s*([\d,.]+[KMB]?)$/i.exec(String(g || ''));
-  if (!m) return String(g || '');
+  if (!m) return String(g || '').toLowerCase();
   return `${m[1].toUpperCase() === 'R' ? 'rebirth' : 'level'} ${m[2]}`;
 }
 
@@ -197,6 +197,7 @@ export function MenuRail({ items, wins, gems, navigating, className = '', extra 
             dot={!!it.dot}
             value={it.value}
             locked={locked}
+            onLocked={locked ? it.onLocked : undefined}
             className={`hp-nav homepage-nav-btn is-${id}${id === 'rebirth' && it.dot ? ' is-ready' : ''}`}
             data-nav={id}
             data-locked={locked ? '' : undefined}

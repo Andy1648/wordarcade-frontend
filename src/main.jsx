@@ -36,6 +36,7 @@ import { initTheme } from './theme/themes'
 import { initReduceMotion } from './lib/reduceMotion'
 import { initShadeCheck } from './lib/shadeCheck'
 import { installArtLoad } from './lib/artLoad'
+import { loadFocusManager } from './a11y/focusManagerLoad'
 import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
 import { installChunkReloadGuard, isStaleChunkError } from './lib/chunkReload'
@@ -70,6 +71,7 @@ import { getStreak } from './progress/streak'
 try { installChunkReloadGuard() } catch { /* never block startup */ }
 // Before the first render, so every art slot's load event is seen (lib/artLoad.js).
 try { installArtLoad() } catch { /* never block startup */ }
+try { loadFocusManager() } catch { /* never block startup */ } // popups: focus in, Tab stays, focus back (a11y; lazy chunk)
 // The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on the first field focus on a touch
 // screen so none of it is in the first paint. The boot height goes with it: by then the keyboard may already be up.
 try {
@@ -213,6 +215,8 @@ window.addEventListener('resize', applyAppScale);
 // this branch, its lazy import and the whole kit chunk are compiled out of what ships. Not linked
 // anywhere in the app.
 /* global __KIT_GALLERY__ */
+// E2E reward hook (dec12): same build-time gate — window.__TAW_REWARDS puts extreme numbers on a real end card
+if (__KIT_GALLERY__) import('./e2e/rewardSeam.js')
 if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   import('./components/kit/gallery/boot.jsx')
 } else {
