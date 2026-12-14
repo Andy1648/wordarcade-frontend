@@ -180,21 +180,65 @@
   :root .wr-standings li { font-size: var(--fs-body); padding: 10px 16px; }
 }
 
+/* BIG SCREENS, IN-GAME (dec14, Andy: "space filled, bigger content" — mid-round at 1920x1080 CHAIN / FUSE sat in a band
+   across the middle (51% of the height) and WORD RACE in a 1600px box (59%)). From 1800x1000 the solo board steps to 1.65x
+   (the dial, the typed word, the panel) and the race takes the width; the type steps up with them, still strictly descending
+   (h2 60 > panel 40 > body 24 > label 18 > micro 15). Laptops (and the 1920x743 short window) keep the WIDE PC tier above. */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .solo-root,
+  .wr-root {
+    --fs-h2: 60px;
+    --fs-panel: 40px;
+    --fs-body: 24px;
+    --fs-label: 18px;
+    --fs-micro: 15px;
+  }
+  .solo-root { --solo-k: 1.65; }
+  /* the dial (Solo.css --solo-hero) may take 56% of the short side, not 46%: it is what sets the board's height */
+  :root .solo-root { --solo-hero: clamp(232px, 56vmin, calc(322px * var(--solo-k, 1))); }
+  :root .wr-root { width: min(1760px, 92vw); }
+  :root .wr-form { width: min(920px, 100%); }
+  :root .wr-input { min-height: 76px; }
+}
+
 /* HUGE SCREENS (Andy oct3 H2c: "it must look big on Andy's huge monitor — test 2560x1440"). At 2560x1440 the
    1.2x tier above still left the solo game a 1270px panel in an empty screen. Above ~2200x1250 the game
    screens step up ~1.45x: the type tokens, and --solo-k, the one multiplier Solo.css applies to its width,
    its hero dial and every fixed max-width (no CSS zoom — game-fill forbids ancestor zoom). Order stays
-   strictly descending (h1 84 > h2 66 > panel 46 > body 28 > label 21 > micro 17). */
+   strictly descending (h1 96 > h2 78 > panel 54 > body 32 > label 24 > micro 19; dec14 stepped it to 2x, the 1.45x of oct3
+   left CHAIN a band across 44% of the height). */
 @media (min-width: 2200px) and (min-height: 1250px) {
   .solo-root,
   .wr-root {
-    --fs-h1: 84px;
-    --fs-h2: 66px;
-    --fs-panel: 46px;
-    --fs-body: 28px;
-    --fs-label: 21px;
-    --fs-micro: 17px;
-    --solo-k: 1.45;
+    --fs-h1: 96px;
+    --fs-h2: 78px;
+    --fs-panel: 54px;
+    --fs-body: 32px;
+    --fs-label: 24px;
+    --fs-micro: 19px;
+    --solo-k: 2;
+  }
+  /* dec14: the race takes the width here too (a 1600px box was 62% of a 2560 screen) */
+  :root .wr-root { width: min(2300px, 90vw); }
+  :root .wr-form { width: min(1200px, 100%); }
+  :root .wr-input { min-height: 100px; }
+  :root .wr-lane { padding: 16px 18px; }
+}
+
+/* BIG SCREENS - THE MULTIPLAYER GAME SCREEN (dec14, Andy: "space filled, bigger content"). At 1920x1080 Word Bomb and
+   Category Blitz rendered their laptop board inside a full-screen panel: a 140px bomb, a 620px seat grid, 13px labels.
+   From 1800x1000 the board takes the first step of the same multiplier the huge tier below uses (GameScreen.css's --wb-k
+   block now starts here, wbRingSize.js reads it): 1.2x, the type with it. The huge tier still wins at 2200x1250.
+   Order stays strictly descending (h1 76 > h2 50 > panel 34 > body 21 > label 16 > micro 13). */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .game-wrap {
+    --fs-h1: 76px;
+    --fs-h2: 50px;
+    --fs-panel: 34px;
+    --fs-body: 21px;
+    --fs-label: 16px;
+    --fs-micro: 13px;
+    --wb-k: 1.2;
   }
 }
 

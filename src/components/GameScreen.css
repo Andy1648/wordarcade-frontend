@@ -6755,8 +6755,10 @@ html[data-beat='true'] .wb-belly {
    bigger type has to fit in (an earlier tokens-only try wrapped THEIR TURN out of its 150px box).
    The ring's diameter cap scales in wbRingSize.js off the same --wb-k, so the bomb, the seats and
    every ring-derived length grow with it. Nothing here exists below 2200x1250 — every smaller
-   screen renders exactly as before. No CSS zoom (e2e/game-fill forbids ancestor zoom). */
-@media (min-width: 2200px) and (min-height: 1250px) {
+   screen renders exactly as before. No CSS zoom (e2e/game-fill forbids ancestor zoom).
+   dec14 (big-screens in-game): the block starts at 1800x1000 now, where type.css sets --wb-k 1.2 (1.45 from 2200x1250),
+   so a 1920x1080 board grows too. Laptops (and the 1920x743 short window) are untouched. */
+@media (min-width: 1800px) and (min-height: 1000px) {
   /* the board: the 1760px cap was the 1920 design; here it goes nearly edge to edge */
   .game-panel { max-width: min(96vw, calc(1860px * var(--wb-k, 1))); }
   .game-stage { max-width: min(96vw, calc(1760px * var(--wb-k, 1))); }
@@ -6859,6 +6861,10 @@ html[data-beat='true'] .wb-belly {
     padding: calc(8px * var(--wb-k, 1));
     gap: calc(6px * var(--wb-k, 1));
   }
+  /* the empty USED WORDS card's placeholder ("NONE YET — BE THE FIRST") is a caption, not a used word: at the body size
+     it wrapped to a second line the one-line strip cut off (big-screens.spec in-game, 8 players) */
+  .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
+  .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
 
   /* THE INPUT ROW + THE RECEIPT. Same gutter maths as the >=900px rule, scaled. */
   .game-input-row {

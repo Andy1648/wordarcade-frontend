@@ -11,6 +11,8 @@ import { expect, test } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, navControl } from './support/menu.js';
 import { bootRoom, ME, SCREENS } from './support/screens.js';
+import { INGAME } from './support/ingameBoards.js';
+import { fitProblems } from './support/fitProblems.js';
 
 const SIZES = [[1920, 1080], [2560, 1440]];
 const MIN_W = 0.6;
@@ -130,6 +132,34 @@ for (const [w, h] of SIZES) {
           const lines = await page.locator('.cb-go-main .game-over-title').evaluate((t) => t.offsetHeight / parseFloat(getComputedStyle(t).fontSize)); // both in the card's own (unzoomed) px
           expect(lines, 'GAME OVER reads on one line').toBeLessThan(1.6);
         }
+      });
+    }
+  });
+}
+
+// IN-GAME (dec14 round 3): every board MID-ROUND — WORD BOMB and BLITZ at 2 and 8 players, CHAIN, FUSE, WORD RACE, SAT RUSH,
+// LONGSHOT — fills the screen the same way (at 1920x1080 CHAIN sat in a band across 51% of the height, WORD RACE in a 1600px
+// box), and the bigger board still has nothing on anything, nothing cut, nothing under 13px (support/fitProblems.js).
+// The SAT HUD's slanted cells overlap by their boxes only, and its REWARD numeral's line box runs past the poster frame
+// (game-fit.spec.js RUSH_SKIP).
+// Word Bomb's live word is one span per letter, kerned into each other on purpose (e2e/wb-text-overlap.spec.js owns it).
+const WB_SKIP = ['.wbl .g'];
+const INGAME_SKIP = { 'sat rush': ['.sr-hud-sound', '.sr-mult'], 'word bomb, 2 players': WB_SKIP, 'word bomb, 8 players': WB_SKIP };
+for (const [w, h] of SIZES) {
+  test.describe(`${w}x${h} in game`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    for (const g of INGAME) {
+      test(`${g.name}: the board fills the screen, nothing overlaps, nothing under 13px`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.route('**/umami.is/**', (r) => r.abort());
+        await g.nav(page);
+        await page.waitForTimeout(900);
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 4000 }).catch(() => {});
+        const m = await page.evaluate(ink, g.root);
+        expect(m, `${g.root} on screen`).not.toBeNull();
+        expect(m.frac, `${g.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
+        expect(m.fracH, `${g.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(MIN_H);
+        expect(await page.evaluate(fitProblems, { rootSel: g.root, skip: INGAME_SKIP[g.name] || [], minFont: 13 }), g.name).toEqual([]);
       });
     }
   });
