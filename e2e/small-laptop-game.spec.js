@@ -277,9 +277,11 @@ run('LONGSHOT: ask, landed and results', async (page, w, h, sz) => {
 // the end card, and the phone-keyboard-free state"). The runs above already play each mode to its board and its results at
 // 1280x720; these add what they did not reach, at 1280x720 (SLG_SIZES widens them like the rest): the 2-seat tables, the
 // REFUSED line in every typed mode, the idle board (nothing typed, the field unfocused: a laptop has no on-screen keyboard to
-// make room for), SAT's BRIEFING and the two language rushes start to finish.
+// make room for), SAT's BRIEFING and the two language rushes start to finish. dec14: the quick ones run the whole band
+// (1280x720, 1024x768, 1093x614); the long walks (SAT briefing, the rushes) stay at 1280x720 (SLG_SIZES widens them too).
 const SCHOOL = [[1280, 720]];
-const school = (name, fn) => run(name, fn, SCHOOL);
+const school = (name, fn, sizes) => run(name, fn, sizes);
+const schoolLong = (name, fn) => run(name, fn, SCHOOL);
 /** refuse until the line answers (under load the first Enter can land before the field takes words) */
 const refused = async (page, line, refuse) => {
   await expect(async () => {
@@ -304,6 +306,17 @@ for (const n of [2, 8]) {
     const players = await wbTable(page, mock, PLAYERS.slice(0, n), ME);
     await page.locator('.game-input').first().blur().catch(() => {});
     await snap(page, `wb${n}-idle-${sz}`, '.game-wrap');
+    // the MATCH card pads to the rails, never trims: every row whole inside it (fitProblems reads TEXT, and a row's frame
+    // cut under the card's bottom with its words still inside passed it), and the TURN name drawn at 11px or more
+    expect.soft(await page.evaluate(() => {
+      const card = document.querySelector('.wb-status');
+      if (!card || !card.offsetWidth) return [];
+      const cb = card.getBoundingClientRect().bottom;
+      const out = [...card.querySelectorAll('.wb-status-row')].filter((r) => r.getBoundingClientRect().bottom > cb + 0.5).map((r) => r.textContent);
+      const t = card.querySelector('.wb-status-turn .fit-in');
+      const drawn = t ? parseFloat(getComputedStyle(t).fontSize) * (t.getBoundingClientRect().width / Math.max(1, t.offsetWidth)) : 99;
+      return drawn < 10.9 ? [...out, `TURN drawn ${drawn.toFixed(1)}px`] : out;
+    }), `wb${n}-idle-${sz}: MATCH card`).toEqual([]);
     const input = page.locator('.game-input').first();
     await refused(page, '.game-toast.rejected', async () => { await input.fill('xq'); await input.press('Enter'); }); // too short: refused on the spot
     await snap(page, `wb${n}-refused-${sz}`, '.game-wrap');
@@ -375,7 +388,7 @@ school('LONGSHOT: refused', async (page, w, h, sz) => {
   await refused(page, '.ob-msg.is-bad', async () => { await input.fill('qzxvq'); await input.press('Enter'); });
   await snap(page, `longshot-refused-${sz}`, '.ob-root');
 });
-school('SAT RUSH: briefing, play and case file', async (page, w, h, sz) => {
+schoolLong('SAT RUSH: briefing, play and case file', async (page, w, h, sz) => {
   await boot(page, w, h, '/?satRush=1&portal=1&season2=1');
   await menuReady(page);
   await page.waitForTimeout(400);
@@ -396,7 +409,7 @@ school('SAT RUSH: briefing, play and case file', async (page, w, h, sz) => {
   await snap(page, `sat-brief-over-${sz}`, '.sr-respage');
 });
 for (const [id, slug] of [['fr', 'french-rush'], ['es', 'spanish-rush']]) {
-  school(`${id.toUpperCase()} RUSH: cover, setup, study, play, answer, results`, async (page, w, h, sz) => {
+  schoolLong(`${id.toUpperCase()} RUSH: cover, setup, study, play, answer, results`, async (page, w, h, sz) => {
     await boot(page, w, h, `/${slug}`);
     await page.locator('.sr-cover').waitFor({ state: 'visible', timeout: 20000 });
     await snap(page, `${id}-cover-${sz}`, 'body');
