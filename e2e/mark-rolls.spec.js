@@ -60,7 +60,12 @@ const stoppedOnHit = (page) => page.evaluate(() => {
     .map((el) => el.getAttribute('data-tier'));
   return tiers.some((t) => top.includes(t));
 });
-const SPUN = 4600; // past the full spin (2.4 s every tier, NIGHT oct8) + its land beat, with room
+// (was SPUN = 4600 ms: the full spin — 2.4 s every tier, NIGHT oct8 — plus its land beat, as a wait ceiling)
+// LANDED: how long a test WAITS for the landed state (the result card / the reveal). Not a speed check — the spin is a
+// compositor animation that always takes 2.4 s; what varies is the main thread around it (the tap renders the 44 new
+// cards, the land renders the result), and on a CPU-starved runner (4x throttle x 4 workers) that ran a release→card past
+// SPUN. Waits are on the STATE, with a ceiling that only a real hang reaches (dec14).
+const LANDED = 15000;
 // ROLL v1 (#209): an EPIC+ DIM / FULL reveal stays up ("TAP TO KEEP") and its overlay takes every click until tapped.
 // A roll's tier is random, so any test that clicks after a roll taps through whatever reveal is still up (a no-op when
 // the roll landed RARE): the reveal must be clear for 3 checks in a row (~450 ms) before the test goes on.
@@ -104,7 +109,7 @@ test('MARKS opens the ROLL screen: tutorial, one big ROLL (no ×10), pity ladder
   await expect(card(page)).toHaveCount(0);
   expect(await pity(page)).toBe(pityBefore);
   // ...it lands (a first-time mark ALWAYS plays the full reveal: ≥ 2.5 s)
-  await expect(card(page)).toHaveCount(1, { timeout: SPUN });
+  await expect(card(page)).toHaveCount(1, { timeout: LANDED });
   // the landing cell IS the result
   const landTier = await page.locator('.rs-cell.is-land').getAttribute('data-tier');
   expect(await card(page).getAttribute('data-tier')).toBe(landTier);
@@ -158,7 +163,7 @@ test('LEGENDARY pity: the full-screen cutscene says "1 IN X" huge', async ({ pag
   await expect(page.getByTestId('roll-pity')).toContainText('LEGENDARY+ IN ≤ 1');
   await holdRoll(page);
   const cut = page.getByTestId('roll-cutscene');
-  await expect(cut).toHaveClass(/is-on/, { timeout: SPUN });
+  await expect(cut).toHaveClass(/is-on/, { timeout: LANDED });
   expect(['legendary', 'mythic', 'secret']).toContain(await cut.getAttribute('data-tier'));
   await page.waitForTimeout(900);
   await expect(page.getByTestId('roll-cutscene-odds')).toHaveText(/^1 IN [\d,.K]+$/);
@@ -297,7 +302,7 @@ for (const [w, h] of [[360, 640], [390, 844], [1366, 657]]) {
     await seed(page, { 'taw.tut.markRolls': '1' });
     await openRoll(page);
     await holdRoll(page);
-    await expect(card(page)).toHaveCount(1, { timeout: SPUN });
+    await expect(card(page)).toHaveCount(1, { timeout: LANDED });
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(sw).toBeLessThanOrEqual(w);
     // measure the RESTING layout: the result line pops in with a 550 ms overshoot (rs-pop), and a box read mid-pop
@@ -315,7 +320,7 @@ test('coming back from the INDEX never replays the last reveal', async ({ page }
   await seed(page, { 'taw.tut.markRolls': '1' });
   await openRoll(page);
   await holdRoll(page);
-  await expect(card(page)).toHaveCount(1, { timeout: SPUN });
+  await expect(card(page)).toHaveCount(1, { timeout: LANDED });
   await page.waitForTimeout(4200);
   await keepReveal(page);
   await page.getByTestId('roll-index').click();
@@ -332,7 +337,7 @@ test('INDEX opens the MARKS INDEX and closes back to the ROLL screen', async ({ 
   await seed(page, { 'taw.tut.markRolls': '1' });
   await openRoll(page);
   await holdRoll(page);
-  await expect(card(page)).toHaveCount(1, { timeout: SPUN });
+  await expect(card(page)).toHaveCount(1, { timeout: LANDED });
   await keepReveal(page);
   await page.getByTestId('roll-index').click();
   await page.locator('.mx-panel').waitFor();
@@ -349,7 +354,7 @@ test('ROLL vs INDEX never mix (Andy oct5): INDEX has no REPLAY / roll / pity / g
   await seed(page, { 'taw.tut.markRolls': '1' });
   await openRoll(page);
   await holdRoll(page);
-  await expect(card(page)).toHaveCount(1, { timeout: SPUN });
+  await expect(card(page)).toHaveCount(1, { timeout: LANDED });
   // the result card: the ★ pip graphic, never the "7/10 → ★3" sentence
   await expect(card(page)).not.toContainText('→');
   // the auto-roll settings are compact — no UNTIL / OR BETTER / SKIP REVEALS BELOW captions
@@ -389,9 +394,8 @@ test('SEASON2: a roll costs 75 gems — charged once from the season-2 wallet, t
   await expect(roll).toHaveAttribute('aria-label', 'ROLL · 75 GEMS');
   await expect(page.locator('.rs-sub .gem-count')).toHaveAttribute('data-gems', '100');
   await holdRoll(page);
-  await page.waitForTimeout(SPUN);
+  await expect(card(page)).toHaveCount(1, { timeout: LANDED }); // landed (a state, not a fixed wait)
   await keepReveal(page);
-  await expect(card(page)).toHaveCount(1);
   const st = await s2Store(page);
   expect(st.s2).toBe(25); // exactly one 75-gem charge
   expect(st.live).toBe(1000); // the season-1 balance is never charged

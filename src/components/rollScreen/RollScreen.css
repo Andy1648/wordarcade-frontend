@@ -211,6 +211,12 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-win::before { left: 0; background: linear-gradient(90deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-win::after { right: 0; background: linear-gradient(270deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-track {
+  /* dec14 Chromebook pass: Reel.jsx measures the band's reach (--rs-up / --rs-down) on .rs-win, re-measured when the
+     result line LANDS. Inherited custom properties restyle EVERY descendant when they change — the 44 cards under the
+     track, ~2,300 elements, ~0.5–1 s at 4x CPU right on the landing. Only the overlay layers beside the track read
+     them, so the track pins its own: its computed style never changes and the restyle stops here. */
+  --rs-up: 0px;
+  --rs-down: 0px;
   position: absolute;
   top: calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px);
   left: calc(50% - var(--slot) / 2);
