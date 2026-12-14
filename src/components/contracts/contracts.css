@@ -196,10 +196,11 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   .cx3-title { flex: 1 1 auto; text-align: right; font-size: var(--fs-k22); }
   .cx3-title-daily, .cx3-count, .cx3-gems { display: none; }
   /* dec13: MENU + CONTRACTS + QUESTS needed ~428px in one row, so QUESTS was cut by the right edge (390 and 360 wide).
-     Phones get two rows: MENU and QUESTS on the first, the title centred under them. */
-  .cx3-head { flex-wrap: wrap; row-gap: 4px; }
+     Phones get two rows: MENU and QUESTS on the first, the title centred under them. Only a head WITH the tab wraps: the
+     quest list opened from a results card has no tab, and the second row squeezed its cards until one overflowed (360x640). */
+  .cx3-head:has(> .qs-tab) { flex-wrap: wrap; row-gap: 4px; }
   .qs-tab { order: 3; height: 44px; margin-left: auto; }
-  .cx3-head .cx3-title { order: 4; flex: 1 0 100%; text-align: center; padding-bottom: 4px; }
+  .cx3-head:has(> .qs-tab) .cx3-title { order: 4; flex: 1 0 100%; text-align: center; padding-bottom: 4px; }
   .cx3-body-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .cx3-streak { flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; border-top-width: 6px; box-shadow: 5px 5px 0 var(--k-ink); }
   .cx3-streak-k, .cx3-streak-rule, .cx3-reset { display: none; }
