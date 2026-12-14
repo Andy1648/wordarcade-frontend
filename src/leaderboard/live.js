@@ -88,11 +88,17 @@ function countPresence(state) {
 }
 let presence = {};
 
+/* global __KIT_GALLERY__ */
+// E2E SEAM (dec12): an e2e build (VITE_KIT_GALLERY, a build-time constant — compiled out of production) lets a spec
+// point the socket at a URL it fakes with page.routeWebSocket (window.__TAW_LIVE_WS), so the ticker can be laid out.
+const e2eSocket = () => (typeof __KIT_GALLERY__ !== 'undefined' && __KIT_GALLERY__ && typeof window !== 'undefined' && window.__TAW_LIVE_WS) || '';
+
 function connect() {
-  // e2e builds point at lb.e2e.invalid (REST is mocked; a socket would only log a red error).
-  if (ws || !LEADERBOARD_ENABLED || !HOST || /\.invalid$/.test(HOST) || typeof WebSocket === 'undefined') return;
+  // e2e builds point at lb.e2e.invalid (REST is mocked; a socket would only log a red error) — unless a spec fakes one.
+  const fake = e2eSocket();
+  if (ws || !LEADERBOARD_ENABLED || !HOST || (!fake && /\.invalid$/.test(HOST)) || typeof WebSocket === 'undefined') return;
   try {
-    ws = new WebSocket(`wss://${HOST}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY)}&vsn=1.0.0`);
+    ws = new WebSocket(fake || `wss://${HOST}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY)}&vsn=1.0.0`);
   } catch {
     ws = null;
     return;

@@ -17,7 +17,9 @@
 /* PHONE: one column, one end layout. Until the tally lands the parade is not drawn; then the card is COLLAPSED
    (data-parade-collapsed): the tally keeps only its summary row — GEMS + the WINS TOTAL side by side — and the parade
    takes the freed space above it, in flow (nothing is ever laid over anything). */
-.rs2 .rp.rp--narrow { display: none; gap: 7px; }
+/* dec13 end-strip: STRETCH on a phone — the laptop's align-self: end (the grid cell) right-aligned the parade at its content
+   width in the phone's flex column, so a long nudge hung 54px past the card's left edge */
+.rs2 .rp.rp--narrow { display: none; gap: 7px; align-self: stretch; }
 .rs2--narrow[data-parade-collapsed] .rp.rp--narrow { display: flex; order: 1; flex: none; }
 .rs2--narrow[data-parade-collapsed] .rp.rp--narrow[data-phase='fit'] { visibility: hidden; }
 .rs2--narrow[data-parade-collapsed] .rs2-tally > :not(.rs2-sum):not(.rp) { display: none; }
@@ -28,7 +30,10 @@
 .rs2--narrow[data-parade-collapsed] .rs2-sum > .rs2-total { flex: 1 1 0; min-width: 0; container: rs2ntotal / inline-size; }
 /* dec12: the figure never runs off the phone (+9,427 lost its last digit next to the gems box) — the laptop's own rule
    (ResultsCard.css rs2total): (box − the wins icon − gap) ÷ its characters, never above its usual size */
-.rs2--narrow[data-parade-collapsed] .rs2-total-num { font-size: min(var(--fs-k44), calc((100cqi - 38px) / (var(--len, 4) * 0.84))); white-space: nowrap; }
+/* dec13: 0.74em a character is Bungee's widest measured total (+888M; +9,999 is 0.65) — at 0.84 a +19.8M printed at 14px
+   beside a 28px gems figure. The gem figure steps down a size so the WINS total, the one big number, gets the room */
+.rs2--narrow[data-parade-collapsed] .rs2-total-num { font-size: min(var(--fs-k44), calc((100cqi - 38px) / (var(--len, 4) * 0.74))); white-space: nowrap; }
+.rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-num { font-size: var(--fs-k20); }
 .rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-srcs,
 .rs2--narrow[data-parade-collapsed] .rs2-gems .gems-earned-label { display: none; }
 
@@ -111,6 +116,17 @@
 .rp-chip--promo { background: #FF4FA3; border-color: #b3226a; }
 .rp-lvup { min-width: 0; }
 .rp-league { flex: none; font-size: var(--fs-k14); }
+/* dec13 end-strip: on a phone-width BOARD row (the race panel, 335px) the words column was squeezed to 22px and "▲9,999" ran
+   into "#1" — the column keeps its width, and on a narrow row the painted league art steps aside (the name pill stays) */
+.rp-row--league { container: rprow / inline-size; }
+.rp-row--league .rp-main { flex: 1 0 auto; }
+@container rprow (max-width: 380px) {
+  .rp-league .lg-badge-art { display: none; }
+  /* a PROMOTION on a narrow row (LEGEND pill + #1 + the PROMOTED stamp need ~290px of a 266px row): the stamp and the league
+     say the news, the place still rolls #from → #to — the "BOARD ▲N" words step aside rather than clip */
+  .rp-row--league:has(.rp-done) .rp-main { display: none; }
+  .rp-row--league:has(.rp-done) .rp-place { margin-left: auto; }
+}
 .rp-league .lg-badge { font-size: var(--fs-k14); }
 
 /* the NUDGE: one line, the quest closest to done — a tap opens the list */
