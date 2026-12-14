@@ -17,13 +17,13 @@ export const ICON_ART = Object.freeze({
   wins: '/icons/wins.webp',
   stats: '/icons/stats.webp',
   rebirth: '/icons/rebirth.webp',
-  gears: '/icons/gears-v2.webp', // nov2: the badass painted cog (ChatGPT Plus, best of 8)
+  gears: '/icons/gears-v2-160.webp', // nov2: the badass painted cog (ChatGPT Plus, best of 8); dec13: a 160px cut (drawn <= 68px; the 256 was ~1.9x)
   gems: '/icons/gems.webp',
   leaderboard: '/icons/leaderboard.webp',
   achievements: '/icons/achievements.webp',
   settings: '/icons/settings.webp',
   lock: '/icons/lock.webp',
-  news: '/icons/news.webp',
+  news: '/icons/news-128.webp', // dec13: the 128px cut like its siblings (the 256 was 3x its drawn size)
   roll: '/rolls/vessel-icon.webp', // the COG-LOCKED GEAR CANISTER (Andy oct24: no dice) — the painted epic parts, pre-composed (claude/rolls-art/compose-icon.py)
 });
 
