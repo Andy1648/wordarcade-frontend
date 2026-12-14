@@ -206,7 +206,7 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
           ) : null}
 
           <div className={`mode-dialog-lower${modeKey === 'blitz' ? ' mode-dialog-lower--blitz' : ''}`}>
-            <div className="mode-dialog-title">
+            <div className="mode-dialog-title" style={{ '--md-len': (isSolo ? String(mode.name) : `${mode.t1} ${mode.t2}`).length }}>
               {isSolo ? (
                 <span className="mode-dialog-title-w2" style={{ color: accent }}>
                   {mode.name}
