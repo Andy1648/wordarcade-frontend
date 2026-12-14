@@ -35,7 +35,8 @@ import { canAffordAny, buyKeyPower, wornPopStyle, EQUIP_CHANGE } from '../progre
 import { runAutomation } from '../progress/stars';
 import { isModeLocked } from '../progress/modeAccess';
 import { peakLevel } from '../progress/peakLevel';
-import { liveReveal, GEARS_LV } from '../progress/reveal'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
+import { liveReveal } from '../progress/reveal';
+import { gearsGate } from '../progress/gearsGate'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
 import TitlePlay from './TitlePlay.jsx'; // the fresh menu's TITLE (hero + PLAY) — stage 0 of the reveal
 // unlock-ladder: FRAME cosmetics + the NEXT-unlock teaser. The ladder's THEME half was dropped
 // on merge — main's themes system (syncThemeUnlocks above) supersedes it — so this only supplies
@@ -57,7 +58,7 @@ const MarksIndex = ROLLS
 import { markById, unlockedMarks, getEquippedMark, hasUnseenMarks, markMarksSeen, takeMarkRankUp, MARK_RANK_NAMES, markBlurbAt, marksRevealed, equipMark, MARKS_UNLOCK_LEVEL } from '../progress/marks';
 import { wornMarkId, markEntry, loadRollState } from '../progress/markRollsCore'; // the menu chip only — the roll system is lazy with MARKS
 import { useGems } from './gems/GemChip';
-import { canAffordRoll } from '../progress/gemsCore';
+import { canAffordRoll, ROLL_PRICE_GEMS } from '../progress/gemsCore';
 import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
 
 // The achievement each mark comes from, by name — the locked cards say what to go and do rather
@@ -71,6 +72,7 @@ import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen, isGamesTourD
 const TOUR_WAIT_MS = 2600;
 const TOUR_GAP_MS = 1200;
 const TOUR_HOLD_MS = 700;
+const TOUR_READ_MS = 1800; // step 2: a LETTER closes it only after this long up (a tap / Enter / Esc / Space after the hold)
 let tourWaited = false; // the intro plays on the first menu of a page load only
 import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
@@ -96,6 +98,7 @@ const DevResetNotice = lazyWithReload(() => import('../leaderboard/DevResetNotic
 // T (Andy oct2): the unlock tutorials — lazy, mounted only on a settled menu past LV1 (see below)
 // Overlays that only render when opened load on first open (payload ratchet; H2 batch offset).
 const LockedPreviewDialog = lazyWithReload(() => import('./LockedPreviewDialog'), 'LockedPreviewDialog');
+const GearsLockedPreview = lazyWithReload(() => import('./gearsPreview/GearsLockedPreview'), 'GearsLockedPreview');
 // PROGRESSION v3 (SEASON2, default OFF): no menu claim notifications (claims.js is empty in season 2); every claim
 // lives in ACHIEVEMENTS (gems) — V3.Trophy takes the ACHIEVEMENTS tile's place in the top-right cluster. OFF = unchanged.
 // The REWARDS panel loads on first open (H4 payload offset): only the small ClaimPopup is on the menu at rest.
@@ -1458,6 +1461,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // a storage read — never per keystroke: the level moves a few times a minute at most).
   const playedGame = firstTimer === false || wins > 0;
   const canRoll = canAffordRoll(gems);
+  const gearsTeaser = gearsGate({ level: xpProgress.level, peak: peakLevel(), gems, price: ROLL_PRICE_GEMS });
   const reveal = useMemo(
     () => liveReveal({ level: xpProgress.level, peak: peakLevel(), rebirths: s2State ? s2State.rebirths : rebirths, stars: s2State ? s2State.stars : 0, playedGame, canRoll, ownsGear: ownsAnyGear, rebirthGate, wins, gems }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- wins/gems only matter as "any" (first-run grandfathering)
@@ -1500,7 +1504,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // says a roll is ready OR a new gear landed in the index
     // the reveal's ONE teaser: the next step shows padlocked with its level ("LV6"), the rest are hidden
     gears: reveal.gears ? { onClick: () => openMarks('roll'), dot: rollDot || marksNew, onHover: hover, value: null, locked: rollLock }
-      : reveal.teaser === 'gears' ? { onClick: () => {}, dot: false, value: null, locked: `LV${GEARS_LV}` } : null,
+      // the teaser names the gate the player is CLOSER to (a roll's worth of gems OR the level — reveal.js gearsGate),
+      // and a tap opens the GEARS preview (dec13: the tile only shook — a dead click)
+      : reveal.teaser === 'gears' ? { onClick: () => {}, onLocked: () => { if (navigating) return; sound.click(); setLockedPreview({ kind: 'gears' }); }, dot: false, value: null, locked: gearsTeaser.label } : null,
     rebirth: !reveal.rebirth && reveal.teaser !== 'rebirth' ? null : { onClick: handleRebirth, dot: rebirthReady, onHover: hover, value: { full: rebirthValue, short: rebirthShort, big: toRebirth > 0 ? formatShort(toRebirth) : needWords ? `${formatShort(wordsShort)} WORDS` : 'READY', /* Andy oct14: the tile SAYS words when they are all that is left (the desktop tile hides its unit line) */ unit: toRebirth > 0 ? 'LEVELS TO GO' : needWords ? 'GAME WORDS TO GO' : `×${nextRebirthStep(rebirths)} XP · ×${nextRebirthStep(rebirths)} WINS` }, valueSays: toRebirth > 0 ? `in ${formatNum(toRebirth)} levels` : needWords ? `play ${formatNum(wordsShort)} more words in a game` : 'ready', locked: reveal.rebirth ? rebirthLock : `LV${formatNum(rebirthGate)}` },
     // STATS (moved down from the top-right): its number is the TOTAL multiplier on a key (v4: BASE 1 XP, so the rate IS it)
     stats: !reveal.core ? null : { onClick: handleStats, onHover: hover, value: !SEASON2 ? null : { full: `×${formatShort(statsMult)} XP`, short: `×${formatShort(statsMult)}`, big: `×${formatShort(statsMult)}`, unit: 'TOTAL MULTIPLIER' }, valueSays: SEASON2 ? `total multiplier ${formatNum(statsMult)}` : '' },
@@ -1903,15 +1909,19 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </Suspense>
       ) : null}
 
-      {/* Locked-mode preview (level-gated CHAIN/FUSE). Read-only teaser — no play button. */}
+      {/* Locked preview: a level-gated mode (CHAIN/FUSE), or the padlocked GEARS teaser ({ kind: 'gears' }). Read-only. */}
       {lockedPreview && (
         <ScreenBoundary name="locked-preview" onBack={() => setLockedPreview(null)}>
           <Suspense fallback={null}>
-            <LockedPreviewDialog
-              game={lockedPreview.game}
-              level={xpProgress.level}
-              onClose={() => setLockedPreview(null)}
-            />
+            {lockedPreview.kind === 'gears' ? (
+              <GearsLockedPreview gate={gearsTeaser} onClose={() => setLockedPreview(null)} />
+            ) : (
+              <LockedPreviewDialog
+                game={lockedPreview.game}
+                level={xpProgress.level}
+                onClose={() => setLockedPreview(null)}
+              />
+            )}
           </Suspense>
         </ScreenBoundary>
       )}
@@ -2016,7 +2026,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons, .menu-xp-bar"
           dim
           holdMs={TOUR_HOLD_MS}
-          letterKeysDismiss={false}
+          // dec13: typing closes it too (step 1 just said TYPE ANYTHING), once it has been up long enough to read —
+          // the dismissing key is never swallowed (Spotlight's listener is passive), so it still credits XP
+          letterHoldMs={TOUR_READ_MS}
           // Andy oct15: room for the card's hover tilt + magnetic lean (it no longer lifts or grows)
           pad={isPhoneMenu ? 8 : 16}
           onDismiss={dismissMenuSpot}

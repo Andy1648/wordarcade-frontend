@@ -462,6 +462,9 @@
   white-space: nowrap;
   font-size: max(var(--fs-panel), min(var(--fs-h1), 4.4vw));
 }
+/* dec14 fallback sweep: the Blitz title is a FitText box across the column that stops short of the corner ✕ (44px) —
+   in Bungee it never scales (1366: 21px to spare); a wider fallback font shrinks to the box instead of running under the ✕ */
+.mode-dialog-title.md-title-fit { align-self: stretch; padding-right: 44px; }
 
 /* NOTHING IN THE BODY SQUASHES (fine-tune oct2, loop B): the body is a flex column with
    min-height:0 so it can scroll, but its children kept the default flex-shrink:1 — on a 625px
