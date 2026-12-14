@@ -59,3 +59,8 @@
 /* the CONTRACT DONE chip (contracts/ContractDoneLine) in the same row, the same compact chip (oct22 360x640 fit) */
 .solo-earned-row > .cx-endline { padding: 3px 8px 3px 3px; gap: 5px; font-size: var(--fs-k14); border-width: 2px; box-shadow: 2px 2px 0 #000; }
 .solo-earned-row > .cx-endline img { width: 18px; height: 18px; }
+/* …and the WORD BOMB / BLITZ end card's earned row the same compact chip (dec14): the full 51px bar wrapped UNDER the XP / GEMS
+   column, and on a phone the 8-player Blitz card then scrolled 43px with TRY WORD BOMB off screen — whenever the round finished
+   a contract (date-seeded, so the fit gates passed one day and failed the next). As a chip it rides the row beside XP / GEMS. */
+.go-earned-row > .cx-endline { padding: 3px 8px 3px 3px; gap: 5px; font-size: var(--fs-k14); border-width: 2px; box-shadow: 2px 2px 0 #000; }
+.go-earned-row > .cx-endline img { width: 18px; height: 18px; }

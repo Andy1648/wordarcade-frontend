@@ -7542,6 +7542,10 @@ html[data-beat='true'] .wb-belly {
 @media (max-width: 480px) {
   .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) { gap: 4px; }
   .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) .cb-score-row { padding-block: 3px; }
+  /* …and it kept only 8px to spare: a round that finished a CONTRACT (date-seeded) added its line and ran the card 43px past the
+     screen, TRY WORD BOMB off the bottom (dec14). With a full lobby the YOU WIN pose steps down and the stat tiles tighten. */
+  .cb-over-card:has(.cb-scoreboard > .cb-score-row:nth-child(5)) .game-over-mascot .mascot-img { height: 44px; }
+  .cb-over-card:has(.cb-scoreboard > .cb-score-row:nth-child(5)) .cb-stats-summary .go-summary-item { padding-block: 5px; }
 }
 
 /* A DUO (you vs a bot, or a 1v1 — dec12 solo-bot pass): the seat formula is sized for a full table (0.143 of the ring, so 8
