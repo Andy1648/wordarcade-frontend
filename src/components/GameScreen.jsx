@@ -832,18 +832,27 @@ export function CountUp({ to, duration = 1000 }) {
 /**
  * Renders text with each letter wrapped in its own span carrying a staggered
  * animation-delay, so the letters wobble out of sync (see letter-wobble).
- * Used for the loser's "GAME OVER" title.
+ * Used for the loser's "GAME OVER" title. Each WORD's letters sit in one no-wrap box: every letter is its own
+ * inline-block, so the line could break between ANY two of them — a wider fallback font (Google Fonts failed) printed
+ * "GAME OVE / R" (dec14 fallback sweep). Now it can only break between words.
  */
 export function WobbleText({ text }) {
+  let n = 0;
   return (
     <>
-      {text.split('').map((ch, i) => (
-        <span
-          key={i}
-          className="wobble-letter"
-          style={{ animationDelay: `${i * 80}ms` }}
-        >
-          {ch === ' ' ? ' ' : ch}
+      {text.split(' ').map((word, w) => (
+        <span key={w}>
+          {w > 0 ? ' ' : null}
+          <span className="wobble-word">
+            {word.split('').map((ch) => {
+              const i = n++;
+              return (
+                <span key={i} className="wobble-letter" style={{ animationDelay: `${(i + w) * 80}ms` }}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
         </span>
       ))}
     </>
@@ -3732,11 +3741,11 @@ function GameScreen({
                     {typeof gameState.round === 'undefined' ? '1' : gameState.round}
                   </span>
                 </div>
-                <div className="wb-status-row">
+                <div className="wb-status-row wb-status-row--turn">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here. dec14: scaled into the
+                      70-110px beside its key, a 20-letter name drew at 8-9px on a laptop rail: it takes the row's whole width now */}
+                  <FitText className="wb-status-v wb-status-turn fit-end" min={0.6} translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a

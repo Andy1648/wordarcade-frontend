@@ -2670,6 +2670,7 @@
 
 /* Loser's "GAME OVER" letters: each span wobbles forever, offset by an inline
    animation-delay so they fall out of sync. */
+.wobble-word { display: inline-block; white-space: nowrap; } /* a word never breaks between its letters */
 .wobble-letter {
   display: inline-block;
   animation: letter-wobble 600ms ease-in-out infinite;
@@ -7634,3 +7635,10 @@ html[data-beat='true'] .wb-belly {
 @keyframes rm-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rm-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rm-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* the TURN name (dec14): a 20-letter name needs ~220px at full size and the value got 70-110px beside its key on a
+   laptop rail (FitText drew it at 8-9px). The row is ALWAYS two lines, TURN over the name, so the name scales into
+   the whole row (min 0.6 = the seat names' 11px floor) and the card is the same height at every width: wbRailFit
+   measures it once, and a layout that stacked only on a narrow card clipped MODE when the rail narrowed later */
+.wb-status-row--turn { flex-wrap: wrap; row-gap: 0; padding-inline: 3px; } /* 1024x768: 20 letters need every px for 11px */
+.wb-status-row--turn > .wb-status-turn.fit-box { flex: 1 1 100%; text-align: right; text-overflow: clip; letter-spacing: -0.04em; }
