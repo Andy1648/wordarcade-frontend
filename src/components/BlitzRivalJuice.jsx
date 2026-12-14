@@ -15,7 +15,7 @@
 //
 // House rules: real painted assets (/public/fx/blitz-*.webp, never CSS shapes); transform/opacity only; every animation is
 // a finite one-shot (zero new infinite animations); repeated effects re-use their node; no layout reads per event.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import './BlitzRivalJuice.css';
 import FitText from './kit/FitText.jsx';
 import { reduceMotion } from '../lib/reduceMotion';
@@ -143,7 +143,8 @@ const phoneRace = () => {
   try { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 480px)').matches; } catch { return false; }
 };
 
-export function RaceStrip({ race, myId, colorOf, roundKey, all = false }) {
+// memo (dec12 churn pass): the strip re-rendered on every App commit (~1/s timer ticks) with the same race
+export const RaceStrip = memo(function RaceStrip({ race, myId, colorOf, roundKey, all = false }) {
   const hot = useHeat(race.rows, roundKey);
   // all: a watcher's rail is the race alone, so every player gets a row (no window around a seat they don't have)
   const shown = all ? new Set(race.rows.map((r) => r.id)) : raceWindow(race.rows, myId, phoneRace() ? RACE_WINDOW_PHONE : RACE_WINDOW);
@@ -162,7 +163,7 @@ export function RaceStrip({ race, myId, colorOf, roundKey, all = false }) {
       </ol>
     </div>
   );
-}
+});
 
 /** Watches my place in the race and slams a banner on a change. */
 export function useOvertake(race, myId, roundKey, sound, stageRef) {
@@ -203,7 +204,8 @@ export function useOvertake(race, myId, roundKey, sound, stageRef) {
   return banner;
 }
 
-export function OvertakeBanner({ banner }) {
+// memo (dec12 churn pass): it re-rendered 25x per 10 s of an idle round (~4 ms each at 4x CPU) with no banner change
+export const OvertakeBanner = memo(function OvertakeBanner({ banner }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -230,7 +232,7 @@ export function OvertakeBanner({ banner }) {
       <span className="rj-banner-text">{banner ? banner.text : ''}</span>
     </div>
   );
-}
+});
 
 /** Count up to `to` once, after `delay` ms. rAF only while counting. */
 function CountUp({ to, delay, onLand }) {
