@@ -85,8 +85,9 @@ test('season 1, marks revealed: GEARS shows no roll count — just its dot while
 });
 
 // FIRST-RUN REVEAL (progress/reveal.js, feat/first-run-reveal): a brand-new season-2 save is the TITLE — no rail at all;
-// after its first game the core opens (UPGRADES · STATS) with GEARS as the ONE padlocked teaser (LV6) and REBIRTH hidden.
-test('season 2, a BRAND-NEW save: the TITLE (one PLAY), no rail; after a first game UPGRADES + STATS, GEARS padlocked LV6, no REBIRTH', async ({ page }) => {
+// after its first game the core opens (UPGRADES · STATS) with GEARS as the ONE padlocked teaser and REBIRTH hidden. The
+// teaser names the gate the player is closer to (dec13, reveal.js gearsGate): at LV1 that is a roll's worth of gems, not LV6.
+test('season 2, a BRAND-NEW save: the TITLE (one PLAY), no rail; after a first game UPGRADES + STATS, GEARS padlocked (75 GEMS), no REBIRTH', async ({ page }) => {
   await boot(page, { 'taw.s2.conv': JSON.stringify({ v: 1, st: 'shown', had: false, srv: 1 }) }, { season2: true, fresh: true });
   await expect(page.locator('.tp-play')).toBeVisible();
   await expect(page.locator('.hp-rail')).toHaveCount(0);
@@ -98,7 +99,8 @@ test('season 2, a BRAND-NEW save: the TITLE (one PLAY), no rail; after a first g
   expect(labels).toEqual(['UPGRADES', 'GEARS', 'STATS']);
   await expect(btn(page, 'shop')).not.toHaveAttribute('data-locked', '');
   await expect(btn(page, 'gears')).toHaveAttribute('data-locked', '');
-  await expect(btn(page, 'gears').locator('.kb-rval')).toHaveText('LV6');
+  await expect(btn(page, 'gears').locator('.kb-rval')).toHaveText('75 GEMS');
+  await expect(btn(page, 'gears')).toHaveAttribute('aria-label', /locked, unlocks at 75 gems/);
 });
 
 test('season 2 (?season2=1), an R0 save past the reveal: GEARS open — it opens ROLL, whose INDEX button opens the index; REBIRTH padlocked until reachable', async ({ page }) => {
