@@ -2727,17 +2727,31 @@ function GameScreen({
   const [, setGlossTick] = useState(0);
   // P9c: the list is pulled once the GAME is up (not only at game over) — PAUSE TO LEARN needs it mid-game, the moment
   // you blow up. Still lazy (the shared solo word chunk, usually already prefetched), never on the play path.
-  const missLoadKey = !!gameState && !missIsCategory;
+  // GAME-START COLD PATH (dec13): not during the 3-2-1. The list is ~280 KB of word data plus a 50k-word Set build
+  // (~0.6 s of main thread at 4x CPU); loaded the moment the game came up, it ran under the countdown, whose 700 ms
+  // steps are timers that wait behind it, so the first typeable frame waited too. It now starts once the countdown
+  // is over, in an idle slot — still seconds before the first blow-up can use it (and if a blow-up beats it, the card
+  // simply stays away, as it always has without the list).
+  const missLoadKey = !!gameState && !missIsCategory && (!showCountdown || !!gameOver); // a game over mid-3-2-1 still loads it
   useEffect(() => {
     if (!missLoadKey || missIsCategory || missWords) return;
     let live = true;
-    Promise.all([
-      import('../solo/words.js').then((m) => m.loadSoloWords()),
-      loadGlossary(),
-    ])
-      .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
-      .catch(() => { /* no list, no hold — never block a game-over */ });
-    return () => { live = false; };
+    const go = () => {
+      if (!live) return;
+      Promise.all([
+        import('../solo/words.js').then((m) => m.loadSoloWords()),
+        loadGlossary(),
+      ])
+        .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
+        .catch(() => { /* no list, no hold — never block a game-over */ });
+    };
+    const ric = typeof window !== 'undefined' && window.requestIdleCallback;
+    const h = ric ? ric(go, { timeout: 1500 }) : setTimeout(go, 300);
+    return () => {
+      live = false;
+      if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h);
+      else clearTimeout(h);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missLoadKey, missIsCategory]);
 
