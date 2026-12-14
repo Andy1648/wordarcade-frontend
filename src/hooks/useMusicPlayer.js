@@ -126,6 +126,32 @@ export function useMusicPlayer() {
     };
   }, []);
 
+  // A HIDDEN TAB IS SILENT (dec14 hidden-tab audit): the track kept looping in a background tab — mid-round in a
+  // solo mode, or parked on the menu. Hiding pauses it (only if it is playing); coming back resumes it where it
+  // stopped. isPlaying is not touched, so the music button never flickers, and an explicit pause() while hidden
+  // wins (the resume flag is cleared there).
+  const hiddenPausedRef = useRef(false);
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onVis = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (document.hidden) {
+        if (!audio.paused) {
+          hiddenPausedRef.current = true;
+          try { audio.pause(); } catch { /* no-op */ }
+        }
+      } else if (hiddenPausedRef.current) {
+        hiddenPausedRef.current = false;
+        const ctx = audioCtxRef.current;
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        audio.play().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   // Build the AudioContext + analyser + gain once (a MediaElementSource can only
   // be created once per element) and resume the context. Safe to call again.
   const ensureAnalyser = useCallback(() => {
@@ -248,6 +274,7 @@ export function useMusicPlayer() {
   }, [ensureAudio, ensureAnalyser, applyVolume]);
 
   const pause = useCallback(() => {
+    hiddenPausedRef.current = false; // a pause while hidden is not undone on return
     const audio = audioRef.current;
     if (!audio) return;
     try {
