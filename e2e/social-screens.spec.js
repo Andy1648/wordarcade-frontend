@@ -139,12 +139,14 @@ for (const [w, h] of SIZES) {
     expect(await problems(page, '.room-player-name, .room-section-label, .room-difficulty-readonly, .room-waiting-msg'), 'guest 2').toEqual([]);
     await shot(page, 'lobby-guest-2');
     const firstSeat = page.locator('.room-players-list > .room-player-slot').first();
-    const before = (await firstSeat.boundingBox()).y;
     for (const n of [3, 4, 5, 6, 7, 8]) {
       push(n);
       await expect(page.locator('.room-players-list > .room-player-slot:not(.room-seat-open)')).toHaveCount(n);
-      // mid-pop: the roster has not moved
-      expect(Math.abs((await firstSeat.boundingBox()).y - before), `join ${n}: roster shoved`).toBeLessThanOrEqual(1);
+      // mid-pop the roster already sits where it rests once the pop is over. (Not vs the 2-player room: a full room on a
+      // PC slims its seats at the 5th player and the roster settles 8px lower — a layout change, not the pop.)
+      const mid = (await firstSeat.boundingBox()).y;
+      await page.waitForTimeout(900);
+      expect(Math.abs((await firstSeat.boundingBox()).y - mid), `join ${n}: roster shoved`).toBeLessThanOrEqual(1);
     }
     await settle(page);
     const full = await page.evaluate(() => {
