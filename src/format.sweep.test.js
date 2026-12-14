@@ -79,8 +79,8 @@ test('formatGainPct: any real gain shows at least +0.1%; nothing for no gain', (
 
 test('copy builders outside JSX hand big numbers to formatNum (ticker, board target)', () => {
   assert.equal(tickText({ k: 'rank', n: 'ZED', v: 1343513 }), 'ZED took #1.34M');
-  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 12345 }), 'ZED just hit LV 12.3K');
-  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 3 }), 'ZED reached REBIRTH 3');
+  assert.equal(tickText({ k: 'lv', n: 'ZED', v: 12345 }), 'ZED hit LV 12.3K');
+  assert.equal(tickText({ k: 'rb', n: 'ZED', v: 3 }), 'ZED hit REBIRTH 3');
   const line = targetLine([{ rank: 99999, level: 9 }], { rank: 100000, level: 1 });
   assert.doesNotMatch(line, RAW_RUN, line);
 });
