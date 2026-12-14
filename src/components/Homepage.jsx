@@ -104,7 +104,15 @@ const GearsLockedPreview = lazyWithReload(() => import('./gearsPreview/GearsLock
 const ClaimsPanel = lazyWithReload(() => import('../claims/ClaimsPanel.jsx'), 'ClaimsPanel');
 // The mode dialog loads on demand (payload ratchet, PV10 offset): fetched the moment a pointer or focus first
 // enters the menu (long before a card can be clicked), so the first open never waits on the network.
-const loadModeDialog = () => import('./ModeDialog');
+// ONE import promise for the warm-up AND the lazy() (dec14 fix/layout-shift): Vite's preload helper waits for a chunk's
+// stylesheet only on the call that inserts its <link>. With two import() calls, the second resolved when the JS did,
+// so the dialog's first frame could mount UNSTYLED (a static block 1500px tall under the menu; the page scrolled to it,
+// then snapped back when ModeDialog.css landed). A failed load clears the promise so the next open retries.
+let modeDialogP = null;
+const loadModeDialog = () => {
+  if (!modeDialogP) modeDialogP = import('./ModeDialog').catch((e) => { modeDialogP = null; throw e; });
+  return modeDialogP;
+};
 const ModeDialog = lazyWithReload(loadModeDialog, 'ModeDialog');
 let modeDialogWarm = false;
 const warmModeDialog = () => {

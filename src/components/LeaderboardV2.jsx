@@ -364,6 +364,7 @@ const climbGoal = (rank, wk) => {
 
 // the last ALL TIME board this page read: a reopen draws it at once and swaps the fresh one in when it lands
 let lastAll = null;
+let lastCaps = null; // the board's server caps, once known (boardCaps() caches its promise; this skips even its one async render)
 let lastTotal = null; // how many players the board holds (the "TOP n%") — one count a page load, it moves by a few a day
 
 export default function LeaderboardV2({ onBack }) {
@@ -379,7 +380,11 @@ export default function LeaderboardV2({ onBack }) {
   // no name yet → the YOU · NO NAME · CLAIM chip is the prompt; the box opens only when tapped (Andy oct18: the box
   // opening on arrival dropped over the podium heroes — "don't auto-open the CLAIM box; the chip is enough")
   const [renaming, setRenaming] = useState(false);
-  const [caps, setCaps] = useState({ weekly: false });
+  const [caps, setCaps] = useState(() => lastCaps || { weekly: false });
+  // THE TABS LAND ONCE (dec14 fix/layout-shift): THIS WEEK needs the caps and MY LEAGUE needs your row, and the row is
+  // right-aligned, so each late tab shoved ALL TIME 160px+ left about a second after the board opened. The row now waits,
+  // invisible (opacity only, its box is already laid out), until both are known, then fades in where it will stay.
+  const [capsKnown, setCapsKnown] = useState(() => !!lastCaps);
   const [tab, setTab] = useState('all');
   const [peek, setPeek] = useState(null); // the row whose profile card is open
   const [heroes, setHeroes] = useState({}); // 053: { profile_id: equipped hero id } for the podium
@@ -455,7 +460,8 @@ export default function LeaderboardV2({ onBack }) {
     ProfileCard.preload();
     loadShowcase().catch(() => {});
     import('./MarkBadge.jsx').then((m) => m.warmGearArt()).catch(() => {});
-    boardCaps().then((c) => { if (live) setCaps(c); });
+    boardCaps().then((c) => { lastCaps = c; if (live) { setCaps(c); setCapsKnown(true); } });
+    const capsGiveUp = setTimeout(() => { if (live) setCapsKnown(true); }, 3000); // a hung read never hides the tabs for good
     loadAll();
     rootRef.current?.focus();
     const onKey = (e) => {
@@ -464,6 +470,7 @@ export default function LeaderboardV2({ onBack }) {
     window.addEventListener('keydown', onKey);
     return () => {
       live = false;
+      clearTimeout(capsGiveUp);
       window.removeEventListener('keydown', onKey);
     };
   }, [loadAll]);
@@ -669,7 +676,7 @@ export default function LeaderboardV2({ onBack }) {
             )}
           </div>
           <h2 className="lb2-title">LEADERBOARD</h2>
-          <div className="lb2-tabs" role="tablist" aria-label="Board">
+          <div className={`lb2-tabs${capsKnown && all.loaded ? '' : ' is-pending'}`} role="tablist" aria-label="Board">
             {tabs.map((t) => (
               <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} data-tab={t.key} className={`lb2-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => pick(t.key)}>
                 <span className="lb2-tab-l">{t.key === 'week' ? <KitIcon name="gems" size={22} shadow={1} extras={false} className="lb2-tab-gem" /> : null}{t.label}</span>

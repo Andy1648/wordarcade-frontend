@@ -6,7 +6,7 @@
 // ANIMATION BUDGET: GemPop is ONE pooled node per mounted screen, replayed with a finite WAAPI one-shot
 // (transform + opacity only); will-change is set for the life of the animation and cleared on finish. No layout
 // reads anywhere (the pop sits at a fixed spot inside an already-positioned slot). Nothing loops.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatNum } from '../../format';
 import { V3 } from '../../progress/season';
 import { subscribeGemLedger, gemsLedgerMark, gemsLedgerSince, sumGems } from '../../progress/gems';
@@ -51,7 +51,10 @@ export function useGemsRunMark(playing) {
 const SOURCE = [['placement', 'WIN'], ['bot', 'BOT WIN'], ['speed', 'SPEED'], ['drop', 'WORDS'], ['streak', 'STREAK'], ['level', 'LEVEL']];
 export function GemsEarnedLine({ since = 0, className = '', print = false }) {
   const [entries, setEntries] = useState(() => gemsLedgerSince(since));
-  useEffect(() => {
+  // a LAYOUT effect (dec14 fix/layout-shift): the game screens pay a result in their own layout effect, in the same
+  // commit that mounts the results card. Subscribed here before paint, the line is never painted at +0 and then grown
+  // (the WB card's GEMS box popped in a frame late and pushed the players + buttons 44px down).
+  useLayoutEffect(() => {
     setEntries(gemsLedgerSince(since));
     return subscribeGemLedger(() => setEntries(gemsLedgerSince(since)));
   }, [since]);

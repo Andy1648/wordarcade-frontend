@@ -2223,6 +2223,9 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
+/* not your turn: the slot stays (SEND never slides), the button is not there to see or press */
+.game-skip-btn.is-off { visibility: hidden; }
+
 .game-skip-btn:active {
   transform: skewX(2deg) translate(3px, 3px);
   box-shadow: 1px 1px 0 #000;

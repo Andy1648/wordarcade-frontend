@@ -2832,12 +2832,14 @@ function GameScreen({
       return null;
     }
   }, [gameOver]);
-  useEffect(() => {
+  useLayoutEffect(() => { // a layout effect so it still runs BEFORE the (layout-effect) pay below, as it did when both were passive
     for (const p of (gameState && gameState.players) || []) {
       if ((p.eliminated || p.lives <= 0) && !gemElimRef.current.includes(p.id)) gemElimRef.current.push(p.id);
     }
   }, [gameState]);
-  useEffect(() => {
+  // paid in a LAYOUT effect (dec14 fix/layout-shift): the results card mounts in this same commit, and its GEMS box is
+  // hidden at +0 — paid after paint, it popped in a frame late and pushed the card down 44px.
+  useLayoutEffect(() => {
     if (!gameOver || gameType === 'category-blitz' || !gameState) return;
     const order = gemElimRef.current;
     const mine = order.indexOf(myId);
@@ -3996,22 +3998,24 @@ function GameScreen({
             >
               SEND
             </button>
-            {inputEnabled && (
-              <button
-                className="game-skip-btn"
-                onClick={() => {
-                  if (skipPending) return; // swallow the rapid second tap only
-                  setSkipPending(true);
-                  sound.click();
-                  sound.skip(); // descending "whomp" before the turn deflates
-                  onSkipTurn();
-                }}
-                disabled={skipPending}
-              >
-                SKIP
-                <span className="game-skip-cost">-1 LIFE</span>
-              </button>
-            )}
+            {/* SKIP keeps its slot when it is not your turn (dec14 fix/layout-shift): it used to unmount, and on a phone
+                SEND slid 68px every time the turn (or the 3-2-1) changed hands. Off = hidden, disabled, out of the tab order. */}
+            <button
+              className={`game-skip-btn${inputEnabled ? '' : ' is-off'}`}
+              onClick={() => {
+                if (!inputEnabled || skipPending) return; // swallow the rapid second tap only
+                setSkipPending(true);
+                sound.click();
+                sound.skip(); // descending "whomp" before the turn deflates
+                onSkipTurn();
+              }}
+              disabled={!inputEnabled || skipPending}
+              aria-hidden={inputEnabled ? undefined : true}
+              tabIndex={inputEnabled ? undefined : -1}
+            >
+              SKIP
+              <span className="game-skip-cost">-1 LIFE</span>
+            </button>
             {/* Stable wrapper so the keyed "+1" mounts once per accept instead of
                 re-mounting on every re-render amid the conditional siblings here
                 (same fix as the hype popup above). */}
@@ -4546,7 +4550,7 @@ function CategoryBlitzScreen({
   const gemsSince = useGemsRound();
   const xpSince = useGameXpRound(); // GAME XP (oct21): this screen remounts per game, so the mount mark is "this game"
   const [gemGameKey] = useState(() => `cb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`); // one per mount = one per game
-  useEffect(() => {
+  useLayoutEffect(() => { // a layout effect for the same reason as Word Bomb's pay above (no GEMS box popping in late)
     if (!gameOver) return;
     const scores = categoryScores || gameOver.finalScores || [];
     const me = scores.find((s) => s.id === myId);
