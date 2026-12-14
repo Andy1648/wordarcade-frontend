@@ -7582,6 +7582,15 @@ html[data-beat='true'] .wb-belly {
 /* the Blitz end card's PLAY AGAIN is a ~520px bar with MENU 10px beside it: its 1.06 hover pop grew 15px a side and drew over MENU
    (and STARTING… stays under the pointer after the click; a phone's tap leaves it hovered too). A bar this wide pops less. */
 .cb-over-card .game-over-actions > .game-over-rematch:hover { transform: scale(1.015) rotate(-0.5deg); }
+/* …and its two-beat REMATCH pulse (scale 1.04) grew the same bar ~10px a side into that 10px gap, so for most of its 2.8s it
+   drew over MENU (solo-bot-flows cb-over 1366: flaky, ".game-over-rematch is on .game-over-leave (4x63)"). The wide bar pulses
+   with the hover's reach; the shared keyframes are unchanged for every other end card. Same two finite beats. */
+.cb-over-card .game-over-actions > .game-over-rematch { animation-name: rematch-pulse-wide; }
+.cb-over-card .game-over-actions > .game-over-rematch:is(:hover, :active) { animation: none; } /* the press/hover poses win, as before */
+@keyframes rematch-pulse-wide {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
 /* …and THINKING… / the live typing run inward the same way, under the name */
 .game-stage--wb.wb-duo .wb-ring .wb-seat--duo-l :is(.player-typing, .player-status) { left: 0; right: auto; transform: none; text-align: left; }
 .game-stage--wb.wb-duo .wb-ring .wb-seat--duo-r :is(.player-typing, .player-status) { left: auto; right: 0; transform: none; text-align: right; }
