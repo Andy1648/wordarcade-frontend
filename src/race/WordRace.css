@@ -680,3 +680,11 @@
    four across (three under 1600px wide), so a seat is ~290–380px and the name prints at size (phones keep their one column) */
 @media (min-width: 701px) { .wr-roster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1600px) { .wr-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11 — matches Word Bomb): the feedback line (NEEDS "X" / ✓ WORD) sits JUST
+   ABOVE the field instead of under it. Its 1.4em row is always there (a blank when quiet), so the field never jumps. */
+@media (min-width: 900px) {
+  .wr-play > .wr-toast { order: 1; }
+  .wr-play > .wr-form { order: 2; }
+  .wr-play > .wr-earn { order: 3; }
+}

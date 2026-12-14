@@ -1004,3 +1004,6 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
   .rs-index-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rs-index-btn { padding: 0 10px; }
 }
+
+/* dec12 gears pass: a perk line breaks evenly — "FREE 60S OVERDRIVE EVERY 15 / MIN" left one word on its own line */
+.rv-perk-line { text-wrap: balance; }
