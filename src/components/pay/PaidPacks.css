@@ -124,3 +124,19 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-buy, .pk-open, .pk-odds { transition: none; }
 }
+/* dec12 shop pass 2: on a SHORT PC shelf (1366x625: 443px for 509px of packs) the shelf scrolled and the refund line sat
+   below the fold. The shelf is a size container on PC; when it is short, a card puts BUY and ODDS side by side and the art
+   steps down, so both cards + the foot fit with no scroll. */
+@media (min-width: 1000px) {
+  .sp2-shelf-packs { container-type: size; }
+}
+@container (max-height: 480px) {
+  .pk-shelf { padding-top: 6px; }
+  .pk-shelf .pk-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); justify-items: center; align-content: start; gap: 4px 8px; }
+  .pk-shelf .pk-card > * { grid-column: 1 / -1; }
+  .pk-shelf .pk-card > .pk-buy { grid-column: 1; margin-top: 4px; justify-self: stretch; }
+  .pk-shelf .pk-card > .pk-row { grid-column: 2; margin-top: 4px; justify-self: stretch; }
+  .pk-shelf .pk-card > .pk-row > * { flex: 1 1 0; }
+  .pk-shelf .pk-art-img { max-width: 150px; }
+  .pk-shelf .pk-art-stand { max-width: 104px; }
+}

@@ -2670,6 +2670,7 @@
 
 /* Loser's "GAME OVER" letters: each span wobbles forever, offset by an inline
    animation-delay so they fall out of sync. */
+.wobble-word { display: inline-block; white-space: nowrap; } /* a word never breaks between its letters */
 .wobble-letter {
   display: inline-block;
   animation: letter-wobble 600ms ease-in-out infinite;
@@ -4422,10 +4423,8 @@ html[data-beat='true'] .cb-category-display {
   transform: scale(1.01);
   animation-play-state: paused !important;
 }
-.game-stage.hitlag * {
-  animation-play-state: paused !important;
-  transition: none !important;
-}
+/* The descendants freeze through their animation objects (GameScreen.jsx `hitlagPausedRef`), NOT a `.game-stage.hitlag *`
+   rule: that restyled the whole stage (~180 elements) on the class going on and off, every accepted word (dec12 perf). */
 
 /* Bomb-fail white flash: a SOFT full-screen wash fired with the blast (LIGHT
    setting - peak 0.55, not a harsh strobe), easing out over ~250ms. */
@@ -7539,6 +7538,49 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-go-mid { align-self: center; }
 }
 
+/* WORD BOMB on a PC (dec12 fit sweep, round 10): the reject line is ONE place at every PC size — just above the typing row, the
+   row's own width, centred — never under the field (at 1920x743 it fell below it, a 1700px red bar half under the frame) and never
+   on the combo. It shows over the board for its moment, like the bare / wide layouts above already did. Its anchor is the
+   TYPING ROW's own wrapper (.wb-typing), never the bar: a positioned bar would re-dock the payout receipt rail (also in the bar)
+   off the stage and onto SKIP (word-landing). */
+.wb-typing { display: contents; }
+@media (min-width: 900px) {
+  .game-stage--wb .wb-typing { display: block; position: relative; }
+  .game-stage--wb .game-toast.rejected,
+  .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
+    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
+    width: max-content; max-width: min(760px, 100%);
+    padding: 10px 28px;
+    transform: translateX(-50%) rotate(-1deg);
+  }
+}
+
+/* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
+   centred, its own width, in flow (the board gives it the room) — it was centred in the top band, printed over TYPE A WORD
+   CONTAINING and the combo. */
+.game-stage--wb .wb-bottombar > .game-spectating { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; text-align: center; }
+
+/* CATEGORY BLITZ on a PC (dec12 fit sweep, round 11 — matches Word Bomb): the reject sits JUST ABOVE the field, its own width,
+   in a slot that is always kept (the field never jumps when it lands). It was a full-width red bar UNDER the field that grew
+   the column. Between the clock bar and the field; never on either, never on the category. */
+@media (min-width: 900px) {
+  .game-stage--blitz .cb-round-main > .game-toast {
+    order: 1; align-self: center; box-sizing: border-box; height: 36px; max-width: 100%;
+    margin: 0 0 8px; padding: 0 24px; line-height: 30px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .game-stage--blitz .cb-round-main > .game-input-row { order: 2; margin-top: 44px; }
+  .game-stage--blitz .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}
+/* SHORT PC WINDOWS (under 650px tall, e.g. a 1093x614 laptop with 8 seats): the always-kept slot cost the round its fit. The
+   slot shrinks: the clock's own margin folds into it and the chip is 28px, so bar → field is 36px with or without a reject
+   (it was 61px), still with no jump when one lands. */
+@media (min-width: 900px) and (max-height: 650px) {
+  .game-stage--blitz .cb-round .game-timer-row { margin-bottom: 4px; }
+  .game-stage--blitz .cb-round-main > .game-toast { height: 28px; line-height: 22px; margin: 0 0 4px; padding: 0 18px; }
+  .game-stage--blitz .cb-round-main > .game-input-row { margin-top: 32px; }
+}
+
 /* CATEGORY BLITZ FINAL CARD ON A PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180). Under 900px the card is the
    phone column — 470px down the middle of the tablet, and on a 768x1024 the 8-row scoreboard pushed TRY WORD BOMB off
    the window. A portrait tablet takes the PC card's two columns (the verdict + money | the scoreboard, the exits across
@@ -7569,3 +7611,10 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-go-mid > :last-child,
   .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }
+
+/* the TURN name (dec14): a 20-letter name needs ~220px at full size and the value got 70-110px beside its key on a
+   laptop rail (FitText drew it at 8-9px). The row is ALWAYS two lines, TURN over the name, so the name scales into
+   the whole row (min 0.6 = the seat names' 11px floor) and the card is the same height at every width: wbRailFit
+   measures it once, and a layout that stacked only on a narrow card clipped MODE when the rail narrowed later */
+.wb-status-row--turn { flex-wrap: wrap; row-gap: 0; padding-inline: 3px; } /* 1024x768: 20 letters need every px for 11px */
+.wb-status-row--turn > .wb-status-turn.fit-box { flex: 1 1 100%; text-align: right; text-overflow: clip; letter-spacing: -0.04em; }

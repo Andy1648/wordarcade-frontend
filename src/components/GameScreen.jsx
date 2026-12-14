@@ -1,6 +1,6 @@
 // GameScreen.jsx
 import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
+import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
 import Mascot from './Mascot';
@@ -832,18 +832,27 @@ export function CountUp({ to, duration = 1000 }) {
 /**
  * Renders text with each letter wrapped in its own span carrying a staggered
  * animation-delay, so the letters wobble out of sync (see letter-wobble).
- * Used for the loser's "GAME OVER" title.
+ * Used for the loser's "GAME OVER" title. Each WORD's letters sit in one no-wrap box: every letter is its own
+ * inline-block, so the line could break between ANY two of them — a wider fallback font (Google Fonts failed) printed
+ * "GAME OVE / R" (dec14 fallback sweep). Now it can only break between words.
  */
 export function WobbleText({ text }) {
+  let n = 0;
   return (
     <>
-      {text.split('').map((ch, i) => (
-        <span
-          key={i}
-          className="wobble-letter"
-          style={{ animationDelay: `${i * 80}ms` }}
-        >
-          {ch === ' ' ? ' ' : ch}
+      {text.split(' ').map((word, w) => (
+        <span key={w}>
+          {w > 0 ? ' ' : null}
+          <span className="wobble-word">
+            {word.split('').map((ch) => {
+              const i = n++;
+              return (
+                <span key={i} className="wobble-letter" style={{ animationDelay: `${(i + w) * 80}ms` }}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
         </span>
       ))}
     </>
@@ -870,13 +879,14 @@ function fusePointAt(t) {
   return [x, y];
 }
 
-// The mascot pose PNGs - the mascot IS the bomb now (idle until the timer gets
+// The mascot poses (dec13: the WebP copies - half the PNG's bytes, same 500px art) - the mascot IS the bomb now (idle until the timer gets
 // dire, then panic; brief celebrate/taunt flashes are driven by the parent).
+const SEAT_HERO_SIZES = '(min-height: 1000px) 200px, 120px';
 const BOMB_MASCOT_SRC = {
-  idle: '/mascot-idle.png',
-  panic: '/mascot-panic.png',
-  celebrate: '/mascot-celebrate.png',
-  taunt: '/mascot-taunt.png',
+  idle: '/mascot-idle.webp',
+  panic: '/mascot-panic.webp',
+  celebrate: '/mascot-celebrate.webp',
+  taunt: '/mascot-taunt.webp',
 };
 
 /**
@@ -1097,7 +1107,7 @@ const USED_STACK_VISIBLE = 6;
  * pushes it down - only the freshly-added row mounts and replays the slide-in,
  * and the one scrolling off the end unmounts.
  */
-function KillFeed({ events, playerColors = {}, maxRows }) {
+function KillFeed({ events, playerColors = {}, maxRows, style }) {
   const list = events || [];
   // The rail decides how many rows FIT (see wbRailFit); FEED_MAX_VISIBLE is only the
   // ceiling on how many we would ever want to draw. Whole rows either way - a feed that
@@ -1109,7 +1119,7 @@ function KillFeed({ events, playerColors = {}, maxRows }) {
   }
 
   return (
-    <div className="kill-feed" translate="no" aria-hidden="true">
+    <div className="kill-feed" translate="no" aria-hidden="true" style={style}>
       <div className="kill-feed-title">LIVE FEED</div>
       <div className="kill-feed-list">
         {visible.length === 0 ? (
@@ -1459,7 +1469,14 @@ function ComboLive({ combo, store, mine, other }) {
 }
 
 
-export default function GameScreen({
+const NO_PROGRESS = {};
+const NO_RACE = { rows: [], top: 0 };
+
+// memo (dec12 churn pass): App re-renders ~2x a second in a game; with stable props from App (useStableEvent) a commit
+// that changes nothing GameScreen shows (e.g. a WS frame landing in useWebSocket's queue) now skips the whole board.
+export default memo(GameScreen);
+
+function GameScreen({
   // The app's sound control, handed down as an element so this screen can host it in its header
   // cluster without knowing anything about music or the SFX engine. See App.jsx.
   audioSlot = null,
@@ -1727,6 +1744,9 @@ export default function GameScreen({
     });
   }, [railMetrics, railUsedCount, railFeedCount, railPair]);
 
+  // the fitted height rides on the three rail cards that read it (kill feed, MATCH status, used words), never the stage
+  const railHStyle = useMemo(() => (railFitted ? { '--wb-railh': `${railFitted.height}px` } : undefined), [railFitted]);
+
   const wbHeadRef = useRef(null);
   const wbTopRef = useRef(null);
   const wbBottomRef = useRef(null);
@@ -1905,6 +1925,41 @@ export default function GameScreen({
       hitlagTimerRef.current = null;
     }, ms);
   }
+
+  // THE FREEZE, ON THE NODES THAT MOVE (dec12 perf): `.game-stage.hitlag *` paused every descendant's CSS animations and
+  // killed their transitions — but a `*` rule restyles the WHOLE stage (~180 elements) on the class going on AND off, so
+  // each accept cost ~360+ restyled elements for a 50 ms beat. The stage keeps its own pause + scale pop in CSS (one
+  // element); the descendants get the same freeze through their animation objects: running CSS animations pause,
+  // CSS transitions jump to their end (what `transition: none` did). Same set `*` reached: element targets only (a `*`
+  // never matched a pseudo-element) and only CSS animations/transitions (animation-play-state never touched WAAPI ones).
+  // Runs in the commit that sets the class, before paint; per accept, never per keystroke; no layout read.
+  // Every commit while frozen re-checks (a K.O. freeze lasts 400 ms and renders inside it — `*` caught those too).
+  const hitlagPausedRef = useRef(new Set());
+  useLayoutEffect(() => {
+    const stage = wbStage;
+    const held = hitlagPausedRef.current;
+    if (!stage || !hitlag) {
+      if (held.size) {
+        for (const a of held) {
+          const t = a.effect && a.effect.target;
+          if (a.playState === 'paused' && t && t.isConnected) a.play();
+        }
+        held.clear();
+      }
+      return;
+    }
+    const { CSSAnimation: CssAnim, CSSTransition: CssTrans } = globalThis;
+    if (typeof stage.getAnimations !== 'function' || !CssAnim) return;
+    for (const a of stage.getAnimations({ subtree: true })) {
+      const fx = a.effect;
+      if (!fx || fx.pseudoElement || fx.target === stage) continue;
+      if (a instanceof CssAnim) {
+        if (a.playState === 'running') { a.pause(); held.add(a); }
+      } else if (CssTrans && a instanceof CssTrans) {
+        a.finish();
+      }
+    }
+  });
 
   // LIGHT bomb-fail shake on the game-stage WRAPPER (not the whole app): toggles
   // the .boom-shake class (the decaying asymmetric translate keyframe) for the
@@ -2682,17 +2737,31 @@ export default function GameScreen({
   const [, setGlossTick] = useState(0);
   // P9c: the list is pulled once the GAME is up (not only at game over) — PAUSE TO LEARN needs it mid-game, the moment
   // you blow up. Still lazy (the shared solo word chunk, usually already prefetched), never on the play path.
-  const missLoadKey = !!gameState && !missIsCategory;
+  // GAME-START COLD PATH (dec13): not during the 3-2-1. The list is ~280 KB of word data plus a 50k-word Set build
+  // (~0.6 s of main thread at 4x CPU); loaded the moment the game came up, it ran under the countdown, whose 700 ms
+  // steps are timers that wait behind it, so the first typeable frame waited too. It now starts once the countdown
+  // is over, in an idle slot — still seconds before the first blow-up can use it (and if a blow-up beats it, the card
+  // simply stays away, as it always has without the list).
+  const missLoadKey = !!gameState && !missIsCategory && (!showCountdown || !!gameOver); // a game over mid-3-2-1 still loads it
   useEffect(() => {
     if (!missLoadKey || missIsCategory || missWords) return;
     let live = true;
-    Promise.all([
-      import('../solo/words.js').then((m) => m.loadSoloWords()),
-      loadGlossary(),
-    ])
-      .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
-      .catch(() => { /* no list, no hold — never block a game-over */ });
-    return () => { live = false; };
+    const go = () => {
+      if (!live) return;
+      Promise.all([
+        import('../solo/words.js').then((m) => m.loadSoloWords()),
+        loadGlossary(),
+      ])
+        .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
+        .catch(() => { /* no list, no hold — never block a game-over */ });
+    };
+    const ric = typeof window !== 'undefined' && window.requestIdleCallback;
+    const h = ric ? ric(go, { timeout: 1500 }) : setTimeout(go, 300);
+    return () => {
+      live = false;
+      if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h);
+      else clearTimeout(h);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missLoadKey, missIsCategory]);
 
@@ -3216,11 +3285,10 @@ export default function GameScreen({
         data-heat={heatTier(streak.count)}
         /* NIGHT oct8 #6 (Andy: "they don't even look remotely similar to before"): season 2 plays on the ORIGINAL
            board again — the v2 skin (data-hud="v2", the fuse ring, upright seat cards) is off in every season. */
-        style={
-          railFitted
-            ? { '--drain-sat': drainSat, '--wb-railh': `${railFitted.height}px` }
-            : { '--drain-sat': drainSat }
-        }
+        /* --wb-railh (the fitted rail-card height) is NOT written here: it changes on every accepted word as the
+           used list grows, and an inline custom property on the stage is inherited by all ~165 stage elements, so
+           each accept restyled the whole board. It goes on the three cards that read it (railHStyle, dec12 perf). */
+        style={{ '--drain-sat': drainSat }}
       >
         {/* YOUR TURN frame flash (one pooled node, opacity 0 at rest — see the turnFlashRef effect) */}
         <div className="wb-turn-flash" ref={turnFlashRef} aria-hidden="true" />
@@ -3306,11 +3374,6 @@ export default function GameScreen({
             </div>
           </div>
         </div>
-        {isLateJoiner && (
-          <div className="game-spectating" role="status">
-            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
-          </div>
-        )}
 
         {/* ===== TOP STACK: the fragment prompt. Its own grid area, with an EQUAL
             1fr track above and below the ring row, which is what centres the ring
@@ -3508,10 +3571,12 @@ export default function GameScreen({
                     const tier = isMe ? myTier : sh ? rarityOf(heroById(sh)).tier : null;
                     return (
                       <>
-                        {tier ? <img className="wb-seat-char wb-seat-ring" src={`/cast/rings/seat-ring-${tier}.webp`} alt="" aria-hidden="true" draggable="false" /> : null}
+                        {tier ? <img className="wb-seat-char wb-seat-ring" src={`/cast/rings/seat-ring-${tier}.webp`} srcSet={`/cast/rings/seat-ring-${tier}-160.webp 160w, /cast/rings/seat-ring-${tier}.webp 384w`} sizes={SEAT_HERO_SIZES} alt="" aria-hidden="true" draggable="false" /> : null}
+                        {/* dec13 image weight: a seat hero draws ~47-94px (more on a tall 2-seat ring): `sizes` lets a 1x
+                            screen take the 160px /cast/sm copy; a 2x screen / a 1000px+ tall one keeps the 512 */}
                         {sh
-                          ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} />
-                          : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} alt="" aria-hidden="true" draggable="false" />}
+                          ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} sizes={SEAT_HERO_SIZES} />
+                          : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} srcSet={`/cast/sm/bomb-hero.webp 160w, ${castSrc('bomb', 'hero')} 512w`} sizes={SEAT_HERO_SIZES} alt="" aria-hidden="true" draggable="false" />}
                       </>
                     );
                   })()}
@@ -3656,7 +3721,7 @@ export default function GameScreen({
             composition and nothing outside it can grow the page. */}
         {players.length > 2 && (
           <div className="wb-rail wb-rail--left">
-            <KillFeed events={feedEvents} playerColors={playerColors} maxRows={feedVisible} />
+            <KillFeed events={feedEvents} playerColors={playerColors} maxRows={feedVisible} style={railHStyle} />
           </div>
         )}
 
@@ -3670,7 +3735,7 @@ export default function GameScreen({
             and this panel is not rendered. */}
         {players.length <= 2 && (
           <div className="wb-rail wb-rail--right">
-            <div className="wb-status">
+            <div className="wb-status" style={railHStyle}>
               <div className="wb-status-title">MATCH</div>
               <div className="wb-status-rows">
                 <div className="wb-status-row">
@@ -3679,11 +3744,11 @@ export default function GameScreen({
                     {typeof gameState.round === 'undefined' ? '1' : gameState.round}
                   </span>
                 </div>
-                <div className="wb-status-row">
+                <div className="wb-status-row wb-status-row--turn">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here. dec14: scaled into the
+                      70-110px beside its key, a 20-letter name drew at 8-9px on a laptop rail: it takes the row's whole width now */}
+                  <FitText className="wb-status-v wb-status-turn fit-end" min={0.6} translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a
@@ -3706,7 +3771,7 @@ export default function GameScreen({
             lands in the right rail and the bar lands in the full-width bottom row;
             a real flex column on phones, where both stack under the ring. ===== */}
         <div className="wb-bottom" ref={wbBottomRef}>
-        <div className="game-used">
+        <div className="game-used" style={railHStyle}>
           <div className="game-used-label">
             {usedLabel} ({usedItems.length})
           </div>
@@ -3741,6 +3806,13 @@ export default function GameScreen({
         </div>
 
         <div className="wb-bottombar" ref={wbBarRef}>
+        {/* A LATE JOINER's line sits just above the field it will type into (dec12 waiting-states pass): it was centred in the
+            top band, on the TYPE A WORD CONTAINING label and the combo. */}
+        {isLateJoiner && (
+          <div className="game-spectating" role="status">
+            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
+          </div>
+        )}
         {/* PAUSE TO LEARN (P9c): an edge card in the bottom cluster (absolute, pointer-events:none), never centre. */}
         {learn ? <div className="wb-learn-anchor"><LearnCard key={learn.key} word={learn.word} combo={learn.combo} ms={learn.ms} onDone={() => setLearn(null)} /></div> : null}
         {watchOnly ? (
@@ -3761,6 +3833,9 @@ export default function GameScreen({
             ))}
           </div>
         ) : (
+          /* THE TYPING ROW + its reject line (dec12): the wrapper is the reject line's anchor on a PC (just above the field),
+             so the bar itself stays unpositioned and the receipt rail keeps docking to the STAGE. display:contents on a phone. */
+          <div className="wb-typing">
           <div className="game-input-row drain-exempt" ref={inputRowRef}>
             {/* THE RECEIPT for the word just accepted: base × every live multiplier = what you
                 were paid. It JOINS this cluster (CLAUDE.md: no orphan fixed UI) and is absolutely
@@ -3961,6 +4036,13 @@ export default function GameScreen({
               />
             )}
           </div>
+          {/* REJECTS ONLY — the note below (THE RECEIPT RAIL's neighbour) says why only rejects. */}
+          {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
+            <div className="game-toast rejected">
+              {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
+            </div>
+          )}
+          </div>
         )}
 
         {/* REJECTS ONLY. The accept branch used to print NICE! "MINSTREL" ACCEPTED down in the
@@ -3988,11 +4070,6 @@ export default function GameScreen({
           ) : null}
         </div>
 
-        {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
-          <div className="game-toast rejected">
-            {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
-          </div>
-        )}
         </div>
         </div>
         {/* ===== /BOTTOM STACK ===== */}
@@ -4595,8 +4672,11 @@ function CategoryBlitzScreen({
     else if (!h.some((r) => r.round === roundResults.round)) h.push(roundResults);
   }, [roundResults]);
   const cbStageRef = useRef(null);
-  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || {} });
-  const overtake = useOvertake(juice ? race : { rows: [], top: 0 }, myId, categoryRound?.round, sound, cbStageRef);
+  // (dec12 churn pass: stable fallbacks + colorOf, so an App commit that changes none of the race's inputs no longer
+  // rebuilds the race or re-renders the memo'd RaceStrip / its rows)
+  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || NO_PROGRESS });
+  const overtake = useOvertake(juice ? race : NO_RACE, myId, categoryRound?.round, sound, cbStageRef);
+  const raceColorOf = useCallback((id) => resolvePlayerColor(playerColors, id).color, [playerColors]);
   // Near-miss / clutch callout: snapshot the EXISTING round-timer value at submit
   // (cbSubmitTimerRef) and surface how close a late accepted answer was.
   const cbSubmitTimerRef = useRef(0);
@@ -5365,7 +5445,7 @@ function CategoryBlitzScreen({
           )}
 
           {juice && !isSolo && (
-            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
+            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={raceColorOf} />
           )}
           {/* Opponents' live progress - hidden in solo (there are none). */}
           {!isSolo && !juice && (

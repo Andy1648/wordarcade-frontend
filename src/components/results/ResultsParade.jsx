@@ -22,7 +22,7 @@ import { KitStamp } from '../kit/KitStamp.jsx';
 import { reduceMotion } from '../../lib/reduceMotion';
 import { rollDigits } from '../../juice/rollDigits.js';
 import { scoreTick, stampThud } from '../../juice/audio.js';
-import { formatNum } from '../../format';
+import { formatNum, formatRank } from '../../format';
 import { gemsLedgerSince } from '../../progress/gemsCore.js';
 import { peekToday } from '../../progress/contracts/bus.js';
 import { getStreak } from '../../progress/streak.js';
@@ -148,7 +148,7 @@ function LeagueRow({ row }) {
       <span className="rp-main">
         <span className="rp-k"><b className="rp-tier">BOARD</b>{' '}▲{formatNum(row.from - row.to)}</span>
       </span>
-      <span className="rp-n rp-place" data-from={`#${formatNum(row.from)}`} data-to={`#${formatNum(row.to)}`}>#{formatNum(row.to)}</span>
+      <span className="rp-n rp-place" data-from={formatRank(row.from)} data-to={formatRank(row.to)}>{formatRank(row.to)}</span>
       {row.move && row.move.dir === 'up' ? <span className="rp-done"><span className="rp-chip rp-chip--promo">PROMOTED</span></span> : null}
     </>
   );
@@ -167,6 +167,14 @@ function LeagueRow({ row }) {
  * @param {boolean}   p.foldFit   with inFlow, for a page that scrolls BY DESIGN (SAT's case file under the fold): the fit keeps
  *                                the parade above the fold instead (rows drop until its bottom is on the first screen).
  */
+/** foldFit: the lowest thing that must stay on the first screen — the parade, or a line the page marks `data-fold-keep` (SAT's
+ *  stat line sits UNDER the parade: dec12, a quest row pushed MASTERED off a 1093x614 screen while the parade itself fitted). */
+function foldBottom(el, card) {
+  const keep = card && card.querySelector('[data-fold-keep]');
+  const b = el.getBoundingClientRect().bottom;
+  return keep ? Math.max(b, keep.getBoundingClientRect().bottom) : b;
+}
+
 export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, inFlow = false, foldFit = false, clearBottom = 0 }) {
   const mountAt = useRef(Date.now());
   const [data, setData] = useState(null); // { rows, nudge }
@@ -194,6 +202,17 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the card is mounted once per game
 
+  // THE PAGE KNOWS THE PARADE IS UP (dec12 in-game frame audit): an in-flow parade marks its page once its rows land (the same
+  // commit that drops .is-loading, before paint). SAT RUSH reads it instead of `:has(.rp--flow:not(.is-loading)) … > *`: a
+  // universal subject behind :has() made Chrome restyle the whole document on every DOM change DURING PLAY (~800 elements a
+  // key at 4x CPU), for a rule that only applies on the results page.
+  useLayoutEffect(() => {
+    const card = inFlow && data && cardRef && cardRef.current;
+    if (!card) return undefined;
+    card.dataset.paradeReady = '1';
+    return () => { delete card.dataset.paradeReady; };
+  }, [inFlow, data]); // eslint-disable-line react-hooks/exhaustive-deps -- cardRef is the card root (stable)
+
   // ---- the data: this game's quest RESULT (questsLive settles it on the game's end event), the contracts, the board
   useEffect(() => {
     let live = true;
@@ -212,7 +231,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       // SAVE YOUR RANK (nov21): a guest PROMOTED into a new league is asked once (signInNudge.js caps it: 3 days between
       // asks, NOT NOW rests it a week). The quest nudge steps aside for that game; the tap opens the sign-in sheet.
       try {
-        if (league && league.move && league.move.dir === 'up' && guestAsk('parade', readSession())) n = { text: `SAVE YOUR #${formatNum(league.to)} · SIGN IN WITH GOOGLE`, signin: true };
+        if (league && league.move && league.move.dir === 'up' && guestAsk('parade', readSession())) n = { text: `SAVE YOUR ${formatRank(league.to)} · SIGN IN WITH GOOGLE`, signin: true };
       } catch { /* the quest nudge stays */ }
       let rows = [];
       try { rows = buildRows({ result, contract: contractRow(gemsSince), league }); } catch { rows = []; } // never a stuck card
@@ -263,7 +282,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!el || !card) { setPhase('run'); return; }
     let over;
     if (inFlow && foldFit) {
-      over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
+      over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
     } else if (inFlow) {
       // the card's own column: neither it nor the page may scroll (it scrolls only when it is the scroller, so both are read)
       const de = document.scrollingElement || document.documentElement;
@@ -304,7 +323,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     if (!card || !el || !rows) return undefined;
     const ro = new ResizeObserver(() => {
       let over;
-      if (foldFit) over = el.getBoundingClientRect().bottom > window.innerHeight - (narrow ? 76 : 8);
+      if (foldFit) over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8);
       else {
         let sc = card.parentElement;
         while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;

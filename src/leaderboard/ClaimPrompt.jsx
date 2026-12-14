@@ -17,7 +17,7 @@
 // reward rather than more end-screen chrome (the strip blended in; the purple ticket fought the card).
 import { useEffect, useRef, useState } from 'react';
 import { standingText } from './boardTarget.js';
-import { formatNum } from '../format';
+import { formatRank } from '../format';
 import {
   LEADERBOARD_ENABLED,
   claimName,
@@ -147,7 +147,7 @@ function ClaimPromptLive() {
     <section ref={boxRef} className={`lb-cp is-${phase}`} aria-label="Claim your leaderboard name" role="status">
       {phase === 'offer' && (
         <>
-          <span className="lb-cp-rank" aria-hidden="true">#{formatNum(rank)}</span>
+          <span className="lb-cp-rank" aria-hidden="true">{formatRank(rank)}</span>
           <span className="lb-cp-copy">
             {/* CLUTTER PASS: the big #rank beside it is the number — the kicker no longer repeats it */}
             <span className="lb-cp-kicker">YOU’D BE ON THE BOARD</span>
@@ -160,7 +160,7 @@ function ClaimPromptLive() {
       )}
       {phase === 'form' && (
         <form className="lb-cp-form" onSubmit={claim} noValidate>
-          <span className="lb-cp-rank" aria-hidden="true">#{formatNum(rank)}</span>
+          <span className="lb-cp-rank" aria-hidden="true">{formatRank(rank)}</span>
           <label className="lb-cp-label" htmlFor="lb-cp-input">YOUR NAME ON THE BOARD</label>
           <div className="lb-cp-row">
             <input
@@ -188,7 +188,7 @@ function ClaimPromptLive() {
       )}
       {phase === 'done' && (
         <>
-          {claimedRank ? <span className="lb-cp-rank" aria-hidden="true">#{formatNum(claimedRank)}</span> : null}
+          {claimedRank ? <span className="lb-cp-rank" aria-hidden="true">{formatRank(claimedRank)}</span> : null}
           <p className="lb-cp-done">
             {claimedRank ? '' : 'YOU’RE ON THE BOARD. ' /* with a rank, the big #n beside it says it */}
             FIND IT UNDER <PodiumIcon size={26} className="lb-cp-trophy" /> ON THE MENU.
