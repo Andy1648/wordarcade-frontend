@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LEADERBOARD_ENABLED, fetchMyRank, fetchRowsBelow, getLastRank, getMyProfile, getRankFrom, submitStats } from './client.js';
 import { castFor, castSrc, heroById } from '../cast/cast.js';
 import { kitPlay } from '../components/kit/motion.js';
-import { formatNum } from '../format';
+import { formatNum, formatRank } from '../format';
 import '../components/kit/tokens.css';
 import './BoardClimb.css';
 
@@ -63,12 +63,12 @@ export default function BoardClimb() {
       <span className="bc-k" aria-hidden="true">BOARD</span>
       <ol className="bc-rows" ref={rowsRef} aria-hidden="true">
         <li className="bc-row is-me">
-          <b>#{formatNum(climb.to)}</b><img src={face(climb.me.id, true)} alt="" draggable="false" /><span className="bc-name">YOU</span>
+          <b>{formatRank(climb.to)}</b><img src={face(climb.me.id, true)} alt="" draggable="false" /><span className="bc-name">YOU</span>
           {/* the news lands ON your row */}
           <span className="bc-up" ref={chipRef}><img src="/lb/arrow-up.webp" alt="" draggable="false" />{formatNum(up)}</span>
         </li>
         {climb.passed.map((r) => (
-          <li key={r.id} className="bc-row"><b>#{formatNum(r.rank)}</b><img src={face(r.id, false)} alt="" draggable="false" /><span className="bc-name">{r.username}</span></li>
+          <li key={r.id} className="bc-row"><b>{formatRank(r.rank)}</b><img src={face(r.id, false)} alt="" draggable="false" /><span className="bc-name">{r.username}</span></li>
         ))}
       </ol>
     </div>

@@ -43,6 +43,9 @@
    The solo hero and the room code both carried this drift until they were migrated here — a
    4-character room code was already ~0.4em out, which is why its extrude read as a heavy
    shadow rather than as a layer. */
+/* Google Fonts failed (lib/shadeCheck.js): Shade still loads (self-hosted) but the faces above it fell back — it steps
+   aside rather than walk out from under the word */
+html[data-shade-off] .lw-shade { display: none; }
 .lw-shade {
   font-family: 'Bungee Shade', 'Bungee', cursive;
   text-transform: uppercase;

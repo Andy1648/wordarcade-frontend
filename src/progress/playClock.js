@@ -22,6 +22,7 @@ export function formatPlayTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
+  if (h >= 10) return `${formatNum(h)}h`; // dec12: past 10 hours the minutes are noise, and "311h 17m" shrank to 12px on the phone medal
   if (h > 0) return `${formatNum(h)}h ${m}m`;
   if (m > 0) return `${m}m`;
   return `${s}s`;
