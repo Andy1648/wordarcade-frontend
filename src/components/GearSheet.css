@@ -183,3 +183,12 @@
 @media (min-width: 900px) and (min-height: 600px) {
   .mx-sheet { overflow: visible; }
 }
+
+/* dec12 gears pass: a perk line breaks evenly (no lone "MIN"), and on a phone the sheet's card is drawn at 0.88: its
+   substat lines rendered at 12.3px. They get the 13px floor the reveal card's caption has (RollScreen.css .rs-cut-card),
+   in the card's own units, so they stay 13px on screen. */
+.mx-perk-line { text-wrap: balance; }
+@media (max-width: 560px) {
+  .mx-sheet .mc-sub { font-size: max(calc(var(--mc-u) * 14), calc(13px / var(--mc-s, 1))); }
+  .mx-sheet .mc-hero:not(.is-ach) .mc-kind { font-size: max(calc(var(--mc-u) * 14), calc(13px / var(--mc-s, 1))); }
+}
