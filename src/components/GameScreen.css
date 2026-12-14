@@ -7543,6 +7543,10 @@ html[data-beat='true'] .wb-belly {
   .game-leave-btn { min-height: 44px; }
   .game-meta-round { font-size: var(--fs-body); padding: 6px 10px; }
 }
+/* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
+   centred, its own width, in flow (the board gives it the room) — it was centred in the top band, printed over TYPE A WORD
+   CONTAINING and the combo. */
+.game-stage--wb .wb-bottombar > .game-spectating { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; text-align: center; }
 
 /* CATEGORY BLITZ on a PC (dec12 fit sweep, round 11 — matches Word Bomb): the reject sits JUST ABOVE the field, its own width,
    in a slot that is always kept (the field never jumps when it lands). It was a full-width red bar UNDER the field that grew
