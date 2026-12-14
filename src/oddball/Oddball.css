@@ -307,6 +307,15 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-foot { width: min(900px, calc(100% - 24px)); }
 }
 
+/* A LAPTOP 1280-1599 wide (dec13 LONGSHOT pass): the standings list beside the flight was 190px, so at 1366 every 16-letter name
+   was cut to ten letters ("caffeinatedo…", "MR SPELLING B…"). 262px holds a whole 16-letter name and a five-digit distance;
+   the prompt, the live line and the landing card keep the same gap beside it. Under 1280 the middle needs the room. */
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .ob-root .ob-vs { width: 262px; }
+  .is-room :is(.ob-prompt, .ob-live) { left: 286px; right: 286px; }
+  .is-room .ob-card { max-width: calc(100vw - 572px); }
+}
+
 /* a short laptop just over 620px tall (1366x625): the 2.5x title pushed ENDLESS / ROOM off the bottom edge (dec12 PC fill) */
 @media (min-width: 761px) and (min-height: 621px) and (max-height: 700px) {
   .ob-title { top: 4%; }
