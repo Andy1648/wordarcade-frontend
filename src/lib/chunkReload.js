@@ -143,12 +143,16 @@ export function lazyWithReload(factory, what = 'screen') {
           pending = null; // a later open (or warm) may retry
           const stale = err instanceof StaleChunkError || isStaleChunkError(err);
           if (stale && (isReloadingForStaleChunk() || reloadOnceForStaleChunk())) return new Promise(() => {});
+          // dec14 failure sweep: React.lazy caches a REJECTED import for good, so a screen whose chunk failed once (a tap
+          // with the network gone — no reload offline) threw again on every later open, even back online, and the online
+          // boundary then called it a NEW VERSION and reloaded. A fresh lazy for the NEXT mount retries the download instead.
+          Lazy = lazy(load);
           throw stale && !(err instanceof StaleChunkError) ? new StaleChunkError(what) : err;
         });
     }
     return pending;
   };
-  const Lazy = lazy(load);
+  let Lazy = lazy(load); // replaced after a failed load (see the catch above): the next mount retries
   const Preloadable = forwardRef(function Preloadable(props, ref) {
     const [Comp] = useState(() => Loaded || Lazy); // fixed for this mount's life
     return createElement(Comp, { ...props, ref });
