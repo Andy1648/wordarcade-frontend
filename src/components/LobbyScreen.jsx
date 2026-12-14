@@ -21,6 +21,11 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   // returning players don't retype it. Falls back to '' on a fresh device / when
   // storage is unavailable. We keep the stored copy in sync as they edit.
   const [name, setName] = useState(() => getStoredName());
+  // A PHONE with a name already filled in does not pop the keyboard (dec13 phone first-ten-minutes pass): at 360x640 the
+  // keyboard covered CONTINUE, so the one obvious tap landed on nothing. A laptop (or an empty name) still focuses the field.
+  const [focusName] = useState(() => {
+    try { return !String(getStoredName() || '').trim() || !window.matchMedia('(pointer: coarse)').matches; } catch { return true; }
+  });
   const [error, setError] = useState('');
   // Create-room visibility. Public (App's default, useRoom.goToLobby) lists the room in the
   // browser / makes it quick-play-able and lets lobby bots in; private = code-only.
@@ -119,7 +124,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
           onChange={handleNameChange}
           onKeyDown={handleKeyDown}
           maxLength={MAX_NAME_LENGTH}
-          autoFocus
+          autoFocus={focusName}
         />
 
         <div className="lobby-field-group">

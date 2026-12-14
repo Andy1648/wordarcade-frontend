@@ -24,6 +24,9 @@ html[data-kb] .game-stage--blitz .cb-category-display { min-height: 0; padding-t
 html[data-kb] .game-stage--blitz .cb-round { min-height: 0; }
 /* a phone so short the keyboard leaves a strip: the seat ring steps aside (it is your turn: the field says so), its space kept */
 html[data-kb='short'] .game-stage--wb .wb-ring { visibility: hidden; }
+/* ...all of it: the phone SEAT PLATES (GameScreen.css wb-ring-6up) re-declare the name visible, so one name ("BOT") stayed
+   printed beside the timer with its plate gone (dec13 phone first-ten-minutes pass, 360x640) */
+html[data-kb='short'] .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { visibility: hidden; }
 
 /* CHAIN + FUSE: the how-to strip steps aside and the ring shrinks, so the clock never sits on the field */
 html[data-kb] .solo-root { max-height: calc(var(--vvh) - 16px); --solo-hero: 112px; }

@@ -211,6 +211,12 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-win::before { left: 0; background: linear-gradient(90deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-win::after { right: 0; background: linear-gradient(270deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-track {
+  /* dec14 Chromebook pass: Reel.jsx measures the band's reach (--rs-up / --rs-down) on .rs-win, re-measured when the
+     result line LANDS. Inherited custom properties restyle EVERY descendant when they change — the 44 cards under the
+     track, ~2,300 elements, ~0.5–1 s at 4x CPU right on the landing. Only the overlay layers beside the track read
+     them, so the track pins its own: its computed style never changes and the restyle stops here. */
+  --rs-up: 0px;
+  --rs-down: 0px;
   position: absolute;
   top: calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px);
   left: calc(50% - var(--slot) / 2);
@@ -482,6 +488,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-ticket-btn:hover { transform: rotate(1deg) translate(-2px, -2px); }
 .rs-ticket-btn:active { transform: rotate(1deg) translate(6px, 6px); box-shadow: 0 0 0 #000; }
 .rs-ticket-btn:disabled { cursor: progress; }
+/* dec14 small laptops: the controls' side column is ~330px at 1093x614 and OPEN LEGENDARY+ ROLL (nowrap, ~410px) ran left
+   over ROLL — the button now stays inside its column and its words wrap onto a second line when they must */
+.rs-opts { min-width: 0; max-width: 100%; }
+.rs-ticket-btn { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
 .rs-ticket-k, .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 .rs-ticket-k { color: #FFE94A; }
 .rs-ticket-btn .va { width: 48px; height: 48px; margin: -8px 0; } /* 065: the sealed vessel, not a die */
@@ -618,7 +628,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-cut-card .mc-hero.is-xl .mc-num { font-size: calc(var(--mc-u) * 26); }
 /* the face is drawn at 180x260 and scaled down by --mc-s to fit the phone (0.93 at 360x640 put this caption at 9px):
    it never RENDERS under the 13px --fs-label floor, so the floor is divided by that scale */
-.rs-cut-card .mc-kind { font-size: max(calc(var(--mc-u) * 9.8), calc(var(--fs-label) / var(--mc-s, 1))); -webkit-text-stroke: 2.5px #000; }
+.rs-cut-card .mc-kind { font-size: max(calc(var(--mc-u) * 9.8), calc(13px / var(--mc-s, 1))); -webkit-text-stroke: 2.5px #000; }
 .rs-cut.is-lite .rs-cut-rays,
 .rs-cut.is-lite .rs-cut-tier { display: none; }
 .rs-cut.is-lite .rs-cut-stamp { font-size: min(7cqw, 40px); -webkit-text-stroke: 5px #000; }
@@ -774,7 +784,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 
 /* ---- phones ---- */
 @media (max-width: 480px) {
-  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 146px; --cs: 0.8111; --band: calc(var(--cw) * 1.6667 + 12px); }
+  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 160px; --cs: 0.8889; --band: calc(var(--cw) * 1.6667 + 12px); } /* dec12: 160 (was 146) — the cards' stat lines read 13px */
   .rs-top { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; }
   /* NO GEMS on a phone: the −N chip HANGS under the gems pill as a badge (beside it, it ran into INDEX at 360 wide; as a
      second row it pushed the band out of the stage — LAYOUT PASS R4b). It is only ever up with no spin running (a paid
@@ -1007,3 +1017,8 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
 
 /* dec12 gears pass: a perk line breaks evenly — "FREE 60S OVERDRIVE EVERY 15 / MIN" left one word on its own line */
 .rv-perk-line { text-wrap: balance; }
+
+/* dec12 profile pass: the REEL cards' stat lines never render under 13px (they were 11–12px at 1366x625 / 390x844). The
+   face is drawn at 180 wide and scaled by --cs, so the floor is divided by it — capped at 16 card units so a very small
+   card (360x640) never overflows its plate. Sizes only: the reel pool (828) is untouched. */
+.rs-cell .mc-sub, .rs-cell .mc-hero:not(.is-ach) .mc-kind { font-size: max(calc(var(--mc-u) * 14), min(calc(13px / var(--mc-s, 1)), calc(var(--mc-u) * 16))); }
