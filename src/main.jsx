@@ -34,6 +34,7 @@ import './theme/arcane.css'
 import './theme/artSlots.css'
 import { initTheme } from './theme/themes'
 import { initReduceMotion } from './lib/reduceMotion'
+import { initShadeCheck } from './lib/shadeCheck'
 import { installArtLoad } from './lib/artLoad'
 import { loadFocusManager } from './a11y/focusManagerLoad'
 import { initAnalytics, initSentry, captureException } from './lib/analytics'
@@ -93,6 +94,7 @@ try { initTheme() } catch { /* never block startup */ }
 // REDUCE MOTION: the in-game toggle owns data-reduce-motion. index.html's one-line inline script sets it
 // pre-paint (so a player who turned it on never sees a frame of motion); this is the fallback.
 try { initReduceMotion() } catch { /* never block startup */ }
+try { initShadeCheck() } catch { /* never block startup */ } // Google Fonts failed: the Shade extrude steps aside
 
 // ---- Third-party boot (perf/first-load): NOTHING third-party runs on the critical path. ----
 // Sentry's init and PostHog both start from ONE idle callback scheduled after the window 'load'
@@ -213,6 +215,8 @@ window.addEventListener('resize', applyAppScale);
 // this branch, its lazy import and the whole kit chunk are compiled out of what ships. Not linked
 // anywhere in the app.
 /* global __KIT_GALLERY__ */
+// E2E reward hook (dec12): same build-time gate — window.__TAW_REWARDS puts extreme numbers on a real end card
+if (__KIT_GALLERY__) import('./e2e/rewardSeam.js')
 if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   import('./components/kit/gallery/boot.jsx')
 } else {
