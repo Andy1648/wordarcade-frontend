@@ -139,6 +139,7 @@ import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
+import { preloadMode } from '../lib/modePreload';
 
 // PHONE FIRST SCREEN (feat/mobile-first-screen). At or below this width the menu renders as
 // three full-width typographic rows instead of the card grid — see MobileMenu.jsx. This is a
@@ -1160,6 +1161,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // CHAIN / FUSE are solo, but (unlocked) they now open the SAME mode dialog as
     // Word Bomb / Blitz — a solo variant with one PLAY button — so entering a mode
     // reads consistent across the menu. The PLAY button calls onChain/onFuse.
+    preloadMode(game.id); // its screen + first-round data start loading while the dialog is read (dec13 cold path)
     evModeOpened(game.id); // analytics: a mode dialog opened
     bumpMenuPick(game.id); // the menu's first screen keeps the six modes you open most (progress/menuModes.js)
     // ODDBALL (dec6): INSTANT START — no dialog, the card drops you straight into today's first prompt

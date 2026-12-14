@@ -832,18 +832,27 @@ export function CountUp({ to, duration = 1000 }) {
 /**
  * Renders text with each letter wrapped in its own span carrying a staggered
  * animation-delay, so the letters wobble out of sync (see letter-wobble).
- * Used for the loser's "GAME OVER" title.
+ * Used for the loser's "GAME OVER" title. Each WORD's letters sit in one no-wrap box: every letter is its own
+ * inline-block, so the line could break between ANY two of them — a wider fallback font (Google Fonts failed) printed
+ * "GAME OVE / R" (dec14 fallback sweep). Now it can only break between words.
  */
 export function WobbleText({ text }) {
+  let n = 0;
   return (
     <>
-      {text.split('').map((ch, i) => (
-        <span
-          key={i}
-          className="wobble-letter"
-          style={{ animationDelay: `${i * 80}ms` }}
-        >
-          {ch === ' ' ? ' ' : ch}
+      {text.split(' ').map((word, w) => (
+        <span key={w}>
+          {w > 0 ? ' ' : null}
+          <span className="wobble-word">
+            {word.split('').map((ch) => {
+              const i = n++;
+              return (
+                <span key={i} className="wobble-letter" style={{ animationDelay: `${(i + w) * 80}ms` }}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
         </span>
       ))}
     </>
@@ -1458,6 +1467,9 @@ function ComboLive({ combo, store, mine, other }) {
   );
 }
 
+
+const NO_PROGRESS = {};
+const NO_RACE = { rows: [], top: 0 };
 
 // memo (dec12 churn pass): App re-renders ~2x a second in a game; with stable props from App (useStableEvent) a commit
 // that changes nothing GameScreen shows (e.g. a WS frame landing in useWebSocket's queue) now skips the whole board.
@@ -2724,17 +2736,31 @@ function GameScreen({
   const [, setGlossTick] = useState(0);
   // P9c: the list is pulled once the GAME is up (not only at game over) — PAUSE TO LEARN needs it mid-game, the moment
   // you blow up. Still lazy (the shared solo word chunk, usually already prefetched), never on the play path.
-  const missLoadKey = !!gameState && !missIsCategory;
+  // GAME-START COLD PATH (dec13): not during the 3-2-1. The list is ~280 KB of word data plus a 50k-word Set build
+  // (~0.6 s of main thread at 4x CPU); loaded the moment the game came up, it ran under the countdown, whose 700 ms
+  // steps are timers that wait behind it, so the first typeable frame waited too. It now starts once the countdown
+  // is over, in an idle slot — still seconds before the first blow-up can use it (and if a blow-up beats it, the card
+  // simply stays away, as it always has without the list).
+  const missLoadKey = !!gameState && !missIsCategory && (!showCountdown || !!gameOver); // a game over mid-3-2-1 still loads it
   useEffect(() => {
     if (!missLoadKey || missIsCategory || missWords) return;
     let live = true;
-    Promise.all([
-      import('../solo/words.js').then((m) => m.loadSoloWords()),
-      loadGlossary(),
-    ])
-      .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
-      .catch(() => { /* no list, no hold — never block a game-over */ });
-    return () => { live = false; };
+    const go = () => {
+      if (!live) return;
+      Promise.all([
+        import('../solo/words.js').then((m) => m.loadSoloWords()),
+        loadGlossary(),
+      ])
+        .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
+        .catch(() => { /* no list, no hold — never block a game-over */ });
+    };
+    const ric = typeof window !== 'undefined' && window.requestIdleCallback;
+    const h = ric ? ric(go, { timeout: 1500 }) : setTimeout(go, 300);
+    return () => {
+      live = false;
+      if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h);
+      else clearTimeout(h);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missLoadKey, missIsCategory]);
 
@@ -3347,11 +3373,6 @@ function GameScreen({
             </div>
           </div>
         </div>
-        {isLateJoiner && (
-          <div className="game-spectating" role="status">
-            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
-          </div>
-        )}
 
         {/* ===== TOP STACK: the fragment prompt. Its own grid area, with an EQUAL
             1fr track above and below the ring row, which is what centres the ring
@@ -3720,11 +3741,11 @@ function GameScreen({
                     {typeof gameState.round === 'undefined' ? '1' : gameState.round}
                   </span>
                 </div>
-                <div className="wb-status-row">
+                <div className="wb-status-row wb-status-row--turn">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here. dec14: scaled into the
+                      70-110px beside its key, a 20-letter name drew at 8-9px on a laptop rail: it takes the row's whole width now */}
+                  <FitText className="wb-status-v wb-status-turn fit-end" min={0.6} translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a
@@ -3782,6 +3803,13 @@ function GameScreen({
         </div>
 
         <div className="wb-bottombar" ref={wbBarRef}>
+        {/* A LATE JOINER's line sits just above the field it will type into (dec12 waiting-states pass): it was centred in the
+            top band, on the TYPE A WORD CONTAINING label and the combo. */}
+        {isLateJoiner && (
+          <div className="game-spectating" role="status">
+            WATCHING — YOU&apos;RE DEALT IN NEXT TURN
+          </div>
+        )}
         {/* PAUSE TO LEARN (P9c): an edge card in the bottom cluster (absolute, pointer-events:none), never centre. */}
         {learn ? <div className="wb-learn-anchor"><LearnCard key={learn.key} word={learn.word} combo={learn.combo} ms={learn.ms} onDone={() => setLearn(null)} /></div> : null}
         {watchOnly ? (
@@ -4636,8 +4664,11 @@ function CategoryBlitzScreen({
     else if (!h.some((r) => r.round === roundResults.round)) h.push(roundResults);
   }, [roundResults]);
   const cbStageRef = useRef(null);
-  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || {} });
-  const overtake = useOvertake(juice ? race : { rows: [], top: 0 }, myId, categoryRound?.round, sound, cbStageRef);
+  // (dec12 churn pass: stable fallbacks + colorOf, so an App commit that changes none of the race's inputs no longer
+  // rebuilds the race or re-renders the memo'd RaceStrip / its rows)
+  const race = useRace({ roomPlayers, myId, myCount: myAnswers.length, playerProgress: playerProgress || NO_PROGRESS });
+  const overtake = useOvertake(juice ? race : NO_RACE, myId, categoryRound?.round, sound, cbStageRef);
+  const raceColorOf = useCallback((id) => resolvePlayerColor(playerColors, id).color, [playerColors]);
   // Near-miss / clutch callout: snapshot the EXISTING round-timer value at submit
   // (cbSubmitTimerRef) and surface how close a late accepted answer was.
   const cbSubmitTimerRef = useRef(0);
@@ -5406,7 +5437,7 @@ function CategoryBlitzScreen({
           )}
 
           {juice && !isSolo && (
-            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={(id) => resolvePlayerColor(playerColors, id).color} />
+            <RaceStrip race={race} myId={myId} all={!!watchOnly} roundKey={categoryRound?.round} colorOf={raceColorOf} />
           )}
           {/* Opponents' live progress - hidden in solo (there are none). */}
           {!isSolo && !juice && (

@@ -102,8 +102,10 @@ export function useOverlays({ view, setView, sound, gameType }) {
   // Overlay / mode nav helpers — pure `view` navigations (+ the focus/sub-view refs). No room/game
   // state, so they live with the overlay concern. (goHome is cross-cutting and stays in App.)
   const goToStats = () => {
-    overlayReturnRef.current = 'stats'; // restore focus here when Stats closes
     statsTabRef.current = peekStatsTab();
+    // restore focus to the control that opened it: STATS, or the ACHIEVEMENTS icon when it opened Stats on that tab (dec12 —
+    // focus landed on STATS after an ACHIEVEMENTS open)
+    overlayReturnRef.current = statsTabRef.current === 'achievements' ? 'achievements' : 'stats';
     setView('stats');
   };
   const goToLeaderboard = () => {
