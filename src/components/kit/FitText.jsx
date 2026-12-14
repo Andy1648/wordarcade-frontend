@@ -29,7 +29,13 @@ export default function FitText({ children, className = '', min = 0.45, as: Tag 
     const fit = () => {
       const avail = box.clientWidth - pad;
       const need = inner.scrollWidth;
-      const k = avail > 0 && need > avail ? Math.max(min, avail / need) : 1;
+      // --fit-min-px (CSS, optional): a floor in PIXELS — below it the text stops shrinking and the box clips the rest
+      // (dec14: a phone seat name drew at 10.7px under a wider fallback font; "nothing under 13px"). cs is live, so a
+      // media query that sets it applies on the next re-fit; read on resize / text change only, never per frame.
+      const floorPx = parseFloat(cs.getPropertyValue('--fit-min-px'));
+      const fs = floorPx > 0 ? parseFloat(cs.fontSize) : 0;
+      const lo = fs > 0 ? Math.max(min, Math.min(1, floorPx / fs)) : min;
+      const k = avail > 0 && need > avail ? Math.max(lo, avail / need) : 1;
       // write only what changed: an unchanged margin write would still dirty layout for the next box's read
       const set = (p, v) => { if (inner.style[p] !== v) inner.style[p] = v; };
       set('transform', k < 1 ? `scale(${k.toFixed(3)})` : '');

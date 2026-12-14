@@ -7446,6 +7446,10 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
   .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status, .wb-ring) { display: none; }
+  /* a name never draws under 13px (dec14): a wider FALLBACK font (CI's DejaVu, a school filter blocking Google Fonts) made the
+     longest names need ~180px and FitText shrank them to 10.7px - FitText now stops at 13px. The letters sit a touch tighter so a
+     20-letter name stays WHOLE at 13px in Space Mono (seat-names-fit.spec: never cut); only a much wider fallback clips the tail */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { --fit-min-px: 13px; letter-spacing: -0.06em; overflow: hidden; }
 }
 
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need

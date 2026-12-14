@@ -10,15 +10,21 @@ import fs from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
 
+// THE FALLBACK FONT (dec14: CI failed at 360 where the fonts fall back to DejaVu, ~15% wider than Space Mono): the 360 phone runs
+// again with every Google family mapped to Verdana / DejaVu Sans (as e2e/fallback-font.spec.js) - a name stops at 13px and clips.
+const BOLD = "local('Verdana Bold'),local('Verdana-Bold'),local('DejaVu Sans Bold'),local('DejaVuSans-Bold')";
+const REG = "local('Verdana'),local('DejaVu Sans'),local('DejaVuSans')";
+const FALLBACK_CSS = ['Bungee', 'Bungee Inline', 'Bungee Outline', 'Bangers', 'Dela Gothic One'].map((f) => `@font-face{font-family:'${f}';src:${BOLD};}`).join('')
+  + `@font-face{font-family:'Space Mono';font-weight:400;src:${REG};}@font-face{font-family:'Space Mono';font-weight:700;src:${BOLD};}`;
 const SHOTS = process.env.WB_SEAT_SHOTS || '';
 const NAMES = ['A VERY LONG HOSTNAME', 'BETTERTHANANDYXX', '龍之谷の王様プレイヤー', 'MIA', 'SUPERCALIFRAGILI', '김민준최고수', 'ZED', 'XX_NOSCOPE_420XX'];
 // keyboard heights as phone-keyboard.spec.js (Android resizes the page: emulated by shrinking the viewport)
-const PHONES = [[360, 640, 280], [375, 667, 290], [390, 844, 336], [412, 915, 330]];
+const PHONES = [[360, 640, 280], [375, 667, 290], [390, 844, 336], [412, 915, 330], [360, 640, 280, 'fallback font']];
 
-for (const [w, h, kb] of PHONES) {
+for (const [w, h, kb, font] of PHONES) {
   for (const n of [8, 6]) {
     for (const role of ['watch', 'wait', 'my turn + keyboard']) {
-      test(`${w}x${h} ${n} players, ${role}: names >= 13px, nothing overlaps`, async ({ browser }) => {
+      test(`${w}x${h}${font ? ` ${font}` : ''} ${n} players, ${role}: names >= 13px, nothing overlaps`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
         const page = await ctx.newPage();
         const m = await installBackendMock(page);
@@ -26,6 +32,7 @@ for (const [w, h, kb] of PHONES) {
           try { for (const k of ['taw.tut.pv10', 'taw.seenGameSpotlight', 'taw.seenMenu']) localStorage.setItem(k, '1'); } catch { /* storage blocked */ }
           window.__TAW_LUCKY = 'off';
         });
+        if (font) await page.addInitScript((c) => { const put = () => { const st = document.createElement('style'); st.textContent = c; document.head.appendChild(st); }; if (document.head) put(); else document.addEventListener('DOMContentLoaded', put); }, FALLBACK_CSS);
         await page.goto('/?portal=1&season2=1');
         await menuReady(page);
         const watch = role === 'watch';
@@ -67,7 +74,7 @@ for (const [w, h, kb] of PHONES) {
           const bomb = document.querySelector('.wb-core');
           return { plan: document.querySelector('.game-stage--wb').dataset.seats, shownSeats: seats.length, small, hits, inView, bombW: bomb && shown(bomb) ? bomb.getBoundingClientRect().width : null };
         });
-        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${w}-${n}-${role.split(' ')[0]}.png` }); }
+        if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${w}${font ? '-fb' : ''}-${n}-${role.split(' ')[0]}.png` }); }
         expect(r.small, `names under 13px (plan ${r.plan})`).toEqual([]);
         expect(r.hits, `overlaps (plan ${r.plan})`).toEqual([]);
         expect(r.inView, 'prompt / clock / field leave the window').toEqual([]);
