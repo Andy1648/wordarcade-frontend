@@ -5,13 +5,13 @@
 .hpv.is-elite { --hpv-t: #FFC83D; }
 .hpv.is-legend { --hpv-t: #7CFFE0; }
 .hpv-top { display: flex; align-items: center; gap: 12px; }
-.hpv-back, .hpv-arrow {
+.hpv-arrow {
   min-width: 48px; height: 48px; padding: 0 16px; cursor: pointer; font: 400 var(--fs-k18, 18px) 'Bungee', sans-serif; color: #fff;
   background: #3a2160; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000; transition: transform 120ms;
 }
 .hpv-arrow { padding: 0; font-size: var(--fs-k32); line-height: 1; }
-.hpv-back:active, .hpv-arrow:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
-.hpv-back:focus-visible, .hpv-arrow:focus-visible, .hpv-pose:focus-visible, .hpv-cta:focus-visible, .hpv-stage:focus-visible { outline: 3px solid #FFE94A; outline-offset: 3px; }
+.hpv-arrow:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+.hpv-arrow:focus-visible, .hpv-pose:focus-visible, .hpv-cta:focus-visible, .hpv-stage:focus-visible { outline: 3px solid #FFE94A; outline-offset: 3px; }
 .hpv-nav { display: inline-flex; gap: 10px; margin-left: auto; }
 .hpv-body { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; align-items: center; }
 .hpv-left { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
@@ -75,9 +75,8 @@
   .hpv-tag { font-size: var(--fs-k18); }
   .hpv-right, .hpv-get, .hpv-buy { align-items: center; text-align: center; }
   .hpv-name { text-align: center; }
-  .hpv-back { padding: 0 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .hpv-cta, .hpv-back, .hpv-arrow { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hpv-cta, .hpv-arrow { transition: none; } }
 /* VERSIONS (oct19): painted thumbnails under the call to action - NOT tabs. Each is a little stage in its tier's colours
    (CLASSIC = the member's own, GOLD = gold, ELITE = royal purple + gold), the art is the button; the one on show lifts
    and keeps full colour, the others sit back desaturated (a static filter, never animated). */
@@ -111,7 +110,7 @@
    column's WIDTH, so on a short laptop (1366x657, 1280x600) the POSE tabs fell 41–98px under the fold and the panel
    scrolled. Its width is now also capped by the screen's HEIGHT, leaving room for the header rows + the pose tabs. */
 @media (min-width: 761px) {
-  .hpv-stage { width: min(100%, calc((100dvh - 262px) / 0.92)); }
+  .hpv-stage { width: min(100%, calc((100dvh - 270px) / 0.92)); }
 }
 @media (min-width: 761px) and (max-height: 620px) {
   .hpv { gap: 8px; }
@@ -122,5 +121,5 @@
    11fr column was half empty and the name sat far off to the right. The two columns now hug the stage and the panel, and
    the pair sits centred (e2e/customize-fill.spec.js). */
 @media (min-width: 761px) {
-  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 262px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
+  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 270px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
 }
