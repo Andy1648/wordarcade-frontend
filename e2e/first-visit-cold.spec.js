@@ -8,7 +8,8 @@
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 
-// el.animate() calls made by the time the splash is up and settled, before any key. Measured dec14: BEFORE / AFTER (see the PR). A generous ceiling — the eager pools would blow straight past it.
+// el.animate() calls made by the time the splash is up and settled, before any key. The eager pools alone were 4 x 28 +
+// 32 = 144 (pops, letters, rings, sparks, shards); a generous ceiling the eager pools would blow straight past.
 const MOUNT_ANIMATE_CEILING = 60;
 
 test('first visit: no eager pop pools, no rarity fetch under the splash; the gate still works', async ({ page }) => {

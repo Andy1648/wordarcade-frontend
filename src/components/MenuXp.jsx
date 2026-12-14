@@ -476,7 +476,25 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       a.cancel();
       winsHintAnimRef.current = a;
     }
-    return undefined;
+    // WARM the lazy pools once the boot screen, the splash and the intro are gone, in one idle slot: from then on the
+    // menu runs exactly as the eager pools did (no slot is built mid-mash). Under the splash they stay empty.
+    let warmT = 0;
+    let warmIdle = 0;
+    const ric = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn) => setTimeout(fn, 200);
+    const warm = () => {
+      warmIdle = ric(() => {
+        if (document.querySelector('.loading-wrap, .splash-screen, .intro-overlay')) { warmT = setTimeout(warm, 1000); return; }
+        for (const pool of [popAnimsRef, letterAnimsRef, ringAnimsRef, sparkAnimsRef, shardAnimsRef]) {
+          const arr = pool.current;
+          if (arr && arr.get) for (let i = 0; i < arr.length; i++) arr.get(i);
+        }
+      }, { timeout: 3000 });
+    };
+    warmT = setTimeout(warm, 500);
+    return () => {
+      clearTimeout(warmT);
+      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(warmIdle);
+    };
   }, []);
 
   // Throw SHARD_PER_POP pooled shards from (x,y) — KEY TIER tier T2+ (item 1).
