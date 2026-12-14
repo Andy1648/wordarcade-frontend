@@ -37,7 +37,7 @@ const measure = (page, nameSel, seatSel) => page.evaluate(([ns, ss]) => {
       text: box.textContent,
       fit: !!inner,
       ellipsis: cs.textOverflow === 'ellipsis' && box.scrollWidth > box.clientWidth + 1,
-      oneLine: r.height < fs * k * 1.9, // .fit-in is nowrap: a second line would double the drawn height
+      oneLine: r.height < fs * k * z * 1.9, // .fit-in is nowrap: a second line would double the drawn height (x the fit-zoom: r is drawn)
       inBox: r.left >= b.left - 1 && r.right <= b.right + 1,
       inSeat: !s || (b.left >= s.left - 1 && b.right <= s.right + 1),
       px: +(fs * k * z).toFixed(1), k, ...(s ? { sl: Math.round(s.left), sr: Math.round(s.right), bl: Math.round(b.left), br: Math.round(b.right) } : {}), bw: Math.round(b.width), rw: Math.round(r.width), sw: box.scrollWidth, cw: box.clientWidth, rh: Math.round(r.height), lh: Math.round(lh),

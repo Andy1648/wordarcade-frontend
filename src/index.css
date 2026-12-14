@@ -80,7 +80,8 @@ button {
 :focus-visible {
   outline: 3px solid #FFE94A;
   outline-offset: 2px;
-  border-radius: 4px;
+  /* no border-radius here (dec12): it squared every focused 8px card / button to 4px — the outline follows the element's
+     OWN radius */
 }
 
 /* ============================================================= */
