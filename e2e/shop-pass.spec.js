@@ -5,6 +5,8 @@
 //    is sticky and opaque — content scrolls under it by design)
 //  - a hero's preview on the PC shelf fits with no scroll (its stage was sized by the window, not the shelf: it ran off
 //    the bottom at 1920x743, the VERSIONS row at 1366x625)
+//  - Esc on a hero's preview goes BACK to the hero list (it closed the whole shop) and focus lands on that hero's card
+//  - PACKS and FRAME fit the PC shelf with no scroll
 //  - one way back (804): no hand-made back / ✕ buttons left in the shop — the preview's BACK is the kit hull
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
@@ -118,15 +120,53 @@ for (const [w, h] of SIZES) for (const [sv, s] of Object.entries(SAVES)) {
     await page.locator('.cz-tab[data-cz="frame"]').click();
     await page.locator('.skp-grid button[aria-checked="false"]').nth(1).click();
     await check(page, w, T('frame'));
+    if (w >= 1000) {
+      const sh = await page.locator('.sp2-shelf-cz .cz-body').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+      expect(sh.sh, `FRAME fits the shelf with no scroll (${JSON.stringify(sh)})`).toBeLessThanOrEqual(sh.ch + 1);
+    }
     if (sv === 'rich') {
       await holdOn(page, '.skp-act [role="button"], .skp-act button');
       await check(page, w, T('frame-bought'));
     }
     await page.locator('.sp2-tab[data-shelf="packs"]').click();
-    await page.getByTestId('shop-packs').waitFor();
+    await page.locator('.sp2-shelf-packs .pk-card').first().waitFor(); // the lazy shelf has landed, not just its box
     await check(page, w, T('packs'));
+    if (w >= 1000) {
+      // PACKS fits the PC shelf: both cards, the monthly limit and the refund line, no scroll (dec12 pass 2: 1366x625 scrolled)
+      const sh = await page.locator('.sp2-shelf-packs').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+      expect(sh.sh, `PACKS fits the shelf with no scroll (${JSON.stringify(sh)})`).toBeLessThanOrEqual(sh.ch + 1);
+    }
     await page.locator('[data-testid="gems-plus"]:visible').first().click();
     await page.getByTestId('buy-gems').waitFor();
     await check(page, w, T('buy-gems'), '[data-testid="buy-gems"]');
+  });
+}
+
+for (const [w, h] of [[1920, 743], [1366, 625]]) {
+  test(`${w}x${h}: Esc on a hero preview goes back to the hero list with focus on that hero; a second Esc closes the shop`, async ({ page }) => {
+    await boot(page, w, h, SAVES.empty);
+    await navControl(page, 'shop').click();
+    await page.locator('.sp2-tab[data-shelf="cosmetics"]').click();
+    await page.locator('.cz-tab[data-cz="hero"]').click();
+    const card = page.locator('.hp2-grid .hc').nth(1);
+    const id = await card.getAttribute('data-hero');
+    await card.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.hpv-buy').waitFor();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.hpv'), 'the preview closed').toHaveCount(0);
+    await expect(page.locator('.sp2'), 'the shop stays open').toBeVisible();
+    await expect(page.locator('.hp2-grid'), 'back on the hero list').toBeVisible();
+    await expect(page.locator(`.hp2-grid [data-hero="${id}"]`), 'focus is back on the hero you opened').toBeFocused();
+    // arrows step to the next hero: Esc returns to THAT one
+    await page.keyboard.press('Enter');
+    await page.locator('.hpv-buy').waitFor();
+    await page.keyboard.press('ArrowRight');
+    const shown = await page.locator('.hpv-name').textContent();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.hp2-grid .hc:focus')).toHaveCount(1);
+    expect((await page.locator('.hp2-grid .hc:focus').getAttribute('aria-label')).toUpperCase()).toContain(shown.trim().toUpperCase());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.sp2'), 'Esc on the list still closes the shop').toHaveCount(0);
   });
 }

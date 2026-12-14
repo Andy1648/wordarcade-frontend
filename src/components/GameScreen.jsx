@@ -3840,6 +3840,9 @@ function GameScreen({
             ))}
           </div>
         ) : (
+          /* THE TYPING ROW + its reject line (dec12): the wrapper is the reject line's anchor on a PC (just above the field),
+             so the bar itself stays unpositioned and the receipt rail keeps docking to the STAGE. display:contents on a phone. */
+          <div className="wb-typing">
           <div className="game-input-row drain-exempt" ref={inputRowRef}>
             {/* THE RECEIPT for the word just accepted: base × every live multiplier = what you
                 were paid. It JOINS this cluster (CLAUDE.md: no orphan fixed UI) and is absolutely
@@ -4040,6 +4043,13 @@ function GameScreen({
               />
             )}
           </div>
+          {/* REJECTS ONLY — the note below (THE RECEIPT RAIL's neighbour) says why only rejects. */}
+          {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
+            <div className="game-toast rejected">
+              {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
+            </div>
+          )}
+          </div>
         )}
 
         {/* REJECTS ONLY. The accept branch used to print NICE! "MINSTREL" ACCEPTED down in the
@@ -4067,11 +4077,6 @@ function GameScreen({
           ) : null}
         </div>
 
-        {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
-          <div className="game-toast rejected">
-            {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
-          </div>
-        )}
         </div>
         </div>
         {/* ===== /BOTTOM STACK ===== */}

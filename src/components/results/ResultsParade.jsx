@@ -22,7 +22,7 @@ import { KitStamp } from '../kit/KitStamp.jsx';
 import { reduceMotion } from '../../lib/reduceMotion';
 import { rollDigits } from '../../juice/rollDigits.js';
 import { scoreTick, stampThud } from '../../juice/audio.js';
-import { formatNum } from '../../format';
+import { formatNum, formatRank } from '../../format';
 import { gemsLedgerSince } from '../../progress/gemsCore.js';
 import { peekToday } from '../../progress/contracts/bus.js';
 import { getStreak } from '../../progress/streak.js';
@@ -148,7 +148,7 @@ function LeagueRow({ row }) {
       <span className="rp-main">
         <span className="rp-k"><b className="rp-tier">BOARD</b>{' '}▲{formatNum(row.from - row.to)}</span>
       </span>
-      <span className="rp-n rp-place" data-from={`#${formatNum(row.from)}`} data-to={`#${formatNum(row.to)}`}>#{formatNum(row.to)}</span>
+      <span className="rp-n rp-place" data-from={formatRank(row.from)} data-to={formatRank(row.to)}>{formatRank(row.to)}</span>
       {row.move && row.move.dir === 'up' ? <span className="rp-done"><span className="rp-chip rp-chip--promo">PROMOTED</span></span> : null}
     </>
   );
@@ -231,7 +231,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       // SAVE YOUR RANK (nov21): a guest PROMOTED into a new league is asked once (signInNudge.js caps it: 3 days between
       // asks, NOT NOW rests it a week). The quest nudge steps aside for that game; the tap opens the sign-in sheet.
       try {
-        if (league && league.move && league.move.dir === 'up' && guestAsk('parade', readSession())) n = { text: `SAVE YOUR #${formatNum(league.to)} · SIGN IN WITH GOOGLE`, signin: true };
+        if (league && league.move && league.move.dir === 'up' && guestAsk('parade', readSession())) n = { text: `SAVE YOUR ${formatRank(league.to)} · SIGN IN WITH GOOGLE`, signin: true };
       } catch { /* the quest nudge stays */ }
       let rows = [];
       try { rows = buildRows({ result, contract: contractRow(gemsSince), league }); } catch { rows = []; } // never a stuck card
