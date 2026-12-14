@@ -1,0 +1,28 @@
+/* GearsLockedPreview.css — the GEARS teaser's preview, on the locked-mode preview's panel (LockedPreviewDialog.css).
+   Static: the panel's own one-shot pop is the only motion. */
+.glp-fan { position: relative; height: 92px; margin: 0 auto 2px; width: 220px; }
+.glp-card {
+  position: absolute; top: 4px; width: 84px; height: 84px; left: 50%;
+  background: #0d0618; border: 3px solid #136e66; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+}
+.glp-card-0 { transform: translateX(-118%) rotate(-9deg); }
+.glp-card-1 { transform: translateX(-50%) translateY(-4px); z-index: 1; }
+.glp-card-2 { transform: translateX(18%) rotate(8deg); }
+.glp-gate {
+  margin-top: 16px; padding-top: 14px; border-top: 3px dashed #4a3b6b;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.glp-row {
+  padding: 10px 12px; background: #0d0618; border: 3px solid #000; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  display: flex; flex-direction: column; gap: 6px;
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #f3ecff;
+}
+.glp-row-k b { color: #ffe94a; }
+.glp-row-v { color: #2effe0; letter-spacing: 0.04em; }
+.glp-row-hint { color: #9c90b4; }
+.glp-bar { height: 12px; border: 2px solid #000; border-radius: 6px; background: #241238; overflow: hidden; }
+.glp-bar-fill { display: block; height: 100%; width: 100%; background: #2effe0; transform-origin: left center; }
+.glp-or { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-body); color: #9c90b4; letter-spacing: 0.2em; }
+/* the second path reads quieter: it is the fallback, not the next step */
+.glp-gate > .glp-row:last-child { box-shadow: none; border-color: #3d3150; }
+.glp-gate > .glp-row:last-child .glp-row-v { color: #9c90b4; }

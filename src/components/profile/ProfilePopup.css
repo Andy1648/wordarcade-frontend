@@ -134,7 +134,7 @@
 .pf-medal-k { font: 400 var(--fs-k16) 'Bungee', sans-serif; text-transform: uppercase; color: var(--pf-t); -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-align: center; white-space: nowrap; }
 @media (max-width: 760px) {
   .pf-medals { gap: 6px; }
-  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; }
+  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; left: 16%; right: 16%; }
   .pf-medal-k { font-size: var(--fs-k14); white-space: normal; }
 }
 @media (min-width: 761px) and (max-height: 700px) {
@@ -152,8 +152,15 @@
   .pf { padding: 12px 14px; max-height: calc(100dvh - 24px); }
   .pf-scrim { padding: 12px; }
   .pf-head { margin-bottom: 6px; }
-  .pf-body { gap: 12px; }
-  .pf-left .hs { max-width: 210px; }
+  .pf-body { gap: 10px; }
+  /* dec13: the hero stays the biggest thing (> 55% of the card, e2e/customize-fit) — a full account (long bio) still fits
+     (e2e/profile-pass) because the medals step down and the bio's EDIT joins its label row instead of a row of its own */
+  .pf-left .hs { max-width: 206px; }
+  .pf-medal-disc { width: min(92px, 100%); }
+  .pf .pc-bio.is-mine:not(.is-editing) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-k { grid-row: 1; grid-column: 1; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-btn { grid-row: 1; grid-column: 2; justify-self: end; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-t { grid-column: 1 / -1; }
 }
 /* a short phone (360x640): the hero stands beside its name + CUSTOMIZE — on a taller phone it stays on top, the biggest thing */
 @media (max-width: 760px) and (max-height: 720px) {

@@ -399,7 +399,10 @@ function Flipbook({ id, F, live }) {
 }
 
 /** `keepFrames`: render the flipbook's resting frame even while not live (a picker card that goes live on hover keeps its node). */
-export default function CastArt({ id, pose = 'hero', className = '', artRef, alt = '', live = true, keepFrames = false, ...rest }) {
+// `sizes` (dec13 image weight): a caller that draws the hero small (Word Race's lane runners, ~36px) passes its drawn width
+// and the HERO pose gets a srcset with the 160px /cast/sm copy - a 1x / 2x screen stops fetching the 512px art
+const smallSet = (src, pose, sizes) => (sizes && pose === 'hero' && /^\/cast\/[a-z-]+-hero\.webp$/.test(src) ? { srcSet: `${src.replace(/^\/cast\//, '/cast/sm/')} 160w, ${src} 512w`, sizes } : null);
+export default function CastArt({ id, pose = 'hero', className = '', artRef, alt = '', live = true, keepFrames = false, sizes = null, ...rest }) {
   const rarity = rarityOf(heroById(id));
   const F = live || keepFrames ? castFrames(id, pose) : null;
   if (F) {
@@ -410,12 +413,12 @@ export default function CastArt({ id, pose = 'hero', className = '', artRef, alt
     );
   }
   const L = castLayers(id, pose) || (rarity.tier ? {} : null);
-  if (!L) return <img ref={artRef} className={className} src={castSrc(id, pose)} width="512" height="512" alt={alt} draggable="false" {...rest} />;
+  if (!L) return <img ref={artRef} className={className} src={castSrc(id, pose)} {...smallSet(castSrc(id, pose), pose, sizes)} width="512" height="512" alt={alt} draggable="false" {...rest} />;
   const slots = flagDefaultOn('props') ? L.slots || [] : [];
   return (
     <span ref={artRef} className={`${className} cast-layered`} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : 'true'} {...rest}>
       {slots.filter((sp) => sp.under).map((sp) => <Slot key={sp.slot} sp={sp} />)}
-      <img className="cast-body" src={L.base || castSrc(id, pose)} width="512" height="512" alt="" draggable="false" />
+      <img className="cast-body" src={L.base || castSrc(id, pose)} {...smallSet(L.base || castSrc(id, pose), pose, sizes)} width="512" height="512" alt="" draggable="false" />
       {slots.filter((sp) => !sp.under).map((sp) => <Slot key={sp.slot} sp={sp} />)}
       {L.gum ? <Gum box={L.gum} live={live} /> : null}
       {L.act ? <Streams act={L.act} sprites={L.sprites} rarity={rarity} live={live} /> : null}

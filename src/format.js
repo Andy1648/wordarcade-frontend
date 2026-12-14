@@ -50,6 +50,17 @@ for (let n = 10; n <= 101; n += 1) SUFFIXES.push(illionName(n)); // up to 1e306 
 export { SUFFIXES };
 
 /** Group the integer part in threes: 1234567 → "1,234,567". */
+/**
+ * A BOARD RANK: "#10,650", exact and grouped, never abbreviated (dec13 end-strip). A rank is a PLACE, not a quantity: past
+ * 9,999 formatNum turned #10,650 and the two rows under it into three identical "#10.7K"s. A million and past falls back to
+ * the compact form (the board is ~10.7K rows; that never happens).
+ */
+export function formatRank(n) {
+  const r = Math.floor(Number(n));
+  if (!Number.isFinite(r) || r < 1) return '#?';
+  return '#' + (r < 1e6 ? grouped(r) : formatNum(r));
+}
+
 export function grouped(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, THIN);
 }
