@@ -63,8 +63,14 @@ test('renderRequest: /daily/answers is real HTML for the latest finished day; to
   const r = await renderRequest({ path: '/daily/answers', nowMs: t, tallies: async () => null, dataJson: DATA });
   assert.equal(r.status, 200);
   assert.match(r.headers['Cache-Control'], /s-maxage=3600/);
-  assert.match(r.body, /<title>Daily Blitz #296 answers — Oct 23 \| TYPE A WORD<\/title>/);
+  // the evergreen page gets its own title (the dated /daily/296 page says the same day — no duplicate titles)
+  assert.match(r.body, /<title>Today's Daily Blitz answers \(#296, Oct 23\) \| TYPE A WORD<\/title>/);
   assert.match(r.body, /<link rel="canonical" href="https:\/\/typeaword.com\/daily\/answers" \/>/);
+  const desc = r.body.match(/name="description" content="([^"]*)"/)[1];
+  assert.ok(desc.length <= 160, `description ${desc.length} chars`);
+  const dated = await renderRequest({ path: '/daily/296', nowMs: t, tallies: async () => null, dataJson: DATA });
+  assert.match(dated.body, /<title>Daily Blitz #296 answers — Oct 23 \| TYPE A WORD<\/title>/);
+  assert.ok(dated.body.match(/name="description" content="([^"]*)"/)[1].length <= 160);
   assert.match(r.body, /property="og:title" content="Daily Blitz #296 answers — Oct 23"/);
   assert.match(r.body, /application\/ld\+json/);
   assert.match(r.body, /href="\/longshot">PLAY TODAY'S LONGSHOT/); // DAILY BLITZ's pages point at LONGSHOT

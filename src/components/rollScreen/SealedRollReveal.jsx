@@ -37,6 +37,7 @@ import { tierRank } from '../../progress/markRollsCore';
 import { sndRollTell, sndRollCharge, sndShardBurst, sndRollSting, sndReelTick, sndRevealFlip, sndRevealRise, sndCutStamp } from '../../audio/rollSounds';
 import { sndWordRejected } from '../../audio/gameSounds';
 import { kitPlay } from '../kit/motion';
+import { KitCloseButton } from '../kit/KitButton.jsx';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import VesselArt, { vesselArt, SHARD_ART, VESSEL_ART } from './VesselArt';
 import { holdBeats } from '../../hooks/useBeatSync';
@@ -93,7 +94,9 @@ const EASE_OUT = 'cubic-bezier(.2,.8,.3,1)';
 const heroSize = () => {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1366;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-  const v = Math.round(Math.max(200, Math.min(vh * 0.5, vw * 0.88, 520)));
+  // the stage is the pod (1.34 v) + the floor word, the chip and the button (~250px): it must fit the height, or the floor
+  // word ran off the top (dec12 gears pass: 1366x625)
+  const v = Math.round(Math.max(200, Math.min(vh * 0.5, vw * 0.88, 520, (vh - 250) / 1.34)));
   const card = Math.round(v * 0.6);
   return { v, card, pod: Math.round(card * 1.63 + v * 0.36), rim: Math.round(v * 0.63), k: v / 250 };
 };
@@ -340,7 +343,7 @@ export default function SealedRollReveal({ ticket, onDone }) {
       onPointerMove={stopMenuPointer}
       onMouseMove={stopMenuPointer}
     >
-      {canClose ? <button type="button" className="srr-x" ref={closeRef} onClick={close} aria-label="Close" data-testid="sealed-roll-close">✕</button> : null}
+      {canClose ? <KitCloseButton className="srr-x" ref={closeRef} onClick={close} ariaLabel="Close" data-testid="sealed-roll-close" /> : null}
       <div className="srr-flash" ref={flashRef} aria-hidden="true" />
       <div className="srr-stage" ref={stageRef}>
         <div className={`srr-floor${vTier === 'legendary' ? ' is-long' : ''}`}>{ticketLabel(floor)}</div>
