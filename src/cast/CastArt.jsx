@@ -7,7 +7,7 @@
 // reduce-motion = the resting small bubble.
 import { useEffect, useRef } from 'react';
 import { castSrc, castLayers, castFrames, heroById } from './cast.js';
-import { kitPlay } from '../components/kit/motion.js';
+import { kitPlay, kitStop } from '../components/kit/motion.js';
 import { flagDefaultOn } from '../lib/featureFlags.js';
 import './CastArt.css';
 
@@ -345,36 +345,57 @@ function Slot({ sp }) {
 }
 
 /** `live` = run the prop streams (the big showcase / podium / in-game seat); false = the static resting look (thumbnails). */
-/** FLIPBOOK (cast.js CAST_FRAMES): the frames stacked, frame 0 resting visible. One play = each frame layer gets ONE
- *  finite opacity animation whose keyframes switch it on/off at its steps (step easing — hard swaps like a Flash
- *  timeline, nothing tweened); a timer re-arms the play after `rest`. Opacity only, nothing infinite, hidden tab
- *  skipped, reduce motion = frame 0 (kitPlay no-ops). */
+/** FLIPBOOK (cast.js CAST_FRAMES): the frames sit side by side on ONE strip inside a clipping window, frame 0 resting in
+ *  view. One play = ONE finite transform animation on the strip whose keyframes step it to each frame (step easing — hard
+ *  swaps like a Flash timeline, nothing tweened); a timer re-arms the play after `rest`.
+ *  dec12 (board-names: the board restyled 1,144 times in 3 s): it was 12 opacity animations, one per stacked frame layer.
+ *  Each was composited, but whenever the page draws a frame for anything else Blink brings every running animation's style
+ *  up to date — 12 nodes per hero per frame. Now it is 1 node per hero.
+ *  PIXEL-IDENTICAL: frame k sits k PITCHES to the right and the play moves the strip k pitches left. The pitch is the box
+ *  width rounded UP to whole device pixels (a ResizeObserver measures it, once per size — never in the play path), so the two
+ *  cancel exactly and every frame lands on frame 0's pixels (a fractional step, e.g. 100/12 % of a 142.69px box, resampled
+ *  the art). Transform only, nothing infinite, hidden tab skipped, reduce motion = frame 0 (kitPlay no-ops). */
 function Flipbook({ id, F, live }) {
-  const refs = useRef([]);
+  const winRef = useRef(null);
+  const stripRef = useRef(null);
+  const pitch = useRef(0);
   useEffect(() => {
-    if (!live) return undefined;
+    const win = winRef.current;
+    const strip = stripRef.current;
+    if (!live || !win || !strip || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => {
+      const dpr = window.devicePixelRatio || 1;
+      pitch.current = Math.ceil(e.contentRect.width * dpr) / dpr;
+      strip.style.setProperty('--pitch', `${pitch.current}px`);
+    });
+    ro.observe(win);
     const total = F.seq.reduce((t, [, ms]) => t + ms, 0);
     let t = 0;
     const play = () => {
-      if (document.visibilityState !== 'hidden') {
-        for (let k = 0; k < F.n; k++) {
-          const frames = [];
-          let at = 0;
-          for (const [f, ms] of F.seq) { frames.push({ offset: at / total, opacity: f === k ? 1 : 0, easing: 'step-end' }); at += ms; }
-          frames.push({ offset: 1, opacity: k === 0 ? 1 : 0 });
-          kitPlay(refs.current[k], frames, { duration: total, easing: 'linear' });
-        }
+      const p = pitch.current;
+      if (p && document.visibilityState !== 'hidden') {
+        const frames = [];
+        let at = 0;
+        for (const [f, ms] of F.seq) { frames.push({ offset: at / total, transform: `translateX(${-f * p}px)`, easing: 'step-end' }); at += ms; }
+        frames.push({ offset: 1, transform: 'translateX(0px)' });
+        kitPlay(strip, frames, { duration: total, easing: 'linear' });
       }
       t = setTimeout(play, total + F.rest);
     };
     t = setTimeout(play, 600 + Math.random() * 900);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); ro.disconnect(); kitStop(strip); }; // a hero that stops being live rests on frame 0, never mid-step
   }, [id, F, live]);
   // frame 0 is ALWAYS the same node (a card that turns live under the pointer must not swap the element being clicked);
   // the other frames mount only while live
-  return Array.from({ length: live ? F.n : 1 }, (_, k) => (
-    <img key={k} ref={(el) => { refs.current[k] = el; }} className={`cast-frame${k === 0 ? ' is-rest' : ''}`} src={`/cast/anim/${F.file}-${k}.webp`} width="512" height="512" alt="" draggable="false" />
-  ));
+  return (
+    <span ref={winRef} className="cast-window">
+      <span ref={stripRef} className="cast-strip">
+        {Array.from({ length: live ? F.n : 1 }, (_, k) => (
+          <img key={k} className={`cast-frame${k === 0 ? ' is-rest' : ''}`} style={k ? { '--k': k } : undefined} src={`/cast/anim/${F.file}-${k}.webp`} width="512" height="512" alt="" draggable="false" />
+        ))}
+      </span>
+    </span>
+  );
 }
 
 /** `keepFrames`: render the flipbook's resting frame even while not live (a picker card that goes live on hover keeps its node). */

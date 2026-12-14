@@ -153,9 +153,18 @@ export function renderAnswersPage(model, { nowMs = Date.now(), canonicalPath } =
   const live = newestLiveDay(nowMs);
   const latest = latestPublishedDay(nowMs);
   const path = canonicalPath || `/daily/${n}`;
-  const title = `Daily Blitz #${n} answers — ${shortDate(n)} | TYPE A WORD`;
-  const first = prompts.map((p) => p.name).join(', ');
-  const desc = `Daily Blitz #${n} (${longDate(n)}) answers: the most-said and the rarest answers for ${first}. Play ${MODE_NAME}, the rare-answer game, free.`;
+  // /daily/answers (the evergreen "today" page) and /daily/<n> show the same day: different titles + descriptions so
+  // search engines don't see two pages saying the same thing. Descriptions are kept under ~160 characters.
+  const evergreen = path === '/daily/answers';
+  const title = evergreen
+    ? `Today's Daily Blitz answers (#${n}, ${shortDate(n)}) | TYPE A WORD`
+    : `Daily Blitz #${n} answers — ${shortDate(n)} | TYPE A WORD`;
+  const names = prompts.map((p) => p.name);
+  let first = names.join(', ');
+  const lead = evergreen ? `Today's Daily Blitz answers (#${n}): most-said + rarest for ` : `Daily Blitz #${n} (${longDate(n)}): most-said + rarest answers for `;
+  const tail = `. Play ${MODE_NAME} free.`;
+  while (names.length > 1 && (lead + first + tail).length > 160) { names.pop(); first = `${names.join(', ')} and more`; }
+  const desc = lead + first + tail;
   const crowdLine = plays
     ? `${formatNum(plays)} players · % = share of players who gave that answer`
     : 'A quiet day — % are estimates (~) from how familiar each answer is';

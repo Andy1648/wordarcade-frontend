@@ -87,7 +87,7 @@ function Cover({ lang, onPlay, onBank, onCreate, onJoin }) {
           <span className="fr-visa-native">{L.native}</span>
           <span className="fr-visa-hello">{M.hello}</span>
         </div>
-        <div className={`sr-title sr-print${L.title.length > 11 ? ' fr-title-long' : ''}`} data-v={L.title}>
+        <div className={`sr-title sr-print${L.title.length > 11 ? ' fr-title-long' : ''}`} data-v={L.title} style={{ '--len': L.title.length }}>
           {first}&nbsp;{second}
         </div>
         <div className="fr-cover-actions">
