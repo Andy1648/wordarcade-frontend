@@ -7545,14 +7545,23 @@ html[data-beat='true'] .wb-belly {
    off the stage and onto SKIP (word-landing). */
 .wb-typing { display: contents; }
 @media (min-width: 900px) {
-  .game-stage--wb .wb-typing { display: block; position: relative; }
+  .game-stage--wb .wb-typing {
+    display: block; position: relative;
+    /* the typing row's own width (its max-width rule, against this same box) - the reject line finds the field's left edge from it */
+    --wb-row-w: min(calc(760px * var(--wb-k, 1)), calc(100% - 2 * (var(--wb-receipt-w) + var(--wb-receipt-gap))));
+  }
   .game-stage--wb .game-toast.rejected,
   .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
-    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
-    width: max-content; max-width: min(760px, 100%);
-    padding: 10px 28px;
-    transform: translateX(-50%) rotate(-1deg);
+    /* dec14 (main red: 8 seats at 1024-1366 leave ~11px between the last seat row and the field, so a line ABOVE the field sat
+       on two seat names): the line sits IN THE FIELD's own space. The field is always empty while it shows (a reject clears the
+       draft; the first keystroke dismisses the line), so it covers nothing - not a seat, not a plate, not SEND / SKIP (the
+       246px the two buttons + gaps take at every PC size are kept clear). Click-through to the field under it. */
+    position: absolute; left: calc(50% - var(--wb-row-w) / 2 + 8px); right: auto; top: 50%; bottom: auto; margin: 0; z-index: 4;
+    box-sizing: border-box; width: max-content; max-width: calc(var(--wb-row-w) - 262px);
+    padding: 6px 16px; line-height: 1.15; text-align: center; pointer-events: none;
+    transform: translateY(-50%) rotate(-1deg);
   }
+  .game-stage--wb .wb-typing:has(> .game-toast.rejected) .game-input::placeholder { color: transparent; }
 }
 
 /* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
