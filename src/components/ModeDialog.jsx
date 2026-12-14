@@ -222,12 +222,14 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
                   {[1, 2, 3].map((i) => <KitIcon key={i} name="gems" size={20} shadow={1} extras={false} className={i <= gemsLit ? 'is-lit' : 'is-dim'} />)}
                 </span>
               ) : null}
-              <span className="mode-dialog-pay-wins" data-testid="mode-dialog-wins">
+              {/* a FitText line (dec14): a big rate on a phone (CHAIN "BASE 62.5K / WORD" at 390) or a wide fallback font scales
+                  down to the plate instead of running "/ WORD" out of it; with room to spare it never scales */}
+              <FitText min={0.75} className="mode-dialog-pay-wins" data-testid="mode-dialog-wins">
                 <KitIcon name="wins" size={22} shadow={1} extras={false} />
                 {game.id === 'fuse' ? null : <span className="mode-dialog-pay-k">BASE</span>}
                 <b className="mode-dialog-pay-n">{formatRate(rateNow.rate)}</b>
                 <span className="mode-dialog-pay-k">/ WORD</span>
-              </span>
+              </FitText>
             </div>
 
             {modeKey === 'blitz' && (

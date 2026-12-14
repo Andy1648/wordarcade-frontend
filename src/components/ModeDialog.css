@@ -633,11 +633,21 @@
 .mode-dialog-pay-k { font-size: var(--fs-k16); color: #fff; }
 .mode-dialog-pay-n { font-size: var(--fs-k22); font-weight: 400; color: #FFE94A; }
 .mode-dialog-pay-wins { gap: 5px; }
+/* the WINS line is a FitText box (ModeDialog.jsx): it takes the plate's leftover width and its row (.fit-in) scales to it */
+.mode-dialog-pay-wins.fit-box { display: block; flex: 0 1 auto; min-width: 0; }
+.mode-dialog-pay-wins .fit-in { display: inline-flex; align-items: center; gap: inherit; vertical-align: middle; }
 /* BLITZ: the pack picker is sized to the pixel (e2e/blitz-pack-picker-fit), so the pay row TAKES the hook line's slot —
    plain (no plate), one text line tall; the picker says what the mode is */
 .mode-dialog-lower--blitz .mode-dialog-liner { display: none; }
 .mode-dialog-lower--blitz .mode-dialog-payrow { padding: 0; background: none; border: 0; box-shadow: none; }
 @media (max-width: 379px) { .mode-dialog-payrow { flex-wrap: wrap; } } /* 360 wide: the gems ride above the WINS line */
+/* PHONE (dec14): at 390 a big rate (CHAIN "BASE 62.5K / WORD") ran "/ WORD" 5px out of the plate (9px short of one row;
+   a wide fallback font, more). The plate trims its padding (10→6px) and the gems·WINS gap (10→6px):
+   12px back, the same one row (the WINS line keeps its 5px — its 3px stroke needs it); whatever is still short (a wide fallback font) the FitText line scales away. Wrapping instead
+   put even Word Bomb (an exact fit) on two lines. */
+@media (max-width: 560px) {
+  .mode-dialog-payrow { gap: 4px 6px; padding: 4px 6px; }
+}
 /* dec12 TABLET BAND (561–1366 wide AND ≥ 800 tall — a tablet, never a PC window or a phone): nowrap let
    "BASE 280.4 / WORD" spill 6–14px out of the plate wherever the gems + the line were wider than the column; there the two
    halves wrap as units. PC (1366x768) and phones keep their one row (design-audit-text #4). */

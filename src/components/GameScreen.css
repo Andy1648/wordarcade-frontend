@@ -2670,9 +2670,12 @@
 
 /* Loser's "GAME OVER" letters: each span wobbles forever, offset by an inline
    animation-delay so they fall out of sync. */
-.wobble-word { display: inline-block; white-space: nowrap; } /* a word never breaks between its letters */
+.wobble-word { display: inline-block; white-space: nowrap; margin-inline: -0.045em; } /* a word never breaks between its letters; the negative margin hands back the letters' outer margins, so only the gaps BETWEEN letters grow */
 .wobble-letter {
   display: inline-block;
+  /* each letter rocks ±3° and its box swings ~0.03em past each side (the box is taller than 1em) at the extreme, the neighbour the other way:
+     0.045em a side keeps the boxes apart at every wobble frame (dec14) — 3–4px at title size, the same look */
+  margin-inline: 0.045em;
   animation: letter-wobble 600ms ease-in-out infinite;
 }
 
