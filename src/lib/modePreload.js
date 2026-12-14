@@ -8,6 +8,7 @@
 // accept extension, results screens, music): those load after the first frame, as before. Each mode preloads once
 // per page; failures are swallowed (the press then loads it the normal way, with its own error handling).
 import { preloadersFor } from './chunkReload';
+import { holdMusicFor } from './musicGate';
 
 const SCREENS = {
   'word-bomb': ['RoomScreen', 'GameScreen'],
@@ -33,6 +34,8 @@ export function preloadMode(gameId) {
     for (const p of preloadersFor(SCREENS[gameId] || [])) jobs.push(Promise.resolve().then(p).catch(() => {}));
     if (DATA[gameId]) jobs.push(Promise.resolve().then(DATA[gameId]).catch(() => {}));
   } catch { /* a preload is only ever a head start */ }
+  // the menu music (1.6 MB) waits for these: on a slow link it would otherwise share the line with them
+  if (jobs.length) holdMusicFor(Promise.all(jobs));
   return jobs;
 }
 

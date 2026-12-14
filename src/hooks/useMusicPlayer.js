@@ -11,6 +11,7 @@
 // quiet (0.3) or ducked in-game (0.15). That's what makes the beat sync punchy.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { whenMusicMayLoad } from '../lib/musicGate';
 
 const DEFAULT_VOLUME = 0.3;
 
@@ -19,6 +20,16 @@ const DEFAULT_VOLUME = 0.3;
 // This only records the PREFERENCE — playback is still started solely from a user gesture (the splash
 // dismiss), so a persisted mute never causes anything to play on its own.
 const MUSIC_SRC = '/firecracker.mp3';
+
+// THE TRACK LOADS LATE (dec13, the in-game cold path). The gesture that starts the music used to point the element at the
+// 1.6 MB track at once; for a cold visitor that gesture is usually the press on a mode card, so on a slow link the music
+// downloaded alongside that mode's code and pushed back its first typeable frame (Fast 3G: the whole line for ~9 s).
+// Now the gesture plays a tiny SILENT clip, once — that is what unlocks the element for later playback (iOS needs the
+// play() inside the gesture) and wires the analyser — and the real track is attached when lib/musicGate.js opens (no
+// mode preload in flight, an idle slot). A muted player never downloads it at all until they unmute. Same file, same
+// loop, and the beat sync reads the live track exactly as before.
+// 2 ms of 8 kHz 8-bit silence (a 60-byte WAV): played once inside the gesture
+const SILENT = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgICA';
 const MUSIC_MUTE_KEY = 'taw.musicMuted';
 function readMusicMuted() {
   try {
@@ -72,8 +83,10 @@ export function useMusicPlayer() {
   // `preload = 'auto'` is kept — at creation time we genuinely do want the bytes.
   const ensureAudio = useCallback(() => {
     if (audioRef.current === null && typeof Audio !== 'undefined') {
-      const audio = new Audio(MUSIC_SRC);
-      audio.loop = true;
+      const audio = new Audio(SILENT);
+      // the silent unlock clip plays ONCE (a looping 50 ms clip restarts 20x a second — measured slower first frames);
+      // the real track loops
+      audio.loop = false;
       audio.volume = DEFAULT_VOLUME; // used until the gain node takes over
       audio.preload = 'auto';
       audioRef.current = audio;
@@ -86,6 +99,25 @@ export function useMusicPlayer() {
   // (and its src set) inside that same gesture, so this is belt-and-braces rather
   // than the thing that starts the fetch — but it stays correct either way.
   const loadedRef = useRef(false);
+  // the real track: attached once (lib/musicGate.js), wanted = the caller's last play()/pause()
+  const attachedRef = useRef(false);
+  const wantPlayRef = useRef(false);
+  const gateRef = useRef(null);
+  const scheduleAttach = useCallback(() => {
+    if (attachedRef.current || gateRef.current || mutedRef.current) return;
+    gateRef.current = whenMusicMayLoad(() => {
+      gateRef.current = null;
+      const audio = audioRef.current;
+      if (!audio || attachedRef.current || mutedRef.current) return;
+      attachedRef.current = true;
+      try {
+        audio.loop = true;
+        audio.src = MUSIC_SRC;
+        audio.load();
+      } catch { /* no-op */ }
+      if (wantPlayRef.current) audio.play().catch(() => {});
+    });
+  }, []);
 
   // Push the current intended/muted volume to wherever loudness is controlled:
   // the gain node once the graph exists, otherwise the bare element.
@@ -101,6 +133,10 @@ export function useMusicPlayer() {
   // Tear down on unmount so we never leak a playing element / audio context.
   useEffect(() => {
     return () => {
+      if (gateRef.current) {
+        gateRef.current();
+        gateRef.current = null;
+      }
       if (fadeRef.current) {
         clearInterval(fadeRef.current);
         fadeRef.current = null;
@@ -225,6 +261,8 @@ export function useMusicPlayer() {
     // playback AND is the first moment the bytes are actually wanted.
     const audio = ensureAudio();
     if (!audio) return;
+    wantPlayRef.current = true;
+    scheduleAttach();
     // First gesture: start fetching the track now (preload='none' deferred it from mount).
     if (!loadedRef.current) {
       loadedRef.current = true;
@@ -245,9 +283,10 @@ export function useMusicPlayer() {
       // Autoplay blocked (no gesture yet) - stay silent and try again later.
       setIsPlaying(false);
     }
-  }, [ensureAudio, ensureAnalyser, applyVolume]);
+  }, [ensureAudio, ensureAnalyser, applyVolume, scheduleAttach]);
 
   const pause = useCallback(() => {
+    wantPlayRef.current = false;
     const audio = audioRef.current;
     if (!audio) return;
     try {
@@ -285,8 +324,10 @@ export function useMusicPlayer() {
     const audio = audioRef.current;
     if (!nowMuted && (!audio || audio.paused)) {
       play();
+    } else if (!nowMuted) {
+      scheduleAttach(); // playing the silent unlock clip while muted: now the track may load
     }
-  }, [applyVolume, play]);
+  }, [applyVolume, play, scheduleAttach]);
 
   // Smoothly ramp the intended volume to `target` over `ms` (used to fade the
   // music in after the splash). A new fade cancels any in-flight one.
