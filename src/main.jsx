@@ -34,6 +34,7 @@ import './theme/arcane.css'
 import './theme/artSlots.css'
 import { initTheme } from './theme/themes'
 import { initReduceMotion } from './lib/reduceMotion'
+import { initShadeCheck } from './lib/shadeCheck'
 import { installArtLoad } from './lib/artLoad'
 import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
@@ -91,6 +92,7 @@ try { initTheme() } catch { /* never block startup */ }
 // REDUCE MOTION: the in-game toggle owns data-reduce-motion. index.html's one-line inline script sets it
 // pre-paint (so a player who turned it on never sees a frame of motion); this is the fallback.
 try { initReduceMotion() } catch { /* never block startup */ }
+try { initShadeCheck() } catch { /* never block startup */ } // Google Fonts failed: the Shade extrude steps aside
 
 // ---- Third-party boot (perf/first-load): NOTHING third-party runs on the critical path. ----
 // Sentry's init and PostHog both start from ONE idle callback scheduled after the window 'load'

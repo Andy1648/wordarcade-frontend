@@ -2670,6 +2670,7 @@
 
 /* Loser's "GAME OVER" letters: each span wobbles forever, offset by an inline
    animation-delay so they fall out of sync. */
+.wobble-word { display: inline-block; white-space: nowrap; } /* a word never breaks between its letters */
 .wobble-letter {
   display: inline-block;
   animation: letter-wobble 600ms ease-in-out infinite;
