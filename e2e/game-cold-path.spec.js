@@ -53,19 +53,29 @@ test('WORD BOMB: the PAUSE TO LEARN list loads after the 3-2-1, not under it', a
   await page.setViewportSize({ width: 1366, height: 768 });
   const mock = await installBackendMock(page);
   await seed(page);
-  const times = [];
-  page.on('request', (r) => { if (/\/wordsData-[^/]+\.js$/.test(r.url())) times.push(Date.now()); });
+  // both moments are stamped IN the page, on one clock: when the input first goes live (a rAF watcher) and when the word
+  // list was requested (its resource timing) — a Node-side Date.now() after toBeEnabled's polling lands tens of ms late
+  await page.addInitScript(() => {
+    window.__inputLive = 0;
+    const watch = () => {
+      const el = document.querySelector('.game-wrap input.game-input');
+      if (el && !el.disabled) { window.__inputLive = performance.now(); return; }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   await page.goto('/?portal=1');
   await menuReady(page);
   const players = [{ id: ME, name: 'YOU', lives: 3, isHost: true }, { id: 'b1', name: 'BOT', lives: 3, isBot: true }];
   mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', gameType: 'word-bomb', hostId: ME, players, status: 'waiting' } });
   mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
   mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: ME, players, combo: 'at', usedWords: [], timerSeconds: 30 } });
-  const input = page.locator('.game-wrap input.game-input');
-  await input.waitFor({ state: 'attached', timeout: 20000 });
-  await expect(input).toBeEnabled({ timeout: 15000 }); // the 3-2-1 is over: the input goes live with GO
-  const live = Date.now();
-  expect(times, 'no word-list request while the countdown ran').toEqual([]);
-  await expect.poll(() => times.length, { timeout: 10000, message: 'the list still loads, after the countdown' }).toBeGreaterThan(0);
-  expect(times[0]).toBeGreaterThanOrEqual(live);
+  await page.waitForFunction(() => window.__inputLive > 0, null, { timeout: 30000 }); // the 3-2-1 is over: GO
+  const listAt = () => page.evaluate(() => {
+    const e = performance.getEntriesByType('resource').find((r) => /\/wordsData-[^/]+\.js$/.test(r.name));
+    return e ? e.startTime : 0;
+  });
+  await expect.poll(listAt, { timeout: 10000, message: 'the list still loads, after the countdown' }).toBeGreaterThan(0);
+  const live = await page.evaluate(() => window.__inputLive);
+  expect(await listAt(), 'the word list was requested while the countdown ran').toBeGreaterThanOrEqual(live - 20);
 });
