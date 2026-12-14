@@ -217,8 +217,11 @@ html[data-view='game'] .wall-beat-bright {
 /* ============================================================= */
 
 /* Purely ADDITIVE motion: three depth layers that offset by a smoothed,
-   cursor-driven amount. --mx / --my are each normalised to -1..1 and lerped in
-   JS (WallScene.jsx), so the layers glide and lag rather than snapping 1:1.
+   cursor-driven amount, normalised to -1..1 and lerped in JS (WallScene.jsx), so
+   the layers glide and lag rather than snapping 1:1. The rules below are the REST
+   pose (no --mx / --my is ever set any more = 0); while gliding, JS writes the same
+   transform inline on each layer (dec12 perf: a custom property on the scene root
+   restyled all ~410 wall nodes per frame). Keep the two in step.
    Deeper layers move LESS and OPPOSITE the cursor; the foreground moves MOST
    and WITH it, which reads as depth when you move around the scene.
 

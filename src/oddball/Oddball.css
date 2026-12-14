@@ -313,3 +313,9 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
   .ob-title h1 { font-size: calc(var(--fs-hero) * 1.9); }
   .ob-root .ob-title p { margin: 22px auto 12px; }
 }
+
+/* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11): the line above the field already sat right; its box is now its words,
+   not a 900px strip, so it reads as the field's own note like every other mode's. */
+@media (min-width: 900px) {
+  .ob-root .ob-msg { width: fit-content; max-width: 100%; margin-inline: auto; }
+}

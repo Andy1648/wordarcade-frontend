@@ -31,6 +31,22 @@ export function loadRarityIndex() {
 }
 
 // Whether the index has finished loading (mainly for diagnostics/tests).
+// COLD LOAD (dec12): the boot-time WARM-UP. The index is a 240 KB chunk (100 KB on the wire) plus a Map build;
+// fetched at mount it shared a slow link and a slow CPU with the menu's own first paint. Nothing on the menu needs
+// it early (menu words only pop a cosmetic band), and a game word that lands before it routes through
+// whenRarityReady, which starts the load itself. So the warm-up waits for the page's load event + an idle slot.
+let preloadQueued = false;
+export function preloadRarityIndex() {
+  if (index || loading || preloadQueued) return;
+  preloadQueued = true;
+  const go = () => {
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback : (fn) => setTimeout(fn, 200);
+    idle(() => { loadRarityIndex(); }, { timeout: 2500 });
+  };
+  if (typeof document === 'undefined' || document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+}
+
 export function isRarityIndexLoaded() {
   return index instanceof Map;
 }
