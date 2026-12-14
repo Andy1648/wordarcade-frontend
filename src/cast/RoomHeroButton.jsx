@@ -10,6 +10,10 @@ import { mainFaceSrc } from './mainFace.js';
 import './RoomHeroButton.css';
 
 const RoomHeroPicker = lazy(() => import('./RoomHeroPicker.jsx'));
+// dec13 image weight: a seat draws its hero <= 96px wide (the v2 lobby's full-body stand-in) — a 1x screen takes the 160px
+// small copy (/cast/sm, ~11 KB) instead of the 512px art (~60 KB); a 2x / 3x screen still picks the 512
+const seatSet = (src) => `${src.replace(/^\/cast\//, '/cast/sm/')} 160w, ${src} 512w`;
+const SEAT_SIZES = '96px';
 
 export default function RoomHeroButton({ onPicked }) {
   const [open, setOpen] = useState(false);
@@ -24,7 +28,7 @@ export default function RoomHeroButton({ onPicked }) {
   return (
     <>
       <button type="button" className="rh-btn" onClick={() => setOpen(true)} aria-label="Change your hero" data-testid="room-hero">
-        <img src={face} alt="" aria-hidden="true" draggable="false" />
+        <img src={face} srcSet={seatSet(face)} sizes={SEAT_SIZES} alt="" aria-hidden="true" draggable="false" />
       </button>
       {open ? createPortal(
         <div className="rh-scrim" role="presentation" onClick={() => setOpen(false)}>
@@ -39,11 +43,11 @@ export default function RoomHeroButton({ onPicked }) {
   );
 }
 
-/** Another player's hero in their seat (not a button). An id the client doesn't know falls back to a cast hero. */
+/** Another player's hero in their seat (not a button). An id the client doesn't know (or none) shows BOMB. */
 export function SeatHero({ id }) {
   return (
     <span className="rh-btn is-static" aria-hidden="true">
-      <img src={mainFaceSrc(id || 'riot')} alt="" draggable="false" />
+      <img src={mainFaceSrc(id || 'bomb')} srcSet={seatSet(mainFaceSrc(id || 'bomb'))} sizes={SEAT_SIZES} alt="" draggable="false" />
     </span>
   );
 }

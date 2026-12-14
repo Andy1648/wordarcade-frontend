@@ -1,5 +1,6 @@
 // App.jsx
 import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense } from 'react';
+import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
@@ -18,12 +19,6 @@ import { raceReducer } from './race/raceState';
 import { WORD_RACE_ID } from './race/config';
 import { bankRaceWord } from './race/racePayout';
 import { recentPace, recordPace } from './race/racePace';
-// MINER (Andy oct26, replaced DAILY BLITZ): quick-match board + lobby, lazy like the race's.
-const MinerScreen = lazyWithReload(() => import('./miner/MinerScreen'), 'MinerScreen');
-const MinerLobby = lazyWithReload(() => import('./miner/MinerLobby'), 'MinerLobby');
-import { minerReducer } from './miner/minerState';
-import { MINER_ID } from './miner/config';
-import { bankMinerAnswer } from './miner/minerPayout';
 import WallScene from './components/WallScene';
 import TimerOver from './frenzy/TimerOver';
 import TransitionOverlay from './components/TransitionOverlay';
@@ -39,7 +34,12 @@ const LeaderboardScreen = lazyWithReload(() => import('./components/LeaderboardS
 const ShopScreen = lazyWithReload(() => import('./components/ShopScreen'), 'ShopScreen');
 // SAT RUSH (solo, flag-gated). Lazy like the other off-first-paint screens.
 const SatRushGame = lazyWithReload(() => import('./satRush/SatRushGame'), 'SatRushGame');
-const DailyBlitzGame = lazyWithReload(() => import('./dailyBlitz/DailyBlitzGame'), 'DailyBlitzGame');
+// ODDBALL (dec6, replaced MINER): the solo rare-answer game — TODAY'S 6 + ENDLESS, client-side, no room/WebSocket.
+const OddballGame = lazyWithReload(() => import('./oddball/OddballGame'), 'OddballGame');
+// ...and ODDBALL in a ROOM (dec9): server-judged, 2-8 players, on the existing rooms.
+const OddballLobby = lazyWithReload(() => import('./oddball/OddballLobby'), 'OddballLobby');
+const OddballVersus = lazyWithReload(() => import('./oddball/OddballVersus'), 'OddballVersus');
+import { oddReducer } from './oddball/versusState.js';
 // CHAIN / FUSE (solo word modes, flag-gated). Lazy — the 357KB word chunk they pull
 // must never touch the menu's first paint.
 const ChainGame = lazyWithReload(() => import('./solo/ChainGame'), 'ChainGame');
@@ -79,7 +79,8 @@ import { useOverlays } from './hooks/useOverlays';
 import { useRoom } from './hooks/useRoom';
 import { useProgressionEvents } from './hooks/useProgressionEvents';
 import { canonicalPathForView, MENU_PATHS, hasStickyQuery, viewIntentFromPath } from './router';
-import { DAILY_BLITZ_LAUNCH, DAILY_BLITZ_VIEW } from './dailyBlitz/launch.js';
+import { ODDBALL_LAUNCH, ODDBALL_VIEW, ODDBALL_ID } from './oddball/launch.js';
+import { MODE_NAME } from './oddball/name.js';
 import { useMusicPlayer } from './hooks/useMusicPlayer';
 import { useBeatSync } from './hooks/useBeatSync';
 import { useSoundEffects } from './hooks/useSoundEffects';
@@ -122,7 +123,7 @@ import { makeLuckyOracle, luckyReward, randomSeed } from './progress/luck';
 import { recordAcceptedWord } from './progress/collection';
 import { noteWord, noteSession, noteLucky } from './progress/records';
 import { markComboKeep, markRarityStep } from './progress/marks';
-import { loadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
+import { preloadRarityIndex, rarityOf, isRarityIndexLoaded, whenRarityReady } from './progress/rarityIndex';
 import { bumpRarity } from './progress/rarity';
 import {
   saveDailyState,
@@ -148,9 +149,11 @@ const RESOLVING_TYPES = new Set([
   'round_start',
   'error',
 ]);
-import { Analytics } from '@vercel/analytics/react';
 import './Transitions.css';
 import { reduceMotion } from './lib/reduceMotion';
+import LinkArrival from './components/linkArrival/LinkArrival.jsx';
+import { readArrival, packCheckoutPending } from './components/linkArrival/arrival.js';
+import { PAYMENTS_ON } from './payments/flag.js';
 
 // Kill-feed flavor lines shown when a player is eliminated (their last life is
 // lost). `{player}` is replaced with the eliminated player's name. FNF/Newgrounds
@@ -254,14 +257,19 @@ const LAUNCH_INTENT = (() => {
     satrush: params.get('satrush') === '1',
     play: PRESELECTABLE_GAMES.includes(play) ? play : null,
     race: play === 'race', // /race/play (challenge link) -> the EXISTING race quick match, below
-    miner: play === 'miner', // /miner/play (and the retired /daily) -> CREATE a MINER room, below
   };
 })();
 
 // This page load came in on a room-mode deep link. Read at module load with the flags above,
 // because it describes how the SESSION started. Mutually exclusive with the CrazyGames entry
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
+const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
+
+// ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
+// LinkArrival screen says so over the menu until it shows up. Read once here, before anything tidies the address.
+const PAID_RETURN = PAYMENTS_ON && typeof window !== 'undefined' && /[?&]paid=[01](?:&|$)/.test(window.location.search);
+const ARRIVAL = CG_ENTRY ? null : readArrival({ join: LAUNCH_INTENT.join, race: LAUNCH_INTENT.race, payments: PAYMENTS_ON, packPending: packCheckoutPending() });
 
 // Any launch intent (portal embed, invite link, daily link, SAT Rush link) skips
 // the intro.
@@ -271,8 +279,8 @@ const SKIP_INTRO =
   LAUNCH_INTENT.daily ||
   LAUNCH_INTENT.satrush ||
   LAUNCH_INTENT.race ||
-  LAUNCH_INTENT.miner ||
-  DAILY_BLITZ_LAUNCH || // /daily (DAILY BLITZ share links)
+  PAID_RETURN || // back from Stripe: the payment's news, not a splash
+  ODDBALL_LAUNCH || // /oddball (share links) + the retired /miner and /daily paths
   !!VS_BOT_LAUNCH || // /word-bomb/play, /category-blitz/play
   SOLO_LAUNCH.chain ||
   SOLO_LAUNCH.fuse ||
@@ -295,7 +303,7 @@ const INITIAL_VIEW = (() => {
   if (SOLO_LAUNCH.chain) return CHAIN_VIEW;
   if (SOLO_LAUNCH.fuse) return FUSE_VIEW;
   if (LAUNCH_INTENT.satrush) return SAT_RUSH_VIEW;
-  if (DAILY_BLITZ_LAUNCH) return DAILY_BLITZ_VIEW;
+  if (ODDBALL_LAUNCH) return ODDBALL_VIEW;
   return 'home';
 })();
 
@@ -556,7 +564,7 @@ function App() {
   // Preload the rarity rank index once (its own lazy chunk) so word-value scoring is ready by the
   // time play starts. Idempotent + single-flight; a failed load degrades to all-COMMON (×1).
   useEffect(() => {
-    loadRarityIndex();
+    preloadRarityIndex(); // after load + idle (dec12 cold load); an early game word waits via whenRarityReady
     // WORD SENSE was deleted (feat/cut-secrets-rarity). Anyone who bought tiers gets the full
     // purchase price back on this boot, once, silently — see progress/wordSenseRefund.js for why
     // it is silent and why it is safe to call on every load.
@@ -683,9 +691,23 @@ function App() {
   const categoryTotalsRef = useRef({});
 
   // Invite-link arrival: true from load until the ?join= room answers (join
-  // lands -> room_update, or fails -> error). Drives the JOINING ROOM banner
-  // so a cold backend (30-60s Render spin-up) doesn't read as a dead link.
-  const [linkJoinPending, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // lands -> room_update, or fails -> error). It used to drive a JOINING ROOM pill; the
+  // arrival screen (`arrival`, below) says it now, so only the setter's bookkeeping remains.
+  const [, setLinkJoinPending] = useState(!!LAUNCH_INTENT.join);
+  // ARRIVAL (dec12): the link's promise on screen (LinkArrival) — dropped once the view leaves the menu (the room / race
+  // arrived), kept with an `error` if the server refuses it, closed by the player otherwise. Cosmetic: never gates a view.
+  const [arrival, setArrival] = useState(ARRIVAL);
+  // the room / race arrived (the live view left the menu): its promise is kept, the arrival screen goes
+  useEffect(() => {
+    if (view !== 'home') setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') ? null : a));
+  }, [view]);
+  const closeArrival = useCallback(() => {
+    setArrival(null);
+    try { // a cancelled checkout's ?paid=0 leaves the bar (a reload does not say it again); payReturn tidies ?paid=1
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('paid')) { u.searchParams.delete('paid'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash); }
+    } catch { /* cosmetic */ }
+  }, []);
 
   // Reconnect gate for useWebSocket. feat/reconnect: auto-reconnect is now ALWAYS allowed — a
   // mid-session drop (school-wifi blip) should try to come back, not instantly kill the game. The
@@ -805,6 +827,7 @@ function App() {
     goToSatRush,
     goToChain,
     goToFuse,
+    goToOddball,
   } = useOverlays({ view, setView, sound, gameType });
 
   // Room/lobby concern (refactor/app-split step 2). App keeps `room` (read by playerColors above),
@@ -829,6 +852,7 @@ function App() {
     watchingRef,
     goToLobby,
     handleOpenBrowser,
+    browseMode,
     handleRefreshPublicRooms,
     handleJoinPublicRoom,
     handleWatchPublicRoom,
@@ -1036,7 +1060,7 @@ function App() {
       else if (intent === 'sat-rush') goToSatRush();
       else if (intent === 'chain') goToChain();
       else if (intent === 'fuse') goToFuse();
-      else if (intent === DAILY_BLITZ_VIEW) setView(DAILY_BLITZ_VIEW);
+      else if (intent === ODDBALL_VIEW) setView(ODDBALL_VIEW);
       // null intent (/room/*, etc.): leave the app as-is.
     };
     window.addEventListener('popstate', onPop);
@@ -1083,13 +1107,9 @@ function App() {
   // has banked through the wins pipeline (race/racePayout.js), shown on the board + results.
   const [race, dispatchRace] = useReducer(raceReducer, null);
   const [raceEarned, setRaceEarned] = useState({ wins: 0, xp: 0 });
+  // ODDBALL rooms: the odd_* frames reduce into ONE state object (oddball/versusState.js), same rule as the race's.
+  const [oddRoom, dispatchOdd] = useReducer(oddReducer, null);
   const raceMyWordsRef = useRef(0); // my accepted words this race (the payout gate's count)
-  // MINER: the miner_* frames reduce into ONE state object (miner/minerState.js), dispatched from the FIFO
-  // drain like the race's. minerEarned is what THIS dig banked (miner/minerPayout.js, the Blitz rails).
-  const [miner, dispatchMiner] = useReducer(minerReducer, null);
-  const [minerEarned, setMinerEarned] = useState({ wins: 0 });
-  const minerWordsRef = useRef(0); // my accepted answers this dig (the payout gate's count)
-  const minerWeightRef = useRef(0); // their summed ore weight (the banked unit)
   // H4 WINNER PAYS: the inputs winnerPayout() needs at game over, as refs so the drain reads them
   // live. Per-game wins banked (Blitz / RACE — WB reads its round ledger), WB valid words per player
   // id (the same attribution the feed uses), the RACE start time, every bot id the roster has shown,
@@ -1216,26 +1236,9 @@ function App() {
       }
     }
 
-    // MINER frames: reduce into the miner state, and bank MY accepted answers right here (each drained frame
-    // is processed exactly once, so an answer can never double-pay). miner_result only ever reaches its sender.
-    if (typeof lastMessage.type === 'string' && lastMessage.type.startsWith('miner_')) {
-      dispatchMiner({ frame: lastMessage, now: Date.now() });
-      const mp = lastMessage.payload || {};
-      if (lastMessage.type === 'miner_start') {
-        minerWordsRef.current = 0;
-        minerWeightRef.current = 0;
-        setMinerEarned({ wins: 0 });
-      } else if (lastMessage.type === 'miner_result' && mp.accepted) {
-        const paid = bankMinerAnswer({
-          answer: mp.answer,
-          ore: mp.ore,
-          prevWords: minerWordsRef.current,
-          prevWeight: minerWeightRef.current,
-        });
-        minerWordsRef.current += 1;
-        minerWeightRef.current = paid.nowWeight;
-        if (paid.wins > 0) setMinerEarned((e) => ({ wins: e.wins + paid.wins }));
-      }
+    // ODDBALL room frames: the screen banks my accepted answers (each verdict has its own seq, so none pays twice)
+    if (typeof lastMessage.type === 'string' && lastMessage.type.startsWith('odd_')) {
+      dispatchOdd({ frame: lastMessage, now: Date.now() });
     }
 
     if (lastMessage.type === 'connected') {
@@ -1991,6 +1994,8 @@ function App() {
       }
       setServerError(friendlyError(lastMessage.payload.message));
       setLinkJoinPending(false); // if a link join was in flight, it just failed
+      // a link's join / race the server refused: the arrival screen says why (and offers the menu) instead of vanishing
+      { const why = friendlyError(lastMessage.payload.message); setArrival((a) => (a && (a.kind === 'join' || a.kind === 'race') && !a.error ? { ...a, error: why } : a)); }
       // SPECTATE: a refused watch (the game ended / too many watchers) leaves us where we were, not watching.
       if (lastMessage.payload.context === 'spectate_room') {
         watchingRef.current = null;
@@ -2101,7 +2106,7 @@ function App() {
       return;
     }
     if (wsStatus !== 'open') return;
-    if (!LAUNCH_INTENT.join && !LAUNCH_INTENT.daily && !LAUNCH_INTENT.race && !LAUNCH_INTENT.miner) return;
+    if (!LAUNCH_INTENT.join && !LAUNCH_INTENT.daily && !LAUNCH_INTENT.race) return;
     launchFiredRef.current = true;
     if (LAUNCH_INTENT.join) {
       const name = resolvePlayerName();
@@ -2110,9 +2115,6 @@ function App() {
       track('room_joined', { mode: 'invite_link' }); // enum only; no PII
     } else if (LAUNCH_INTENT.race) {
       handleRaceQuickMatch();
-    } else if (LAUNCH_INTENT.miner) {
-      goToLobby(MINER_ID); // Andy oct28: no MINER quick match - the deep link opens CREATE ROOM like the dialog
-
     } else {
       handleStartDaily();
     }
@@ -2410,13 +2412,6 @@ function App() {
     track('race_quick_match', {});
   }
 
-  // DIG AGAIN (Andy oct28: no MINER quick match): back to the SAME room's lobby - the host starts the next dig
-  // (the server restarts a finished room; bots top up a mine with < 2 humans), everyone else waits for them.
-  function handleMinerAgain() {
-    setServerError('');
-    setView('room');
-  }
-
   // PLAY SOLO (feat/wb-solo): the mode dialog's straight-to-a-round entry for Word Bomb. It was
   // eight steps (card, PLAY, name, CONTINUE, ADD BOT, pick bot, pick difficulty, START); it is now
   // the card and this button. NO NEW PROTOCOL: these are the /word-bomb/play deep link's frames
@@ -2474,16 +2469,15 @@ function App() {
       // same socket, so create_room (which registers the room) is handled
       // before this set_game_type lands.
       // WORD RACE private room: lock the type and report my recent pace (bots are paced to it).
-      // MINER private room: lock the type (the host starts it; bots top up a mine with < 2 humans).
-      if (mode === MINER_ID) {
-        dispatchMiner({ type: 'reset' });
-        send('set_game_type', { gameType: MINER_ID });
-      }
       if (mode === WORD_RACE_ID) {
         dispatchRace({ type: 'reset' }); // no stale quick-match queue state in a private lobby
         send('set_game_type', { gameType: WORD_RACE_ID });
         const pace = recentPace();
         if (pace) send('race_pace', { pace });
+      }
+      if (mode === ODDBALL_ID) {
+        dispatchOdd({ type: 'reset' });
+        send('set_game_type', { gameType: ODDBALL_ID });
       }
       if (isPreselectableGame(mode)) {
         send('set_game_type', { gameType: mode });
@@ -2594,6 +2588,34 @@ function App() {
   // on the game-over overlay). room comes from room_update, which carries hostId.
   const isHost = !!room && myId != null && room.hostId === myId;
 
+  // STABLE GAME-SCREEN PROPS (dec12 churn pass, notes/app-churn.md): in a game App commits ~2x a second (every WS frame
+  // renders twice), and every commit handed GameScreen 10 fresh handlers + a fresh audioSlot element, so the memo'd
+  // GameScreen could never skip a render that changed nothing it shows. useStableEvent keeps each handler's identity
+  // while always calling this render's function (never a frozen useCallback closure - no stale state).
+  const gs = {
+    onSubmitWord: useStableEvent(handleSubmitWord),
+    onSubmitAnswer: useStableEvent(handleSubmitAnswer),
+    onSkipTurn: useStableEvent(handleSkipTurn),
+    onTypingUpdate: useStableEvent(handleTypingUpdate),
+    onLeave: useStableEvent(handleLeaveRequest),
+    onRematch: useStableEvent(handleRematch),
+    onPlayAgain: useStableEvent(handlePlayAgain),
+    onRerollCategory: useStableEvent(handleRerollCategory),
+    onSpectatorReaction: useStableEvent(handleSpectatorReaction),
+    onShake: useStableEvent(triggerShake),
+  };
+  const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
+  const gameAudioSlot = useMemo(() => (
+    <AudioControls
+      variant="inline"
+      accent={SCREEN_ACCENT.game || '#2EFFE0'}
+      musicMuted={music.isMuted}
+      onToggleMusic={music.toggleMute}
+      sfxMuted={sfxMuted}
+      onToggleSfx={toggleSfxStable}
+    />
+  ), [music.isMuted, music.toggleMute, sfxMuted, toggleSfxStable]);
+
   // Warm the deferred screen chunks on idle after first paint, so navigating into
   // a lobby/room/game is instant (the Suspense fallback above never actually shows).
   // Scheduled at idle and never blocks the menu's first paint.
@@ -2682,30 +2704,27 @@ function App() {
   // fixed control must be suppressed here — keyed on which screen actually renders, not on `view`
   // alone, so a menu shown under any non-'home' fallback value can never double up the control.
   let isHomeMenu = false;
-  if (view === 'game' && gameType === MINER_ID) {
+  if (view === 'game' && gameType === ODDBALL_ID) {
     screen = (
-      <MinerScreen
-        miner={miner}
+      <OddballVersus
+        game={oddRoom}
         myId={myId}
         audioSlot={(
           <AudioControls
             variant="inline"
-            accent="#FFD23F"
+            accent="#FF4FA3"
             musicMuted={music.isMuted}
             onToggleMusic={music.toggleMute}
             sfxMuted={sfxMuted}
             onToggleSfx={() => setSfxMuted((m) => !m)}
           />
         )}
-        earned={minerEarned}
-        againPending={false}
-        onSubmit={(answer) => send('submit_word', { word: answer })}
-        onLocalReject={(result) => dispatchMiner({ type: 'local', result })}
-        onAgain={handleMinerAgain}
+        onSend={send}
+        // the host's REMATCH goes straight into the next game; anybody else's takes the room back to its lobby
+        onAgain={isHost ? handleStartGame : handleRematch}
         onLeave={handleLeaveRequest}
         watchOnly={!!watching}
         watchers={room ? room.watchers || 0 : 0}
-        roomPlayers={room ? room.players : null}
       />
     );
   } else if (view === 'game' && gameType === WORD_RACE_ID) {
@@ -2747,16 +2766,7 @@ function App() {
            button that COSTS A LIFE. That is the NO ORPHAN FIXED UI rule verbatim, and the menu
            already solved it the same way (variant="inline" inside its corner-nav cluster). Passing
            the element rather than the props keeps GameScreen ignorant of music/SFX wiring. */
-        audioSlot={(
-          <AudioControls
-            variant="inline"
-            accent={SCREEN_ACCENT.game || '#2EFFE0'}
-            musicMuted={music.isMuted}
-            onToggleMusic={music.toggleMute}
-            sfxMuted={sfxMuted}
-            onToggleSfx={() => setSfxMuted((m) => !m)}
-          />
-        )}
+        audioSlot={gameAudioSlot}
         gameState={gameState}
         gameType={gameType}
         gameNonce={gameNonce}
@@ -2776,7 +2786,7 @@ function App() {
         onLocalWordResult={setLastWordResult}
         checkingAnswer={checkingAnswer}
         gameOver={gameOver}
-        roomPlayers={room ? room.players : []}
+        roomPlayers={room ? room.players : NO_PLAYERS}
         playerColors={playerColors}
         feedEvents={feedEvents}
         gameStats={gameStats}
@@ -2789,14 +2799,14 @@ function App() {
         categoryTotals={categoryTotals}
         categoryRerolls={categoryRerolls}
         lastReroll={lastReroll}
-        onSubmitWord={handleSubmitWord}
-        onSubmitAnswer={handleSubmitAnswer}
-        onSkipTurn={handleSkipTurn}
-        onTypingUpdate={handleTypingUpdate}
-        onLeave={handleLeaveRequest}
-        onRematch={handleRematch}
-        onPlayAgain={handlePlayAgain}
-        onRerollCategory={handleRerollCategory}
+        onSubmitWord={gs.onSubmitWord}
+        onSubmitAnswer={gs.onSubmitAnswer}
+        onSkipTurn={gs.onSkipTurn}
+        onTypingUpdate={gs.onTypingUpdate}
+        onLeave={gs.onLeave}
+        onRematch={gs.onRematch}
+        onPlayAgain={gs.onPlayAgain}
+        onRerollCategory={gs.onRerollCategory}
         // SPECTATE: a watcher sees the live board read-only (no input, no rematch)
         watchOnly={!!watching}
         watchers={room ? room.watchers || 0 : 0}
@@ -2804,8 +2814,8 @@ function App() {
         rerollPending={rerollPending}
         musicSetVolume={music.setVolume}
         reactions={reactions}
-        onSpectatorReaction={handleSpectatorReaction}
-        onShake={triggerShake}
+        onSpectatorReaction={gs.onSpectatorReaction}
+        onShake={gs.onShake}
         roomCode={room ? room.code : null}
         dailyResult={dailyResult}
         winsTally={winsTally}
@@ -2818,18 +2828,20 @@ function App() {
         lastLanding={lastLanding}
       />
     );
-  } else if (view === 'room' && room && room.gameType === MINER_ID) {
+  } else if (view === 'room' && room && room.gameType === ODDBALL_ID) {
     screen = (
-      <MinerLobby
+      <OddballLobby
         room={room}
         myId={myId}
-        onSetHero={handleSetHero}
-        miner={miner}
+        chat={oddRoom && oddRoom.chat}
+        audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
         serverError={serverError}
         startPending={startPending}
         botPending={botPending}
+        onSetHero={handleSetHero}
+        onSend={send}
+        onAddBot={() => fireBot(() => send('odd_add_bot', {}))}
         onStart={handleStartGame}
-        onAddBot={() => fireBot(() => send('miner_add_bot', {}))}
         onLeave={handleLeaveRoom}
       />
     );
@@ -2891,6 +2903,8 @@ function App() {
         onWatch={handleWatchPublicRoom}
         onRefresh={handleRefreshPublicRooms}
         onCreatePublic={handleCreatePublicFromBrowser}
+        mode={browseMode}
+        onCreate={(name) => handleLobbyContinue({ name, mode: browseMode, isPublic: false })}
         onBack={goHome}
       />
     );
@@ -2928,14 +2942,15 @@ function App() {
         startMode={satStartModeRef.current}
       />
     );
-  } else if (view === DAILY_BLITZ_VIEW) {
-    // DAILY BLITZ (dailyBlitz/): the once-a-day rare-answer game. Solo, client-side, no room/WebSocket.
+  } else if (view === ODDBALL_VIEW) {
+    // ODDBALL (oddball/): the solo game, client-side. ROOM opens the existing join / create screen, for ODDBALL.
     screen = (
-      <Suspense fallback={<OverlaySkeleton title="DAILY BLITZ" />}>
-        {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / COPY on a phone) */}
-        <DailyBlitzGame
+      <Suspense fallback={<OverlaySkeleton title={MODE_NAME} />}>
+        {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / SHARE on a phone) */}
+        <OddballGame
           onExit={goHome}
-          audioSlot={<AudioControls variant="inline" accent="#3DA8FF" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
+          onRoom={() => handleOpenBrowser(ODDBALL_ID)}
+          audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
         />
       </Suspense>
     );
@@ -2973,6 +2988,7 @@ function App() {
         onRaceQuickMatch={handleRaceQuickMatch}
         onSatRush={(m) => { satStartModeRef.current = m === 'briefing' || m === 'lineup' ? m : null; goToSatRush(); }}
         onChain={goToChain}
+        onOddball={goToOddball}
         onFuse={goToFuse}
         onCreateRoom={() => goToLobby('solo')}
         onJoinRoom={handleOpenBrowser}
@@ -3121,7 +3137,7 @@ function App() {
               // gap, credited XP, and never reached the button. Removing the zoom property entirely
               // (rather than overriding it) leaves no zoom to misbehave: visual == hit-test on every
               // browser. GAME views keep the zoom via `.view-screen.app-scaled`.
-              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' ? '' : ' app-scaled'}`}
+              className={`view-screen${isHomeMenu || view === 'shop' || view === 'stats' || view === 'leaderboard' || view === CHAIN_VIEW || view === FUSE_VIEW || view === SAT_RUSH_VIEW || view === 'game' || view === 'vs-bot' || view === ODDBALL_VIEW || (view === 'room' && room && room.gameType === ODDBALL_ID) ? '' : ' app-scaled'}`}
             >
               {/* One Suspense boundary covers every lazy screen (game/room/lobby/
                   browse/credits). The fallback is DELAYED (null for ~450ms): chunks are
@@ -3139,33 +3155,15 @@ function App() {
           <WinsCreditToast />
           {/* RETURN BONUS (Job 6): the welcome-back bonus is now a CLAIM (Andy oct2) — the menu's
               ClaimPopup announces it with a CLAIM button, so the old "already granted" card is gone. */}
-          {/* Invite-link arrival: a friend tapped a ?join= link and we're
-              connecting + joining in the background. One clear line so the
-              wait (cold backend spin-up) never reads as a broken link.
-              Inline-styled, presentation-only. */}
-          {linkJoinPending && view === 'home' && (
-            <div
-              role="status"
-              style={{
-                position: 'fixed',
-                left: '50%',
-                bottom: '28px',
-                transform: 'translateX(-50%)',
-                zIndex: 9000,
-                fontFamily: "'Space Mono', monospace",
-                fontWeight: 700,
-                fontSize: '14px',
-                letterSpacing: '0.06em',
-                color: '#0d0618',
-                background: '#FFE94A',
-                border: '2px solid #B8A020',
-                borderRadius: '8px',
-                boxShadow: '3px 3px 0 #000',
-                padding: '10px 18px',
-              }}
-            >
-              JOINING ROOM {LAUNCH_INTENT.join}…
-            </div>
+          {/* ARRIVING FROM A LINK (dec12; was a 14px "JOINING ROOM…" pill over the live menu): an invite / a race challenge
+              / a Stripe return says what is happening on its own screen, over the menu, with a way out. Presentation-only:
+              the menu still renders underneath off the live view, and the screen drops as soon as the view leaves it. */}
+          {arrival && (view === 'home' || (arrival.kind !== 'join' && arrival.kind !== 'race')) && (
+            <LinkArrival
+              arrival={arrival}
+              onDismiss={closeArrival}
+              onShop={() => { import('./components/gems/GemsPlus.jsx').then((m) => m.openBuyGems()).catch(() => {}); }}
+            />
           )}
           {/* feat/offline: a clear NEEDS INTERNET status on the menu when offline — names which modes
               still play (the precached solo ones) and which need the server (Word Bomb / Blitz), so
@@ -3225,7 +3223,7 @@ function App() {
               in their header clusters, and the three header-less ones (the "STARTING GAME..."
               placeholder, the multiplayer scoreboard, the solo results card) in a dock anchored to
               the board wrapper. e2e/sound-control.spec.js counts them — never zero, never two. */}
-          {!isHomeMenu && view !== 'game' && view !== DAILY_BLITZ_VIEW && (
+          {!isHomeMenu && view !== 'game' && view !== ODDBALL_VIEW && !(view === 'room' && room && room.gameType === ODDBALL_ID) && (
             <AudioControls
               accent={SCREEN_ACCENT[view] || '#2EFFE0'}
               musicMuted={music.isMuted}
@@ -3353,9 +3351,6 @@ function App() {
       {/* Cursor trail sits outside .app-shake so the screen shake never moves
           it, and above everything (z 9999). */}
       <CursorTrail />
-      {/* Vercel Web Analytics - renders nothing; beacons pageviews on the
-          deployed site (no-op on localhost). */}
-      <Analytics />
     </div>
     </SoundContext.Provider>
   );

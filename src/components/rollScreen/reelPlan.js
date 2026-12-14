@@ -319,8 +319,11 @@ export function revealCardW({ vw, vh, kind = 'dim', plate = false, frame = false
   let h;
   let w;
   if (vw >= 720) {
-    const reserve = full ? 300 : 200;
-    h = Math.min(vh * 0.65, vh - reserve);
+    // dec12: a MYTHIC / SECRET frame hangs its star + brackets past the card, and RollScreen.css makes room for them in
+    // the stack (margins of 0.16 + 0.11 card widths = 0.162 of its height); a short screen's "1 IN N" stamp is 28px
+    // smaller. At 1920x743 the frame ran 18px into "1 IN N" and TAP TO CONTINUE.
+    const reserve = full ? (frame && vh <= 760 ? 272 : 300) : 200;
+    h = frame ? Math.min(vh * 0.65, (vh - reserve - 16) / 1.162) : Math.min(vh * 0.65, vh - reserve);
     w = h / CARD_RATIO_H;
     w = Math.min(w, plate ? (vw - 500) : vw * 0.8); // a perk / dupe plate sits beside the card (≤ 380 + a 40 gap)
   } else {

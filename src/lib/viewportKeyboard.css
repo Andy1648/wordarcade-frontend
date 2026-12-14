@@ -24,6 +24,9 @@ html[data-kb] .game-stage--blitz .cb-category-display { min-height: 0; padding-t
 html[data-kb] .game-stage--blitz .cb-round { min-height: 0; }
 /* a phone so short the keyboard leaves a strip: the seat ring steps aside (it is your turn: the field says so), its space kept */
 html[data-kb='short'] .game-stage--wb .wb-ring { visibility: hidden; }
+/* ...all of it: the phone SEAT PLATES (GameScreen.css wb-ring-6up) re-declare the name visible, so one name ("BOT") stayed
+   printed beside the timer with its plate gone (dec13 phone first-ten-minutes pass, 360x640) */
+html[data-kb='short'] .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { visibility: hidden; }
 
 /* CHAIN + FUSE: the how-to strip steps aside and the ring shrinks, so the clock never sits on the field */
 html[data-kb] .solo-root { max-height: calc(var(--vvh) - 16px); --solo-hero: 112px; }
@@ -42,11 +45,8 @@ html[data-kb] .wr-upcoming { display: none; }
 html[data-kb='short'] .wr-hero-sub,
 html[data-kb='short'] .wr-lane:not(.is-me) { display: none; }
 
-/* MINER */
-html[data-kb] .mn-root { height: calc(var(--vvh) - 16px); }
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  html[data-kb] .mn-root { height: var(--vvh); }
-}
+/* ODDBALL: the screen is the strip above the keyboard (the prompt, the clock and the field stay) */
+html[data-kb] .ob-root { bottom: auto; height: var(--vvh); }
 
 /* SAT / FRENCH RUSH: the pages cap at what the player can see */
 html[data-kb] .sr-brief-page { max-height: calc(var(--vvh) - 2 * clamp(12px, 2.5vh, 32px)); }
@@ -55,3 +55,24 @@ html[data-kb] .sr-brief-page { max-height: calc(var(--vvh) - 2 * clamp(12px, 2.5
 }
 html[data-kb] .sr-bank { max-height: calc(var(--vvh) - 24px); }
 html[data-kb] .fr-app .sr-bank { max-height: calc(var(--vvh) - 2 * clamp(14px, 3vh, 40px)); }
+/* the SAT / FRENCH RUSH screens are position:fixed inset 0, so on iOS they kept the full page height and a centred page (JOIN ROOM,
+   the WORD BANK) slid down under the keyboard: they are the strip above it too */
+html[data-kb] .sr-screen { bottom: auto; height: var(--vvh); }
+/* WORD BANK: while you search, the THEME / SHOW pickers and the count line step aside so the matching rows show above the keyboard */
+html[data-kb] .sr-bank .sr-setup-sub,
+html[data-kb] .sr-bank-field:not(.grow) { display: none; }
+
+/* JOIN ROOM on a short strip: JOIN and BACK share one row while you type, so YOUR NAME is never clipped by the page */
+html[data-kb] .fr-class-foot { flex-wrap: nowrap; }
+html[data-kb] .fr-class-foot .sr-btn { flex-basis: 0; }
+
+/* CHAIN + FUSE, round 9 (dec12, a tall keyboard: 360x640 seen as 360x330): the HUD wrapped to two rows (141px) and pushed the field
+   under the keyboard. On a short strip the WORDS TO EARN pill steps aside too (it is back the moment the keyboard drops). And the
+   FEW LEFT / DEAD END caption hung 30px under the ring, onto the field: with the keyboard up it rides beside the ring instead. */
+html[data-kb='short'] .solo-hud-wins,
+html[data-kb='short'] .solo-hud .solo-mult { display: none; } /* CHAIN's SCORE ×N chip: LINKS joins the SCORE row */
+html[data-kb='short'] .solo-hud-stats { column-gap: 24px; } /* "SCORE · BEST 0" and "LINKS" read as two things, not one line */
+/* iOS keeps the page 844 tall under the keyboard, so the phone's own height rules never fire there: the per-word rate chip kept
+   its row (Android drops it at that height) and pushed the ring onto the score and the clock onto the field */
+html[data-kb] .solo-hud-stack { display: none; }
+html[data-kb] .solo-hero-cap { top: 50%; left: calc(100% + 14px); margin-top: 0; transform: translateY(-50%); }

@@ -69,7 +69,7 @@ async function openPanel(page) {
 }
 /** The whole panel on screen, nothing scrolling, every control a real target, no two controls overlapping, no tiny text. */
 async function expectPanelFits(panel) {
-  await expect.poll(() => panel.evaluate((el) => Math.abs(el.getBoundingClientRect().width - el.offsetWidth) < 0.05)).toBe(true); // the one finite enter scales it
+  await expect.poll(() => panel.evaluate((el) => Math.abs(el.getBoundingClientRect().width - el.offsetWidth * (parseFloat(el.style.scale) || 1)) < 0.05)).toBe(true); // the one finite enter scales it (and on a PC, useFitScale holds a `scale` to fill the screen)
   const m = await panel.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = (p, q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1;
@@ -292,6 +292,10 @@ test('back from Stripe (?paid=1): polls until the webhook lands, grants once, ac
   await expect.poll(() => calls.ack.length).toBeGreaterThanOrEqual(1);
   expect(calls.ack[0]).toEqual({ p_secret: SECRET, p_ids: [41] });
   expect(await page.evaluate(() => new URLSearchParams(location.search).get('paid'))).toBeNull(); // a reload won't poll again
+  // ARRIVING FROM STRIPE (dec12): PAYMENT RECEIVED names the gems and holds their fly; COLLECT sends them in
+  await expect(page.getByTestId('link-arrival-plate')).toHaveText('+1,700 GEMS');
+  await page.getByTestId('link-arrival-go').click();
+  await expect(page.getByTestId('link-arrival')).toHaveCount(0);
   await expect(page.locator('.menu-gems-chip').first()).toContainText('1,740', { timeout: 5000 }); // the fly lands, the pill counts it in
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/plus-after-purchase-menu-1366.png` });
   const panel = await openPanel(page);

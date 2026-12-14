@@ -16,6 +16,11 @@ let ctx = null;
 function getCtx() {
   try {
     if (!ctx) {
+      // COLD LOAD (dec12): no context before the page has had a user gesture. One made earlier is born
+      // suspended — it cannot sound — and its construction cost ~200 ms of the 4x-CPU boot (the READY? whoosh on
+      // socket open asked for it). The first real click / key creates it, as unlockAudio() always intended.
+      const ua = navigator.userActivation;
+      if (ua && !ua.hasBeenActive) return null;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();

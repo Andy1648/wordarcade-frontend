@@ -24,8 +24,6 @@ import { useReduceMotion } from '../lib/useReduceMotion';
 // payload ratchet (e2e/payload-budget.spec.js). Until it lands, the dashed hole holds the spot.
 const MarkBadge = lazy(() => import('./MarkBadge.jsx'));
 // the crit line's WORDS (critText) stay lazy too — loaded only when the worn gear has a crit rate
-// the EPIC+ glow (aura + motes, Andy oct9 "clash royale cards") — code and art load only when such a gear is worn
-const GearFx = lazy(() => import('./GearFx.jsx'));
 
 /** Focus the control `id` inside `root` (App's overlay-return a11y — see Homepage). */
 export function focusNav(root, id) {
@@ -110,10 +108,10 @@ const RAIL = [
 const ARIA = { shop: 'Open upgrades', gears: 'Open gears — roll and index', rebirth: 'Open rebirth', stats: 'Open stats' };
 const DOT_SAYS = { shop: ' — items available', gears: ' — a roll is ready or a new gear', rebirth: ' — ready', stats: '' };
 const NAME = { shop: 'Upgrades', gears: 'Gears', rebirth: 'Rebirth', stats: 'Stats' };
-/** "R2" → "rebirth 2", "LV10" → "level 10" (the locked button's spoken gate). */
+/** "R2" → "rebirth 2", "LV10" → "level 10", "75 GEMS" → "75 gems" (the locked button's spoken gate). */
 function sayGate(g) {
   const m = /^(R|LV)\s*([\d,.]+[KMB]?)$/i.exec(String(g || ''));
-  if (!m) return String(g || '');
+  if (!m) return String(g || '').toLowerCase();
   return `${m[1].toUpperCase() === 'R' ? 'rebirth' : 'level'} ${m[2]}`;
 }
 
@@ -199,6 +197,7 @@ export function MenuRail({ items, wins, gems, navigating, className = '', extra 
             dot={!!it.dot}
             value={it.value}
             locked={locked}
+            onLocked={locked ? it.onLocked : undefined}
             className={`hp-nav homepage-nav-btn is-${id}${id === 'rebirth' && it.dot ? ' is-ready' : ''}`}
             data-nav={id}
             data-locked={locked ? '' : undefined}
@@ -301,7 +300,12 @@ function useGearRailFit(slotRef, active, key) {
     check();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
-    if (ro) { ro.observe(stage); ro.observe(rail); } // the rail grows when the OTHER slot's gear changes
+    // the rail grows when the OTHER slot's gear changes; dec12: the paged rail is STRETCHED to the stage, so it no longer
+    // resizes when a slot's content grows (the webfont landing) — watch both slots' text columns too
+    if (ro) {
+      ro.observe(stage); ro.observe(rail);
+      rail.querySelectorAll('.hp-gear-text').forEach((t) => ro.observe(t));
+    }
     return () => { live = false; if (ro) ro.disconnect(); rail.removeAttribute('data-gear-tight'); };
   }, [slotRef, active, key]);
 }
@@ -348,7 +352,8 @@ export function MenuGearSlot({ mark, owns = false, onClick, disabled, slot = 1, 
       aria-haspopup={mark || two ? 'dialog' : undefined}
       aria-label={`${two ? '2nd gear' : 'Your gear'}: ${mark ? `${mark.name}, ${tier}, ${stat.big} ${stat.unit}` : 'none'}. Open your gear`}
     >
-      {mark && GLOW_TIERS.has(tier) ? <Suspense fallback={null}><GearFx tier={tier} /></Suspense> : null}
+      {/* dec12 FLAT (Andy via mission control: "no glow, no blur"): the menu slot wears no GearFx aura — rarity is the
+          flat 4px tier border + hard black shadow (Homepage.css). The aura stays on EQUIP / INDEX / SHEET / ROLL. */}
       {sheen ? <span className="hp-gear-sheen" aria-hidden="true"><img className="hp-gear-sheen-band" src="/fx/sheen.svg" alt="" draggable="false" /></span> : null}
       {/* the SHOWCASE's one-shot layers (LEGENDARY+, gearShowcase.js): a tier-colour FLASH over the face and a burst
           RING behind the glyph — opacity 0 at rest, nothing moves until a run */}
@@ -362,7 +367,7 @@ export function MenuGearSlot({ mark, owns = false, onClick, disabled, slot = 1, 
           <span className="hp-gear-art">
             {sheen ? <span className="hp-gear-ring" aria-hidden="true" /> : null}
             <Suspense fallback={<span className="hp-gear-hole" aria-hidden="true" />}>
-              <MarkBadge mark={mark} size={56} className="hp-gear-cog" />
+              <MarkBadge mark={mark} size={56} className="hp-gear-cog" layered />
             </Suspense>
           </span>
         ) : <span className="hp-gear-hole" aria-hidden="true" />}

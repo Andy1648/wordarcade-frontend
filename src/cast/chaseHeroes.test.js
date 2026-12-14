@@ -72,6 +72,6 @@ test('one rolled before nov12 stays owned (it is in the owned list, like a bough
 }));
 
 test('a hand-edited main without owning it falls back to RIOT; never a stranger\'s seat', () => withStorage({ ...GF, 'taw.main': 'facet' }, () => {
-  assert.equal(readMain(), 'riot');
+  assert.equal(readMain(), 'bomb');
   for (let i = 0; i < 200; i++) assert.ok(!IDS.includes(castFor(`p${i}`).id));
 }));

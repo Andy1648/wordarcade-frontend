@@ -107,6 +107,20 @@ export function ringDiameter({
   return Math.floor(Math.min(floored, shorterSide * WB_RING_OF_STAGE_MAX, Math.max(freeHeight, 0)));
 }
 
+/**
+ * THE SEAT PLATES' PLAN (dec9, Andy: "no overlap in typing box and nearby design ui"). Six or more players sit on plates of
+ * a FIXED height (GameScreen.css .wb-ring-6up), so on a short board four rows of them ran past the ring row and over the
+ * typing box: 8 players at 1366x625 covered a third of it. `rowH` is the height really left between the prompt and the
+ * input bar, and it alone picks the plan:
+ *   full - two columns under the bomb;  wide - four columns, half the height;  bare - four columns, and the bomb and the
+ *   side lists step out (the prompt already shows the fragment), for a landscape phone or an open keyboard.
+ * The used-words strip is NOT part of rowH: `bare` hides it, so counting it would make the plan flip back and forth.
+ */
+export function seatPlan(rowH, layout) {
+  const [full, wide] = layout === 'phone' ? [262, 196] : [284, 176];
+  return rowH >= full ? 'full' : rowH >= wide ? 'wide' : 'bare';
+}
+
 const px = (v) => {
   const n = parseFloat(v);
   return Number.isFinite(n) ? n : 0;
@@ -154,6 +168,11 @@ export function applyRingSize(stage, { head, top, bottomBar, bottom } = {}) {
     layout: stack ? 'phone' : 'rails',
     ringMax: WB_RING_MAX * k,
   });
+  const heights = [head, top, bottomBar].map((el) => (el ? el.offsetHeight : 0));
+  const rowH = Math.max(0, Math.floor(contentH - heights[0] - heights[1] - heights[2] - (heights[0] ? 3 : 2) * rowGap));
+  stage.dataset.seats = seatPlan(rowH, stack ? 'phone' : 'rails');
+  stage.style.setProperty('--wb-rowh', `${rowH}px`);
+  stage.style.setProperty('--wb-contentw', `${Math.floor(contentW)}px`);
   stage.style.setProperty('--wb-size', `${d}px`);
   stage.style.setProperty('--wb-sizen', String(Math.round(d))); // unitless twin: lets CSS scale by ring size
   return d;

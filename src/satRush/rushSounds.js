@@ -162,6 +162,24 @@ export function sndCaseClosed() {
   });
 }
 
+/** THE COUNT-IN (3, 2, 1): a rubber stamp per number, each a step higher. */
+export function sndCount(n = 3) {
+  const step = Math.max(0, Math.min(2, 3 - n));
+  return play('count', (s) => {
+    body(s, { freq: 150 + step * 28, to: 62 + step * 10, dur: 0.12, peak: 0.2 });
+    paper(s, { dur: 0.04, peak: 0.11, type: 'lowpass', from: 1300 });
+    body(s, { at: 0.03, freq: [392, 466.16, 587.33][step], dur: 0.12, peak: 0.055, type: 'triangle' });
+  });
+}
+
+/** The count is over: the sheet is pulled off the first poster. */
+export function sndGo() {
+  return play('go', (s) => {
+    paper(s, { dur: 0.26, peak: 0.11, from: 700, to: 3000, q: 0.7, swell: 0.04 });
+    body(s, { at: 0.02, freq: 783.99, dur: 0.2, peak: 0.06, type: 'triangle' });
+  });
+}
+
 /** A screen change — a sheet comes off the press: the type clicks in, then the sheet is pulled.
  * `short` = the quick in-screen press (≈ PRESS_SHORT_MS); timing tracks press.js. */
 export function sndPress(short = false) {

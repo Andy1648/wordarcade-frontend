@@ -188,18 +188,27 @@
   }
 }
 
-/* WORD BOMB (nov6): the streak beside the fragment, anchored to the prompt's centre (the box itself is stage-wide), its size
-   climbing with the tier. Font size is a static per-tier value; the per-hit pop is the same keyed transform as ever. */
-.combo-meter--wb { top: 50%; right: calc(50% + 120px); flex-direction: column; align-items: flex-end; transform: translateY(-50%); }
+/* WORD BOMB: the streak sits OUTSIDE the prompt box, on its left (the clock's mirror). dec10 (Andy: "the number of hits overlaps
+   with prompt and what I write"): it was pinned 120px from the prompt's centre, but the typed word grows to the full box width,
+   so any long word ran under it. The box is a fixed width (GameScreen.css .game-combo-box), so `100%` is always clear of it. */
+.combo-meter--wb { top: 50%; right: calc(100% + 10px); flex-direction: column; align-items: flex-end; transform: translateY(-50%); }
 .combo-meter--wb .combo-badge { transform-origin: right center; }
 .combo-meter--wb .combo-count { font-size: var(--fs-panel); }
-.combo-meter--wb .combo-fire .combo-count { font-size: var(--fs-h2); }
-.combo-meter--wb .combo-max .combo-count { font-size: var(--fs-h1); }
-@media (max-width: 560px) {
-  .combo-meter--wb { right: calc(50% + 74px); }
-  .combo-meter--wb .combo-badge { padding: 3px 6px; }
-  .combo-meter--wb .combo-label, .combo-meter--wb .fx-lvchip { display: none; } /* the count alone: the phone's room beside the fragment is about 80px */
+.combo-meter--wb .combo-fire .combo-count,
+.combo-meter--wb .combo-max .combo-count { font-size: var(--fs-h2); }
+@media (min-width: 1500px) { .combo-meter--wb .combo-max .combo-count { font-size: var(--fs-h1); } }
+@media (max-width: 1339px) { .combo-meter--wb .combo-max .combo-count { font-size: var(--fs-panel); } }
+/* no room beside the box: the count alone, on the label's line at the box's left end — above the word, never on it. The label
+   steps right for it while it shows. */
+@media (max-width: 1239px) {
+  .combo-meter--wb { top: auto; bottom: calc(100% - 8px); left: 0; right: auto; align-items: flex-start; transform: none; }
+  .combo-meter--wb .combo-badge { padding: 3px 6px; transform-origin: left bottom; }
+  .combo-meter--wb .combo-label, .combo-meter--wb .fx-lvchip { display: none; }
   .combo-meter--wb .combo-count,
   .combo-meter--wb .combo-fire .combo-count,
-  .combo-meter--wb .combo-max .combo-count { font-size: var(--fs-panel); }
+  .combo-meter--wb .combo-max .combo-count { font-size: var(--fs-body); }
+  .combo-meter--wb .combo-shatter { right: auto; left: 0; transform-origin: left bottom; }
+}
+@media (max-width: 480px) {
+  .game-combo-box:has(.combo-meter--wb .combo-badge) .game-combo-label { translate: 40px 0; }
 }

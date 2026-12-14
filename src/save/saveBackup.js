@@ -91,9 +91,14 @@ export const PROGRESS_KEYS = [
   'wa_solo_fuse_best',
   'wa_satrush_lexicon',
   'wa_frenchrush_lexicon',
+  // LANGUAGE RUSH (nov24): each language's learning memory, like French's
+  ...['spanish', 'italian', 'latin', 'chinese'].map((n) => `wa_${n}rush_lexicon`),
   'wa_daily',
   'taw.themeRefundPending',
   'taw.bio',
+  // QUESTS (progression phase 1, nov13): today's board, the weekly's progress, the quest seed (same quests on a restored
+  // device), the modes played + the daily wins history the payout cap reads, and what was already paid (never twice)
+  'taw.quests',
 ];
 // PV10 must-fix 4: migration keys that must NOT survive from THIS browser when a restored blob lacks them.
 // Without the blob's own econ stamp the v10 migration has to re-run on the restored (older) save after the
@@ -101,7 +106,8 @@ export const PROGRESS_KEYS = [
 // A pending REBIRTH RUSH notice is the replaced save's moment too (the conversion re-queues its own if it re-runs).
 // GEMS: a restored blob without taw.gems gets its OWN starting grant on the next boot (from its wins), never this
 // browser's balance.
-export const REMOVE_IF_ABSENT = ['taw.econ', 'taw.xpv10', 'taw.rbgate', 'taw.rrnotice', 'taw.gems'];
+// 'taw.s2.heroes.gf4' (cast/starterOwners.js): an older save keeps RIOT / HYPE / BRAWL, so its owner is stamped again on the reload.
+export const REMOVE_IF_ABSENT = ['taw.econ', 'taw.xpv10', 'taw.rbgate', 'taw.rrnotice', 'taw.gems', 'taw.s2.heroes.gf4'];
 
 // SEASON 2 (Andy oct8: "you need a button for people to save their progress"): every season-2 save key lives under
 // `taw.s2.` (v3/store.js S2_PREFIX — xp, rebirths, power, wins, gems, stock, claims, counters …). None of them were on

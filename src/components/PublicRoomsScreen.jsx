@@ -9,22 +9,26 @@
 // Refresh strategy: fetch on mount (entering the screen), a light auto-refresh
 // on an interval so the list doesn't go stale while you read it, and a manual
 // REFRESH button for the impatient.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { GAMES } from '../gameData';
 import { useSound } from '../contexts/SoundContext';
+import { rememberName } from '../playerName';
 import useFitZoom from '../hooks/useFitZoom';
 import './PublicRoomsScreen.css';
+import KitState from './kit/KitState.jsx';
 import './kit/tokens.css';
 import './PublicRoomsScreenV2.css';
 import { SEASON2 } from '../progress/season';
 import { isHeroId } from '../cast/mainFace.js';
 import { groupRooms, rowAction } from '../lib/roomList.js';
+import { stickyGroups } from '../lib/stickyRooms.js';
 import useRoomsClock from '../hooks/useRoomsClock.js';
 import FitText from './kit/FitText.jsx';
 
 const MAX_NAME_LENGTH = 20;
 const ROOM_CODE_LENGTH = 5;
-const AUTO_REFRESH_MS = 5000;
+const AUTO_REFRESH_MS = 3000;
 
 // gameType -> display label + accent colour, derived from the homepage game data
 // so names/colours stay in sync with the cards. Unknown types fall back gracefully.
@@ -43,7 +47,7 @@ function gameColor(type) {
 /** One public room: the host's face, who + what, how full, and what pressing it does (roomList.rowAction). Every
  *  column has a fixed track (no row indents its own way); a long host name wraps, never ellipsized. */
 function RoomRow({ room, action, joining, locked, onPick }) {
-  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : null;
+  const hero = room.hostHero && isHeroId(room.hostHero) ? room.hostHero : room.hostName ? 'bomb' : null; // a host with no hero on file: BOMB
   const art = GAME_INFO[room.gameType]?.art || null;
   const label = gameLabel(room.gameType);
   const who = room.hostName || label;
@@ -58,7 +62,7 @@ function RoomRow({ room, action, joining, locked, onPick }) {
         onClick={() => onPick(room)}
         disabled={locked || action.kind === 'none'}
         data-testid="browser-room-row"
-        data-status={live ? 'playing' : 'waiting'}
+        data-status={live ? 'playing' : room.status === 'finished' ? 'finished' : 'waiting'}
         data-code={room.code}
         aria-label={`${action.verb === 'JOIN' || action.verb === 'SPECTATE' ? action.verb.toLowerCase() : action.verb.toLowerCase() + ':'} ${who}'s ${label} ${live ? 'game' : 'room'}, ${room.playerCount} of ${room.maxPlayers} players${watchers ? `, ${watchers} watching` : ''}`}
       >
@@ -97,11 +101,14 @@ export default function PublicRoomsScreen({
   onRefresh,
   onCreatePublic,
   onBack,
+  mode = null, // opened from one mode (ODDBALL's ROOM): only its rooms, and a CREATE button that is always there
+  onCreate = null,
 }) {
   const { sound } = useSound();
-  // Scale the screen to the viewport (see hooks/useFitZoom.js).
+  // Scale the screen to the viewport (see hooks/useFitZoom.js). WINDOW ONLY (nov18 "vibrating"): the box has a fixed
+  // design size (the list region is a fixed-height scroller), so a refresh that adds a row must never re-fit the zoom.
   const boxRef = useRef(null);
-  useFitZoom(boxRef);
+  useFitZoom(boxRef, true, { observeContent: false });
   // The row we've sent a join for, locked until we either transition into the
   // room (this screen unmounts) or the server bounces it (cleared below).
   const [joiningCode, setJoiningCode] = useState(null);
@@ -194,8 +201,16 @@ export default function PublicRoomsScreen({
   }
 
   const error = localError || serverError;
-  // TWO GROUPS (nov9, roomList.js): lobbies (starting soonest, then fullest), then live games (watchable first)
-  const { lobbies, live } = groupRooms(rooms, { keepFull: true });
+  // TWO GROUPS (nov9, roomList.js): lobbies (starting soonest, then fullest), then live games (watchable first).
+  // STICKY (nov18, lib/stickyRooms.js): that sort only orders a room the first time it appears — after that it keeps
+  // its slot across refreshes, and a status flicker can't hop it between groups until the new status has held ~10 s.
+  const stickyRef = useRef(null);
+  const { lobbies, live } = useMemo(() => {
+    const shown = mode ? rooms.filter((r) => r.gameType === mode) : rooms;
+    const out = stickyGroups(stickyRef.current, groupRooms(shown, { keepFull: true }), Date.now());
+    stickyRef.current = out.state;
+    return out;
+  }, [rooms, mode]);
   const clock = useRoomsClock(rooms);
   const isEmpty = lobbies.length + live.length === 0;
   const pick = (room) => handleJoin(room.code, room.status === 'playing');
@@ -221,15 +236,7 @@ export default function PublicRoomsScreen({
     <div className="browser-wrap" data-skin={SEASON2 ? 'v2' : undefined}>
       <div className="browser-box" ref={boxRef}>
         <div className="browser-header">
-          <button
-            className="browser-back-btn"
-            onClick={() => {
-              sound.click();
-              onBack();
-            }}
-          >
-            ← BACK
-          </button>
+          <KitBackButton label="BACK" ariaLabel="Back to menu" className="browser-back-btn" onClick={() => { sound.click(); onBack(); }} />
           <button className="browser-refresh-btn" onClick={handleManualRefresh}>
             ⟳ REFRESH
           </button>
@@ -239,7 +246,7 @@ export default function PublicRoomsScreen({
             form on the left, the public list on the right. Layout-only wrappers — display:contents
             everywhere else, so the phone / tall-window screen is the single column it always was. */}
         <div className="browser-col browser-col--code">
-        <div className="browser-title">JOIN ROOM</div>
+        <div className="browser-title">{mode ? `${gameLabel(mode)} ROOM` : 'JOIN ROOM'}</div>
 
         <label className="browser-field-label" htmlFor="browser-name-input">
           YOUR NAME
@@ -307,6 +314,23 @@ export default function PublicRoomsScreen({
           </button>
         </div>
 
+        {mode && onCreate && (
+          <button
+            type="button"
+            className="browser-btn browser-btn-create browser-btn-mode"
+            data-testid="browser-create-mode"
+            onClick={() => {
+              sound.click();
+              const who = name.trim();
+              if (!who) { setLocalError('DROP A NAME FIRST.'); return; }
+              rememberName(who);
+              onCreate(who);
+            }}
+          >
+            + CREATE ROOM
+          </button>
+        )}
+
         {error && (
           <div className="browser-error" role="alert">{error}</div>
         )}
@@ -318,33 +342,23 @@ export default function PublicRoomsScreen({
           <span>OR PICK A PUBLIC GAME</span>
         </div>
 
+        {/* A FIXED-HEIGHT REGION (nov18): loading, empty and 1..n rooms all take the same height, so a refresh never
+            changes the box's size (the box is centred: a taller list moved the whole screen up and down). */}
+        <div className="browser-list-area" data-testid="browser-list-area">
         {loading && isEmpty ? (
-          // Still waiting on the first list - a calm pulse, never the empty state
+          // Still waiting on the first list - the house loading card, never the empty state
           // (which would wrongly read as "no games" before we've heard back).
-          <div className="browser-loading" role="status">
-            <div className="browser-loading-dots" aria-hidden="true">
-              <span>●</span><span>●</span><span>●</span>
-            </div>
-            <div className="browser-loading-text">SCANNING FOR GAMES…</div>
-          </div>
+          <KitState kind="loading" title="SCANNING FOR GAMES" testId="browser-state" />
         ) : isEmpty ? (
-          // CRITICAL: an empty list must never look broken. Friendly nudge +
-          // two ways to start a game right now.
-          <div className="browser-empty">
-            <div className="browser-empty-title">NO PUBLIC GAMES RIGHT NOW</div>
-            {/* CLUTTER PASS: no "BE THE ONE WHO STARTS THE PARTY." — the CREATE button below says it. */}
-            <div className="browser-empty-actions">
-              <button
-                className="browser-btn browser-btn-create"
-                onClick={() => {
-                  sound.click();
-                  onCreatePublic();
-                }}
-              >
-                + CREATE PUBLIC ROOM
-              </button>
-            </div>
-          </div>
+          // CRITICAL: an empty list must never look broken. The house empty card + a way to start one right now.
+          <KitState
+            kind="empty"
+            title={mode ? `NO ${gameLabel(mode)} ROOMS OPEN` : 'NO PUBLIC GAMES RIGHT NOW'}
+            line={mode ? 'New rooms show up here on their own. Or start one and others can join.' : 'New rooms show up here on their own.'}
+            action={mode ? null : '+ CREATE PUBLIC ROOM'}
+            onAction={() => { sound.click(); onCreatePublic(); }}
+            testId="browser-state"
+          />
         ) : (
           // ONLY THE LIST SCROLLS: the box keeps its header + code form in view, the groups scroll under sticky heads
           <div className="browser-list" data-testid="browser-list">
@@ -352,6 +366,7 @@ export default function PublicRoomsScreen({
             {group('live', 'PLAYING', live)}
           </div>
         )}
+        </div>
         </div>
       </div>
     </div>

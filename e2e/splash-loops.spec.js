@@ -1,5 +1,5 @@
 // e2e/splash-loops.spec.js (perf/first-load) — the SPLASH is the LCP screen, so it runs at most
-// THREE infinite animations: the start-prompt blink, ONE logo effect (the bounce) and the burst
+// THREE infinite animations: the start-prompt blink, ONE logo effect (the bounce) and (until dec12) the burst
 // spin. Before this branch it ran 21 (15 ember risers, the two RGB ghost drifts, the mascot
 // breathe, plus those three). The MENU's persistent loop count is pinned unchanged (0 at rest:
 // the menu motion law — its beat effects are finite one-shots).
@@ -25,6 +25,9 @@ test.describe('splash infinite-animation budget', () => {
     await expect(page.getByText(/TYPE TO START/i)).toBeVisible();
     // Let the one-shot enter pops (mascot-enter 250ms, tagline fade) settle.
     await page.waitForTimeout(600);
+    // the starburst is ONE 380ms flash as the splash lands, never a resting shape behind the title (dec12: at 0.62 it read
+    // as an olive blob over TYPE A WORD)
+    expect(Number(await page.locator('.splash-burst').evaluate((e) => getComputedStyle(e).opacity)), 'the burst at rest').toBeLessThan(0.05);
     const splash = await page.evaluate(runningInfinite);
     expect(splash, 'infinite animations running on the splash').toBeLessThanOrEqual(3);
     // The embers are a single static layer: present, but nothing on them animates.

@@ -56,10 +56,31 @@ function Badge({ r, size }) {
   );
 }
 
-function Bar({ pct, ready, maxed }) {
+/** A tile's ONE read-out (Andy oct22): the bar, with its count printed ON it (dec12 PC fill: "the progress bars have no
+ *  numbers") — never a second count beside it. `n` is the printed text (desktop only; the phone's slim bar hides it). */
+function Bar({ pct, ready, maxed, n = null }) {
   return (
     <div className="av3-bar" aria-hidden="true">
       <div className={`av3-bar-fill${maxed ? ' is-max' : ready ? ' is-ready' : pct >= 55 ? ' is-almost' : ''}`} style={{ transform: `scaleX(${Math.max(0, Math.min(1, pct / 100)).toFixed(3)})` }} />
+      {n ? <span className="av3-bar-n">{n}</span> : null}
+    </div>
+  );
+}
+
+/** The hero's prize line (dec12 PC fill: the hero panel was mostly empty): the LEGENDARY gear this ladder pays at 100% —
+ *  painted art, a silhouette until it's yours. Desktop only. */
+function HeroPrize({ ladder }) {
+  const r = LADDER_GEARS.find((x) => x.ladder === ladder);
+  const g = r && permanentMarkById(r.gear);
+  if (!g) return null;
+  const own = ladderOwnedGears().includes(r.gear);
+  return (
+    <div className={`av3-hero-prize${own ? ' is-owned' : ''}`} data-gear={r.gear}>
+      <img src={earnedArt(r.gear)} alt="" width="64" height="64" draggable="false" />
+      <span className="av3-hero-prize-t">
+        <span className="av3-hero-prize-k">{own ? 'EARNED' : 'MAX IT FOR'}</span>
+        <span className="av3-hero-prize-n">{g.name}</span>
+      </span>
     </div>
   );
 }
@@ -94,6 +115,8 @@ function Legendaries({ heroId, onPick }) {
 /** Big screens: the 1366×657 stage (the mockup's own size) scales up to fit — measured on mount / resize only. */
 function useStageScale(ref) {
   useEffect(() => {
+    // dec12 PC fill: the stage is then as big as the WINDOW ÷ k (AchievementsV3.css), so a wide or tall screen gets more
+    // room, not a centred 1366×657 box with empty margins
     const set = () => {
       const w = window.innerWidth;
       const k = w >= 700 ? Math.max(1, Math.min(w / 1366, window.innerHeight / 657)) : 1;
@@ -219,16 +242,18 @@ export default function AchievementsV3({ onClose, focusId = null }) {
                 <div className="av3-hero-badge"><Badge r={hero} size="big" /></div>
                 <div className="av3-hero-name">{nameOf(hero)}</div>
                 {/* ONE progress read-out (Andy oct22 "5 bars … and then 0/5 again"): the count — no bar, no %, no ladder */}
-                <div className="av3-hero-nums" aria-label={hero.maxed ? 'maxed' : `${hero.have} of ${hero.need}`}>
+                {/* a count past its goal reads CAPPED at the goal ("100 / 100", READY) — never "988K / 100" (dec12) */}
+                <div className="av3-hero-nums" aria-label={hero.maxed ? 'maxed' : `${Math.min(hero.have, hero.need)} of ${hero.need}`}>
                   {heroStamped ? (
                     <span className="av3-need">NEXT {stamp.next}</span>
                   ) : hero.maxed ? null : (
                     <>
-                      <span className={`av3-have${hero.ready ? ' is-ready' : ''}`}>{formatNum(hero.have)}</span>
+                      <span className={`av3-have${hero.ready ? ' is-ready' : ''}`}>{formatNum(Math.min(hero.have, hero.need))}</span>
                       <span className="av3-need">/ {formatNum(hero.need)}</span>
                     </>
                   )}
                 </div>
+                <HeroPrize ladder={hero.id} />
                 <div className="av3-hero-foot">
                   {heroReady ? (
                     <KitButton
@@ -262,7 +287,7 @@ export default function AchievementsV3({ onClose, focusId = null }) {
                       kind={stamping ? 'claimed' : 'max'}
                       playKey={stamping ? stamp.key : 0}
                       className="av3-tile"
-                      at={stamping ? { left: '50%', top: '48%' } : { left: '70%', top: '42%' }}
+                      at={stamping ? { left: '50%', top: '48%' } : { left: '70%', top: '66%' }} /* MAX lies on the (full) bar, never on the name (dec12: it covered FIND GEARS at 1366x625) */
                     >
                       <div className="av3-strip">
                         <span>{r.maxed && !stamping ? 'MAXED' : stamping ? 'CLAIMED' : isReady ? 'READY!' : ''}</span>
@@ -288,7 +313,7 @@ export default function AchievementsV3({ onClose, focusId = null }) {
                               onClick={(e) => claim(r.id, e)}
                             />
                           ) : (
-                            <Bar pct={stamping ? 0 : r.pct} ready={r.ready} maxed={r.maxed} />
+                            <Bar pct={stamping ? 0 : r.pct} ready={r.ready} maxed={r.maxed} n={stamping || r.maxed ? null : `${formatNum(r.have)} / ${formatNum(r.need)}`} />
                           )}
                         </div>
                       </div>

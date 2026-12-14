@@ -4,8 +4,13 @@
 // count up on the shared JUICE.CELEBRATION timings (same staged sequence Category
 // Blitz solo results use), then the rest of the page staggers in. AVG ANTE stays
 // working untouched; only its container is styled to sit on the page.
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { recordBestStreak } from '../solo/bestStreak.js';
+import { contractEvent } from '../progress/contracts/bus.js';
 import { formatNum } from '../format';
+
+// THE PROGRESS PARADE on the results page (nov14: every mode's end screen; results/ResultsParade.jsx) — its own lazy chunk
+const ResultsParade = lazy(() => import('../components/results/ResultsParade.jsx').catch(() => ({ default: () => null }))); // optional: no parade when the chunk cannot load (offline)
 import EnglishLine from './EnglishLine';
 import { createCountUp } from '../juice/countUp';
 import { JUICE, prefersReducedMotion } from '../juice';
@@ -20,16 +25,17 @@ import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
 import { XpEarnedLine } from '../components/xp/XpEarned';
 import { withArticle } from './speak';
 import SayButton from './SayButton';
+import { rushLang } from './rushLang';
+import { copyText } from '../share/copyText.js';
 
 const C = JUICE.CELEBRATION;
 
 // One runLog entry -> its film-strip frame. Special states keep a GLYPH mark, so
-// clear/miss and deep/rev/silver read by shape + label, never colour alone.
+// clear/miss and deep/rev read by shape + label, never colour alone.
 function frameOf(e) {
-  const glyph = e.silver ? '✦' : e.deepCut ? '◆' : e.revenant ? '↺' : e.ok ? '' : '✕';
+  const glyph = e.deepCut ? '◆' : e.revenant ? '↺' : e.ok ? '' : '✕';
   const kind = e.ok ? 'ok' : 'miss';
   const parts = [e.ok ? 'captured' : 'got away'];
-  if (e.silver) parts.push('silver tongue');
   if (e.deepCut) parts.push('deep cut');
   if (e.revenant) parts.push('revenant');
   return { glyph, kind, label: parts.join(', ') };
@@ -41,7 +47,7 @@ function frameOf(e) {
 const OUTCOME = { clean: 'CAPTURED', recaptured: 'RECAPTURED', shaky: 'BARELY', escaped: 'ESCAPED' };
 const MASTERY = { known: 'known', learning: 'learning', new: 'new' };
 
-function CaseFileRow({ c, outcomes, speak }) {
+function CaseFileRow({ c, outcomes, mastery = null, speak }) {
   const open = c.outcome !== 'clean';
   const [before, after] = String(c.context || '').split(/_+/);
   return (
@@ -51,7 +57,7 @@ function CaseFileRow({ c, outcomes, speak }) {
           {speak ? withArticle(c.word, c.rawPos, c.gender) : c.word}
           {speak && <SayButton word={c.word} />}
         </b>
-        <span className={`sr-casefile-mastery ${c.mastery}`}>{MASTERY[c.mastery]}</span>
+        <span className={`sr-casefile-mastery ${c.mastery}`}>{(mastery && mastery[c.mastery]) || MASTERY[c.mastery]}</span>
         <span className={`sr-casefile-out ${c.outcome}`}>{(outcomes || OUTCOME)[c.outcome]}</span>
       </div>
       {open && (
@@ -71,11 +77,24 @@ function CaseFileRow({ c, outcomes, speak }) {
   );
 }
 
-export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null }) {
+export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
   // a pack's own words for this page (FRENCH RUSH: TERMINÉ / correct / missed / your words …)
   const RU = (ui && ui.results) || null;
   const speak = !!(ui && ui.stamps); // FRENCH RUSH reads words aloud (its pack has its own stamps)
   const [copied, setCopied] = useState(false);
+  // a copy that FAILED (no clipboard, denied): the text shows, selected, for Ctrl+C — never a fake "Copied!" (dec12)
+  const [copyBox, setCopyBox] = useState('');
+  const pageRef = useRef(null); // the results page: the parade's tap-to-skip surface + its fit box
+  const [pageNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
+  // BEST STREAK vs the all-time record (nov12, the Word Bomb pass): recorded ONCE per results page (a ref guards a re-run)
+  const [peak, setPeak] = useState(null);
+  const peakDone = useRef(false);
+  useEffect(() => {
+    if (peakDone.current || RU) return;
+    peakDone.current = true;
+    setPeak(recordBestStreak('sat', results.bestStreak || 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // economy=false (FRENCH RUSH, a standalone study link): no wins / gems / rebirth / cross-mode offers —
   // just the result, the case file and the way to go again.
   // STEP 57 (Andy oct2: "make CASE CLOSED clear, satisfying and consistent with the other modes"):
@@ -93,6 +112,10 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
   const [score, setScore] = useState(0);
   const [ante, setAnte] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // QUESTS + CONTRACTS: a finished SAT RUSH case is a finished game (once per results page; FRENCH RUSH is not a mode)
+  useEffect(() => {
+    if (economy) contractEvent('game', { mode: 'sat', won: false, rivals: 0 });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per finished case
   const raf = useRef(null); // the count-up controller
   const timers = useRef([]);
 
@@ -165,11 +188,13 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
 
   return (
     <div className="sr-screen sr-results">
-      <div className="sr-respage">
+      <div className="sr-respage" ref={pageRef}>
         {/* entry stamp, bounty voice: the run is over — the case is closed. */}
         <div className="sr-dead">
           {finite && !results.complete ? (RU ? RU.out : 'OUT OF LIVES') : RU ? RU.done : 'CASE CLOSED'}
         </div>
+        {/* a LANGUAGE RUSH run's moment (nov26): the class's TEAM RACE, or a NEW RECORD on a solo run */}
+        {banner}
 
         {/* THE ONE BIG THING: how many you captured (and how many got away). */}
         <div className="sr-panel sr-hero">
@@ -179,7 +204,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             </div>
             <div className="sr-capt-side">
               <span className="sr-capt-label">
-                {finite ? `of ${results.runTotal} ${RU ? RU.captured : 'captured'}` : 'captured'}
+                {finite ? (RU && RU.of ? RU.of(results.runTotal) : `of ${results.runTotal} ${RU ? RU.captured : 'captured'}`) : 'captured'}
               </span>
               <span className="sr-capt-away">
                 {finite
@@ -218,7 +243,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
               {RU ? RU.replay(unsettled) : `Replay the ${unsettled} that got away`}
             </button>
           )}
-          <button type="button" className={`sr-btn${finite && unsettled > 0 && onReplay ? ' sr-btn-ghost' : ''}`} onClick={onAgain}>
+          <button type="button" className={`sr-btn${finite && unsettled > 0 && onReplay ? ' sr-btn-ghost' : ''}`} data-parade-again onClick={onAgain}>
             {RU ? RU.again : finite ? 'New case' : 'Run it back'}
           </button>
           {/* COPY RESULTS (FRENCH RUSH): a plain-text summary to paste to a teacher */}
@@ -230,25 +255,32 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
                 const sp = results.spec || {};
                 const missed = caseFile.filter((c) => c.outcome !== 'clean').map((c) => c.word);
                 const text = [
-                  `French Rush — ${capturedWords}/${results.runTotal} correct`,
+                  `${rushLang().name} Rush — ${capturedWords}/${results.runTotal} correct`,
                   sp.category ? `Theme: ${sp.category}` : 'Theme: all',
                   `Level: ${sp.difficulty || '—'} · ${sp.pace === 'self' ? 'my pace' : 'timed'}`,
                   missed.length ? `To review: ${missed.join(', ')}` : 'No words to review',
                 ].join('\n');
-                const done = () => {
+                copyText(text).then((ok) => {
+                  if (!ok) { setCopyBox(text); return; }
+                  setCopyBox('');
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 2200);
-                };
-                try {
-                  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
-                  else done();
-                } catch {
-                  done();
-                }
+                });
               }}
             >
-              {copied ? 'Copied!' : 'Copy my results'}
+              {copied ? (RU.copied || 'Copied!') : RU.copy || 'Copy my results'}
             </button>
+          )}
+          {copyBox && (
+            <textarea
+              className="sr-copybox"
+              data-testid="sr-copybox"
+              readOnly
+              value={copyBox}
+              rows={4}
+              ref={(el) => { if (el && document.activeElement !== el) { el.focus({ preventScroll: true }); el.select(); } }}
+              onFocus={(e) => e.target.select()}
+            />
           )}
           {/* A deep-link visitor has never seen the menu, so their way on is the OFFER below —
               the whole grid — and the generic Menu button beside it would be a second control
@@ -268,12 +300,16 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
           {offerMenu || !economy ? null : <TryModeRow current="sat-rush" />}
         </div>
 
+        {/* THE PROGRESS PARADE: the quests / contract / league rows this run moved, right under the exits (SAT only — FRENCH RUSH
+            has no economy). The page scrolls by design (the CASE FILE is under the fold), so the parade keeps to the first screen. */}
+        {economy && <Suspense fallback={null}><ResultsParade cardRef={pageRef} inFlow foldFit narrow={pageNarrow} gemsSince={gemsSince} /></Suspense>}
+
         {/* The mode's own numbers, one ruled line (was three boxed panels + a strip). */}
         {/* FRENCH RUSH keeps its page to the result + the words: no ante / mastery stat line */}
-        {!RU && <div className="sr-resline in">
+        {!RU && <div className="sr-resline in" data-fold-keep>
           <span>score <b>{fmt(results.score)}</b></span>
           <span>avg ante <b>{avgAnte}</b></span>
-          <span>best streak <b>{results.bestStreak || 0}</b></span>
+          <span data-testid="sr-peak">best streak <b>{results.bestStreak || 0}</b>{peak && peak.isNew ? <em className="sr-peak-new"> new record</em> : peak && peak.best > (results.bestStreak || 0) ? <em> · record {formatNum(peak.best)}</em> : null}</span>
           <span>mastered <b>{results.mastered || 0}</b></span>
         </div>}
 
@@ -283,7 +319,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             <span className="sr-panel-label">{RU ? RU.file : 'case file'}</span>
             <ul className="sr-casefile-list">
               {caseFile.map((c) => (
-                <CaseFileRow key={c.word} c={c} outcomes={RU && RU.outcomes} speak={speak} />
+                <CaseFileRow key={c.word} c={c} outcomes={RU && RU.outcomes} mastery={RU && RU.mastery} speak={speak} />
               ))}
             </ul>
           </div>

@@ -53,3 +53,11 @@ test('a full lobby: left out by default, kept last (FULL, not pressable) on the 
   assert.deepEqual(groupRooms(rooms, { keepFull: true }).lobbies.map((r) => r.code), ['A', 'FULL']);
   assert.deepEqual(rowAction(lobby('FULL', 8)), { status: 'IN LOBBY', verb: 'FULL', kind: 'none' });
 });
+
+test('dec10: a live row shows the number that moves - N LEFT / ROUND N - and PLAYING from an older server', () => {
+  const live = { code: 'A', status: 'playing', watch: 'open' };
+  assert.equal(rowAction({ ...live, left: 3 }).status, '3 LEFT');
+  assert.equal(rowAction({ ...live, round: 4 }).status, 'ROUND 4');
+  assert.equal(rowAction(live).status, 'PLAYING');
+  assert.equal(rowAction({ ...live, left: 3 }).kind, 'watch');
+});

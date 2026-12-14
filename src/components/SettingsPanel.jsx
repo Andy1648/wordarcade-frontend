@@ -14,6 +14,8 @@
 // It opens from the ONE settings control (AudioControls: the desktop menu's named SETTINGS button in the left rail, the
 // phone rail's cog, the in-game cog) — no new fixed element of its own (CLAUDE.md NO ORPHAN FIXED UI).
 import { useState, useEffect, useCallback } from 'react';
+import { KitCloseButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { createPortal } from 'react-dom';
 import { getMasterVolume, setMasterVolume, ensureCtx } from '../audio/audioCore';
 import { enableEventSounds, disableEventSounds, isEventSoundsEnabled } from '../audio/gameSounds';
@@ -38,7 +40,7 @@ const STEPS = 10;
 function Group({ title, tone, edge, className = '', children, ...rest }) {
   return (
     <section className={`sp-group${className ? ` ${className}` : ''}`} style={{ '--g': tone, '--g-edge': edge }} aria-label={title} {...rest}>
-      <h3 className="sp-group-title">{title}</h3>
+      <h3 className="sp-group-title" data-straddle="">{title}</h3>
       {children}
     </section>
   );
@@ -194,7 +196,7 @@ function SaveRow() {
     <Group title="SAVE CODE" tone="#FF4FA3" edge="#b0206a" className="sp-save">
       {/* SIGN IN WITH GOOGLE (085) heads the save group: the account keeps the progress on every device; the code below
           still works without it (optional — school Google accounts often block third-party sign-in) */}
-      {authAvailable() ? <div className="sp-account" data-testid="sp-account"><AccountLine why="KEEP YOUR PROGRESS ON EVERY DEVICE" /></div> : null}
+      {authAvailable() ? <div className="sp-account" data-testid="sp-account"><AccountLine why="EASIER THAN A CODE · SIGN IN ONCE, KEEP YOUR PROGRESS ON EVERY DEVICE" /></div> : null}
       {ask ? (
         <div className="sp-load-confirm" role="alertdialog" aria-label="Confirm restore" data-testid="sp-load-confirm">
           <p className="sp-msg" data-testid="sp-load-compare">{ask.undo ? 'PUT BACK' : 'THIS CODE'}: {ask.mine.text} · THIS DEVICE: {ask.here.text}</p>
@@ -322,7 +324,8 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
             {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`sp-seg${i < vol ? ' is-on' : ''}`} style={{ '--sp-h': `${34 + i * 7.3}%` }} />)}
           </span>
           <button type="button" className="sp-step" aria-label="Volume up" disabled={vol === STEPS} onClick={() => setLevel(Math.min(STEPS, vol + 1))}>+</button>
-          <span className="sp-val">{vol === 0 ? 'OFF' : formatNum(vol * 10)}</span>
+          {/* muted reads ONCE: the MUTED switch says it, the level just reads 0 (it said MUTED and OFF side by side) */}
+          <span className="sp-val">{formatNum(vol * 10)}</span>
         </Row>
         <Row label="MUSIC">
           <OnOff on={!musicMuted} onClick={onToggleMusic} label="Music" />
@@ -365,7 +368,7 @@ export default function SettingsPanel({ musicMuted = false, onToggleMusic, sheet
           <h2 className="sp-title">SETTINGS</h2>
           {/* CREDITS (Andy oct24 "put credits in settings"): in the title bar, beside CLOSE — no row of its own */}
           {onCredits ? <button type="button" className="sp-credits" onClick={() => { if (onClose) onClose(); onCredits(); }}>CREDITS</button> : null}
-          <button type="button" className="sp-close" onClick={onClose} aria-label="Close settings">CLOSE</button>
+          <KitCloseButton className="sp-close" onClick={onClose} ariaLabel="Close settings" />
         </div>
         {rows}
       </div>

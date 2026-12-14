@@ -233,3 +233,24 @@ test('a season-2 save that lost its stamp is KEPT and re-stamped 13 — never wi
   seasonOneSave();
   assert.equal(B.isUnstampedSeason2Save(rawFor()), false);
 });
+
+test('dec10: a first visit holding only housekeeping marks is never reloaded, and keeps its room seat', async () => {
+  mem.clear();
+  for (const [k, v] of Object.entries({
+    'taw.themesRetired': '1', 'taw.s2.cosmeticsRetired': '1', 'taw.econ': '12', 'taw.s2.gems': '{"v":1,"bal":0}', 'taw.s2.owned': '[]',
+    'taw.records': '{"v":1,"longestCombo":0}', 'taw.ev.firstVisit': '1', 'taw.seats': '{"cw2ggk0s":{"id":"x"}}',
+  })) mem.set(k, v);
+  assert.equal(B.holdsProgress(rawFor()), false);
+  const ok = await B.bootSeason2({ season2: true, enabled: true, caps: async () => ({ season2Reset: true }), show: () => {}, reload: () => assert.fail('a first visit must not reload'), rpc: async () => ({ found: false }) });
+  assert.equal(ok, true);
+  assert.equal(mem.get('taw.econ'), '13');
+  assert.ok(mem.get('taw.seats'), 'the seat survives');
+});
+
+test('dec10: any real season-1 progress still counts as a save', () => {
+  for (const [k, v] of [['taw.xp', '{"level":2}'], ['taw.rebirths', '1'], ['taw.wins', '50'], ['taw.gems', '{"bal":10}'], ['taw.keytier', '2']]) {
+    mem.clear();
+    mem.set(k, v);
+    assert.equal(B.holdsProgress(rawFor()), true, k);
+  }
+});

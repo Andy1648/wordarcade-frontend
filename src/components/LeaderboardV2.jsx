@@ -14,6 +14,8 @@
 // Motion: kit one-shots (transform / opacity; will-change only while playing); NOTHING loops at rest (the mockup's
 // crown wobble / ▲ bob / ▼ sink / own-row pulse play once on arrival); REDUCE MOTION plays none of it.
 import { Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './LeaderboardV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -48,24 +50,43 @@ import { boardMoves, boardSnapshot, hasEarned } from '../leaderboard/s2Board.js'
 import { useMomentHold } from '../lib/useMomentSlot';
 import { formatNum } from '../format';
 import CastArt from '../cast/CastArt.jsx';
-import { CAST, castFor, castSrc, heroById } from '../cast/cast.js';
+import { castFor, castSrc, heroById, readMain } from '../cast/cast.js';
 import { headImgStyle } from '../cast/faceBox.js';
+import { headSrc, headFallback } from '../cast/headSrc.js';
 import KitIcon from './kit/KitIcon.jsx';
 import FitText from './kit/FitText.jsx';
 import { weekPrize } from '../leaderboard/weekPrizes.js';
 import RankSeal from '../leaderboard/RankSeal.jsx';
 import { gapTo } from '../leaderboard/gap.js';
 import { lazyWithReload } from '../lib/chunkReload';
+import SignInPrompt from './account/SignInPrompt.jsx';
+import KitState from './kit/KitState.jsx';
 
 const fmt = (n) => formatNum(Number(n) || 0);
+// the SAVE YOUR RANK line (SignInPrompt): what a wiped Chromebook would take — your place, else your name
+const signWhy = (meRow, profile) => (meRow && meRow.rank ? `KEEP #${fmt(meRow.rank)} AS ${profile.username} ON ANY DEVICE` : `KEEP ${profile.username} ON ANY DEVICE`);
 // 031 LEADERBOARD PROFILES (Andy oct10): tap a row / a podium spot → that player's card (gear, BASE, POWER …). Lazy.
 const ProfileCard = lazyWithReload(() => import('./ProfileCard.jsx'), 'ProfileCard');
+const loadShowcase = () => import('../leaderboard/showcase.js');
+/** The gear art of the profile under the pointer (or focus / finger), fetched before the tap lands. Once a player. */
+const warmed = new Set();
+const warmGear = (id) => {
+  if (warmed.has(id)) return;
+  Promise.all([loadShowcase(), import('./MarkBadge.jsx')]).then(([s, m]) => {
+    const w = s.knownShowcase(id);
+    if (!w) return; // not read yet: a later hover tries again
+    warmed.add(id);
+    m.warmGearArt([w.gear1, w.gear2]).catch(() => {});
+  }).catch(() => {});
+};
 /** Row / podium props that open a profile: a button by role, Enter / Space too. */
 const peekProps = (row, open) => (row ? {
   role: 'button',
   tabIndex: 0,
   'aria-label': `${row.username}, rank ${row.rank}. Open profile`,
   onClick: () => open(row),
+  onPointerEnter: () => warmGear(row.id),
+  onFocus: () => warmGear(row.id),
   onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(row); } },
 } : {});
 const SEEN_KEY = 'taw.s2.lbseen'; // { all: { id: rank }, week: { id: rank } } — the last look, per tab
@@ -150,7 +171,7 @@ function nums(row, tab, gains) {
   const st = Number(row.stars) || 0;
   return { r: `${st > 0 ? `★${fmt(st)} ` : ''}R${fmt(row.rebirths)}`, lv: fmt(row.level) };
 }
-/** The 1366×657 mockup fit to the window (measured on mount / resize only). */
+/** The 1366×657 mockup fit to the window, plus the room left over (measured on mount / resize only). */
 function useStageScale(ref) {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1000); // Andy oct14: tablets + narrow laptops take the stacked layout (was < 700 — a 1280/1366 stage squeezed or shrunk to 0.6)
   useLayoutEffect(() => {
@@ -158,7 +179,16 @@ function useStageScale(ref) {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const k = w >= 1000 ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
-      if (ref.current) ref.current.style.setProperty('--lb2-k', k.toFixed(4));
+      // dec12 PC FILL (Andy: every PC screen as full as the menu): the room the 1366×657 stage leaves in the window, in
+      // stage px — LeaderboardV2.css widens the left column and the list by it, and lengthens the list (no empty margins)
+      const x = w >= 1000 ? Math.max(0, Math.floor((w - 8) / k - 1366)) : 0;
+      const y = w >= 1000 ? Math.max(0, Math.floor((h - 4) / k - 657)) : 0;
+      if (ref.current) {
+        ref.current.style.setProperty('--lb2-k', k.toFixed(4));
+        ref.current.style.setProperty('--lb2-x', `${x}px`);
+        ref.current.style.setProperty('--lb2-y', `${y}px`);
+        ref.current.style.setProperty('--lb2-yf', (y / 657).toFixed(4));
+      }
       setNarrow(w < 1000);
     };
     set();
@@ -332,6 +362,10 @@ const climbGoal = (rank, wk) => {
   return { n: rank - b, to: `TOP ${b}` };
 };
 
+// the last ALL TIME board this page read: a reopen draws it at once and swaps the fresh one in when it lands
+let lastAll = null;
+let lastTotal = null; // how many players the board holds (the "TOP n%") — one count a page load, it moves by a few a day
+
 export default function LeaderboardV2({ onBack }) {
   useMomentHold(true); // no queued moment starts under the board
   const rootRef = useRef(null);
@@ -349,9 +383,18 @@ export default function LeaderboardV2({ onBack }) {
   const [tab, setTab] = useState('all');
   const [peek, setPeek] = useState(null); // the row whose profile card is open
   const [heroes, setHeroes] = useState({}); // 053: { profile_id: equipped hero id } for the podium
+  // a face is drawn once we know WHO it is: the rows used to draw (and download) a stand-in hero, then swap it
+  const [facesIn, setFacesIn] = useState(false);
+  // your own hero's idle frames (12 paintings, ~450 KB) wait until the rows have their heads
+  const [climbLive, setClimbLive] = useState(false);
+  useEffect(() => {
+    if (!facesIn) return undefined;
+    const t = setTimeout(() => setClimbLive(true), 1200);
+    return () => clearTimeout(t);
+  }, [facesIn]);
   const peekRef = useRef(null);
   peekRef.current = peek;
-  const [all, setAll] = useState({ rows: [], me: null, loaded: false, error: false, moves: {} });
+  const [all, setAll] = useState(() => lastAll || { rows: [], me: null, loaded: false, error: false, moves: {} });
   const [week, setWeek] = useState({ rows: [], me: null, loaded: false, error: false, moves: {}, gains: true });
   const [ladder, setLadder] = useState(false); // the ALL LEAGUES sheet (LeagueLadder)
   const ladderRef = useRef(false);
@@ -361,22 +404,27 @@ export default function LeaderboardV2({ onBack }) {
   const loadAll = useCallback(async () => {
     try {
       await submitStats();
-      const [b, total] = await Promise.all([fetchBoard(), fetchBoardCount()]);
-      // THE GHOST (Andy nov2 climb pick 3): past the board, the player ranked right above you rides in over your row,
-      // so even #2,000 has someone to PASS
-      const meR = b.me ? Number(b.me.rank) : 0;
-      const near = meR > BOARD_SIZE + 1 ? await fetchNeighbours(meR, 2) : null;
+      const b = await fetchBoard();
       const moves = boardMoves([...b.rows, ...(b.me ? [b.me] : [])], readSeen().all);
       writeSeen('all', boardSnapshot(b.rows, b.me));
-      setAll({ ...b, near, total, loaded: true, error: false, moves });
+      // THE ROWS FIRST (dec10): the player count and (when your rank has moved far) your neighbours used to hold the whole
+      // board back 2–4 s. Each is a slow read of its own, so they follow one at a time and fill in their own places.
+      setAll({ ...b, total: lastTotal, loaded: true, error: false, moves });
+      lastAll = { ...b, total: lastTotal, loaded: true, error: false, moves: {} };
       // reading the board is reading the news (as the live board): clear the badge, keep this rank as the baseline
       const mine = getMyProfile();
       const meNow = mine && (b.rows.find((r) => r.id === mine.id) || b.me);
       setRankNews(false);
       clearRankFrom();
       if (meNow) setLastRank(Number(meNow.rank));
+      const fill = (more) => { lastAll = { ...lastAll, ...more }; setAll((s) => ({ ...s, ...more })); };
+      // THE GHOST (Andy nov2 climb pick 3): past the board, the player ranked right above you rides in over your row,
+      // so even #2,000 has someone to PASS (they usually come with the board's own read)
+      const meR = b.me ? Number(b.me.rank) : 0;
+      if (meR > BOARD_SIZE + 1 && !b.near) fill({ near: await fetchNeighbours(meR, 2) });
+      if (meNow && lastTotal == null) { lastTotal = await fetchBoardCount(); fill({ total: lastTotal }); }
     } catch {
-      setAll((s) => ({ ...s, loaded: true, error: true }));
+      setAll((s) => ({ ...s, loaded: true, error: !s.rows.length })); // a failed refresh keeps the board it had
     }
   }, []);
   const loadWeekTab = useCallback(async () => {
@@ -390,9 +438,23 @@ export default function LeaderboardV2({ onBack }) {
     }
   }, []);
 
+  // the board is an opaque full-screen layer: mark <html> so the menu, wall art and particles it covers skip rendering
+  // (LeaderboardV2.css, content-visibility - the ROLL screen's pattern). Board review dec12: under the board the wall's
+  // parallax, the graffiti, the cursor dot and the menu kept restyling + repainting every frame for nothing (idle main
+  // thread 1.7-2.4 s per 3 s -> 0.3-0.9 s). Beats are NOT held: the LEGEND seal on the board pops with the music.
+  useEffect(() => {
+    const de = document.documentElement;
+    de.setAttribute('data-lb-cover', '');
+    return () => de.removeAttribute('data-lb-cover');
+  }, []);
+
   useEffect(() => {
     markBoardSeen();
     let live = true;
+    // what a tap on a player needs, fetched while the rows load: the card, its data module, the gear drawings
+    ProfileCard.preload();
+    loadShowcase().catch(() => {});
+    import('./MarkBadge.jsx').then((m) => m.warmGearArt()).catch(() => {});
     boardCaps().then((c) => { if (live) setCaps(c); });
     loadAll();
     rootRef.current?.focus();
@@ -426,34 +488,20 @@ export default function LeaderboardV2({ onBack }) {
   const podium = [rows[0], rows[1], rows[2]];
   // the heroes of the whole board (podium + every row's head) ride one showcase read (bios live in the profile card only -
   // Andy nov2: "no need for paragraph descriptions" on the board)
-  const podIds = rows.slice(0, BOARD_SIZE).map((p) => (p ? p.id : '')).join(',');
+  // (dec10) the same read brings what each profile card shows, for every player you can tap here: your own row and your
+  // neighbours past the board too
+  const around = data.near ? [...data.near.above, ...data.near.below] : [];
+  const podIds = [...rows.slice(0, BOARD_SIZE), data.me, ...around].map((p) => (p ? p.id : '')).join(',');
+  const asked = useRef(new Set());
   // HEROES (053, Andy oct17 "make sure the heros shown on the leaderboard correspond to what the user actually equips"):
-  // a podium player who has sent their equipped hero shows THAT hero (duplicates allowed — it's their pick). Only a player
-  // with no hero on file (053 not run / an old client) falls back to three DIFFERENT id-hashed members.
-  const podCast = (() => {
-    const out = [null, null, null];
-    const used = new Set();
-    const mineAt = podium.findIndex((p) => p && myId && p.id === myId);
-    if (mineAt >= 0) { out[mineAt] = castFor(myId, true); used.add(out[mineAt].id); }
-    for (let i = 0; i < 3; i++) {
-      const picked = !out[i] && podium[i] && heroById(heroes[podium[i].id]);
-      if (picked) { out[i] = picked; used.add(picked.id); }
-    }
-    for (let i = 0; i < 3; i++) {
-      if (out[i]) continue;
-      let c = castFor(podium[i] ? podium[i].id : `open-${i + 1}`);
-      for (let k = 0; used.has(c.id) && k < CAST.length; k++) c = CAST[(CAST.indexOf(c) + 1) % CAST.length];
-      out[i] = c;
-      used.add(c.id);
-    }
-    return out;
-  })();
+  // a podium player who has sent their equipped hero shows THAT hero (duplicates allowed — it's their pick). A player
+  // with no hero on file wears BOMB, the default (dec10: no more borrowed heroes).
+  const podCast = podium.map((p) => (p && ((myId && p.id === myId && castFor(myId, true)) || heroById(heroes[p.id]))) || castFor());
   useEffect(() => {
-    const ids = podIds.split(',').filter(Boolean);
-    if (!ids.length) return undefined;
-    let live = true;
-    import('../leaderboard/showcase.js').then((m) => m.fetchPodium(ids)).then((h) => { if (live && h) { setHeroes(h.heroes); } }).catch(() => {});
-    return () => { live = false; };
+    const ids = [...new Set(podIds.split(','))].filter((id) => id && !asked.current.has(id)); // a tab change asks only for new faces
+    if (!ids.length) return;
+    ids.forEach((id) => asked.current.add(id));
+    loadShowcase().then((m) => m.fetchPodium(ids)).then((h) => { if (h) setHeroes((was) => ({ ...was, ...h.heroes })); }).catch(() => {}).then(() => setFacesIn(true));
   }, [podIds]);
   // ranks 4 … 100 (Andy oct28 "extend to top 100"; 50 oct14, 20 oct13); past #100 your own row takes the last place, with your
   // real rank. The list SCROLLS inside its panel (7 rows show, the stage is a fixed 1280×720) and opens on your row.
@@ -492,7 +540,7 @@ export default function LeaderboardV2({ onBack }) {
 
   // ARRIVAL: the podium rises, the list + panels slide in, the bars fill, the crown wobbles once, ▲ / ▼ bob once and
   // YOUR row pulses (twice — finite). Re-played when the tab's data lands. No layout reads; nodes are the pool.
-  const shown = `${tab}:${data.loaded ? 1 : 0}:${rows.length}`;
+  const shown = `${tab}:${data.loaded ? 1 : 0}:${rows.length}:${myMove > 0 ? 1 : 0}`; // (myMove: a climb found by the refresh under a reopened board still plays)
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !data.loaded) return;
@@ -512,7 +560,9 @@ export default function LeaderboardV2({ onBack }) {
     });
     root.querySelectorAll('.lb2-mv.is-up .lb2-mv-ico').forEach((el) => kitPlay(el, BOB, { duration: 900, delay: 400, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-mv.is-down .lb2-mv-ico').forEach((el) => kitPlay(el, SINK, { duration: 1300, delay: 400, easing: 'ease-in-out' }));
-    root.querySelectorAll('.lb2-row.is-me').forEach((el) => kitPlay(el, pulse('rotate(-1deg)'), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
+    // YOUR row's pop scales its CELLS, never the tilted row itself: a scaled row pushed its corners 1-2px past the scroll
+    // box (which clips sideways) for the beat (dec12). The plate keeps its tilt; the content inside it pops.
+    root.querySelectorAll('.lb2-row.is-me > *').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 500, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-col.is-me .lb2-who').forEach((el) => kitPlay(el, pulse(''), { duration: 750, iterations: 2, delay: 600, easing: 'ease-in-out' }));
     root.querySelectorAll('.lb2-row .lb2-seal').forEach((el, i) => kitPlay(el, STAMP_EDGE, { duration: 300, delay: 380 + Math.min(i, 9) * 55, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }));
     root.querySelectorAll('.lb2-col').forEach((col) => {
@@ -553,12 +603,17 @@ export default function LeaderboardV2({ onBack }) {
       const step = passed.length ? passed[0].offsetHeight : meEl.offsetHeight;
       if (passed.length) {
         const dy = step * passed.length;
+        const climb = { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' };
+        // the row only MOVES; its cells take the lift (a scaled row poked past the scroll box's sides)
         kitPlay(meEl, [
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1)` },
-          { transform: `translateY(${dy}px) rotate(-1deg) scale(1.06)`, offset: 0.15 },
-          { transform: 'translateY(-6px) rotate(-1deg) scale(1.06)', offset: 0.75 },
-          { transform: 'translateY(0) rotate(-1deg) scale(1)' },
-        ], { duration: 900 + 120 * passed.length, delay: 650, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' });
+          { transform: `translateY(${dy}px) rotate(-1deg)` },
+          { transform: `translateY(${dy}px) rotate(-1deg)`, offset: 0.15 },
+          { transform: 'translateY(-6px) rotate(-1deg)', offset: 0.75 },
+          { transform: 'translateY(0) rotate(-1deg)' },
+        ], climb);
+        meEl.querySelectorAll(':scope > *').forEach((el) => kitPlay(el, [
+          { transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.15 }, { transform: 'scale(1.06)', offset: 0.75 }, { transform: 'scale(1)' },
+        ], climb));
         passed.forEach((el, i) => kitPlay(el, [
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1 },
           { transform: `translateY(${-meEl.offsetHeight}px)`, opacity: 1, offset: 0.2 + (0.5 * (passed.length - 1 - i)) / Math.max(1, passed.length) },
@@ -586,7 +641,7 @@ export default function LeaderboardV2({ onBack }) {
       <div className="lb2-stage">
         <header className="lb2-head">
           <div className="lb2-left">
-            <button type="button" className="lb2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+            <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="lb2-back" />
             {profile && (
               <button type="button" className="lb2-me-btn" onClick={() => setRenaming((v) => !v)} aria-expanded={renaming} aria-label={`Your name is ${profile.username}. Change name`}>
                 <span className="lb2-me-k">YOU</span>
@@ -655,7 +710,7 @@ export default function LeaderboardV2({ onBack }) {
             return (
               <div key={place} className={`lb2-col lb2-col--${place} lb2-slide${mine ? ' is-me' : ''}${p ? ' is-peek' : ' is-open'}`} data-place={place} data-tier={p && !wk ? leagueOf(place).key : undefined} data-id={p ? p.id : ''} data-cast={who.id} {...peekProps(p, setPeek)}>
                 {p && !wk ? <RankSeal rank={place} className="lb2-pod-seal" /> : <span className="lb2-t3-open">{place}</span>}
-                <span className="lb2-t3-face" aria-hidden="true"><img className="lb2-buddy" src={castSrc(who.id)} alt="" draggable="false" decoding="async" /></span>
+                <span className="lb2-t3-face" aria-hidden="true">{facesIn || !p ? <img className="lb2-buddy" src={castSrc(who.id)} alt="" draggable="false" decoding="async" /> : null}</span>
                 <span className="lb2-t3-who">
                   <span className="lb2-t3-line">
                     {mine && <span className="lb2-you">YOU</span>}
@@ -685,7 +740,7 @@ export default function LeaderboardV2({ onBack }) {
             <span className="lb2-climb-k">YOUR CLIMB</span>
             {meRow ? (
               <div className="lb2-climb-me">
-                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(heroes[meRow.id]) ? heroes[meRow.id] : castFor(meRow.id, true).id} live /></span>
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(heroes[meRow.id]) ? heroes[meRow.id] : castFor(meRow.id, true).id} live={climbLive} keepFrames /></span>
                 <span className="lb2-climb-rank">
                   {!wk ? <RankSeal rank={meRow.rank} className="lb2-climb-seal" /> : <b className="lb2-climb-n">#{fmt(meRow.rank)}</b>}
                   {myPct ? <span className="lb2-climb-pct">TOP {myPct}%</span> : null}
@@ -697,7 +752,13 @@ export default function LeaderboardV2({ onBack }) {
                 </span>
               </div>
             ) : (
-              <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+              // not on the board yet (dec12 fit sweep): the panel was one line at the foot of an empty box. YOUR hero stands
+              // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
+              <div className="lb2-climb-empty">
+                <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
+                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
+              </div>
             )}
             {meRow && climbTo ? (
               <p className="lb2-climb-next">
@@ -707,6 +768,8 @@ export default function LeaderboardV2({ onBack }) {
               </p>
             ) : null}
             {meRow && Number(meRow.rank) > 10 ? (() => { const g = climbGoal(Number(meRow.rank), wk); return <p className="lb2-climb-band"><b>{fmt(g.n)}</b> TO {g.to}</p>; })() : null}
+            {/* SAVE YOUR RANK (nov21): a guest with a name is asked here, in the panel's own flow (SignInPrompt) */}
+            {!wk && profile ? <SignInPrompt key={profile.id} place="board" className="lb2-signin" title="SAVE YOUR RANK" why={signWhy(meRow, profile)} /> : null}
             {wk ? (
               <ol className="lb2-climb-prizes" aria-label="This week's prizes">
                 {Array.from({ length: 10 }, (_, i) => i + 1).filter((k) => weekPrize(k)).map((k) => (
@@ -717,19 +780,21 @@ export default function LeaderboardV2({ onBack }) {
           </aside>
         )}
 
+        {narrow && profile ? <SignInPrompt key={profile.id} place="board" className="lb2-signin is-narrow" title="SAVE YOUR RANK" why={signWhy(meRow, profile)} /> : null}
         <div className="lb2-cols" aria-hidden="true">
           <span>#</span><span className="lb2-cols-who"><span className={myPct ? 'lb2-cols-pl has-pct' : 'lb2-cols-pl'}>PLAYER</span>{wk ? <span className="lb2-cols-prize"> · TOP 10 WIN GEMS</span> : myPct ? <span className="lb2-pct" data-testid="lb2-pct">YOU: TOP {myPct}%</span> : null}</span><span /><span className="lb2-num">{hR}</span><span className="lb2-num">{hL}</span>
         </div>
         <div className="lb2-list lb2-slide"><div className="lb2-scroll" ref={scrollRef}>
           {!data.loaded && (
-            <div className="lb2-skel" role="status" aria-label="Loading the board">
-              {Array.from({ length: 8 }, (_, i) => <div key={i} className={`lb2-skel-row${i % 2 ? '' : ' is-odd'}`}><span /><span /></div>)}
+            <div className="lb2-skel" aria-label="Loading the board">
+              {Array.from({ length: 8 }, (_, i) => <div key={i} className={`lb2-skel-row${i % 2 ? '' : ' is-odd'}`} aria-hidden="true"><span /><span /></div>)}
+              <KitState kind="loading" className="lb2-state is-over" title="LOADING THE BOARD" testId="lb2-state" />
             </div>
           )}
           {data.loaded && data.error && (
-            <p className="lb2-note">COULDN’T LOAD THE BOARD. <button type="button" className="lb2-retry" onClick={tab === 'week' ? loadWeekTab : loadAll}>RETRY</button></p>
+            <KitState kind="error" className="lb2-state" title="BOARD OFFLINE" line="Couldn’t reach the board. Your levels are saved on this device." action="RETRY" onAction={tab === 'week' ? loadWeekTab : loadAll} testId="lb2-state" />
           )}
-          {data.loaded && !data.error && rows.length === 0 && <p className="lb2-note">{wk ? 'NOBODY HAS CLIMBED THIS WEEK YET. BE FIRST.' : 'NOBODY IS ON THE BOARD YET.'}</p>}
+          {data.loaded && !data.error && rows.length === 0 && <KitState kind="empty" className="lb2-state" title={wk ? 'NOBODY YET THIS WEEK' : 'NOBODY ON THE BOARD YET'} line={wk ? 'Play a game and be the first to climb.' : 'Play a game to take the top spot.'} testId="lb2-state" />}
           {data.loaded && !data.error && list.map((r, k) => {
             const mine = !!(myId && r.id === myId);
             // RIVAL + CHASE (Andy oct15 night "ways for people on leaderboard to feel even more addicted"; research: the
@@ -767,7 +832,7 @@ export default function LeaderboardV2({ onBack }) {
                 <span className="lb2-who-cell">
                   {/* A FACE ON EVERY ROW (oct28: rows read as people, not plain text): the hero they wear, else the cast
                       member their seat colour gives them (the podium's rule) */}
-                  <span className="lb2-face" aria-hidden="true" data-hero={faceId}><img src={castSrc(faceId)} style={headImgStyle(faceId)} alt="" draggable="false" decoding="async" loading="lazy" /></span>
+                  <span className="lb2-face" aria-hidden="true" data-hero={faceId}>{facesIn ? <img src={headSrc(faceId)} onError={headFallback} style={headImgStyle(faceId)} alt="" draggable="false" decoding="async" loading="lazy" /> : null}</span>
                   <span className="lb2-who-text">
                   <span className="lb2-name-line">
                     {mine && <span className="lb2-you">YOU</span>}

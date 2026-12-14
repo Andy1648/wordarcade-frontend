@@ -1,0 +1,16 @@
+/* LookStage — the card (back-left, tilted) + the big badge on its pedestal (front-right). The host sets --st, the stage's
+   height; everything is sized off it so the scene keeps its composition from a 390 phone to 1920. */
+.lst { --st: 300px; position: relative; height: var(--st); width: calc(var(--st) * 1.25); max-width: 100%; margin-inline: auto; }
+.lst-card { position: absolute; left: 3%; top: 0; width: calc(var(--st) * .48); transform: rotate(-7deg); transform-origin: 50% 90%; z-index: 1; }
+.lst-deal { width: 100%; }
+.lst-card .fc { width: 100%; }
+.lst-bare { width: 100%; aspect-ratio: .6; display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+  background: #24123d; border: 4px solid #3a2160; border-radius: 8px; box-shadow: 6px 6px 0 #000; }
+.lst-bare .hs { width: 118%; flex: none; margin-bottom: -6%; }
+.lst-front { position: absolute; right: 0; bottom: 0; width: calc(var(--st) * .78); height: calc(var(--st) * .9); z-index: 2; transform: rotate(3deg); }
+.lst-pedestal { position: absolute; left: -4%; bottom: 0; width: 108%; height: auto; pointer-events: none; }
+/* the badge stands ON the pedestal's top disc (its foot on the disc's middle, the rim + star in view) */
+.lst-front .lst-badge.lst-badge { position: absolute; left: 15%; bottom: 33%; width: 70%; height: auto; aspect-ratio: 1; }
+.lst-plain { display: block; }
+.lst-plain img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(4px 4px 0 #000); }
+@media (prefers-reduced-motion: reduce) { .lst-deal { animation: none; } }

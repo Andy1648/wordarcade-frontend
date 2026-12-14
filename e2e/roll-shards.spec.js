@@ -36,8 +36,10 @@ const shardState = (page) => page.evaluate(() => {
 });
 const infiniteCount = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.getTiming().iterations === Infinity).length);
 
-// MYTHIC is forced by pinning the roll's Math.random (0.9996 lands a MYTHIC mark) for the press only
-for (const [w, h, tag, sinceLegendary, rnd] of [[1366, 768, 'epic', 30], [1920, 1080, 'epic', 30], [390, 844, 'epic', 30], [1366, 768, 'mythic', 30, 0.9996]]) {
+// The TIER is pinned by the roll's Math.random for the press only: 0.05 lands an EPIC (the head of the EPIC+ table, above
+// the 1.5% shiny draw), 0.9996 a MYTHIC. Unpinned, the hard-pity EPIC+ roll landed LEGENDARY a few % of the time — and
+// LEGENDARY throws no particles by design, so CI saw "> 5 in flight, got 0" now and then.
+for (const [w, h, tag, sinceLegendary, rnd] of [[1366, 768, 'epic', 30, 0.05], [1920, 1080, 'epic', 30, 0.05], [390, 844, 'epic', 30, 0.05], [1366, 768, 'mythic', 30, 0.9996]]) {
   test(`${w}x${h} ${tag}+: the reveal throws the flat particles, finite, gone at rest`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await installBackendMock(page);
@@ -91,12 +93,17 @@ test('LEGENDARY: ONE idea — its rays + slam, NO blade shards stacked on the re
     sessionStorage.setItem('rs.seeded', '1');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
   }, { ...SEED, 'taw.markRolls': ROLLS(59) });
+  // the 60th roll's hard pity guarantees LEGENDARY *or better*: a natural MYTHIC could still land (it did on CI), so
+  // the press's Math.random is pinned low (a plain draw) and the pity alone makes it the LEGENDARY under test
+  await page.addInitScript(() => { const real = Math.random; Math.random = () => (window.__rollRng ? 0.3 : real()); });
   await page.goto('/?portal=1');
   await menuReady(page);
   await page.locator('.hp-nav.is-gears:visible').first().click();
   await page.locator('.rs-overlay').waitFor();
+  await page.evaluate(() => { window.__rollRng = true; });
   await holdRoll(page);
   await expect(page.getByTestId('roll-cutscene')).toHaveClass(/is-on/, { timeout: 15_000 });
+  await page.evaluate(() => { window.__rollRng = false; });
   await expect(page.getByTestId('roll-cutscene')).toHaveClass(/legendary/);
   let most = 0;
   const until = Date.now() + 3000;

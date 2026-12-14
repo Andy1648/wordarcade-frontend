@@ -8,17 +8,17 @@
 // sentence at stage 0, gloss + root at stage 1, first letter at stage 2. Several
 // types share a stage, so the fields light up in groups.
 // STATE READS THROUGH THE PANEL'S SHAPE (the deep/revenant/atfinal classes on the
-// root reshape .sr-cardframe): Deep Cut = a jagged starburst frame + the MOST
-// WANTED header; Revenant = a wavy/broken frame + the ESCAPED overprint; final
-// stage = the frame tightens + tone rises; Silver Tongue = the panel inverts
-// (class on .sr-app); clear/miss = an SFX burst that breaks past the edge. Every
-// state still carries a text label. The root .sr-card class is load-bearing (juice
+// root reshape .sr-cardframe): Deep Cut = a heavy rule + the MOST
+// WANTED header; Revenant = a broken rule + the ESCAPED overprint; final
+// stage = the frame tightens + tone rises; clear/miss = a stamp across the poster. (SatRushPlay.css draws the
+// SAT frames; the LANGUAGE rushes keep the clipped shapes in SatRush.css.) Every state still carries a text label. The root .sr-card class is load-bearing (juice
 // centres bursts on it and the wrong-key shake keys off .sr-card.shake).
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { useEffect, useRef } from 'react';
 import Slots from './Slots';
 import AnteMeter from './AnteMeter';
 import { speakFr, hasFrVoice, withArticle, autoSpeakOn } from './speak';
+import { rushLang } from './rushLang';
 import SayButton from './SayButton';
 import { rushSoundOn } from './rushMute';
 import EnglishLine from './EnglishLine';
@@ -46,6 +46,27 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
   useEffect(() => {
     if (selfPaced && contRef.current) contRef.current.focus({ preventScroll: true });
   }, [selfPaced]);
+  // THE LEAN CARD (FRENCH RUSH, nov23 — Andy: "too much in answer page"): whether you got it, the word, what it
+  // means, and CONTINUE. Nothing else: no example, no English line, no false-friend note, no word family, no
+  // "press any key" (the example and the family live on the study cards and the results list).
+  if (review.lean) {
+    const shown = speak ? withArticle(word, pos, gender) : word;
+    return (
+      <div className={`sr-reencode lean ${kind}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
+        <div className="sr-reencode-tag">{tag}</div>
+        <div className="sr-reencode-word" style={{ '--len': shown.length }}>
+          <span className="sr-reencode-text" lang={rushLang().htmlLang}>{shown}</span>
+          {speak && <SayButton word={word} hint />}
+        </div>
+        <p className="sr-reencode-def">{gloss}</p>
+        {selfPaced && (
+          <button type="button" ref={contRef} className="sr-btn sr-continue" onClick={onContinue}>
+            Continue <span className="sr-kbd" aria-hidden="true">⏎</span>
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={`sr-reencode ${kind}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
       <div className="sr-reencode-tag">{tag}</div>
@@ -88,7 +109,10 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
 function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
   const { lineup, standing, count } = suspects;
   const L = (ui && ui.lineup) || {};
-  const cols = count >= 6 ? 3 : 2; // 6 → 3×2, 4 → 2×2, 2 → 2×1
+  const cols = count >= 8 ? 4 : count >= 6 ? 3 : 2; // 8 → 4×2 (language rushes), 6 → 3×2, 4 → 2×2, 2 → 2×1 (phones + the side column: 2 wide)
+  // a choice longer than 11 letters cannot sit two to a row on a phone at 16px (DÉSINFORMATION ran into its
+  // chip's edge at 360px): the grid says so, and the phone layout stacks those choices one to a row
+  const long = lineup.some((s) => s.word.length > 11);
   return (
     <div className={`sr-lineup${onPick ? ' pickable' : ''}`}>
       <div className="sr-lineup-head">
@@ -97,7 +121,7 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
           {standing} {(L.standing || 'standing').toUpperCase()}
         </span>
       </div>
-      <ul className="sr-lineup-grid" style={{ '--cols': cols }}>
+      <ul className={`sr-lineup-grid${long ? ' long' : ''}${lineup.some((s) => s.word.length > 8) ? ' typed' : ''}`} data-count={count} style={{ '--cols': cols }}>
         {lineup.map((s, i) => {
           const mine = picked && picked.word === s.word ? (picked.ok ? ' picked ok' : ' picked bad') : '';
           return (
@@ -209,7 +233,7 @@ function FieldRow({ type, visible, view }) {
   return null;
 }
 
-export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
+export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rarity = '' }) {
   const { fx, msg, stamp, atFinal, deepCut, revenant, missCount, reEncode, mode, suspects, choices } = view;
   const isLineup = mode === 'lineup';
   // TAP-TO-ANSWER: on a touch device the choices ARE the input — no slots, no field, no keyboard.
@@ -235,14 +259,15 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
   const stage = view.stage;
   // FIT LADDER (oct17, Andy: no scrollbar at 360x640 either). When a reveal lands and the fields
   // overflow, step down one cut at a time until they fit: fit-1 drops the root's cousins, fit-2
-  // tightens the leading, fit-3 drops the inline field chips. Same event-only cadence as below (one
+  // tightens the leading, fit-3 drops the inline field chips, fit-4 / fit-5 step the clue's type down (the language
+  // rushes' big clue: a two-line gloss at 1920 still overflowed after fit-3). Same event-only cadence as below (one
   // read per step, a handful of steps per word at most). Reset on every new word.
   const wordNumber = view.wordNumber;
   useEffect(() => {
     const box = fieldsRef.current;
     if (!box) return;
-    box.classList.remove('fit-1', 'fit-2', 'fit-3');
-    for (let level = 1; level <= 3 && box.scrollHeight > box.clientHeight + 1; level++) {
+    box.classList.remove('fit-1', 'fit-2', 'fit-3', 'fit-4', 'fit-5');
+    for (let level = 1; level <= 5 && box.scrollHeight > box.clientHeight + 1; level++) {
       box.classList.add(`fit-${level}`);
     }
   }, [shown, stage, atFinal, wordNumber]);
@@ -306,7 +331,11 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
             <span className="sr-case-short">{view.posShort}</span>
           </span>
           {UI.wanted && <span className="sr-case-tier">tier {view.tier}</span>}
-          {view.isReturn && <span className="sr-case-return">second look</span>}
+          {view.lastWord && UI.wanted ? (
+            <span className="sr-case-return">last word</span>
+          ) : (
+            view.isReturn && <span className="sr-case-return">second look</span>
+          )}
         </div>
         {/* Revenant = an ESCAPED overprint: a double-ruled stamp across the masthead at a slight
             tilt, held for the whole word. */}
@@ -337,8 +366,7 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         <Slots slots={view.slots} badIndex={fx.badIndex} badKey={fx.badKey} />
       </div>}
 
-      {/* LINEUP mode: the suspect lineup, narrowing with the ante. Replaces the
-          spell-along block (lineup has no spell-along — the lineup is the aid). */}
+      {/* LINEUP mode: the suspect lineup, narrowing with the ante (it has no spell-along — the lineup is the aid). */}
       {lineupData && (
         <SuspectLineup
           suspects={lineupData}
@@ -363,26 +391,6 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         </div>
       )}
 
-      {/* Spell-along endgame (BRIEFING mode only): the fugitive's mugshot prints
-          itself out for scraps. Never in a self-paced run (no clock). */}
-      {!isLineup && !tap && atFinal && view.pace !== 'self' && UI.wanted && (
-        <div className="sr-spell">
-          <div className="sr-spell-head">
-            <span className="sr-spell-label">MUGSHOT PRINTING…</span>
-            {/* The REAL payout multiplier for finishing now — matches the AnteMeter below (a
-                silver-tongue / revenant word at the final stage pays 2× or 4×, not a flat 1×). */}
-            <span className="sr-scraps">{view.multiplier}× SCRAPS</span>
-          </div>
-          <div className="sr-spell-bar" aria-hidden="true">
-            <div
-              className="sr-spell-fill"
-              key={`spell-${view.wordNumber}`}
-              style={{ animationDuration: `${view.graceMs}ms` }}
-            />
-          </div>
-        </div>
-      )}
-
       {/* REWARD footer — the bounty is the ante (replaces the old separate row). A pack without the
           bounty theme shows it only on the clock (timed pace), with no caption box. */}
       {(UI.wanted || view.pace !== 'self') && <AnteMeter
@@ -391,14 +399,14 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         maxStage={view.maxStage}
         wordNumber={view.wordNumber}
         interval={view.interval}
+        leadMs={view.leadMs}
         graceMs={view.graceMs}
         atFinal={view.atFinal}
         running={view.pending === 'idle'}
-        lineup={isLineup}
         caption={!!UI.wanted}
       />}
 
-      <div className={`sr-msg${msg ? ` ${msg.kind}` : ''}`}>{msg ? msg.text : ''}</div>
+      <div className={`sr-msg${msg ? ` ${msg.kind}` : ''}`}>{msg ? msg.text : ''}{msg && rarity ? ` · ${rarity}` : ''}</div>
       </div>
       {/* /.sr-cardframe */}
 
@@ -407,7 +415,7 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick }) {
         <ReEncode
           data={reEncode}
           ui={UI}
-          speak={!!(view.pack && view.pack.lang === 'fr')}
+          speak={!!(view.pack && view.pack.lang && view.pack.lang !== 'en')} /* the LANGUAGE RUSH packs */
           selfPaced={view.pace === 'self'}
           onContinue={onContinue}
           tap={tap}

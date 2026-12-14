@@ -149,6 +149,37 @@
   :root .wr-roster { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } /* five seats on one row */
 }
 
+/* WIDE PC (dec12 fit sweep, Andy's own Chrome is 1920x743): the BIG tier above needs 1000px of height, so a wide window with
+   a short viewport rendered CHAIN / FUSE / WORD RACE at their 1366 size - a 1270px board (66% of the width) with ~300px of
+   empty screen either side - and even at 1920x1080 the BIG tier left them at 79% (solo) / 64% (race). From 1700px wide the
+   game screens take the BIG tier's type and a wider box, so they fill the window like the menu does. It sits AFTER the BIG
+   block and BEFORE the HUGE one, so 2560x1440 is unchanged; anything under 1700 wide (1366, 1440, every Chromebook) is
+   untouched. */
+@media (min-width: 1700px) and (min-height: 700px) {
+  .solo-root,
+  .wr-root {
+    --fs-h2: 50px;
+    --fs-panel: 34px;
+    --fs-body: 21px;
+    --fs-label: 16px;
+    --fs-micro: 13px;
+  }
+  .solo-root { --solo-k: 1.3; }
+  :root .solo-deathcard { max-width: 640px; }
+  :root .wr-root { width: min(1600px, 86vw); }
+  /* WordRace.css's DESKTOP PROPORTIONS need 760px of height; a 1920x743 window gets them here (they fit with room to spare) */
+  :root .wr-lane { padding: 6px 12px; grid-template-columns: minmax(112px, 32%) 1fr auto; }
+  :root .wr-lane-name,
+  :root .wr-lane-count { font-size: var(--fs-panel); }
+  :root .wr-track { --runner: 48px; height: 56px; }
+  :root .wr-upcoming { font-size: var(--fs-panel); gap: 22px; }
+  :root .wr-form { width: min(760px, 100%); }
+  :root .wr-input { min-height: 64px; font-size: var(--fs-panel); }
+  :root .wr-earn { font-size: var(--fs-panel); }
+  /* the results rows run the full board: their names and counts read at the body size, not a 13px label */
+  :root .wr-standings li { font-size: var(--fs-body); padding: 10px 16px; }
+}
+
 /* HUGE SCREENS (Andy oct3 H2c: "it must look big on Andy's huge monitor — test 2560x1440"). At 2560x1440 the
    1.2x tier above still left the solo game a 1270px panel in an empty screen. Above ~2200x1250 the game
    screens step up ~1.45x: the type tokens, and --solo-k, the one multiplier Solo.css applies to its width,

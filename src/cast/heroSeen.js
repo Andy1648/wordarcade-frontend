@@ -3,7 +3,7 @@
 // picker; now the first time the save owns one it hasn't seen, the reveal plays. `taw.s2.*`, so the save backup / cloud
 // save carry it (a restored save doesn't replay reveals). The first read on a save with no list seeds it with what you
 // already own — nobody gets a wall of reveals for heroes they've had for days.
-import { ALL_HEROES, ownsHero } from './cast.js';
+import { ALL_HEROES, BOMB, ownsHero } from './cast.js';
 
 export const HEROES_SEEN_KEY = 'taw.s2.heroes.seen';
 
@@ -14,7 +14,8 @@ const read = () => {
   } catch { return null; }
 };
 const write = (ids) => { try { localStorage.setItem(HEROES_SEEN_KEY, JSON.stringify(ids)); } catch { /* blocked storage */ } };
-const ownedIds = () => ALL_HEROES.filter((h) => ownsHero(h.id)).map((h) => h.id);
+// BOMB is everybody's from the start: never a reveal
+const ownedIds = () => ALL_HEROES.filter((h) => h !== BOMB && ownsHero(h.id)).map((h) => h.id);
 
 /** The heroes this save owns but has not been shown yet, rarest last (so the best one is the finale). */
 export function unseenHeroes() {

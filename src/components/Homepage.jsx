@@ -3,7 +3,9 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { lazyWithReload } from '../lib/chunkReload';
 import OverlaySkeleton from './OverlaySkeleton';
 import { rollsEnabled } from '../progress/rollsFlag';
-import { GAMES } from '../gameData';
+import { GAMES, ALWAYS_SHOWN } from '../gameData';
+import { pickMenuModes, readMenuPicks, bumpMenuPick, MENU_CARD_MAX } from '../progress/menuModes.js';
+import { masteryWords } from '../progress/mastery.js';
 import { useSound } from '../contexts/SoundContext';
 import { playWipe } from '../lib/navWipe';
 import { sfx, setMuted as setJuiceMuted } from '../juice';
@@ -13,7 +15,7 @@ import { KitXpBar } from './kit/KitXpBar.jsx';
 import { useMenuRoomsPoll } from './menuRoomsPoll.js';
 // OPEN ROOMS (nov2): the panel / chip are a lazy chunk (payload ratchet), mounted once the first public_rooms reply lands
 const MenuRooms = lazyWithReload(() => import('./MenuRooms.jsx'), 'MenuRooms');
-import { MenuIcons, MenuUtility, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
+import { MenuIcons, MenuRail, MenuMarkChip, MenuGearSlot, MenuGearSlot2, MenuGear2Chip, focusNav } from './MenuNav';
 import { useXpCapture } from '../progress/useXpCapture';
 import { letterXpNow } from '../progress/letterXp';
 import { nextLevelChest, climbPeak } from '../progress/v3/levelChest.js';
@@ -33,7 +35,8 @@ import { canAffordAny, buyKeyPower, wornPopStyle, EQUIP_CHANGE } from '../progre
 import { runAutomation } from '../progress/stars';
 import { isModeLocked } from '../progress/modeAccess';
 import { peakLevel } from '../progress/peakLevel';
-import { liveReveal, GEARS_LV } from '../progress/reveal'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
+import { liveReveal } from '../progress/reveal';
+import { gearsGate } from '../progress/gearsGate'; // FIRST-RUN PROGRESSIVE REVEAL: which menu systems a newcomer sees yet
 import TitlePlay from './TitlePlay.jsx'; // the fresh menu's TITLE (hero + PLAY) — stage 0 of the reveal
 // unlock-ladder: FRAME cosmetics + the NEXT-unlock teaser. The ladder's THEME half was dropped
 // on merge — main's themes system (syncThemeUnlocks above) supersedes it — so this only supplies
@@ -55,7 +58,7 @@ const MarksIndex = ROLLS
 import { markById, unlockedMarks, getEquippedMark, hasUnseenMarks, markMarksSeen, takeMarkRankUp, MARK_RANK_NAMES, markBlurbAt, marksRevealed, equipMark, MARKS_UNLOCK_LEVEL } from '../progress/marks';
 import { wornMarkId, markEntry, loadRollState } from '../progress/markRollsCore'; // the menu chip only — the roll system is lazy with MARKS
 import { useGems } from './gems/GemChip';
-import { canAffordRoll } from '../progress/gemsCore';
+import { canAffordRoll, ROLL_PRICE_GEMS } from '../progress/gemsCore';
 import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
 
 // The achievement each mark comes from, by name — the locked cards say what to go and do rather
@@ -69,6 +72,7 @@ import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen, isGamesTourD
 const TOUR_WAIT_MS = 2600;
 const TOUR_GAP_MS = 1200;
 const TOUR_HOLD_MS = 700;
+const TOUR_READ_MS = 1800; // step 2: a LETTER closes it only after this long up (a tap / Enter / Esc / Space after the hold)
 let tourWaited = false; // the intro plays on the first menu of a page load only
 import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
@@ -87,14 +91,13 @@ import { useMomentHold } from '../lib/useMomentSlot';
 import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
 // Rare one-shot moments ride their own lazy chunks: they render on a tiny fraction of menu visits,
 // so they stay out of the homepage's initial payload (e2e/payload-budget ratchet).
-// CARD PAGES controls (arrows, dots, keys, swipe): only a short-wide desktop ever fetches these.
-const CardPager = lazyWithReload(() => import('./CardPager.jsx'), 'CardPager');
 const ProfilePopup = lazyWithReload(() => import('./profile/ProfilePopup.jsx'), 'ProfilePopup');
 const RankUpMoment = lazyWithReload(() => import('../leaderboard/RankUpMoment.jsx'), 'RankUpMoment');
 const DevResetNotice = lazyWithReload(() => import('../leaderboard/DevResetNotice.jsx'), 'DevResetNotice');
 // T (Andy oct2): the unlock tutorials — lazy, mounted only on a settled menu past LV1 (see below)
 // Overlays that only render when opened load on first open (payload ratchet; H2 batch offset).
 const LockedPreviewDialog = lazyWithReload(() => import('./LockedPreviewDialog'), 'LockedPreviewDialog');
+const GearsLockedPreview = lazyWithReload(() => import('./gearsPreview/GearsLockedPreview'), 'GearsLockedPreview');
 // PROGRESSION v3 (SEASON2, default OFF): no menu claim notifications (claims.js is empty in season 2); every claim
 // lives in ACHIEVEMENTS (gems) — V3.Trophy takes the ACHIEVEMENTS tile's place in the top-right cluster. OFF = unchanged.
 // The REWARDS panel loads on first open (H4 payload offset): only the small ClaimPopup is on the menu at rest.
@@ -134,27 +137,34 @@ import { V3, SEASON2 } from '../progress/season';
 import { leagueOf, leagueMove, LEAGUE_ART } from '../leaderboard/leagues.js';
 import { takeRefundNote } from '../progress/cosmeticsRetire';
 import DailyTile from './contracts/DailyTile.jsx'; // DAILY CONTRACTS + the streak flame (joins the rail)
-import { PAYMENTS_ON } from '../payments/flag.js'; // PAID GEMS (default OFF): the lazy pick-up below
+import { PAYMENTS_ON } from '../payments/flag.js';
+import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (default OFF): the lazy pick-up below
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
+import { preloadMode } from '../lib/modePreload';
 
 // PHONE FIRST SCREEN (feat/mobile-first-screen). At or below this width the menu renders as
 // three full-width typographic rows instead of the card grid — see MobileMenu.jsx. This is a
 // RENDER branch, not a CSS one, because the win is the ~390 card nodes never mounting.
 const PHONE_MENU_QUERY = '(max-width: 480px)';
 
-// CHROMEBOOK PAGES (feat/chromebook-card-pages, Andy oct5: "game cards are flattened and look
-// horrendous" at 1366x657 / 1280x551). A short-wide desktop cannot give six cards a 3:4 box at a
-// readable width — the fit-math fell back to SQUAT cards. On these viewports the menu shows
-// CARDS_PER_PAGE cards at the full 3:4 ratio and flips between pages (arrows, swipe, ←/→ keys) with
-// a two-dot indicator. Tall screens (> 700px) and anything ≤ 760px wide keep their layout exactly.
+// SHORT-WIDE DESKTOP (the old CHROMEBOOK PAGES query). The menu used to page three cards at a time here
+// behind ← / → arrows; since feat/menu-six-grid the cards are one 3-across grid with no arrows: the six modes
+// you open most fill the first screen (progress/menuModes.js), the next row peeks in under them, and the cards
+// area scrolls down to the rest (Andy nov25). The query picks the stage's centre-column arrangement (data-paged).
 const PAGED_MENU_QUERY = '(min-width: 761px) and (min-aspect-ratio: 5/4)';
 // the right-column PROFILE layout on the wide paged menu: 'chip' (default) | 'slab' (?menu=slab — for comparing)
 const MENU_VARIANT = (() => { try { return new URLSearchParams(window.location.search).get('menu') === 'slab' ? 'slab' : 'chip'; } catch { return 'chip'; } })();
-const CARDS_PER_PAGE = 3;
 const PAGED_CARD_MAX_W = 560;
-const CARD_PAGES = Math.ceil(GAMES.length / CARDS_PER_PAGE);
+// the scrolling grid (short-wide stage): rows on the first screen, and how much of the next row peeks in under them
+const MENU_VIS_ROWS = 2;
+// the filled grid's narrowest card: its pay line steps down to 13px there and wraps whole at "/ WORD" (GameCard.css)
+const FILL_CARD_MIN_W = 130;
+// the third row's visible strip: ~6% of the cards area, 24-44px — plainly "there's more"; on a short Chromebook
+// (1366x657) as little height as the cards can spare (two full rows there already use every pixel at 3:4), and under
+// a 400px cards area (1280x551, 1163x501) a 12px sliver, so the squat cards keep room for their names
+const menuPeekPx = (regionH) => (regionH < 400 ? 12 : Math.min(44, Math.max(24, Math.round(regionH * 0.06))));
 
 // How long a queued connect attempt shows the plain CONNECTING… state before we
 // assume a COLD START (the Render free tier sleeps when idle and takes ~30-60s to
@@ -163,6 +173,21 @@ const CARD_PAGES = Math.ceil(GAMES.length / CARDS_PER_PAGE);
 // dev/test override (?coldstart=<ms>, 0-60000) lets E2E trip the phase-2 copy
 // without a real 4s wait. The connect/auto-fire flow itself is untouched.
 const COLD_START_HINT_MS = 4000;
+// GIVE UP on a connect after 75 s: past the 30–60 s Render cold start, so a real wake-up still lands.
+// ?giveup=<ms> (0-120000) is the same kind of test seam as ?coldstart=.
+const CONNECT_GIVE_UP_MS = 75000;
+function connectGiveUpMs() {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('giveup');
+    if (raw != null) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && n >= 0 && n <= 120000) return n;
+    }
+  } catch {
+    /* location unavailable */
+  }
+  return CONNECT_GIVE_UP_MS;
+}
 function coldStartHintMs() {
   try {
     const raw = new URLSearchParams(window.location.search).get('coldstart');
@@ -192,7 +217,7 @@ const SHEET_WIPE_WORDS = { roll: 'ROLL', index: 'INDEX', gear: 'YOUR GEAR', gear
 
 let paidAsked = false; // PAID GEMS: the pick-up runs once a page load
 
-export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic, rooms = null, onRefreshRooms = null, onJoinPublicRoom = null, onWatchPublicRoom = null, onCreatePublic = null, playerName = '' }) {
+export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, onCreateRoom, onJoinRoom, onQuickPlay, onCredits, onStats, onLeaderboard, onShop, onRebirth, onSatRush, onChain, onFuse, onOddball, wsStatus, serverEventId, blitzPacks, onToggleBlitzPack, onSetAllBlitzPacks, blitzRounds, onSetBlitzRounds, restoreFocus = null, onFocusRestored, musicMuted = false, onToggleMusic, rooms = null, onRefreshRooms = null, onJoinPublicRoom = null, onWatchPublicRoom = null, onCreatePublic = null, playerName = '' }) {
   // Once any navigation action fires we're about to transition away; lock the
   // buttons so a rapid second click can't double-fire. State resets naturally
   // because the component unmounts on the screen change.
@@ -204,7 +229,16 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // the paged desktop's right column (≥ 1200px, Homepage.css .hp-main) carries the DAILY chip; the icon cluster's
   // flame is only RENDERED where that column isn't — a CSS-hidden twin kept its dot in the DOM under nothing (oct19-ui)
   const hasMainColumn = useMediaQuery('(min-width: 1200px)') && isPagedMenu;
-  const [cardPage, setCardPage] = useState(0);
+  // THE SIX CARDS (progress/menuModes.js): the six modes this browser opens most (featured pinned), the rest
+  // under MORE GAMES. Read ONCE per menu mount, so a card never swaps seats while the menu is up.
+  const [menuModes] = useState(() => {
+    const words = {};
+    for (const g of GAMES) { try { words[g.id] = masteryWords(g.id); } catch { words[g.id] = 0; } }
+    return pickMenuModes({ games: GAMES, picks: readMenuPicks(), words, pinned: ALWAYS_SHOWN, max: MENU_CARD_MAX });
+  });
+  // every mode is on the grid: the six most-opened first (they fill the first screen), the rest in the rows below —
+  // the cards area scrolls down to them (Andy nov25 "make it scrollable downwards")
+  const menuGames = useMemo(() => [...menuModes.shown, ...menuModes.more], [menuModes]);
   // The phone menu's TYPE A WORD hook (WordHook.jsx) is for visitors who have never started a
   // game. Read once per mount: starting a round navigates away, so it is gone on the way back.
   const [firstTimer] = useState(() => !hasPlayedBefore());
@@ -216,6 +250,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // the socket is already open this path is byte-identical to firing immediately.
   const [connecting, setConnecting] = useState(null); // 'create' | 'join' | null
   const pendingActionRef = useRef(null);
+  // GIVE UP (dec12): a server that never answers used to leave CREATE / JOIN on WAKING THE SERVER… forever — and the
+  // whole menu disabled (`navigating` never came back). The wait now ends: at CONNECT_GIVE_UP_MS (a Render cold start
+  // is 30–60 s, so this stays honest about the wake-up) or at once with no internet. Then the dialog shows SERVER
+  // ASLEEP with TRY AGAIN (the same intent, re-armed) and PLAY SOLO (a precached mode). Presentation + this timer only:
+  // the socket, its reconnect loop and every message handler are untouched — the socket keeps retrying underneath.
+  const intentRef = useRef(null); // { controlId, action } — the last connect intent, for TRY AGAIN
+  const connectStartRef = useRef(0); // when the current wait began (the socket's backoff flips wsStatus; the clock must not restart)
+  const [gaveUp, setGaveUp] = useState(null); // null | { controlId, offline }
 
   // Run a connect-dependent action now if the socket is open; otherwise record
   // the intent (and which control to show "CONNECTING…" on) for auto-fire.
@@ -228,6 +270,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // synchronously, this commits in the same batch as the view swap and never
     // paints, so the warm path stays instant.) The pending state is cleared on the
     // serverEventId bump (see the effect below), not here.
+    intentRef.current = { controlId, action };
+    connectStartRef.current = Date.now();
+    setGaveUp(null);
     setConnecting(controlId);
     if (wsStatus === 'open') {
       action();
@@ -277,6 +322,40 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     setConnecting(null);
     pendingActionRef.current = null;
   }, [serverEventId]);
+
+  // Stop waiting: drop the queued intent and hand the menu back (nothing fires if the socket opens later).
+  const cancelConnect = useCallback(() => {
+    pendingActionRef.current = null;
+    setConnecting(null);
+    setNavigating(false);
+  }, []);
+  useEffect(() => {
+    if (!connecting || wsStatus === 'open') return undefined;
+    const giveUp = () => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      cancelConnect();
+      setGaveUp({ controlId: connecting, offline });
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      giveUp();
+      return undefined;
+    }
+    const left = Math.max(0, connectStartRef.current + connectGiveUpMs() - Date.now());
+    const t = setTimeout(giveUp, left);
+    window.addEventListener('offline', giveUp);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('offline', giveUp);
+    };
+  }, [connecting, wsStatus, cancelConnect]);
+  // TRY AGAIN: the same intent, re-armed (fires the instant the still-retrying socket opens).
+  function retryConnect() {
+    const it = intentRef.current;
+    if (!it) return;
+    sound.click();
+    setNavigating(true);
+    runWhenConnected(it.controlId, it.action);
+  }
 
   // COLD-START HINT (presentation only): while a connect attempt is pending and
   // the socket still isn't open, arm a per-attempt timer; when it fires we flip
@@ -400,6 +479,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // at that width. Bailing here also keeps the resize handler's layout reads off phones.
     if (isPhoneMenu) return undefined;
     let raf = 0;
+    let lastRegionH = 0; // the cards region's height as the last fit left it (the ResizeObserver below compares against it)
     // ---- CARD FIT (fix/card-fit-height) ------------------------------------------------------
     // The cards used to be the largest 3:4 box the region's HEIGHT allowed, so a short laptop got
     // a 171px card and its payout line ran 56-126px off the edge. Now a card has a MINIMUM width —
@@ -510,6 +590,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     };
 
     const compute = () => {
+      // e2e/menu-fit-once.spec.js counts fit runs (each is several forced layouts of the whole menu: ~100-200 ms at 4x CPU)
+      try { window.__tawMenuFits = (window.__tawMenuFits || 0) + 1; } catch { /* no window */ }
       // Reset to the natural (unscaled) size for a clean, non-compounding measurement.
       stage.style.setProperty('--menu-scale', '1');
       stage.style.height = '';
@@ -517,16 +599,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       const grid = stage.querySelector('.homepage-cards-grid');
       const scroll = stage.querySelector('.homepage-cards-scroll');
       if (!region || !grid || !scroll) return;
-      // PAGED: every page is shown while measuring (data-measuring lifts the off-page hide), so the
-      // minimum width and each card's --bar-text-h come from ALL six cards — flipping never re-fits.
-      // The region's height is the stage's leftover either way (flex-grown, min-height 0), so the
-      // extra row this costs for the length of this synchronous pass changes nothing it reads.
-      if (isPagedMenu) grid.setAttribute('data-measuring', '');
-      try {
-        fit(region, grid, scroll);
-      } finally {
-        grid.removeAttribute('data-measuring');
-      }
+      fit(region, grid, scroll);
+      // the fit's OWN change to the region is not an input: remember it, so the observer below does not fit again for it
+      lastRegionH = region.clientHeight;
     };
     const fit = (region, grid, scroll) => {
       const minW = measureMinW(grid);
@@ -548,53 +623,72 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           const scale = Math.max(0.4, Math.min(1, cur * (1 - deficit / logoH)));
           stage.style.setProperty('--menu-scale', scale.toFixed(4));
         }
+        // The region shares an AUTO grid row (the foot), so two rows of tall cards can stretch it past the
+        // stage: read its height with the cards collapsed (mount / resize only — the real size is set below).
+        grid.style.setProperty('--card-h', '0px');
         let regionH = region.clientHeight;
         // Available WIDTH from the REGION (full, stable) minus the scroll's gutter — never from the
         // shrink-to-content grid, which would feed its own card width back in.
         const scs = getComputedStyle(scroll);
         const gutter = (parseFloat(scs.paddingLeft) || 0) + (parseFloat(scs.paddingRight) || 0);
         let availW = region.clientWidth - gutter;
-        // PAGED: the pager row (← • • →) sits UNDER the cards, in flow — paid for here so the 3:4 cards
-        // never overlap or clip it. The arrows are not beside the cards any more (Andy oct6 SEASON 2 #5:
-        // the cards sit on the page's centre line, under the wordmark — the region is the centre column).
+        // The scrolling cards area (short-wide stage): its own padding (room for the cards' hard shadow + hover
+        // lean inside the scrollport) comes off the height, and a stable scrollbar gutter off the width.
         if (isPagedMenu) {
-          const nav = region.querySelector('.homepage-cards-nav');
-          if (nav) regionH -= nav.offsetHeight + (parseFloat(getComputedStyle(nav).marginTop) || 0);
+          regionH -= (parseFloat(scs.paddingTop) || 0) + (parseFloat(scs.paddingBottom) || 0);
+          availW -= Math.max(0, scroll.offsetWidth - scroll.clientWidth);
         }
-        if (regionH <= 0 || availW <= 0) return null;
         const gcs = getComputedStyle(grid);
         const colGap = parseFloat(gcs.columnGap) || 14;
+        if (regionH <= 0 || availW <= 0) { grid.style.removeProperty('--card-h'); return null; }
         const rGap = parseFloat(gcs.rowGap) || colGap;
         const count = grid.querySelectorAll('.game-card-magnet').length || 5;
         // NEVER THREE ACROSS ON A <360px SCREEN (exactly two columns there; the region scrolls).
-        // PAGED: one row of CARDS_PER_PAGE, the other cards are a flip away.
-        // rows = ceil(count / cols): seven cards (MINER oct26) are 4+3 / 3+3+1 / 2+2+2+1.
+        // SCROLLING GRID (feat/menu-six-grid, Andy nov25): on the short-wide stage the cards are three across; the
+        // first TWO rows (six cards) fill the first screen and the third row PEEKS in under them (menuPeekPx), so
+        // the scroll down to the rest is obvious. Elsewhere (a portrait window) every card fits, no scroll.
+        // FILLED (dec10, Andy: "theres so much extra space for the game cards to be bigger"): with seven modes the desktop
+        // shows EVERY card in two rows that take the whole area, four over three wider ones (Homepage.css [data-fill]).
+        // No scroll, no empty band beside the cards.
+        const fill = isPagedMenu && count >= 7 && count <= 8 && (availW - 3 * colGap) / 4 >= FILL_CARD_MIN_W;
+        if (fill) {
+          const w = (availW - 3 * colGap) / 4;
+          const h = (regionH - rGap) / 2;
+          grid.setAttribute('data-fill', '');
+          grid.setAttribute('data-cols', '4');
+          grid.style.setProperty('--cards-cols', '4');
+          grid.style.setProperty('--card-w', `${Math.floor(w)}px`);
+          grid.style.setProperty('--card-h', `${Math.floor(h)}px`);
+          return { ...cardShortfall(grid), rows: 2 };
+        }
+        grid.removeAttribute('data-fill');
         const LAYOUTS = isPagedMenu
-          ? [[Math.min(CARDS_PER_PAGE, count), 1]]
+          ? [[Math.min(3, count), Math.ceil(count / Math.min(3, count))]]
           : (narrow ? [2] : [count, 4, 3, 2, 1]).map((c) => [c, Math.ceil(count / c)]);
         let best = null;
-        let owed = 0;
         for (const [cols, rows] of LAYOUTS) {
           if (!isPagedMenu && cols * rows < count) continue; // must hold all five
           const colW = (availW - (cols - 1) * colGap) / cols;
-          const rowH = (regionH - (rows - 1) * rGap) / rows;
+          // paged: size against the rows ON SCREEN — two, plus a peek of the third when there is one
+          const vis = isPagedMenu ? Math.min(rows, MENU_VIS_ROWS) : rows;
+          const peek = isPagedMenu && rows > vis ? menuPeekPx(regionH) + rGap : 0;
+          const rowH = (regionH - (vis - 1) * rGap - peek) / vis;
           let f = null;
           if (narrow) {
             f = { w: colW, h: (colW * 4) / 3, cols, rows, aspect: true };
           } else if (isPagedMenu) {
-            // ALWAYS 3:4 — the whole point of paging. Under the text minimum the card keeps the
-            // minimum (3:4 still) and the height it owes goes to the short arrangement + the
-            // wordmark shrink below, exactly like a six-up row's shortfall.
+            // ALWAYS 3:4 (Andy oct5: squat cards "look horrendous"). Under the text minimum the card keeps
+            // the minimum (3:4 still) and the height it owes goes to the short arrangement + the
+            // wordmark shrink below.
             // PAGED_CARD_MAX_W: a card past ~560px is a poster, and its payout line clips by a sub-pixel on an
             // ultrawide (card-fit 3440x1440) — the row never needs to be that big.
             let w = Math.min(colW, (rowH * 3) / 4, PAGED_CARD_MAX_W);
             if (w < minW) w = Math.min(colW, minW);
-            f = { w, h: (w * 4) / 3, cols, rows, aspect: true };
-            // LAST RESORT (only once the short arrangement and the 0.4 wordmark are both spent, e.g.
-            // 1163x501): the card stops at the row's height rather than run into the dots and the
-            // CREDITS row under it. Never reached at 1366x657 / 1280x551.
+            f = { w, h: (w * 4) / 3, cols, rows: vis, aspect: true };
+            // LAST RESORT (only once the short arrangement and the 0.4 wordmark are both spent): the card
+            // stops at the row's height, so two rows + the peek still fit the first screen.
             if (clampPaged && f.h > rowH) f = { ...f, h: rowH, aspect: false };
-            owed = Math.max(0, f.h - rowH);
+            f.owed = Math.max(0, f.h - rowH);
           } else {
             const w0 = Math.min(colW, (rowH * 3) / 4);
             if (w0 >= minW) f = { w: w0, h: (w0 * 4) / 3, cols, rows, aspect: true };
@@ -609,7 +703,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             || (f.aspect === best.aspect && (f.aspect ? f.w > best.w + 0.5 : f.h > best.h + 0.5));
           if (better) best = f;
         }
-        if (!best) return { wide: minW, tall: 0, rows: 1 };
+        if (!best) { grid.style.removeProperty('--card-h'); return { wide: minW, tall: 0, rows: 1 }; }
         grid.style.setProperty('--cards-cols', String(best.cols));
         grid.style.setProperty('--card-w', `${Math.floor(best.w)}px`);
         grid.style.setProperty('--card-h', `${Math.floor(best.h)}px`);
@@ -619,15 +713,18 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         // the row scrolls sideways, so width is never owed — but a full 3:4 height still is (the short
         // arrangement + the wordmark shrink below pay it as far as they can)
         const sf = cardShortfall(grid);
-        return { ...sf, tall: Math.max(sf.tall, owed), rows: best.rows };
+        // the height owed is the CHOSEN layout's (each candidate carries its own — a 3x2 grid and a row of six differ)
+        return { ...sf, tall: Math.max(sf.tall, best.owed || 0), rows: best.rows };
       };
 
       // WHERE THE LEFTOVER GOES on a wide screen: the 3:4 cards are width-bound and the region
       // hugs its TOP, so the surplus sits below the cards (see .homepage-cards-region).
       let clampPaged = false;
       let r = pass('normal', 0);
-      if (!r || narrow) return;
-      if (r.wide > 0.5 || r.tall > 0.5) r = pass('short', 0);
+      if (narrow) return;
+      // no room at all in the normal arrangement (a short screen, measured with the cards collapsed): go short
+      if (!r || r.wide > 0.5 || r.tall > 0.5) r = pass('short', 0);
+      if (!r) return;
       // Still short of height: take it out of the wordmark, a row's worth per row of cards.
       for (let i = 0; r && r.tall > 0.5 && i < 2; i += 1) r = pass('short', Math.ceil(r.tall * r.rows) + 2);
       if (r && isPagedMenu && r.tall > 0.5) {
@@ -639,17 +736,24 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(compute);
     };
+    // FIT ONCE (dec12, cold load): one fit on mount, then only when an INPUT changes — a resize, the region's own
+    // size (below), or a webfont landing. This used to fit three times on every mount: here, again in an
+    // unconditional rAF "second pass", and again on fonts.ready (which resolves on every mount, fonts or not), each
+    // fit several forced layouts of the whole menu (~1.8 s at 4x CPU on a return visit). e2e/menu-fit-once.spec.js.
     compute();
-    raf = requestAnimationFrame(compute); // second pass after fonts/layout settle
-    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so
-    // re-fit once the webfonts are in.
+    // The card minimum is MEASURED text; a fallback face measures differently from Space Mono, so re-fit when a
+    // webfont finishes loading — 'loadingdone' fires only then (and for a face that starts loading later, e.g. the
+    // Google stylesheet arriving after mount), never for fonts that were already in when the fit above ran.
     let live = true;
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) onResize(); });
+    const fonts = document.fonts;
+    // faces land in batches (Bungee, then Space Mono 400 / 700, …): one re-fit when the LAST batch is in, not one per batch
+    const onFonts = () => { if (live && fonts.status !== 'loading') onResize(); };
+    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', onFonts);
     window.addEventListener('resize', onResize);
     // The cards' region changes size when an in-flow item above it comes or goes (the REWARDS popup, REBIRTH
     // READY): re-fit then too. Observed, never read per frame — the fit runs once per change, in a rAF.
     const regionEl = stage.querySelector('.homepage-cards-region');
-    let lastRegionH = regionEl ? regionEl.clientHeight : 0;
+    if (regionEl) lastRegionH = regionEl.clientHeight;
     const ro = typeof ResizeObserver === 'function' && regionEl
       ? new ResizeObserver((entries) => {
         const h = Math.round(entries[0].contentRect.height);
@@ -660,27 +764,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     return () => {
       live = false;
       cancelAnimationFrame(raf);
+      if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', onFonts);
       window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
     };
   }, [isPhoneMenu, isPagedMenu]);
 
-  // ---- CARD PAGES (short-wide desktop only) -----------------------------------------------------
-  // Homepage owns the page and the fit; the arrows, dots, keys, swipe and the flip slide are the lazy
-  // CardPager (only a paged viewport ever fetches it). A pager that stops matching shows everything.
   const cardsGridRef = useRef(null);
   const cardsRowRef = useRef(null);
-  const pageCount = isPagedMenu ? CARD_PAGES : 1;
-  const shownPage = isPagedMenu ? Math.min(cardPage, pageCount - 1) : 0;
-  const flipCards = (to) => setCardPage(Math.max(0, Math.min(pageCount - 1, to)));
-  // the keys never flip under an open dialog / panel
-  const pagerBlockedRef = useRef(false);
-  pagerBlockedRef.current = !!(dialog || lockedPreview || showClaims || showMarks || claimReveal || navigating);
-  const pager = (slot) => (
-    <Suspense fallback={null}>
-      <CardPager slot={slot} page={shownPage} pageCount={pageCount} onFlip={flipCards} gridRef={cardsGridRef} rowRef={cardsRowRef} blockedRef={pagerBlockedRef} />
-    </Suspense>
-  );
 
   // NOTE (fix/logic-and-onboarding): the old peek-scroll + "N MORE" pager machinery was
   // REMOVED here. The card-sizing effect above sizes all five cards to fit ONE screen and
@@ -736,7 +827,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   useEffect(() => {
     if (!PAYMENTS_ON || paidAsked) return;
     paidAsked = true;
-    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, setGemFly)).catch(() => {});
+    // the fly waits while PAYMENT RECEIVED is on screen (linkArrival/arrivalHold.js): its COLLECT sends the gems in
+    const flyWhenSeen = (v) => whenArrivalClosed(() => setGemFly(v), v && Array.isArray(v.amounts) ? v.amounts.reduce((a, b) => a + b, 0) : 0);
+    import('../payments/payReturn.js').then((m) => m.default(setGemsInFlight, flyWhenSeen)).catch(() => {});
   }, []);
   const shownGems = Math.max(0, gems - gemsInFlight);
   // the lazy fly layer's ref: called once it has mounted — fly, then unmount it when every gem has landed
@@ -1071,7 +1164,16 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // CHAIN / FUSE are solo, but (unlocked) they now open the SAME mode dialog as
     // Word Bomb / Blitz — a solo variant with one PLAY button — so entering a mode
     // reads consistent across the menu. The PLAY button calls onChain/onFuse.
+    preloadMode(game.id); // its screen + first-round data start loading while the dialog is read (dec13 cold path)
     evModeOpened(game.id); // analytics: a mode dialog opened
+    bumpMenuPick(game.id); // the menu's first screen keeps the six modes you open most (progress/menuModes.js)
+    // ODDBALL (dec6): INSTANT START — no dialog, the card drops you straight into today's first prompt
+    // (a client-side solo mode: no room, no socket, nothing to choose).
+    if (game.id === 'oddball' && onOddball) {
+      setNavigating(true);
+      onOddball();
+      return;
+    }
     setDialog({ game, el });
   }
 
@@ -1115,6 +1217,17 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     if (id === 'chain' && onChain) onChain();
     else if (id === 'fuse' && onFuse) onFuse();
     else if (id === 'sat-rush' && onSatRush) onSatRush(choice);
+  }
+
+  // PLAY SOLO from SERVER ASLEEP: a mode that needs no server (precached) — CHAIN once it is unlocked, else SAT RUSH.
+  function playOfflineSolo() {
+    if (navigating) return;
+    sound.click();
+    setGaveUp(null);
+    setNavigating(true);
+    const chain = GAMES.find((g) => g.id === 'chain');
+    if (chain && onChain && !isModeLocked(chain, xpProgress.level)) onChain();
+    else if (onSatRush) onSatRush();
   }
 
   function handleStats() {
@@ -1347,13 +1460,14 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // a storage read — never per keystroke: the level moves a few times a minute at most).
   const playedGame = firstTimer === false || wins > 0;
   const canRoll = canAffordRoll(gems);
+  const gearsTeaser = gearsGate({ level: xpProgress.level, peak: peakLevel(), gems, price: ROLL_PRICE_GEMS });
   const reveal = useMemo(
     () => liveReveal({ level: xpProgress.level, peak: peakLevel(), rebirths: s2State ? s2State.rebirths : rebirths, stars: s2State ? s2State.stars : 0, playedGame, canRoll, ownsGear: ownsAnyGear, rebirthGate, wins, gems }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- wins/gems only matter as "any" (first-run grandfathering)
     [xpProgress.level, rebirths, playedGame, canRoll, ownsAnyGear, rebirthGate, wins > 0, gems > 0],
   );
   // THE DAILY WHEEL (Andy oct24) takes the top-right slot once the core menu is revealed; NEWS + SETTINGS then move to
-  // the bottom-right cluster (MenuUtility) and CREDITS moves inside SETTINGS. Before that (the first-run title, season 1)
+  // the top-right icons (NEWS) and the rail (SETTINGS) and CREDITS moves inside SETTINGS. Before that (the first-run title, season 1)
   // the corners are exactly as they were.
   const railLayout = !!(SEASON2 && reveal.core); // season 2's rail: SETTINGS + NEWS in the left rail's utility row
   const settingsSlot = <AudioControls variant="kit" accent="#2EFFE0" musicMuted={musicMuted} onToggleMusic={onToggleMusic} onCredits={railLayout ? handleCredits : null} />;
@@ -1389,7 +1503,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     // says a roll is ready OR a new gear landed in the index
     // the reveal's ONE teaser: the next step shows padlocked with its level ("LV6"), the rest are hidden
     gears: reveal.gears ? { onClick: () => openMarks('roll'), dot: rollDot || marksNew, onHover: hover, value: null, locked: rollLock }
-      : reveal.teaser === 'gears' ? { onClick: () => {}, dot: false, value: null, locked: `LV${GEARS_LV}` } : null,
+      // the teaser names the gate the player is CLOSER to (a roll's worth of gems OR the level — reveal.js gearsGate),
+      // and a tap opens the GEARS preview (dec13: the tile only shook — a dead click)
+      : reveal.teaser === 'gears' ? { onClick: () => {}, onLocked: () => { if (navigating) return; sound.click(); setLockedPreview({ kind: 'gears' }); }, dot: false, value: null, locked: gearsTeaser.label } : null,
     rebirth: !reveal.rebirth && reveal.teaser !== 'rebirth' ? null : { onClick: handleRebirth, dot: rebirthReady, onHover: hover, value: { full: rebirthValue, short: rebirthShort, big: toRebirth > 0 ? formatShort(toRebirth) : needWords ? `${formatShort(wordsShort)} WORDS` : 'READY', /* Andy oct14: the tile SAYS words when they are all that is left (the desktop tile hides its unit line) */ unit: toRebirth > 0 ? 'LEVELS TO GO' : needWords ? 'GAME WORDS TO GO' : `×${nextRebirthStep(rebirths)} XP · ×${nextRebirthStep(rebirths)} WINS` }, valueSays: toRebirth > 0 ? `in ${formatNum(toRebirth)} levels` : needWords ? `play ${formatNum(wordsShort)} more words in a game` : 'ready', locked: reveal.rebirth ? rebirthLock : `LV${formatNum(rebirthGate)}` },
     // STATS (moved down from the top-right): its number is the TOTAL multiplier on a key (v4: BASE 1 XP, so the rate IS it)
     stats: !reveal.core ? null : { onClick: handleStats, onHover: hover, value: !SEASON2 ? null : { full: `×${formatShort(statsMult)} XP`, short: `×${formatShort(statsMult)}`, big: `×${formatShort(statsMult)}`, unit: 'TOTAL MULTIPLIER' }, valueSays: SEASON2 ? `total multiplier ${formatNum(statsMult)}` : '' },
@@ -1645,21 +1761,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </div>
 
         {/* TOP RIGHT: leaderboard / achievements / SETTINGS (the cog joined this cluster — Andy oct9). */}
-        <MenuIcons board={board} ach={ach} achSlot={trophy} news={!railLayout && reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
-
-        {/* RIGHT, under the icons: CREDITS + the live room. They JOIN this cluster (no orphan
-            fixed UI) — the mockup has no slot for them. */}
-        <div className="homepage-footer-links hp-extras">
-          {railLayout ? <MenuUtility news={reveal.gears ? news : null} navigating={navigating} /> : (
-            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
-              CREDITS
-            </button>
-          )}
-          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
-          {roomsChip}
-          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
-          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
-        </div>
+        <MenuIcons board={board} ach={ach} achSlot={trophy} news={reveal.gears ? news : null} daily={hasMainColumn ? null : dailyIcon} settingsSlot={railLayout ? null : settingsSlot} navigating={navigating} />
 
         {/* BOTTOM RIGHT (Andy oct8 "a timer at the bottom right … like bee swarm sim"): the paged desktop's empty right
             column, below the icons — a grid cell, not a fixed orphan. */}
@@ -1705,23 +1807,23 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
 
         {titlePlay || (
         <div className="homepage-cards-region">
-          {/* CARD PAGES: on a short-wide desktop (PAGED_MENU_QUERY) the row is the three cards on the page's
-              centre line, with ONE pager row under them (← • • →), all in flow inside the region (no fixed
-              UI). Elsewhere the row is display:contents. */}
+          {/* SIX CARDS (feat/menu-six-grid): every desktop shows six cards at once — a 3x2 grid or one row
+              of six, sized by the fit above — with no arrows. The modes past six sit behind MORE GAMES,
+              in flow under the grid (no fixed UI). On the short-wide (data-paged) stage the row is the
+              page's centre line; elsewhere it is display:contents. */}
           <div className="homepage-cards-pagerow" ref={cardsRowRef}>
-            <div className="homepage-cards-scroll" data-count={GAMES.length}>
+            <div className="homepage-cards-scroll" data-count={menuGames.length}>
               <div
                 ref={cardsGridRef}
                 className="homepage-cards-grid"
-                style={{ '--card-count': GAMES.length }}
-                data-page={isPagedMenu ? shownPage : undefined}
+                style={{ '--card-count': menuGames.length }}
               >
-                {GAMES.map((game, i) => (
+                {menuGames.map((game, i) => (
                   <GameCard
                     key={game.id}
                     game={game}
-                    // the FIRST PAGE's art loads first and shows together; later cards wait (lazy) — Andy nov4
-                    priority={i < CARDS_PER_PAGE}
+                    // the first screen's six load first and show together (Andy nov4); the rows below wait (lazy)
+                    priority={i < MENU_CARD_MAX}
                     onSelect={handleOpenDialog}
                     onLockedSelect={handleLockedSelect}
                     onHover={handleHover}
@@ -1734,16 +1836,23 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
               </div>
             </div>
           </div>
-          {isPagedMenu && (
-            <div className="homepage-cards-nav">
-              {pager('prev')}
-              {pager('dots')}
-              {pager('next')}
-            </div>
-          )}
-          {isPagedMenu && pager('ctl')}
         </div>
         )}
+        {/* RIGHT, under the icons: CREDITS + the live room. LAST IN THE DOM (dec12, a11y): it is placed by grid-area, so the
+            order only decides the Tab order — the game cards come before CREDITS. They JOIN this cluster (no orphan
+            fixed UI) — the mockup has no slot for them. */}
+        <div className="homepage-footer-links hp-extras">
+          {/* dec10: NEWS sits with the top-right icons on every desktop — down here it lay on the room list / the 2ND GEAR slot */}
+          {railLayout ? null : (
+            <button type="button" className={`homepage-credits-link${navigating ? ' disabled' : ''}`} onClick={handleCredits} disabled={navigating}>
+              CREDITS
+            </button>
+          )}
+          {LEADERBOARD_ENABLED && reveal.core && <LiveTicker className="homepage-live" />}
+          {roomsChip}
+          {/* boost timers, where the paged layout has no bottom-right cell (Homepage.css .hp-dock--extras) */}
+          <div className="hp-dock hp-dock--extras"><BoostDock /></div>
+        </div>
         </>
         )}
       </div>
@@ -1762,7 +1871,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           <ModeDialog
             game={dialog.game}
             sourceEl={dialog.el}
-            onClose={() => setDialog(null)}
+            // ✕ during a wait cancels it (it used to leave the whole menu disabled behind the closed dialog)
+            onClose={() => { if (connecting) cancelConnect(); setGaveUp(null); setDialog(null); }}
             onCreate={handleDialogCreate}
             onJoin={handleDialogJoin}
             onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' ? handleDialogPlay : undefined}
@@ -1770,6 +1880,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             // QUICK MATCH lead (a room adds bots on the room screen).
             connecting={connecting}
             coldStart={coldStart}
+            gaveUp={gaveUp}
+            onRetry={retryConnect}
+            onPlayOffline={playOfflineSolo}
             blitzPacks={blitzPacks}
             onToggleBlitzPack={onToggleBlitzPack}
             onSetAllBlitzPacks={onSetAllBlitzPacks}
@@ -1793,15 +1906,19 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </Suspense>
       ) : null}
 
-      {/* Locked-mode preview (level-gated CHAIN/FUSE). Read-only teaser — no play button. */}
+      {/* Locked preview: a level-gated mode (CHAIN/FUSE), or the padlocked GEARS teaser ({ kind: 'gears' }). Read-only. */}
       {lockedPreview && (
         <ScreenBoundary name="locked-preview" onBack={() => setLockedPreview(null)}>
           <Suspense fallback={null}>
-            <LockedPreviewDialog
-              game={lockedPreview.game}
-              level={xpProgress.level}
-              onClose={() => setLockedPreview(null)}
-            />
+            {lockedPreview.kind === 'gears' ? (
+              <GearsLockedPreview gate={gearsTeaser} onClose={() => setLockedPreview(null)} />
+            ) : (
+              <LockedPreviewDialog
+                game={lockedPreview.game}
+                level={xpProgress.level}
+                onClose={() => setLockedPreview(null)}
+              />
+            )}
           </Suspense>
         </ScreenBoundary>
       )}
@@ -1900,10 +2017,13 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           sub={reveal.title ? 'YOUR FIRST GAME OPENS UP THE MENU' : 'WINS BUY POWER — YOUR MULTIPLIER'}
           avoidTextIn=".homepage-stage"
           plateWhenCrowded
-          avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons"
+          // dec12: and never across the level bar (1920x743 printed it on the bar, the one row above the card)
+          avoidSelector=".homepage-logo-wrap, .homepage-corner-nav, .hp-icons, .menu-xp-bar"
           dim
           holdMs={TOUR_HOLD_MS}
-          letterKeysDismiss={false}
+          // dec13: typing closes it too (step 1 just said TYPE ANYTHING), once it has been up long enough to read —
+          // the dismissing key is never swallowed (Spotlight's listener is passive), so it still credits XP
+          letterHoldMs={TOUR_READ_MS}
           // Andy oct15: room for the card's hover tilt + magnetic lean (it no longer lifts or grows)
           pad={isPhoneMenu ? 8 : 16}
           onDismiss={dismissMenuSpot}

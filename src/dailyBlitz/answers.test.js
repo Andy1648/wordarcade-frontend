@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { latestPublishedDay, isPublished, newestLiveDay, buildAnswers, LAUNCH_DAY } from './answers.js';
+import { latestPublishedDay, isPublished, newestLiveDay, buildAnswers, listsForDay, LAUNCH_DAY, MIX_FROM } from './answers.js';
 import { dayNumberFor, dateKeyFor } from './day.js';
 import { promptsForDay } from './engine.js';
 import { renderRequest } from '../../api/daily-answers.js';
@@ -63,11 +63,17 @@ test('renderRequest: /daily/answers is real HTML for the latest finished day; to
   const r = await renderRequest({ path: '/daily/answers', nowMs: t, tallies: async () => null, dataJson: DATA });
   assert.equal(r.status, 200);
   assert.match(r.headers['Cache-Control'], /s-maxage=3600/);
-  assert.match(r.body, /<title>Daily Blitz #296 answers — Oct 23 \| TYPE A WORD<\/title>/);
+  // the evergreen page gets its own title (the dated /daily/296 page says the same day — no duplicate titles)
+  assert.match(r.body, /<title>Today's Daily Blitz answers \(#296, Oct 23\) \| TYPE A WORD<\/title>/);
   assert.match(r.body, /<link rel="canonical" href="https:\/\/typeaword.com\/daily\/answers" \/>/);
+  const desc = r.body.match(/name="description" content="([^"]*)"/)[1];
+  assert.ok(desc.length <= 160, `description ${desc.length} chars`);
+  const dated = await renderRequest({ path: '/daily/296', nowMs: t, tallies: async () => null, dataJson: DATA });
+  assert.match(dated.body, /<title>Daily Blitz #296 answers — Oct 23 \| TYPE A WORD<\/title>/);
+  assert.ok(dated.body.match(/name="description" content="([^"]*)"/)[1].length <= 160);
   assert.match(r.body, /property="og:title" content="Daily Blitz #296 answers — Oct 23"/);
   assert.match(r.body, /application\/ld\+json/);
-  assert.match(r.body, /href="\/miner\/play">PLAY MINER/); // DAILY BLITZ retired for MINER (oct26)
+  assert.match(r.body, /href="\/longshot">PLAY TODAY'S LONGSHOT/); // DAILY BLITZ's pages point at LONGSHOT
   for (const name of promptsForDay(296)) assert.ok(r.body.includes(name.replace(/&/g, '&amp;')), name);
   assert.match(r.body, /\(estimated\)/);
   const past = await renderRequest({ path: '/daily/295', nowMs: t, tallies: async () => null, dataJson: DATA });
@@ -87,4 +93,17 @@ test('renderRequest escapes list names (no raw HTML from data)', async () => {
     assert.equal(r.status, 200);
     assert.doesNotMatch(r.body, /<h2>[^<]*&(?!amp;|lt;|gt;|quot;)/);
   }
+});
+
+test('from MIX_FROM the pages show the six ODDBALL dealt that day, with answers for every one of them', async () => {
+  assert.deepEqual(listsForDay(MIX_FROM - 1), promptsForDay(MIX_FROM - 1), 'the days before keep their prompts');
+  const odd = JSON.parse(readFileSync(new URL('./oddAnswers.json', import.meta.url), 'utf8'));
+  for (let n = MIX_FROM; n < MIX_FROM + 400; n++) {
+    const m = buildAnswers(n, DATA, null, odd);
+    for (const p of m.prompts) assert.ok(p.said.length === 3 && p.rare.length >= 2 && p.total >= 6, `${n}: ${p.name}`);
+  }
+  const nowMs = Date.UTC(2026, 0, 1) + MIX_FROM * 24 * H + 13 * H;
+  const r = await renderRequest({ path: `/daily/${MIX_FROM}`, nowMs, tallies: async () => null });
+  assert.equal(r.status, 200);
+  for (const name of listsForDay(MIX_FROM)) assert.ok(r.body.includes(name.replace(/&/g, '&amp;')), name);
 });

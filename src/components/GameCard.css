@@ -112,6 +112,15 @@
 /* Promote ONLY while a transform/opacity animation is running (never on the idle node):
    the face composites its transform on hover/press and on each beat kick; the ::after
    beat-glow composites opacity on a kick. The two magnet wrappers are JS-toggled above. */
+/* The card face's own transform inputs are REGISTERED NON-INHERITED (dec12 perf). Unregistered, a custom property inherits:
+   every beat edge (html[data-beat] → --card-beat) and every hover (--card-hover / --card-tilt) restyled each card's WHOLE
+   layered subtree (~25 nodes a card, ~190 on the menu per beat edge, measured at 4x CPU). Registered with inherits:false they
+   change only the .game-card that reads them. Only .game-card reads these three — keep it that way (a descendant reading one
+   would now see the initial value). --cs is NOT registered: the roll screen's cells inherit it. */
+@property --card-beat { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-hover { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --card-tilt { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
 .game-card:hover,
 .game-card:focus-within,
 .game-card:active,
@@ -191,7 +200,6 @@ html[data-beat='true'] .game-card.featured {
 .game-card::after {
   /* Two tunables — easy to change: */
   --beat-glow-peak: 0.9;    /* peak opacity on a kick (then scaled by --beat-intensity) */
-  --beat-glow-blur: 22px;   /* neon bloom softness */
   content: '';
   position: absolute;
   inset: 0;
@@ -202,7 +210,7 @@ html[data-beat='true'] .game-card.featured {
   /* INSET so the neon blooms INWARD from the edge — an outer glow would be clipped
      by the card's overflow:hidden. The 2px spread keeps the inward rim from reading
      too faint. */
-  box-shadow: inset 0 0 var(--beat-glow-blur) 2px var(--card-glow, #fff);
+  box-shadow: inset 0 0 0 4px var(--card-glow, #fff); /* dec12 FLAT: a hard inner rim, no bloom */
 }
 
 /* Andy oct15 "for beat sync, no flashing for anything": the beat no longer fires this glow —
@@ -226,15 +234,13 @@ html[data-beat='true'] .game-card.featured {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    6px 6px 0 #111,
-    0 14px 32px -8px rgba(0, 0, 0, 0.75);
+    6px 6px 0 #111;
 }
 [data-game='sat-rush'] .game-card:hover {
   box-shadow:
     inset 0 0 0 3px #f3ead0,
     inset 0 0 0 6px #111,
-    4px 4px 0 #111,
-    0 18px 40px -8px rgba(0, 0, 0, 0.85);
+    4px 4px 0 #111;
 }
 
 /* BEAT — ink, not neon. The neon inset glow is replaced by a Ben-Day halftone
@@ -274,7 +280,7 @@ html[data-beat='true'] .game-card.featured {
   0%   { opacity: 0; }
   15%  { opacity: 1; box-shadow: inset var(--glitch-off, 4px) 0 0 rgba(255, 46, 196, 0.9), inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(46, 255, 224, 0.9); }
   30%  { opacity: 1; box-shadow: inset calc(-1 * var(--glitch-off, 4px)) 0 0 rgba(255, 46, 196, 0.7), inset var(--glitch-off, 4px) 0 0 rgba(46, 255, 224, 0.7); }
-  45%  { opacity: 0.8; box-shadow: inset 0 0 12px var(--card-glow, #fff); }
+  45%  { opacity: 0.8; box-shadow: inset 0 0 0 4px var(--card-glow, #fff); }
   100% { opacity: 0; }
 }
 
@@ -364,7 +370,8 @@ html[data-beat='true'] .game-card.featured {
      put the FEATURED / AI BUILT band over the mode NAME once a short viewport's squat card brought
      the bar up into the corner (card-fit gate (f)). The ribbon is decoration; the name is not. */
   z-index: 5;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.8) 46%, transparent 100%);
+  /* dec12 FLAT: two hard bands (dark under the name, a lighter lip above it) — no fade ramp over the art */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0 72%, rgba(0, 0, 0, 0.5) 72% 100%);
 }
 
 .game-card-name {
@@ -988,3 +995,40 @@ html[data-beat='true'] .game-card.featured {
   .game-card:hover .gc-l-hero { rotate: none; }
   .gc-l-fx { transition: none; }
 }
+
+/* SQUAT CARD (feat/menu-six-grid): six cards on a very short desktop (1280x551, 1163x501) are wider than 0.9:1 —
+   the fit-math's last resort. The name then rises into the top corners, where the gem badge and the FEATURED /
+   AI JUDGED ribbon sit; drop those two decorations (no text the card owes: the rating is in the mode dialog, the
+   ribbon in the card's accessible name) so nothing lands on the name. Any 3:4-ish card keeps them. */
+@container (min-aspect-ratio: 9 / 10) and (max-height: 190px) {
+  .game-card-gems,
+  .game-card-ribbon,
+  .game-card-badge { display: none; } /* the badge: what the short-screen rule already drops on every non-featured card */
+  /* the name sizes off the card's HEIGHT (a 162x128 card at 1163x501 had a 144px title bar) and the bar drops its top
+     padding — the name and the pay line both stay, whole */
+  .game-card .game-card-titlebar { padding-top: 4px; }
+  .game-card-magnet .game-card .game-card-titlebar .game-card-name { font-size: clamp(16px, min(15cqh, 18cqw), 30px); }
+}
+/* A NARROW paper card (SAT RUSH's foot, six cards at the 162px minimum): "BASE 50 / WORD" is a nowrap row that ran
+   ~3px past the card on CI's font metrics (viewport-integrity 1163x501). Under 176px the row may wrap — "/ WORD" drops
+   whole to its own centred line (the same height the per's own internal wrap already took) instead of overflowing. */
+@container (max-width: 175px) {
+  .game-card-foot .game-card-payout { flex-wrap: wrap; row-gap: 0; }
+  .game-card-foot .game-card-payout-per { white-space: nowrap; }
+}
+
+/* A WIDE card (dec10: the filled menu's cards, wider than tall): the painted frames are 2:3, so covering the box crops the
+   hero to its face. The backdrop still covers; the hero stands WHOLE on the right, clear of the name on the left. */
+@container (min-aspect-ratio: 9 / 10) {
+  .game-card .gc-l-hero { object-fit: contain; object-position: 100% 50%; --gc-hy: 0%; --gc-hs: 1.12; transform-origin: 100% 45%; }
+  .game-card .gc-l-fx { object-fit: contain; object-position: 100% 50%; }
+}
+/* a card under ~230px wide: the pay line steps down a size and stays on ONE line ("BASE 10 / WORD"); a long number drops "/ WORD" whole */
+@container (min-width: 121px) and (max-width: 230px) {
+  .game-card .game-card-payout { font-size: var(--fs-label); flex-wrap: wrap; column-gap: 0.15em; }
+  .game-card .game-card-payout-num { font-size: var(--fs-k18); }
+  .game-card .game-card-payout-per { white-space: nowrap; }
+}
+/* the lock plaque breaks as "UNLOCKS AT / LV 50", never "... LV / 50" */
+.game-card-lock-label { text-wrap: balance; }
+@container (min-width: 220px) { .game-card-lock-plaque { max-width: 96%; padding-inline: 10px; } .game-card-lock-label { white-space: nowrap; } }

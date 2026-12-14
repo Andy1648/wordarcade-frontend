@@ -88,5 +88,6 @@ test('a gear roll never gives a hero — not even the luckiest draw there is', a
   await expect(cut).not.toHaveClass(/is-on/, { timeout: 3000 });
   await page.waitForTimeout(600);
   await expect(page.getByTestId('hero-unlock')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('taw.s2.heroes'))).toBeNull();
+  // only the three starters this older save is handed for good (dec10) — the roll added nobody
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('taw.s2.heroes') || '[]').sort())).toEqual(['brawl', 'hype', 'riot']);
 });

@@ -1,5 +1,7 @@
 // LobbyScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import { getStoredName, rememberName } from '../playerName';
 import { useSound } from '../contexts/SoundContext';
 import useFitZoom from '../hooks/useFitZoom';
@@ -19,6 +21,11 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   // returning players don't retype it. Falls back to '' on a fresh device / when
   // storage is unavailable. We keep the stored copy in sync as they edit.
   const [name, setName] = useState(() => getStoredName());
+  // A PHONE with a name already filled in does not pop the keyboard (dec13 phone first-ten-minutes pass): at 360x640 the
+  // keyboard covered CONTINUE, so the one obvious tap landed on nothing. A laptop (or an empty name) still focuses the field.
+  const [focusName] = useState(() => {
+    try { return !String(getStoredName() || '').trim() || !window.matchMedia('(pointer: coarse)').matches; } catch { return true; }
+  });
   const [error, setError] = useState('');
   // Create-room visibility. Public (App's default, useRoom.goToLobby) lists the room in the
   // browser / makes it quick-play-able and lets lobby bots in; private = code-only.
@@ -96,15 +103,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   return (
     <div className="lobby-wrap">
       <div className="lobby-box" ref={boxRef}>
-        <button
-          className="lobby-back-btn"
-          onClick={() => {
-            sound.click();
-            onBack();
-          }}
-        >
-          ← BACK
-        </button>
+        <KitBackButton label="BACK" ariaLabel="Back to menu" className="lobby-back-btn" onClick={() => { sound.click(); onBack(); }} />
 
         {/* THE HEADLINE IS GONE. A screen with one job does not need a title naming the job:
             .lobby-title ("JOIN ROOM" / the mode name) and .lobby-subtitle were 20px and 16px of
@@ -125,7 +124,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
           onChange={handleNameChange}
           onKeyDown={handleKeyDown}
           maxLength={MAX_NAME_LENGTH}
-          autoFocus
+          autoFocus={focusName}
         />
 
         <div className="lobby-field-group">

@@ -2,6 +2,13 @@
    page, every length × --lb2-k (set on mount / resize); the podium reads --pk (= --lb2-k; 0.5 on a phone). Small text
    floors at 13px. Flat fills, black ink, hard offset shadows, a plain WHITE podium. Motion is kit one-shots (transform /
    opacity); nothing loops at rest. */
+/* while the board covers the page (LeaderboardV2 sets html[data-lb-cover]), what it covers is not rendered at all - no
+   style, layout or paint for the hidden menu, wall art and particles (they keep their state; closing the board shows them) */
+html[data-lb-cover] .homepage-stage,
+html[data-lb-cover] .menu-xp-fx,
+html[data-lb-cover] .wall-scene,
+html[data-lb-cover] .particle-field,
+html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2 {
   --lb2-k: 1;
   --pk: var(--lb2-k);
@@ -337,16 +344,6 @@
 .lb2-skel-row span { height: 12px; border-radius: 6px; background: rgba(92, 15, 163, 0.35); }
 .lb2-skel-row span:first-child { width: calc(34px * var(--lb2-k)); }
 .lb2-skel-row span:last-child { width: 38%; }
-.lb2-note { margin: 0; padding: 14px; font-size: var(--fs-k14); color: #c9b8e8; }
-.lb2-retry {
-  min-height: 44px;
-  padding: 0 12px;
-  background: #FFE94A;
-  color: #000;
-  border: 3px solid #000;
-  font: inherit;
-  cursor: pointer;
-}
 .lb2-row {
   position: relative;
   z-index: 1;
@@ -1362,7 +1359,7 @@
 .lb2-climb-band { font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--lb2-k))); }
 .lb2-climb-prizes { font-size: max(var(--fs-k16), calc(var(--fs-k16) * var(--lb2-k))); row-gap: 0; }
 .lb2-climb.is-week { justify-content: flex-start; gap: calc(6px * var(--lb2-k)); }
-.lb2-climb.is-week .lb2-climb-hero { width: calc(84px * var(--lb2-k)); height: calc(84px * var(--lb2-k)); }
+.lb2-climb.is-week .lb2-climb-hero { width: calc(110px * var(--lb2-k)); height: calc(110px * var(--lb2-k)); }
 .lb2-climb.is-week .lb2-climb-seal { --seal-k: calc(1.6 * var(--lb2-k)); }
 .lb2-climb.is-week .lb2-climb-n { font-size: calc(var(--fs-k38) * var(--lb2-k)); }
 .lb2-climb.is-week .lb2-climb-bar { height: calc(12px * var(--lb2-k)); }
@@ -1463,3 +1460,97 @@
 .lb2:not(.lb2--narrow) .lb2-lg-next { width: calc(60px * var(--lb2-k)); height: calc(60px * var(--lb2-k)); }
 /* nov12 v3: the place pill rides the badge's bottom tab - YOUR CLIMB's big badge keeps a modest pill (it scaled with the art) */
 .lb2-climb-seal { --num-k: calc(1.25 * var(--lb2-k)); }
+
+/* SAVE YOUR RANK (nov21, account/SignInPrompt): desktop = the last block of YOUR CLIMB; phone = a row over the list */
+.lb2-signin { flex: none; }
+.lb2-signin.is-narrow { padding: 8px 10px; }
+.lb2-signin.is-narrow .sip-h { font-size: var(--fs-k14); }
+/* while the ask is up, YOUR CLIMB makes room for it: a smaller hero, and the "N TO <band>" line steps aside (your own
+   row in the list says the same, and PASS <rival> too) — the ask stays inside the panel */
+.lb2-climb:has(.lb2-signin) { gap: calc(6px * var(--lb2-k)); }
+.lb2-climb:has(.lb2-signin) .lb2-climb-hero { width: calc(110px * var(--lb2-k)); height: calc(110px * var(--lb2-k)); }
+.lb2-climb:has(.lb2-signin) .lb2-climb-band,
+.lb2-climb:has(.lb2-signin) .lb2-climb-next { display: none; }
+.lb2-climb .lb2-signin { gap: 6px 10px; padding: 8px 10px; }
+
+/* ===== dec12 PC FILL (Andy: every PC screen as full as the menu): at 1920x743 the 1366x657 stage sat in a centred box with
+   ~280px empty on each side; at 1920x1080 / 1366x768 ~100px empty above and below. --lb2-x / --lb2-y (useStageScale) are
+   the room left in the window, in stage px: the stage takes it, the left column gets a third of the width, the list the
+   rest, and the list (and MY LEAGUE / YOUR CLIMB, which run to the stage foot) the height. ===== */
+.lb2:not(.lb2--narrow) {
+  --lb2-x: 0px;
+  --lb2-y: 0px;
+  --lb2-xl: calc(var(--lb2-x) * 0.32);
+  --lb2-xr: calc(var(--lb2-x) * 0.68);
+}
+.lb2:not(.lb2--narrow) .lb2-stage {
+  width: calc((1366px + var(--lb2-x)) * var(--lb2-k));
+  height: calc((657px + var(--lb2-y)) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-top3,
+.lb2:not(.lb2--narrow) .lb2-climb,
+.lb2:not(.lb2--narrow) .lb2-lg { width: calc((450px + var(--lb2-xl)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-lg { height: calc((506px + var(--lb2-y)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-podium { width: calc((460px + var(--lb2-xl)) * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-cols,
+.lb2:not(.lb2--narrow) .lb2-list {
+  left: calc((500px + var(--lb2-xl)) * var(--lb2-k));
+  width: calc((794px + var(--lb2-xr)) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-scroll { max-height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
+/* YOUR CLIMB grows into its taller panel: the hero and your league seal take the extra height (not on THIS WEEK / the
+   sign-in ask, which size themselves) */
+.lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-hero {
+  width: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
+  height: calc((150px + var(--lb2-y) * 0.6) * var(--lb2-k));
+}
+.lb2:not(.lb2--narrow) .lb2-climb:not(.is-week):not(:has(.lb2-signin)) .lb2-climb-seal { --seal-k: calc((2.3 + var(--lb2-yf, 0) * 1.6) * var(--lb2-k)); }
+
+/* NOT ON THE BOARD YET (dec12 fit sweep, round 7): YOUR CLIMB was one line at the foot of an empty panel. Your hero, the
+   line and (no name yet) the CLAIM button stand together in the middle of it. */
+.lb2-climb-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12px * var(--lb2-k)); text-align: center; }
+.lb2-climb-empty .lb2-climb-hero { width: calc(150px * var(--lb2-k)); height: calc(150px * var(--lb2-k)); }
+.lb2-climb-claim {
+  min-height: 48px;
+  padding: 0 calc(22px * var(--lb2-k));
+  font-family: var(--k-display); text-transform: uppercase; font-weight: 400;
+  font-size: max(var(--fs-k16), calc(var(--fs-k18) * var(--lb2-k)));
+  color: #000; background: #FFE94A;
+  border: 3px solid #b8a300; border-radius: 8px; box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+.lb2-climb-claim:hover { transform: translate(-2px, -2px); }
+.lb2-climb-claim:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+/* YOUR row's NEW · <LEAGUE> tag is never cut: the chase line (an ellipsis line) lets the tag run whole */
+.lb2-chase:has(.lb2-new-tier) { overflow: visible; text-overflow: clip; }
+.lb2--narrow .lb2-row .lb2-new-tier { padding: 0 4px; }
+
+/* EMPTY / LOADING / ERROR (dec12): the house KitState card, centred in the list panel at its full height — never a line
+   of small print at the top of an empty box. Loading keeps the stripes behind the card (the list does not jump). */
+.lb2-skel { position: relative; }
+.lb2-state.is-over { position: absolute; inset: 0; }
+.lb2-scroll > .lb2-state { height: calc(470px * var(--lb2-k)); }
+.lb2:not(.lb2--narrow) .lb2-scroll > .lb2-state { height: calc((470px + var(--lb2-y)) * var(--lb2-k)); }
+.lb2--narrow .lb2-scroll:has(> .lb2-state) { display: flex; flex-direction: column; }
+.lb2--narrow .lb2-scroll > .lb2-state { flex: 1 1 auto; height: auto; min-height: 220px; } /* fills the phone list, centred */
+
+/* OFFSCREEN ROWS ARE SKIPPED (dec12 Chromebook pass): the TOP 50 list mounts ~40 rows but shows ~9; each carries a
+   masked league seal whose one-shot shine is its own composited layer. content-visibility lets the browser skip the
+   style / layout / paint (and the shine) of every row outside the scroll box until it scrolls near. The row height is
+   fixed (the auto intrinsic size remembers it once seen). YOUR row is left out: its tilt + hard shadow overflow the
+   row box, and content-visibility's paint containment would clip them. */
+.lb2-scroll .lb2-row:not(.is-me) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(51px * var(--lb2-k));
+}
+/* SMALL LAPTOP (dec12): YOUR row's -1deg tilt pushed its corners 1–2px past the scroll box's sides at 1280x720 / 1093x614,
+   where the box clips sideways (overflow-x hidden) — the border was shaved. A 3px inset keeps the tilted row whole. */
+.lb2-scroll .lb2-row.is-me { margin-left: 3px; margin-right: 3px; }
+/* TABLET (dec12 tablet band): a row's tilt (YOUR row's, and a row's own peek tilt) grows with its width — up to 4px a side
+   on a 768–1024 wide narrow board — so the scroll box keeps a 6px side pad there; and the narrow board's 12px side pad put
+   ← MENU 3px under the page's 15px scrollbar gutter (the app root clips at it on a desktop browser at tablet width). */
+@media (min-width: 601px) {
+  .lb2--narrow .lb2-scroll { padding-left: 6px; padding-right: 6px; }
+  .lb2--narrow .lb2-scroll .lb2-row.is-me { margin-left: 0; margin-right: 0; }
+  .lb2--narrow .lb2-stage { padding-left: 18px; padding-right: 18px; }
+}

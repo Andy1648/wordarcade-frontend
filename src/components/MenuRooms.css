@@ -199,14 +199,21 @@
   border: 2px solid #5a1499;
 }
 
-/* EMPTY: one compact line — "no open rooms · CREATE ONE" */
+/* EMPTY (dec12): a centred card-in-the-panel, not a line of lowercase small print — the status in readable caps
+   over a full-width CREATE ONE. Still waiting on the first list = the same block dimmed (the button disabled). */
 .mr-empty {
   margin: 0;
+  flex: 1 1 auto;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  font-size: var(--fs-mrmeta);
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: max(6px, calc(7 * var(--u, 1px)));
+  text-align: center;
+  font-size: var(--fs-mrbtn);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: #d9c8ff;
 }
 .mr-empty.is-loading { opacity: 0.5; }
@@ -235,7 +242,15 @@
 .mr-chip-n { font-size: var(--fs-mrtitle); line-height: 1; }
 .mr-chip-k { font-size: var(--fs-mrbtn); line-height: 1; }
 
+/* LIVE COUNT (dec10): one pop when someone joins or leaves (the count is re-keyed on the number) */
+.mr-count.is-up { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+.mr-count.is-down { animation: mr-count-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) 1 backwards; }
+@keyframes mr-count-pop {
+  from { transform: scale(1.7); }
+  to { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mr-count.is-up, .mr-count.is-down { animation: none; }
   .mr-row { animation: none; }
   .mr-join, .mr-create, .mr-more, .mr-chip { transition: none; }
 }

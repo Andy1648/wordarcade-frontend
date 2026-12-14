@@ -144,6 +144,8 @@
 }
 .hp-face.is-b { font-family: 'Bungee Inline', 'Bungee', sans-serif; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
 .hp-face.is-c { font-family: 'Bungee Shade', 'Bungee', sans-serif; text-transform: uppercase; color: #000; letter-spacing: -0.08em; }
+/* Google Fonts failed (lib/shadeCheck.js): the self-hosted Shade no longer matches the faces above it — it steps aside */
+html[data-shade-off] .hp-face.is-c { display: none; }
 /* MENU MOTION LAW: the wordmark's beat-pop (one-shot per detected beat; will-change only while it plays). */
 html[data-beat='true'] .homepage-logo {
   animation: title-beat-pop 120ms ease-out;
@@ -281,11 +283,11 @@ html[data-beat='true'] .homepage-logo {
 .menu-xp-cluster .kx-bar { height: var(--hp-xp-h); border-width: var(--b4); box-shadow: var(--b4) var(--b4) 0 #000; }
 .menu-xp-cluster .kx-read { right: calc(12 * var(--u)); }
 /* NIGHT oct8 #1b (SEASON2): LV rides INSIDE the bar on its plate; the RANK plate takes the old LV slot */
-.menu-xp-cluster .kx.is-lvin { --kx-plate: max(84px, calc(112 * var(--u))); }
+.menu-xp-cluster .kx.is-lvin { --kx-plate: max(84px, calc(112 * var(--u)), calc(var(--kx-lv-ch, 1) * 19px + 44px)); }
 .menu-xp-cluster .kx.is-lvin .kx-lvplate .kx-lv-n { font-size: var(--fs-hplvin); }
 .menu-xp-cluster .kx.is-lvin .kx-lvplate .kx-lv-k { font-size: var(--fs-hplvk); }
 /* JUICE P1: the GOAL plate matches the LV plate's numeral */
-.menu-xp-cluster .kx.is-goal { --kx-goalw: max(56px, calc(84 * var(--u))); }
+.menu-xp-cluster .kx.is-goal { --kx-goalw: max(56px, calc(84 * var(--u)), calc(var(--kx-goal-ch, 1) * 19px + 40px)); }
 .menu-xp-cluster .kx-goal .kx-goal-n { font-size: var(--fs-hplvin); }
 .menu-xp-cluster .kx-goal .kx-lv-k { font-size: var(--fs-hplvk); }
 .hp-rankplate {
@@ -451,15 +453,49 @@ html[data-beat='true'] .homepage-logo {
 .homepage-cards-grid[data-cols='4'] .game-card-magnet { grid-column: span 2; }
 .homepage-cards-grid[data-cols='4'] .game-card-magnet:nth-child(5):nth-last-child(3) { grid-column: 2 / span 2; }
 .homepage-cards-grid[data-cols='2'] .game-card-magnet:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* CARD PAGES (feat/chromebook-card-pages): the paged row's layout ships with the lazy CardPager.css.
-   Three a page; seven cards (MINER oct26) are three pages, 3 + 3 + 1. */
+/* SCROLLING GRID (feat/menu-six-grid, Andy nov25 "make it scrollable downwards"): no paging, no arrows. On the
+   short-wide stage (data-paged) the cards are one 3-across grid at the fit-math's exact card size: two rows (the six
+   modes you open most) fill the first screen, the third row peeks in under them, and ONLY the cards area scrolls —
+   the wordmark, the rail and the right column never move. Elsewhere the row wrapper is display:contents. */
 .homepage-cards-pagerow { display: contents; }
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='0']:not([data-measuring]) > .game-card-magnet:nth-child(n+4),
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='1']:not([data-measuring]) > .game-card-magnet:nth-child(-n+3),
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='1']:not([data-measuring]) > .game-card-magnet:nth-child(n+7),
-.homepage-stage[data-paged] .homepage-cards-grid[data-page='2']:not([data-measuring]) > .game-card-magnet:nth-child(-n+6) {
-  display: none;
+.homepage-stage[data-paged] .homepage-cards-pagerow {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
+.homepage-stage[data-paged] .homepage-cards-scroll,
+.homepage-stage[data-paged][data-fit='short'] .homepage-cards-scroll {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* room for the cards' 6px hard shadow + hover lean inside the scrollport (the fit-math pays it) */
+  padding: 8px 8px 12px;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: #9A1AFF transparent;
+}
+.homepage-stage[data-paged] .homepage-cards-grid {
+  width: auto;
+  justify-content: center;
+  grid-template-columns: repeat(var(--cards-cols, 3), var(--card-w, 200px));
+}
+/* plain 3-across tracks: beat the 5/7-card half-track rules above ([data-cols] + :nth-child), and a lone last card
+   (7 = 3 + 3 + 1) takes the MIDDLE track */
+.homepage-stage[data-paged] .homepage-cards-grid[data-cols] .game-card-magnet:nth-child(n):nth-child(n) { grid-column: auto; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-cols='3'] .game-card-magnet:nth-child(3n+1):last-child:nth-child(n) { grid-column: 2; }
+
+/* FILLED (dec10): seven cards = four over three. Twelve tracks across the whole area: the top row's cards span three, the
+   bottom row's four, so both rows reach both edges (Homepage.jsx sets the height; the width is the track). */
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill] { width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); justify-items: stretch; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill][data-cols='4'] .game-card-magnet:nth-child(n):nth-child(n):nth-child(n) { grid-column: span 3; }
+.homepage-stage[data-paged] .homepage-cards-grid[data-fill][data-cols='4'] .game-card-magnet:nth-child(n + 5):nth-last-child(-n + 3):nth-child(-n + 7):nth-child(n) { grid-column: span 4; }
+.homepage-cards-grid[data-fill] .game-card { --card-w: 100%; aspect-ratio: auto; } /* the 3:4 ratio would force a tall card wider than its track (1440x900) */
+.homepage-stage[data-paged] .homepage-cards-pagerow:has([data-fill]) .homepage-cards-scroll { overflow: visible; scrollbar-gutter: auto; padding: 8px 8px 10px; }
 
 /* ---- a narrow desktop window (481-760px): a slimmer rail, a smaller wordmark floor ---- */
 @media (max-width: 760px) {
@@ -591,7 +627,7 @@ body:has(.claim-pop:not(.claim-pop--inline)) .homepage-cards-region { margin-bot
   --hp-nav-w: max(228px, calc(236 * var(--u)));
   --hp-tile-h: clamp(104px, calc(124 * var(--u)), calc(38vh - 100px));
   --hp-tile-ico: max(30px, calc(36 * var(--u)));
-  --fs-hptilelabel: max(14px, calc(15 * var(--u)));
+  --fs-hptilelabel: max(13px, calc(14 * var(--u))); /* UPGRADES clears both edges of its tile */
   --fs-hptile: max(24px, calc(30 * var(--u)));
   --fs-hpunit: max(13px, calc(14 * var(--u)));
   --hp-tile-gap: max(10px, calc(12 * var(--u)));
@@ -936,6 +972,9 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .hp-gear2-cog { width: var(--hp-tile-ico); height: var(--hp-tile-ico); }
 .hp-gear2.is-worn .hp-gear2-big { font-size: max(18px, var(--fs-hp18)); } /* numbers ≥ 18px (Andy) */
 
+/* a 1163x501 window: the rail's LOCKED second slot met the "N OPEN" chip in the foot row — the slot waits for a taller screen */
+@media (max-width: 1199px) and (max-height: 560px) { .homepage-stage[data-paged] .hp-gear2.is-locked { display: none; } }
+
 /* the crit chips' key (oct12): RATE / PWR beside the % — both chips wear the same burst icon */
 .hp-gear-subkey { margin-left: 0.25em; font-size: var(--fs-hpunit); color: #fff; }
 
@@ -1082,3 +1121,28 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
   width: calc(var(--hp-tile-ico) * 2.1);
   height: calc(var(--hp-tile-ico) * 2.1);
 }
+
+/* dec12 THE LEFT COLUMN FILLS ITS HEIGHT (mission control: "dead space under them at 1920x743 … proportionate to the
+   bigger game cards from Dec 10"). The rail used to stop where its fixed-height tiles ran out — 75–240px short of the
+   cards' bottom. On the paged desktop it now runs the full column: the spare height is shared by the two tile rows and
+   the two gear slots (never below the old sizes), the rail widens with a wide window (15vw, capped), and a tile's icon
+   and number grow with the tile (container units) so a taller tile reads as a bigger card, not an empty box.
+   e2e/menu-left-flat.spec.js holds it at 1920x743 / 1920x1080 / 1366x768 / 1366x625 / 1280x650. */
+.homepage-stage[data-paged] { --hp-nav-w: max(228px, calc(236 * var(--u)), min(15vw, 300px)); }
+.homepage-stage[data-paged] .hp-rail {
+  align-self: stretch;
+  grid-template-rows: auto auto minmax(var(--hp-tile-h), 1fr) minmax(var(--hp-tile-h), 1fr) auto minmax(min-content, 1.1fr) minmax(min-content, 1.1fr);
+}
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap { display: flex; flex-direction: column; min-height: 0; }
+.homepage-stage[data-paged] .hp-rail > .kb-rwrap > .kb--rail { height: auto; flex: 1 1 auto; min-height: var(--hp-tile-h); container-type: size; }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rface .kit-icon { width: clamp(var(--hp-tile-ico), 30cqh, 40cqw); height: clamp(var(--hp-tile-ico), 30cqh, 40cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail:not(.has-value) .kb-rface .kit-icon { width: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); height: clamp(calc(var(--hp-tile-ico) * 1.5), 52cqh, 66cqw); }
+.homepage-stage[data-paged] .hp-rail .kb--rail.has-value .kb-rval { font-size: clamp(var(--fs-hptile), 17cqh, 24cqw); }
+.homepage-stage[data-paged] .hp-rail > .hp-gear > .hp-gear-body { flex: 1 1 auto; }
+/* dec12 THE GEAR SLOT IS FLAT (Andy via mission control: "no glow, no blur"): the GearFx aura is off the menu slot, so
+   rarity is the frame alone — a flat border in the tier colour and a HARD BLACK offset shadow, every tier.
+   The border is --b4 (4px at 1366x768, scaling with the menu like every other frame line). A worn slot CLIPS to its
+   frame: with no aura to spill, the LEGENDARY+ showcase's burst ring stays inside the card instead of crossing the
+   menu frame now that the rail reaches the bottom (gear2-fit). The empty slot's dot sits outside, so it stays unclipped. */
+.homepage-stage .hp-gear.is-worn { border: var(--b4) solid var(--gear-line); box-shadow: var(--b5) var(--b5) 0 #000; overflow: clip; }
+.homepage-stage .hp-gear.is-worn:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 #000; }

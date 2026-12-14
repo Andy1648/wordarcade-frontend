@@ -16,6 +16,8 @@
 import StatsBoosts from './StatsBoosts';
 import FitText from './kit/FitText.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
+import './kit/tokens.css';
 import './kit/tokens.css';
 import './StatsV2.css';
 import { kitPlay } from './kit/motion.js';
@@ -216,6 +218,9 @@ function useStageScale(ref) {
       const k = w >= NARROW_W ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
       if (ref.current) {
         ref.current.style.setProperty('--st2-k', k.toFixed(4));
+        // PC FILL (dec12): wider than the mockup's shape, the page widens (up to 1.45x) rather than leaving side margins
+        const dw = w >= NARROW_W ? Math.max(1366, Math.min(1366 * 1.45, (w - 8) / k)) : 1366;
+        ref.current.style.setProperty('--st2-w', `${Math.round(dw)}px`);
         // a SHORT laptop (1280x551: the stage at ~0.84) is too small for the labels' 20px floors — see StatsV2.css [data-tight]
         ref.current.toggleAttribute('data-tight', w >= NARROW_W && k < 0.95);
       }
@@ -343,7 +348,7 @@ export default function StatsV2({ onBack, onMore }) {
       <div className="st2-stripes" aria-hidden="true" />
       <div className="st2-stage" ref={stageRef}>
         <header className="st2-head">
-          <button type="button" className="st2-back" onClick={onBack} aria-label="Back to menu">← MENU</button>
+          <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onBack} className="st2-back" />
           <h2 className="st2-title">STATS</h2>
           <div className="st2-tabs" role="tablist" aria-label="Stat boards">
             {['xp', 'wins', 'boosts'].map((key) => {
@@ -436,7 +441,7 @@ export default function StatsV2({ onBack, onMore }) {
                     </span>
                     <span className="st2-chip-names">
                       <span className="st2-chip-name">{r.label}</span>
-                      <FitText className="st2-chip-tag">{r.tag}</FitText>
+                      <FitText className="st2-chip-tag" min={0.65}>{r.tag}</FitText>
                     </span>
                   </div>
                   {/* Andy oct9 "make sure things fit": a long figure (×4.78M, 10 + 28) shrinks to the chip, never past it */}

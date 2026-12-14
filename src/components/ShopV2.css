@@ -22,7 +22,7 @@
 }
 .sp2-scale {
   position: relative;
-  width: 1280px;
+  width: var(--sp2-w, 1280px);
   height: 720px;
   max-width: 100vw;
   max-height: 100vh;
@@ -339,6 +339,7 @@
 
 /* ---- phones: one column; POWER is a compact row; the stock is a 3 × 2 grid of small cards ---- */
 @media (max-width: 999px) { /* Andy oct14: tablets + narrow laptops take the stacked layout (the 1280 stage squeezed under 1000) */
+  .sp2-back { margin-bottom: 6px; } /* the kit hull at its phone size, a breath above the UPGRADES title (back/close sweep) */
   .sp2 { align-items: flex-start; overflow-y: auto; }
   .sp2-scale { width: 100%; height: auto; max-height: none; transform: none; }
   .sp2-stage {
@@ -351,7 +352,6 @@
     row-gap: 12px;
   }
   .sp2-head { flex-wrap: wrap; min-height: 0; row-gap: 0; }
-  .sp2-back { transform: scale(.8); transform-origin: 0 50%; margin: -8px -37px -8px 0; }
   .sp2-title { font-size: var(--fs-k38); }
   .sp2-pills { width: 100%; justify-content: flex-start; gap: 34px; height: 50px; }
   /* the pills at 0.65 (their names would drop under 13px — the icons say WINS / GEMS) */
@@ -955,11 +955,11 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
 }
 /* the name centres in the band's room left of the sash (names never ellipsize — the room is sized for EVERYTHING BOOST);
    the ×N LEFT sticker crosses to the card's LEFT on the deal card (BADGES, below) */
-.sp2-card.is-deal .sp2-band { padding-right: 46px; }
+.sp2-card.is-deal .sp2-band { padding-right: 62px; } /* dec12: 46 let the sash meet BOOST's T at 1366x625 / 1280x650 */
 .sp2-was { font-family: var(--k-display); font-size: var(--fs-k14); color: #3a2160; text-decoration-thickness: 3px; margin-left: 2px; }
 @media (max-width: 999px) {
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
-  .sp2-card.is-deal .sp2-band { padding-right: 38px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 50px; }
   /* the phone band is narrow: the deal card's name wraps to two lines rather than run under the sash (never ellipsized) */
   .sp2-card.is-deal .sp2-name { white-space: normal; text-align: center; line-height: 1; overflow: visible; }
   .sp2-deal-t { font-size: var(--fs-k13); }
@@ -992,8 +992,12 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    corner for the hour, and the name takes the band's whole left side */
 .sp2-card.is-epic.is-deal .sp2-gem { top: auto; bottom: -12px; }
 .sp2-card.is-epic.is-deal .sp2-band { padding-left: 6px; }
-@media (min-width: 1000px) and (max-width: 1199px) {
+/* dec14: 3 columns only under 1080px — a 1093x614 Chromebook has room for the 4 × 2 shelf (cells ~170px), and with 3 the
+   last row hung under the panel and the shelf scrolled */
+@media (min-width: 1000px) and (max-width: 1079px) {
   .sp2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) and (max-width: 1199px) {
   .sp2-stock-head { flex-wrap: wrap; row-gap: 8px; }
   .sp2-stock-head .sp2-tab { font-size: var(--fs-k18); }
 }
@@ -1057,4 +1061,55 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    sticky header (back, title, wallet) instead of the whole screen sliding away. Static, nothing animates. */
 @media (max-width: 999px) {
   .sp2-head { position: sticky; top: 0; z-index: 6; margin: -10px -16px 0; padding: 10px 16px 8px; background: var(--k-bg); }
+}
+
+/* ===== WIDE SCREENS (dec12, Andy: "every PC screen as clean and full as the menu"). Past 16:9 the stage takes the screen's
+   width (ShopV2 useStageScale --sp2-w, data-wide from 1500 stage px): POWER grows into a bigger plate and bigger numbers,
+   and the shelf's cards take the rest. Sizes are stage px, like the rest of this file. ===== */
+.sp2[data-wide] .sp2-stage { grid-template-columns: 470px minmax(0, 1fr); column-gap: 44px; padding-inline: 44px; }
+.sp2[data-wide] .sp2-plate { width: 190px; height: 190px; }
+.sp2[data-wide] .sp2-plate-b { inset: 24px; }
+.sp2[data-wide] .sp2-plate-ico { left: 28px; top: 28px; }
+.sp2[data-wide] .sp2-plate-art { width: 134px; height: 134px; }
+.sp2[data-wide] .sp2-pw-now,
+.sp2[data-wide] .sp2-pw-next { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-mult-now { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-mult-next { font-size: var(--fs-k60); }
+.sp2[data-wide] .sp2-forever { font-size: var(--fs-k22); }
+.sp2[data-wide] .sp2-grid { gap: 22px; }
+.sp2[data-wide] .sp2-art { width: 112px; height: 112px; }
+.sp2[data-wide] .sp2-big { font-size: var(--fs-k44); }
+.sp2[data-wide] .sp2-name { font-size: var(--fs-k20); }
+/* a wide, short screen (1920x743): POP STYLE's thirteen looks sit in two whole rows of seven */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .sp2[data-wide] .sp2-look { padding: 6px 8px 8px; gap: 2px; }
+  .sp2[data-wide] .sp2-look-art { width: 76px; height: 76px; }
+  .sp2[data-wide] .sp2-look.is-legend .sp2-look-art { width: 84px; height: 84px; }
+  .sp2[data-wide] .sp2-looks-grid { margin-bottom: 0; }
+}
+
+/* dec12 THE SPEND POP NEVER LANDS ON RESTOCK (a known open bug): the gems pill's −N pop drops 96px below the pill
+   (KitPill .kp-pop.is-down), and on PC the RESTOCK chip sat at the right end of the shelf head — straight under that
+   pill, so every buy's "−42" flew across the timer. RESTOCK now rides beside the shelf tabs (it is the BOOSTS shelf's
+   clock), which leaves the space under the gems pill to the pop. */
+@media (min-width: 1000px) {
+  .sp2-stock-head { justify-content: flex-start; }
+}
+
+/* SMALL LAPTOP (dec12, 1366x768 at 125% = 1093x614): on PC the overlay is a fixed full-screen stage, never a scroller —
+   but overflow:hidden still let a focus/scrollIntoView scroll it sideways (scrollLeft 10 after opening COSMETICS), and
+   the whole page slid left with MENU 5px off the window. clip keeps the box but makes it unscrollable. */
+@media (min-width: 1000px) { .sp2 { overflow: clip; } }
+
+/* dec14 1280x720: OVERDRIVE's deal-hour gem hangs 12px under its card, past the shelf's 9px bottom padding, so the 4 × 2
+   shelf scrolled by 7px. The padding covers the gem now (rows are sized from the content box, so they just shrink). */
+@media (min-width: 1000px) { .sp2-grid { padding-bottom: 16px; } }
+/* dec14 1080–1199px (the 4 × 2 shelf at ~160px cells, a 1093x614 Chromebook): the 16px tracked names ran out of their
+   bands — SEALED ROLL ellipsized past the gem, OVERDRIVE ran under the deal sash. The names drop to 14px untracked and
+   the deal hour takes the short-desktop sash (62px), so every name sits whole in its band. */
+@media (min-width: 1080px) and (max-width: 1199px) {
+  .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; }
+  .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
+  .sp2-card.is-deal .sp2-band { padding-right: 44px; }
+  .sp2-deal-t { font-size: var(--fs-k13); }
 }

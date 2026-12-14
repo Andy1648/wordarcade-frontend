@@ -48,8 +48,14 @@ function useStageScale(ref) {
   useEffect(() => {
     const set = () => {
       const w = window.innerWidth;
-      const k = w >= 700 ? Math.min(w / 1366, window.innerHeight / 657) : 1;
-      if (ref.current) ref.current.style.setProperty('--cx-k', Math.min(1.25, k).toFixed(4));
+      const h = window.innerHeight;
+      const k = w >= 700 ? Math.min(w / 1366, h / 657) : 1;
+      if (!ref.current) return;
+      ref.current.style.setProperty('--cx-k', k.toFixed(4));
+      // dec12 PC FILL: on a PC window the stage is the WINDOW (÷ k), not a 1366×657 box with bands round it — the cards'
+      // grid takes the extra width, the column the extra height (the old 1.25 cap left a 1920×1080 screen ⅓ empty)
+      ref.current.style.setProperty('--cx-w', `${w >= 1000 ? Math.max(1366, Math.floor((w - 2) / k)) : 1366}px`);
+      ref.current.style.setProperty('--cx-h', `${w >= 1000 ? Math.max(657, Math.floor((h - 2) / k)) : 657}px`);
     };
     set();
     window.addEventListener('resize', set);
@@ -69,7 +75,7 @@ function Card({ id, i, s, onPlay, onSwap, swapKey, phone }) {
   const game = MODE_GAME[c.mode];
   return (
     <li ref={cardRef} className={`cx-row cx3-cell${done ? ' is-done' : ''}`} data-mode={c.mode} data-contract={id} style={{ '--i': i, '--tilt': `${TILT[i] || 0}deg` }}>
-      <KitStampCard stamped={done} kind="done" className="cx3-card" at={{ left: '50%', top: '30%' }}>
+      <KitStampCard stamped={done} kind="done" className="cx3-card" at={{ left: '50%', top: '140px' }}>
         <div className="cx3-strip">
           <span>{MODE_NAME[c.mode]}</span>
           <span className="cx3-strip-pay"><KitIcon name="gems" size={18} shadow={1} extras={false} />{formatNum(TIER_GEMS[c.tier])}</span>
@@ -110,7 +116,7 @@ function Card({ id, i, s, onPlay, onSwap, swapKey, phone }) {
   );
 }
 
-export default function ContractsSheet({ onClose, onPlay }) {
+export default function ContractsSheet({ onClose, onPlay, onTab = null }) {
   const [s, setS] = useState(() => today());
   const [left, setLeft] = useState(() => msToReset());
   const [gems, setGems] = useState(() => getGems());
@@ -143,6 +149,8 @@ export default function ContractsSheet({ onClose, onPlay }) {
           <header className="cx3-head">
             <KitBackButton label="MENU" ariaLabel="Back to menu" onClick={onClose} className="cx3-back" />
             <h2 className="cx3-title"><span className="cx3-title-daily">DAILY </span>CONTRACTS</h2>
+            {/* QUESTS (progression phase 1) share this door: the menu's DAILY tile opens contracts, one tab over is quests */}
+            {onTab ? <KitGhostButton tone="cyan" className="qs-tab" label="QUESTS" ariaLabel="Daily quests" onClick={onTab} data-testid="quests-tab" /> : null}
             <div className="cx3-count" aria-label={`${n} of ${s.picks.length} done today`}><b>{n}</b><span>/{s.picks.length}</span><small>TODAY</small></div>
             <div className="cx3-gems"><KitPill kind="gems" value={gems} ariaLabel={`${formatNum(gems)} gems`} /></div>
           </header>

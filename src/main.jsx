@@ -2,6 +2,8 @@
 // expect, BEFORE App and its config modules import (feat/router). Side-effect import — must precede
 // './App.jsx' so LAUNCH_INTENT / solo / cg / satRush configs read the bridged search.
 import './routerBoot'
+// before anything writes a save key: an existing save keeps the heroes that used to be free
+import './cast/starterBoot'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
@@ -12,8 +14,15 @@ try {
   const sc = new URLSearchParams(window.location.search).get('cbshow') // break-showcase off switch (?cbshow=0)
   if (sc) sessionStorage.setItem('taw.cbshow', sc)
 } catch { /* storage blocked */ }
-// FRENCH RUSH's own root (see renderApp) — lazy, so '/' never downloads it
-const FrenchRushApp = React.lazy(() => import('./satRush/FrenchRushApp.jsx'))
+// FRENCH RUSH's own root (see renderApp) — lazy, so '/' never downloads it. LANGUAGE RUSH (nov24): the other
+// AP languages mount the same way; RushRoot picks the language's own lazy chunk, so this bundle names one chunk
+const FrenchRushApp = React.lazy(() => import('./satRush/rushApps/RushRoot.jsx'))
+// POWERS LAB (nov21 PROTOTYPE): /?powers=1 mounts a local Word Bomb round with ascension powers to feel.
+// Its own lazy root - App, the socket and the economy never load on that link; '/' never downloads it.
+const PowersLab = React.lazy(() => import('./powersLab/PowersLab.jsx'))
+const PowersLab2 = React.lazy(() => import('./powersLab/PowersLab2.jsx')) // round 2: /?powers=2
+const NotFound = React.lazy(() => import('./notFound/NotFound.jsx')) // an address no route owns (dec12)
+import { shouldShowNotFound } from './notFound/knownPath.js'
 import './index.css'
 import './theme/type.css'
 import './theme/values.css'
@@ -25,7 +34,9 @@ import './theme/arcane.css'
 import './theme/artSlots.css'
 import { initTheme } from './theme/themes'
 import { initReduceMotion } from './lib/reduceMotion'
+import { initShadeCheck } from './lib/shadeCheck'
 import { installArtLoad } from './lib/artLoad'
+import { loadFocusManager } from './a11y/focusManagerLoad'
 import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
 import { installChunkReloadGuard, isStaleChunkError } from './lib/chunkReload'
@@ -60,6 +71,7 @@ import { getStreak } from './progress/streak'
 try { installChunkReloadGuard() } catch { /* never block startup */ }
 // Before the first render, so every art slot's load event is seen (lib/artLoad.js).
 try { installArtLoad() } catch { /* never block startup */ }
+try { loadFocusManager() } catch { /* never block startup */ } // popups: focus in, Tab stays, focus back (a11y; lazy chunk)
 // The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on the first field focus on a touch
 // screen so none of it is in the first paint. The boot height goes with it: by then the keyboard may already be up.
 try {
@@ -82,6 +94,7 @@ try { initTheme() } catch { /* never block startup */ }
 // REDUCE MOTION: the in-game toggle owns data-reduce-motion. index.html's one-line inline script sets it
 // pre-paint (so a player who turned it on never sees a frame of motion); this is the fallback.
 try { initReduceMotion() } catch { /* never block startup */ }
+try { initShadeCheck() } catch { /* never block startup */ } // Google Fonts failed: the Shade extrude steps aside
 
 // ---- Third-party boot (perf/first-load): NOTHING third-party runs on the critical path. ----
 // Sentry's init and PostHog both start from ONE idle callback scheduled after the window 'load'
@@ -202,17 +215,29 @@ window.addEventListener('resize', applyAppScale);
 // this branch, its lazy import and the whole kit chunk are compiled out of what ships. Not linked
 // anywhere in the app.
 /* global __KIT_GALLERY__ */
+// E2E reward hook (dec12): same build-time gate — window.__TAW_REWARDS puts extreme numbers on a real end card
+if (__KIT_GALLERY__) import('./e2e/rewardSeam.js')
 if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   import('./components/kit/gallery/boot.jsx')
 } else {
   // FRENCH RUSH (oct18) is a standalone study link, not an arcade mode: /french-rush mounts its own
   // root (a lazy chunk with the French words) in place of the arcade. Nothing else changes for '/'.
-  const isFrenchRush = /^\/french-rush\/?$/i.test(window.location.pathname)
-  const Root = isFrenchRush ? FrenchRushApp : App
+  // (nov24: /spanish-rush, /italian-rush, /latin-rush and /chinese-rush mount the same way)
+  const isFrenchRush = /^\/(french|spanish|italian|latin|chinese)-rush\/?$/i.test(window.location.pathname)
+  let isPowersLab = false
+  let powersRound = null
+  try { powersRound = new URLSearchParams(window.location.search).get('powers') } catch { /* no URL */ }
+  isPowersLab = powersRound === '1' || powersRound === '2'
+  // NOT FOUND (dec12 live sweep): an address no route owns used to boot the whole arcade at a 200 — a typo looked like
+  // the home page. It now gets the house NOT FOUND view (PLAY / MENU). Default build only: the portal build loads from
+  // whatever nested iframe URL a game portal gives it, so its path means nothing. Any ?query or #hash boots the App too.
+  const isNotFound = !isFrenchRush && !isPowersLab && import.meta.env.VITE_PORTAL !== '1' && shouldShowNotFound(window.location)
+  const lazyRoot = isFrenchRush || isPowersLab || isNotFound
+  const Root = isPowersLab ? (powersRound === '2' ? PowersLab2 : PowersLab) : isFrenchRush ? FrenchRushApp : isNotFound ? NotFound : App
   const renderApp = () => ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <ErrorBoundary fallback={({ error }) => <CrashFallback error={error} />}>
-        {isFrenchRush ? (
+        {lazyRoot ? (
           <React.Suspense fallback={null}>
             <Root />
           </React.Suspense>

@@ -211,6 +211,12 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-win::before { left: 0; background: linear-gradient(90deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-win::after { right: 0; background: linear-gradient(270deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-track {
+  /* dec14 Chromebook pass: Reel.jsx measures the band's reach (--rs-up / --rs-down) on .rs-win, re-measured when the
+     result line LANDS. Inherited custom properties restyle EVERY descendant when they change — the 44 cards under the
+     track, ~2,300 elements, ~0.5–1 s at 4x CPU right on the landing. Only the overlay layers beside the track read
+     them, so the track pins its own: its computed style never changes and the restyle stops here. */
+  --rs-up: 0px;
+  --rs-down: 0px;
   position: absolute;
   top: calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px);
   left: calc(50% - var(--slot) / 2);
@@ -482,6 +488,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-ticket-btn:hover { transform: rotate(1deg) translate(-2px, -2px); }
 .rs-ticket-btn:active { transform: rotate(1deg) translate(6px, 6px); box-shadow: 0 0 0 #000; }
 .rs-ticket-btn:disabled { cursor: progress; }
+/* dec14 small laptops: the controls' side column is ~330px at 1093x614 and OPEN LEGENDARY+ ROLL (nowrap, ~410px) ran left
+   over ROLL — the button now stays inside its column and its words wrap onto a second line when they must */
+.rs-opts { min-width: 0; max-width: 100%; }
+.rs-ticket-btn { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
 .rs-ticket-k, .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 .rs-ticket-k { color: #FFE94A; }
 .rs-ticket-btn .va { width: 48px; height: 48px; margin: -8px 0; } /* 065: the sealed vessel, not a die */
@@ -616,7 +626,9 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-cut-card .mc-num { font-size: calc(var(--mc-u) * 36); line-height: 0.9; }
 .rs-cut-card .mc-hero.is-l .mc-num { font-size: calc(var(--mc-u) * 34); }
 .rs-cut-card .mc-hero.is-xl .mc-num { font-size: calc(var(--mc-u) * 26); }
-.rs-cut-card .mc-kind { font-size: calc(var(--mc-u) * 9.8); -webkit-text-stroke: 2.5px #000; }
+/* the face is drawn at 180x260 and scaled down by --mc-s to fit the phone (0.93 at 360x640 put this caption at 9px):
+   it never RENDERS under the 13px --fs-label floor, so the floor is divided by that scale */
+.rs-cut-card .mc-kind { font-size: max(calc(var(--mc-u) * 9.8), calc(13px / var(--mc-s, 1))); -webkit-text-stroke: 2.5px #000; }
 .rs-cut.is-lite .rs-cut-rays,
 .rs-cut.is-lite .rs-cut-tier { display: none; }
 .rs-cut.is-lite .rs-cut-stamp { font-size: min(7cqw, 40px); -webkit-text-stroke: 5px #000; }
@@ -624,6 +636,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rv-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .rv-body { display: grid; justify-items: center; align-items: center; gap: 14px; min-width: 0; }
 .rs-cut-mark { position: relative; }
+/* dec12: a MYTHIC / SECRET frame variant hangs its star (~0.15 card widths) and brackets (~0.1) past the card, outside its box — the stack's gap
+   never saw them, so they ran into "1 IN N" above and TAP TO CONTINUE below (revealCardW reserves the room) */
+.rs-cut.is-mythic .rs-cut-mark, .rs-cut.is-secret .rs-cut-mark { margin: calc(var(--mc-w) * 0.16) 0 calc(var(--mc-w) * 0.11); }
+@media (min-width: 721px) and (max-height: 760px) { .rs-cut.is-full .rs-cut-stamp { font-size: min(11cqw, 64px); -webkit-text-stroke-width: 6px; } }
 .rv-rattle, .rv-card { position: relative; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); }
 .rv-face { position: absolute; left: 0; top: 0; width: var(--mc-w); height: calc(var(--mc-w) * 1.6667); } /* sized: the EPIC+ GearFx aura is laid round it */
 .rv-back { position: absolute; left: 0; top: 0; width: calc(var(--mc-w) * 1.0444); opacity: 0; }
@@ -737,7 +753,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 /* ---- shorter laptops (1366x657, 1280x551) ---- */
 @media (max-height: 760px) {
   .rs-overlay { gap: 8px; padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); --cw: 187px; --cs: 1.0389; --band: calc(var(--cw) * 1.6667 + 22px); }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 48px; height: 48px; }
+  .rs-index-btn, .rs-gems-bal { min-height: 48px; height: 48px; }
   .rs-equipped { min-height: 48px; }
   .rs-roll { height: 96px; width: 340px; }
   .rs-roll-lbl { font-size: var(--fs-k34); } /* "HOLD TO ROLL" at h2 (42px) ran border to border on the 340 slab */
@@ -768,7 +784,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 
 /* ---- phones ---- */
 @media (max-width: 480px) {
-  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 146px; --cs: 0.8111; --band: calc(var(--cw) * 1.6667 + 12px); }
+  .rs-overlay { gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); --gut: 12px; --cw: 160px; --cs: 0.8889; --band: calc(var(--cw) * 1.6667 + 12px); } /* dec12: 160 (was 146) — the cards' stat lines read 13px */
   .rs-top { grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; }
   /* NO GEMS on a phone: the −N chip HANGS under the gems pill as a badge (beside it, it ran into INDEX at 360 wide; as a
      second row it pushed the band out of the stage — LAYOUT PASS R4b). It is only ever up with no spin running (a paid
@@ -778,14 +794,7 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
   .rs-msg { position: absolute; right: 0; top: calc(100% + 6px); }
   .rs-equipped { display: none; }
   .rs-topr { grid-column: 4; }
-  .rs-close { padding: 0 10px; letter-spacing: 0; }
-  .rs-index-btn, .rs-close, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
-  .rs-close { min-width: 44px; }
-  /* phones: the back button is its ARROW (big) — the top row is ← · INDEX n/N · gems, and "← MENU" in Bungee pushed
-     INDEX under the gems pill at 390 and 360 wide. MENU stays in the button for screen readers (visually hidden). */
-  .rs-close { justify-content: center; padding: 0 8px; }
-  .rs-close-arrow { font-size: var(--fs-k24); line-height: 1; }
-  .rs-close-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rs-index-btn, .rs-gems-bal { min-height: 44px; height: 44px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
   .rs-index-btn { padding: 0 10px; letter-spacing: 0; gap: 6px; }
   .rs-index-n { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
   .rs-title { display: none; }
@@ -997,3 +1006,19 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
   .rs-pity-bar { height: 18px; border-width: 3px; }
   .rs-opts .rs-rates-btn { border-width: 4px; }
 }
+
+/* PHONES (dec12 back/close sweep): ← MENU is the kit hull at its one phone size (116x48) like every other screen, so the
+   INDEX button gives up its word (kept for screen readers) and shows the blue face + n/N — at 390 and 360 wide the word
+   ran INDEX under the gems pill. */
+@media (max-width: 420px) {
+  .rs-index-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rs-index-btn { padding: 0 10px; }
+}
+
+/* dec12 gears pass: a perk line breaks evenly — "FREE 60S OVERDRIVE EVERY 15 / MIN" left one word on its own line */
+.rv-perk-line { text-wrap: balance; }
+
+/* dec12 profile pass: the REEL cards' stat lines never render under 13px (they were 11–12px at 1366x625 / 390x844). The
+   face is drawn at 180 wide and scaled by --cs, so the floor is divided by it — capped at 16 card units so a very small
+   card (360x640) never overflows its plate. Sizes only: the reel pool (828) is untouched. */
+.rs-cell .mc-sub, .rs-cell .mc-hero:not(.is-ach) .mc-kind { font-size: max(calc(var(--mc-u) * 14), min(calc(13px / var(--mc-s, 1)), calc(var(--mc-u) * 16))); }

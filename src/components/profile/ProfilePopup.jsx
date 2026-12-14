@@ -7,8 +7,10 @@
 // oct28 (Andy "unecessarily cramped … reduced unecessary stuff"): the hero's tagline, CHANGE HERO and the YOUR HEROES
 // strip are gone — the HERO tab of CUSTOMIZE is the one place to pick. Lazy (its own chunk); pops in once, nothing loops.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { KitCloseButton } from '../kit/KitButton.jsx';
+import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
-import { heroById, readMain, writeMain, CAST } from '../../cast/cast.js';
+import { heroById, readMain, writeMain, BOMB } from '../../cast/cast.js';
 import HeroShowcase from '../../cast/HeroShowcase.jsx';
 import { readKit } from '../../cast/kit.js';
 import FramedCard from '../../cast/FramedCard.jsx';
@@ -26,6 +28,7 @@ import LeagueBadge from '../../leaderboard/LeagueBadge.jsx';
 import { readPlaySec, formatPlayTime } from '../../progress/playClock.js';
 import { formatNum } from '../../format';
 import { unlistedIndex } from '../../unlisted/unlisted.js';
+import SignInPrompt from '../account/SignInPrompt.jsx';
 import './ProfilePopup.css';
 
 // SAVE CODE (save-safety oct28): your short code + COPY under your name — lazy (the save-code chunk carries the codec)
@@ -65,7 +68,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
     return ids.length ? { ids, equipped: null } : null;
   });
   const cardRef = useRef(null);
-  const h = heroById(id) || CAST[0];
+  const h = heroById(id) || BOMB;
   const me = getMyProfile();
   const st = myStats();
   const play = readPlaySec();
@@ -101,7 +104,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
         <div className="pf-head">
           {view !== 'profile' ? <button type="button" className="pf-back" onClick={() => setView('profile')} aria-label="Back to your profile">←<span className="pf-back-w"> PROFILE</span></button> : null}
           <span className="pf-title">{view === 'customize' ? 'CUSTOMIZE' : 'PROFILE'}</span>
-          <button type="button" className="pf-x" onClick={onClose} aria-label="Close profile">✕</button>
+          <KitCloseButton className="pf-x" onClick={onClose} ariaLabel="Close profile" />
         </div>
         {view === 'customize' ? (
           <Customize hero={h.id} kit={kit} onKit={(slot, v) => setKit((k) => ({ ...k, [slot]: v }))} onEquip={equip} onBought={bought} tab0={tab0} />
@@ -124,13 +127,15 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
                 <div className="pf-nameline">
                   {/* ONE name source (nov2 audit #14: "NO NAME YET" sat beside a KEYFIEND plate): no name yet → the plate
                       stands alone and the hint under it says how to get one */}
-                  {me ? <FitText className="pf-name">{me.username}</FitText> : null}
+                  {me ? <FitText className="pf-name" min={0.26}>{me.username}</FitText> : null}
                   {/* LEAGUE (nov2, Andy: titles out — "top x amount are a certain rank"): your board band + place (leagues.js) */}
                   {me ? <LeagueBadge rank={getLastRank()} place className="pf-league" data-testid="profile-league" /> : null}
                 </div>
                 {!me ? <span className="pf-hint">CLAIM A NAME ON THE LEADERBOARD</span> : null}
                 {me ? <Suspense fallback={null}><SaveCodeChip /></Suspense> : null}
               </div>
+              {/* SAVE YOUR PROFILE (nov21): a guest with a name is asked here once (SignInPrompt: NOT NOW rests it a week) */}
+              {me ? <SignInPrompt place="profile" className="pf-signin" title="SAVE YOUR PROFILE" why={`KEEP ${me.username}, YOUR HEROES AND LEVEL ON ANY DEVICE`} /> : null}
               {/* THE BANNER (nov2 design audit #14, research 5.1): three trackers, not a six-tile dashboard — the rest lives
                   in STATS — and up to three badges, your best */}
               <div className="pf-medals">

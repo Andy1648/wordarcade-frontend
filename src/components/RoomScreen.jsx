@@ -1,5 +1,6 @@
 // RoomScreen.jsx
 import { useState, useEffect, useRef } from 'react';
+import { KitBackButton } from './kit/KitButton.jsx';
 import { useSound } from '../contexts/SoundContext';
 import WaveText from './WaveText';
 import Mascot from './Mascot';
@@ -12,7 +13,7 @@ import { DIFFICULTIES, difficultyDesc, difficultyReadout } from '../difficulty';
 import { SEASON2, V3 } from '../progress/season';
 import KitIcon from './kit/KitIcon.jsx';
 import RoomHeroButton, { SeatHero } from '../cast/RoomHeroButton.jsx';
-import { castByColor, readMain } from '../cast/cast.js';
+import { readMain } from '../cast/cast.js';
 import './RoomScreen.css';
 import './kit/tokens.css';
 
@@ -219,9 +220,10 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
   // the SOLO bot the host added (its difficulty / remove controls); LOBBY bots are drawn as players (backend #43)
   const bot = room.players.find((p) => p.isBot && !p.lobbyBot);
   // The host can add ONE bot when they're alone in a bot-capable mode. (The
-  // server enforces the same; this just shows/hides the control.)
+  // server enforces the same; this just shows/hides the control.) A public room the LOBBY BOTS have filled has no
+  // seat for one, so the button hides there (dec12: it showed on an 8/8 room).
   const canAddBot =
-    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot;
+    isHost && BOT_GAME_TYPES.includes(room.gameType) && humanCount === 1 && !bot && room.players.length < SEATS;
 
   function handleAddBot(difficulty) {
     sound.click();
@@ -274,13 +276,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
             job is the code at the top. Same control, same class, same handler; it now sits
             where every other screen keeps its exit (cf. SoloExit) and is >=44px. */}
         <div className="room-corner">
-          <button
-            className={`room-leave-btn${leaving ? ' disabled' : ''}`}
-            onClick={handleLeave}
-            disabled={leaving}
-          >
-            ← LEAVE
-          </button>
+          <KitBackButton label="LEAVE" tone="leave" ariaLabel="Leave the room" className={`room-leave-btn${leaving ? ' disabled' : ''}`} onClick={handleLeave} disabled={leaving} />
         </div>
         {/* TWO COLUMNS ON A LANDSCAPE DESKTOP (fix/join-screens-scale): SHARE (code, roster)
             on the left, SETUP (bot / mode / difficulty / start) on the right. One stacked column was
@@ -337,9 +333,9 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                   style={{ '--pc': pc.color, '--pc-dark': pc.dark }}
                 >
                   {/* oct18: YOUR seat shows your hero as a button — tap to change it */}
-                  {/* oct21 HEROES IN EVERY SEAT: everyone else's seat shows THEIR hero (room_update), else their seat-colour hero */}
+                  {/* oct21 HEROES IN EVERY SEAT: everyone else's seat shows THEIR hero (room_update), else BOMB */}
                   {SEASON2 && player.id === myId ? <RoomHeroButton onPicked={setMyHeroId} />
-                    : SEASON2 ? <SeatHero id={player.hero || castByColor(pc.color).id} />
+                    : SEASON2 ? <SeatHero id={player.hero} />
                     : <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />}
                   {player.id === myId && onRename ? (
                     <RenameName name={player.name} onRename={onRename} host={player.id === room.hostId} />
@@ -487,7 +483,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
                     }}
                   >
                     <span className="room-difficulty-name">{diff.label}</span>
-                    <span className="room-difficulty-desc">{difficultyDesc(diff.key)}</span>
+                    <span className="room-difficulty-desc">{difficultyDesc(diff.key).split(' · ').map((part) => <span key={part} className="room-difficulty-part">{part}</span>)}</span>
                   </button>
                 ))}
               </div>

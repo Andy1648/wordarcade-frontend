@@ -78,6 +78,17 @@ function loadExtraGlyphs() {
   }
   return extraLoad;
 }
+/** Fetch the painted art of these gears ahead of the badge that draws them (a board row under the pointer: its profile is
+ *  the likely next tap). No ids = only the glyph table. */
+export function warmGearArt(ids = []) {
+  return loadExtraGlyphs().then(() => {
+    for (const id of ids) {
+      const el = EXTRA[id];
+      const src = id && (earnedArt(id) || (el && el.props && el.props.href));
+      if (src) new Image().src = src;
+    }
+  });
+}
 const LOCK = (
   <g stroke="#6b5a86" strokeWidth="4" strokeLinejoin="round" fill="none">
     <path d="M38 48 L38 40 C38 30 62 30 62 40 L62 48" />
@@ -109,8 +120,11 @@ export function CogRing({ line, rainbow = false }) {
  * @param permanent   a PERMANENT (hard-achievement) mark — the cyan cog
  * @param size        px
  * @param cog         false = no cog (MarkCard draws its own, in an HTML layer it can spin on the compositor)
+ * @param layered     the menu YOUR GEAR slot (dec12 Chromebook pass): cog, face and glyph as three stacked <svg>s in
+ *                    HTML layers, so the slot's idle cog turn + glyph bob are compositor transforms. Rotating an SVG
+ *                    <g> repaints the whole badge on the main thread every frame (measured: the menu's last idle cost).
  */
-function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 56, className = '', permanent = false, cog = true }) {
+function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 56, className = '', permanent = false, cog = true, layered = false }) {
   const uid = useId().replace(/[^\w-]/g, '');
   const r = Math.max(1, Math.min(5, rank || 1));
   const dead = locked || !mark;
@@ -130,6 +144,24 @@ function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 
   // sticker in place of the code-drawn glyph, the same box the rolled gears' painted art uses (no finish layer)
   const paintedSrc = !dead && mark ? earnedArt(mark.id) : null;
   const glyph = dead ? LOCK : paintedSrc ? <image href={paintedSrc} x="6" y="6" width="88" height="88" /> : GLYPHS[mark.id] || EXTRA[mark.id] || null;
+  const glyphG = glyph ? (
+    <g className={silhouette ? 'mx-sil' : undefined} transform="translate(60 60) scale(1.32) translate(-50 -50)">
+      {glyph}
+      {!dead && !silhouette && FINISH && !paintedSrc ? FINISH(mark.id, uid) : null}
+    </g>
+  ) : null;
+  const face = <circle cx="60" cy="60" r="35" fill={dead ? '#1a0b2e' : silhouette ? LOCKED.inner : pal.inner} stroke="#000" strokeWidth="4" />;
+  const crown = !dead && r >= 5 ? <path d="M44 -2 L49 -14 L55 -5 L60 -17 L65 -5 L71 -14 L76 -2 Z" fill="#FFE94A" stroke="#000" strokeWidth="3" strokeLinejoin="round" /> : null;
+  if (layered) {
+    const box = { viewBox: '0 0 120 120', width: '100%', height: '100%', style: { overflow: 'visible', display: 'block' } };
+    return (
+      <span className={`mark-badge mb-layered${dead ? ' is-locked' : ''}${silhouette ? ' is-sil' : ''} ${className}`} aria-hidden="true">
+        {cog ? <span className="mb-l mb-l-cog"><span className="mb-l mb-l-fast"><svg {...box}><CogRing line={line} rainbow={rainbow} /></svg></span></span> : null}
+        <span className="mb-l"><svg {...box}>{face}{crown}</svg></span>
+        {glyphG ? <span className="mb-l mb-l-glyph"><svg {...box}><g style={SHADOW}>{glyphG}</g></svg></span> : null}
+      </span>
+    );
+  }
   return (
     <svg
       className={`mark-badge${dead ? ' is-locked' : ''}${silhouette ? ' is-sil' : ''} ${className}`}
@@ -140,16 +172,9 @@ function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 
       style={{ overflow: 'visible' }}
     >
       {cog ? <CogRing line={line} rainbow={rainbow} /> : null}
-      <circle cx="60" cy="60" r="35" fill={dead ? '#1a0b2e' : silhouette ? LOCKED.inner : pal.inner} stroke="#000" strokeWidth="4" />
-      {glyph ? (
-        <g className="mb-glyph" style={SHADOW}>
-          <g className={silhouette ? 'mx-sil' : undefined} transform="translate(60 60) scale(1.32) translate(-50 -50)">
-            {glyph}
-            {!dead && !silhouette && FINISH && !paintedSrc ? FINISH(mark.id, uid) : null}
-          </g>
-        </g>
-      ) : null}
-      {!dead && r >= 5 ? <path d="M44 -2 L49 -14 L55 -5 L60 -17 L65 -5 L71 -14 L76 -2 Z" fill="#FFE94A" stroke="#000" strokeWidth="3" strokeLinejoin="round" /> : null}
+      {face}
+      {glyphG ? <g className="mb-glyph" style={SHADOW}>{glyphG}</g> : null}
+      {crown}
     </svg>
   );
 }

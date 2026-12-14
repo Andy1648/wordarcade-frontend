@@ -2670,6 +2670,7 @@
 
 /* Loser's "GAME OVER" letters: each span wobbles forever, offset by an inline
    animation-delay so they fall out of sync. */
+.wobble-word { display: inline-block; white-space: nowrap; } /* a word never breaks between its letters */
 .wobble-letter {
   display: inline-block;
   animation: letter-wobble 600ms ease-in-out infinite;
@@ -4422,10 +4423,8 @@ html[data-beat='true'] .cb-category-display {
   transform: scale(1.01);
   animation-play-state: paused !important;
 }
-.game-stage.hitlag * {
-  animation-play-state: paused !important;
-  transition: none !important;
-}
+/* The descendants freeze through their animation objects (GameScreen.jsx `hitlagPausedRef`), NOT a `.game-stage.hitlag *`
+   rule: that restyled the whole stage (~180 elements) on the class going on and off, every accepted word (dec12 perf). */
 
 /* Bomb-fail white flash: a SOFT full-screen wash fired with the blast (LIGHT
    setting - peak 0.55, not a harsh strobe), easing out over ~250ms. */
@@ -5349,7 +5348,10 @@ html[data-beat='true'] .cb-category-display {
 .wb-seat .game-your-turn {
   top: -26px;
   z-index: 4;
+  letter-spacing: -0.03em; /* dec10: the spaced flag ran under the side panel beside the seat */
+  padding-inline: 4px;
 }
+@media (min-width: 701px) and (max-width: 1300px) { .wb-duo .wb-seat .game-your-turn { font-size: var(--fs-label); } }
 /* …and when the NAME is on the outside too, the flag has to clear it or the two share a
    band — the flag was drawn straight over the live player's own label. */
 .wb-seat--name-out-up .game-your-turn {
@@ -6704,7 +6706,7 @@ html[data-beat='true'] .wb-belly {
    streak / mode) was taller than the ring row, so it was clipped at the bottom and sat over the
    active seat's YOUR TURN flag. It is a readout, not a control — on a board this short it goes,
    and the ring and its flag have the row to themselves. */
-@media (min-width: 701px) and (max-height: 600px) {
+@media (min-width: 701px) and (max-height: 600px), (min-width: 701px) and (max-width: 1000px) {
   .game-stage--wb.wb-duo .wb-rail--right { display: none; }
 }
 
@@ -7152,7 +7154,7 @@ html[data-beat='true'] .wb-belly {
    the newest answers are on top, so what you just typed never leaves the screen */
 .cb-round .cb-answers-list[data-fit='3'] { gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .cb-round .cb-answers-list[data-fit='3']::-webkit-scrollbar { display: none; }
-.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: calc(var(--fs-label) * 0.92); padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
+.cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: var(--fs-label); /* 13px floor (dec12: was × 0.92 = 12px) */ padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
 /* desktop: the rail is a column the main side sizes, so the list fills whatever the players block leaves */
 @media (min-width: 900px) {
   /* the rail never sizes the row: height 0 + min-height 100% = exactly the main column's height (it used to grow with a
@@ -7174,6 +7176,11 @@ html[data-beat='true'] .wb-belly {
 /* phone: the board stacks, so the list gets a fixed slice (as before) and the same shrink steps fill it */
 @media (max-width: 899px) {
   .cb-round .cb-answers-list { max-height: 22dvh; }
+}
+/* a FULL lobby's race (5+ players) on a phone: the list gives back the height the race needs (dec12 — the race ran off the
+   bottom of a 390x844 under a long category); its last shrink step swipes, the newest answers on top */
+@media (max-width: 480px) {
+  .cb-round-side:has(.rj-list.is-full) .cb-answers-list { max-height: 15dvh; }
 }
 @media (max-width: 480px) {
   /* the title keeps line 1 alone; the sound control opens the controls row on the LEFT, ROUND + LEAVE stay right, so the
@@ -7401,3 +7408,213 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts svg,
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
 }
+
+/* SHORT BOARDS (dec9: the plates ran over the typing box) - wbRingSize.js seatPlan() writes data-seats from the height really
+   left between the prompt and the input. Four columns take half the height of two; `bare` also drops the bomb and the side
+   lists, which is all a landscape phone or an open keyboard has room for. */
+.game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(var(--wb-cols, 4), minmax(0, 1fr)); }
+.game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(48px, calc((var(--wb-rowh) - 128px) / 1.15), 150px); }
+@media (max-width: 700px) {
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - 146px) / 1.15), 90px); }
+}
+@media (min-width: 701px) {
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { width: min(calc(var(--wb-contentw) - 2 * var(--wb-rail) - 44px), 760px); } /* between the two side lists, never under them */
+}
+.game-stage--wb[data-seats='bare'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up { width: 100%; max-width: calc(190px * var(--wb-cols, 4)); justify-self: center; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-core { display: none; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-ring-seats { gap: 4px; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { font-size: var(--fs-label); line-height: 13px; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
+/* the reject line has no row of its own here: it shows over the seats for its moment, never over the typing box */
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .wb-bottombar { position: relative; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+
+/* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need
+   to feel benefits of playing)") =====
+   The HITS count above the field climbs a size per tier; the category card takes the tier colour (a flat wash on a pseudo-element,
+   one opacity transition per change, quiet at T0); the game-over names the game's best streak and NEW RECORD. Nothing loops. */
+.game-stage--blitz .cb-combo-host .combo-count { font-size: var(--fs-panel); }
+.game-stage--blitz .cb-combo-host .combo-fire .combo-count { font-size: var(--fs-h2); }
+.game-stage--blitz .cb-combo-host .combo-max .combo-count { font-size: var(--fs-h2); }
+.game-stage--blitz .cb-category-display { isolation: isolate; } /* the wash sits over the card's fill, under its words */
+.game-stage--blitz .cb-category-display::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+}
+.game-stage--blitz[data-heat='1'] .cb-category-display::after { background: #2EFFE0; opacity: 0.08; }
+.game-stage--blitz[data-heat='2'] .cb-category-display::after { background: #FFE94A; opacity: 0.12; }
+.game-stage--blitz[data-heat='3'] .cb-category-display::after { background: #FF6B3D; opacity: 0.18; }
+.game-stage--blitz[data-heat='4'] .cb-category-display::after { background: #FF4FA3; opacity: 0.26; }
+@media (prefers-reduced-motion: reduce) { .game-stage--blitz .cb-category-display::after { transition: none; } }
+.cb-peak {
+  text-align: center;
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-panel);
+  line-height: 1.1;
+  color: #2EFFE0;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  margin: 4px 0;
+}
+.cb-peak b { font-size: var(--fs-h2); font-weight: 400; }
+.cb-peak i { font-style: normal; white-space: nowrap; display: inline-block; }
+.cb-peak[data-heat='2'] { color: #FFE94A; }
+.cb-peak[data-heat='3'] { color: #FF6B3D; }
+.cb-peak[data-heat='4'] { color: #FF4FA3; }
+
+/* ===== CATEGORY BLITZ FINAL CARD ON PC (dec12). The card had no layout of its own: its blocks were direct children of
+   the shared >=900px card grid and auto-placed into whatever cell came next (REMATCH bottom-left, TRY WORD BOMB mid-card,
+   an 8-player scoreboard squeezed into two 200px columns that ran off the card with 16-letter and CJK names). It now has
+   columns of its own (.cb-go-* wrappers, display:contents below 900px — the phone card is unchanged): the verdict, the
+   money + awards, the SCOREBOARD as the widest column, and the exits on one line across the bottom. Static layout only. */
+.cb-score-name { min-width: 0; }
+/* the name box takes the row's free width, so FitText shrinks a long name INTO the row instead of past it */
+.cb-score-name .cb-score-name-text { flex: 1 1 0; min-width: 0; text-align: left; }
+@media (min-width: 900px) {
+  .game-over-card.cb-over-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-areas:
+      'main side'
+      'mid  side'
+      'foot foot';
+    row-gap: 10px;
+  }
+  .cb-over-card .cb-go-main { display: block; grid-area: main; align-self: start; }
+  .cb-over-card .cb-go-mid { display: block; grid-area: mid; align-self: start; }
+  .cb-over-card .cb-go-side { display: block; grid-area: side; align-self: center; min-width: 0; }
+  .cb-over-card .cb-go-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; margin-top: 4px; }
+  .cb-over-card .cb-go-foot .game-over-actions { margin: 0; flex: 1 1 320px; max-width: 820px; display: flex; flex-direction: row; align-items: stretch; gap: 10px; }
+  .cb-over-card .cb-go-foot .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .cb-over-card .cb-go-foot .game-over-actions > .game-over-rematch { flex-grow: 1.6; }
+  .cb-over-card .cb-go-foot .try-mode-row { margin: 0; flex: 0 1 auto; }
+  .cb-over-card .cb-go-main > :last-child,
+  .cb-over-card .cb-go-mid > :last-child,
+  .cb-over-card .cb-scoreboard { margin-bottom: 0; }
+  .cb-over-card .go-earned-row { justify-content: center; }
+}
+@media (min-width: 1160px) {
+  .game-over-card.cb-over-card {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 1.45fr);
+    grid-template-areas:
+      'main mid  side'
+      'foot foot foot';
+  }
+}
+/* A PC window with the height for it: up to 8 players read as ONE ranked column (two columns halved every name);
+   compact rows so 8 of them clear a 600px window. Short windows keep BlitzShowcase.css's two columns. */
+@media (min-width: 1160px) and (min-height: 600px) {
+  .game-over-card.cb-over-card:has(.sc-awards) .cb-scoreboard:has(> .cb-score-row:nth-child(5)):not(:has(> .cb-score-row:nth-child(9))) {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .cb-over-card .cb-scoreboard:has(> .cb-score-row:nth-child(5)) .cb-score-row { padding-block: 4px; }
+}
+/* BIG WINDOWS: the card was capped at 1160px in a 1920px window. It takes the width, and on a tall window the whole
+   card reads 1.25x (zoom lays out; nothing animates). */
+@media (min-width: 1500px) {
+  .game-over-card.cb-over-card { max-width: min(1560px, calc(100vw - 120px)); }
+}
+@media (min-width: 1700px) and (min-height: 950px) {
+  .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
+}
+/* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
+   its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
+   awards strip goes two-up with THINK ALIKE (a two-name award) on a full-width line, so it stops wrapping to 4 lines. */
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main { align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .cb-over-card .cb-go-main .game-over-mascot .mascot-img { height: clamp(90px, 26vh, 260px); }
+  .cb-over-card .sc-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cb-over-card .sc-award--alike { grid-column: 1 / -1; }
+  .cb-over-card .cb-go-mid { align-self: center; }
+}
+
+/* WORD BOMB on a PC (dec12 fit sweep, round 10): the reject line is ONE place at every PC size — just above the typing row, the
+   row's own width, centred — never under the field (at 1920x743 it fell below it, a 1700px red bar half under the frame) and never
+   on the combo. It shows over the board for its moment, like the bare / wide layouts above already did. Its anchor is the
+   TYPING ROW's own wrapper (.wb-typing), never the bar: a positioned bar would re-dock the payout receipt rail (also in the bar)
+   off the stage and onto SKIP (word-landing). */
+.wb-typing { display: contents; }
+@media (min-width: 900px) {
+  .game-stage--wb .wb-typing { display: block; position: relative; }
+  .game-stage--wb .game-toast.rejected,
+  .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
+    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
+    width: max-content; max-width: min(760px, 100%);
+    padding: 10px 28px;
+    transform: translateX(-50%) rotate(-1deg);
+  }
+}
+
+/* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
+   centred, its own width, in flow (the board gives it the room) — it was centred in the top band, printed over TYPE A WORD
+   CONTAINING and the combo. */
+.game-stage--wb .wb-bottombar > .game-spectating { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; text-align: center; }
+
+/* CATEGORY BLITZ on a PC (dec12 fit sweep, round 11 — matches Word Bomb): the reject sits JUST ABOVE the field, its own width,
+   in a slot that is always kept (the field never jumps when it lands). It was a full-width red bar UNDER the field that grew
+   the column. Between the clock bar and the field; never on either, never on the category. */
+@media (min-width: 900px) {
+  .game-stage--blitz .cb-round-main > .game-toast {
+    order: 1; align-self: center; box-sizing: border-box; height: 36px; max-width: 100%;
+    margin: 0 0 8px; padding: 0 24px; line-height: 30px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .game-stage--blitz .cb-round-main > .game-input-row { order: 2; margin-top: 44px; }
+  .game-stage--blitz .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}
+/* SHORT PC WINDOWS (under 650px tall, e.g. a 1093x614 laptop with 8 seats): the always-kept slot cost the round its fit. The
+   slot shrinks: the clock's own margin folds into it and the chip is 28px, so bar → field is 36px with or without a reject
+   (it was 61px), still with no jump when one lands. */
+@media (min-width: 900px) and (max-height: 650px) {
+  .game-stage--blitz .cb-round .game-timer-row { margin-bottom: 4px; }
+  .game-stage--blitz .cb-round-main > .game-toast { height: 28px; line-height: 22px; margin: 0 0 4px; padding: 0 18px; }
+  .game-stage--blitz .cb-round-main > .game-input-row { margin-top: 32px; }
+}
+
+/* CATEGORY BLITZ FINAL CARD ON A PORTRAIT TABLET (dec12 tablet band: 768x1024, 820x1180). Under 900px the card is the
+   phone column — 470px down the middle of the tablet, and on a 768x1024 the 8-row scoreboard pushed TRY WORD BOMB off
+   the window. A portrait tablet takes the PC card's two columns (the verdict + money | the scoreboard, the exits across
+   the bottom). The 1024-wide portrait tablet is already >= 900 and gets the PC card itself. Static layout only. */
+@media (min-width: 700px) and (max-width: 899px) and (orientation: portrait) and (min-height: 900px) {
+  .game-over-card.cb-over-card {
+    max-width: min(92vw, 820px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-areas:
+      'main side'
+      'mid  side'
+      'foot foot';
+    column-gap: 18px;
+    row-gap: 10px;
+    align-content: start;
+    padding: 22px 20px;
+  }
+  .cb-over-card .cb-go-main { display: block; grid-area: main; align-self: start; }
+  .cb-over-card .cb-go-mid { display: block; grid-area: mid; align-self: start; }
+  .cb-over-card .cb-go-side { display: block; grid-area: side; align-self: center; min-width: 0; }
+  .cb-over-card .cb-go-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 10px; margin-top: 4px; }
+  .cb-over-card .cb-go-foot .game-over-actions { margin: 0; flex: 1 1 320px; display: flex; flex-direction: row; align-items: stretch; gap: 10px; }
+  .cb-over-card .cb-go-foot .game-over-actions > * { flex: 1 1 0; margin: 0; }
+  .cb-over-card .cb-go-foot .game-over-actions > .game-over-rematch { flex-grow: 1.6; }
+  .cb-over-card .cb-go-foot .try-mode-row { margin: 0; flex: 0 1 auto; }
+  .cb-over-card .cb-go-main > :last-child,
+  .cb-over-card .cb-go-mid > :last-child,
+  .cb-over-card .cb-scoreboard { margin-bottom: 0; }
+}
+
+/* the TURN name (dec14): a 20-letter name needs ~220px at full size and the value got 70-110px beside its key on a
+   laptop rail (FitText drew it at 8-9px). The row is ALWAYS two lines, TURN over the name, so the name scales into
+   the whole row (min 0.6 = the seat names' 11px floor) and the card is the same height at every width: wbRailFit
+   measures it once, and a layout that stacked only on a narrow card clipped MODE when the rail narrowed later */
+.wb-status-row--turn { flex-wrap: wrap; row-gap: 0; padding-inline: 3px; } /* 1024x768: 20 letters need every px for 11px */
+.wb-status-row--turn > .wb-status-turn.fit-box { flex: 1 1 100%; text-align: right; text-overflow: clip; letter-spacing: -0.04em; }

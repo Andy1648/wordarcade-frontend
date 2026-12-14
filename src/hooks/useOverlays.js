@@ -8,7 +8,8 @@ import { useRef, useEffect, useCallback } from 'react';
 import { SAT_RUSH_VIEW, SAT_RUSH_TRANSITION_WORD } from '../satRush/config';
 import { CHAIN_VIEW, CHAIN_TRANSITION_WORD, FUSE_VIEW, FUSE_TRANSITION_WORD } from '../solo/config';
 import { CG_ENTRY } from '../cg/cgEntry';
-import { DAILY_BLITZ_VIEW } from '../dailyBlitz/launch.js';
+import { ODDBALL_VIEW } from '../oddball/launch.js';
+import { MODE_NAME } from '../oddball/name.js';
 import { playWipe, lastWipeResult } from '../lib/navWipe';
 import { peekStatsTab } from '../lib/statsTab';
 
@@ -28,7 +29,7 @@ const TRANSITION_WORDS = {
   leaderboard: 'LEADERBOARD',
   collection: 'COLLECTION',
   achievements: 'ACHIEVEMENTS',
-  [DAILY_BLITZ_VIEW]: 'DAILY BLITZ',
+  [ODDBALL_VIEW]: MODE_NAME,
   [SAT_RUSH_VIEW]: SAT_RUSH_TRANSITION_WORD,
   [CHAIN_VIEW]: CHAIN_TRANSITION_WORD,
   [FUSE_VIEW]: FUSE_TRANSITION_WORD,
@@ -42,7 +43,7 @@ const NAV_DEPTH = {
   credits: 1, stats: 1, leaderboard: 1, shop: 1, collection: 1, achievements: 1,
   browse: 1, lobby: 1,
   room: 2, game: 2, 'cg-arm': 2,
-  [SAT_RUSH_VIEW]: 2, [CHAIN_VIEW]: 2, [FUSE_VIEW]: 2, [DAILY_BLITZ_VIEW]: 2,
+  [SAT_RUSH_VIEW]: 2, [CHAIN_VIEW]: 2, [FUSE_VIEW]: 2, [ODDBALL_VIEW]: 2,
 };
 
 export function useOverlays({ view, setView, sound, gameType }) {
@@ -92,7 +93,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
     lastNavViewRef.current = view;
     // WORD RACE starts its own countdown the instant the race mounts — a LET'S GO! wipe on top of it was
     // the "yellow column" (the panel stalling mid-screen over the 3-2-1). The race enters clean.
-    if (view === 'game' && gameType === 'word-race') return;
+    if (view === 'game' && (gameType === 'word-race' || gameType === 'oddball')) return; // ODDBALL counts down too
     runTransition(viewWord(view), dir);
     // gameType is read at the moment the view changes (set in the same game_started batch); it is not a trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,8 +102,10 @@ export function useOverlays({ view, setView, sound, gameType }) {
   // Overlay / mode nav helpers — pure `view` navigations (+ the focus/sub-view refs). No room/game
   // state, so they live with the overlay concern. (goHome is cross-cutting and stays in App.)
   const goToStats = () => {
-    overlayReturnRef.current = 'stats'; // restore focus here when Stats closes
     statsTabRef.current = peekStatsTab();
+    // restore focus to the control that opened it: STATS, or the ACHIEVEMENTS icon when it opened Stats on that tab (dec12 —
+    // focus landed on STATS after an ACHIEVEMENTS open)
+    overlayReturnRef.current = statsTabRef.current === 'achievements' ? 'achievements' : 'stats';
     setView('stats');
   };
   const goToLeaderboard = () => {
@@ -122,6 +125,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
   const goToCredits = () => setView('credits');
   const goToSatRush = () => setView(SAT_RUSH_VIEW);
   const goToChain = () => setView(CHAIN_VIEW);
+  const goToOddball = () => setView(ODDBALL_VIEW);
   const goToFuse = () => setView(FUSE_VIEW);
 
   return {
@@ -135,6 +139,7 @@ export function useOverlays({ view, setView, sound, gameType }) {
     goToCredits,
     goToSatRush,
     goToChain,
+    goToOddball,
     goToFuse,
   };
 }

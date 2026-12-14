@@ -1405,7 +1405,7 @@
     gap: 8px;
   }
   .solo-hero {
-    margin-bottom: calc(var(--fs-h2) * 0.4);
+    margin-bottom: calc(var(--fs-h2) * 0.85); /* dec9: 0.4 let the seconds chip touch the typing box */
   }
   .solo-strip-big span {
     line-height: 1;
@@ -1673,6 +1673,34 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-strip-count { font-size: max(18px, var(--fs-body)); }
 }
 
+/* SHORT WINDOWS, NOTHING ON THE FIELD (dec9, Andy: "no overlap in typing box and nearby design ui"). One column under 560px
+   tall (landscape phone, a keyboard up): the ring's seconds chip sat on the typing box. The ring shrinks and keeps its own
+   height, and the how-to strip steps aside, exactly as the keyboard rules already do (lib/viewportKeyboard.css).
+   Two columns on a short laptop (1366x625, 1280x551): the strip was tall enough to push the field up into the WINS pill, so it
+   packs its example, pay line and GOT IT onto one row, and the column can only overflow downward (`safe`). */
+@media (max-width: 899px) and (max-height: 660px) {
+  .solo-root { --solo-hero: clamp(84px, 15vh, 110px); }
+  /* never shorter than the ring plus the half of the chip that hangs below it, with air to spare for a taller fallback font */
+  .solo-primary { flex: 0 0 auto; min-height: calc(var(--solo-hero) + var(--fs-h2) * 0.5 + 16px); }
+  .solo-hero { margin-bottom: calc(var(--fs-h2) * 0.5 + 16px); }
+}
+@media (max-width: 899px) and (max-height: 560px) {
+  .solo-root { --solo-hero: 100px; }
+  .solo-root .teach-strip { display: none; }
+  .solo-stage { gap: 6px; }
+  .solo-primary { flex: 0 0 auto; min-height: calc(var(--solo-hero) + var(--fs-h2) * 0.6); }
+  .solo-hero { margin-bottom: calc(var(--fs-h2) * 0.6); }
+}
+@media (max-width: 899px) and (max-height: 660px) { .solo-hero-secs { font-size: var(--fs-panel); padding: 2px 10px; border-width: 3px; top: 98%; } } /* small ring: keep the chip off the letter */
+@media (max-width: 560px) and (max-height: 560px) { .solo-hud-stack { display: none; } }
+@media (max-width: 899px) and (max-height: 430px) { .solo-root { --solo-hero: clamp(84px, 15vw, 124px); } .solo-deck { display: none; } } /* it only showed a cut-off strip */
+@media (min-width: 900px) and (max-height: 680px) {
+  .solo-secondary { justify-content: safe center; }
+  .solo-root .teach-strip { padding: 8px 12px; gap: 6px 10px; }
+  .solo-root .teach-strip-pay { display: none; }
+  .solo-root .teach-strip-eg { margin-right: auto; }
+}
+
 /* JUICE P3 (BEST CHASE) — the near-miss / new-best line takes its own row under SCORE · BEST */
 .solo-scoreline { flex-wrap: wrap; row-gap: 8px; }
 .solo-pbline {
@@ -1841,4 +1869,29 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-peak b { font-size: var(--fs-body); }
   .solo-scoreline:has(.solo-peak) { row-gap: 0; }
   .solo-peak { line-height: 1.05; }
+}
+
+/* THE PROGRESS PARADE (nov14) on a phone: the parade keeps the run-over card above the corner settings cog's row (SoloShell's
+   clearBottom={72}) — it drops rows rather than pad the scrim, so a card that is already full shows none and never scrolls. */
+/* while the parade is up on a phone the run's per-word list (each link and what it paid) folds away like the other modes' tally
+   lines — the total, the XP + GEMS line and the parade say what the run earned; the mascot steps aside on a short screen */
+.solo-deathcard[data-parade-collapsed] .solo-death-links { display: none; }
+@media (max-height: 720px) {
+  .solo-deathcard[data-parade-collapsed] .solo-death-mascot { display: none; }
+}
+
+/* dec12 fit sweep: on a laptop the FEW LEFT / DEAD END caption hangs 30px under the ring, outside the ring's box, so at
+   1366x768 the board's bottom edge cut it in half. When the caption is up the ring keeps the caption's room below it. */
+@media (min-width: 900px) {
+  .solo-hero:has(> .solo-hero-cap) { margin-bottom: calc(30px + var(--fs-body) * 1.5); }
+}
+
+/* ONE PLACE FOR "NO" ON A PC (dec12 fit sweep, round 11 — matches Word Bomb): the reason line sits JUST ABOVE the field, sized to
+   its words, never on the hero / its clock. It was the column's third row, under the field and the first-run teach — 300px from
+   where you were typing. Same reserved 20px row, only moved, so nothing shifts when a reason lands. Phones keep their order. */
+@media (min-width: 900px) {
+  .solo-secondary > .solo-reason { order: -1; }
+  /* the field now sits level with the ring's middle, so the streak badge beside the ring keeps the phones' 4px offset: at
+     1366x768 the 4 HITS badge (10px out) clipped the field's corner by 2px */
+  .solo-streak { left: calc(100% + 4px); }
 }

@@ -23,6 +23,10 @@
 }
 .hp2-act.is-on { background: #FFE94A; }
 .hp2-act.is-price { color: #fff; background: #3a2160; }
+.hp2-act.is-next { position: relative; overflow: hidden; }
+.hp2-act.is-next > * { position: relative; }
+.hp2-act.is-next > .hp2-act-fill { position: absolute; inset: 0; transform-origin: 0 50%; background: #7B2BD6; }
+.hp2-act.is-next > .hp2-act-t { min-width: 0; flex: 0 1 auto; }
 .hp2-act.is-req { color: #FFE94A; background: #0d0618; }
 /* the member's variant chips under its card (oct18 one-card picker): GOLD fills with its wins, ELITE lights when owned.
    oct19 (Andy: "the gold 0/100 doesnt fit in the frame"): GOLD takes the wider share of the row (it carries the count)

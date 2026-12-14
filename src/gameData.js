@@ -12,6 +12,8 @@
 // `node --test`, which is the repo's unit runner. See gameData.test.js.
 import { SAT_RUSH_ENABLED } from './satRush/config.js';
 import { WORD_RACE_ENABLED } from './race/config.js';
+import { ODDBALL_ART } from './oddball/art.js';
+import { MODE_NAME, MODE_NAME_CARD } from './oddball/name.js';
 
 const BASE_GAMES = [
   {
@@ -100,7 +102,7 @@ const CHAIN_GAME = {
   // brawler, hover FX, and PARTS for its act (cardLayers/cardActs.js ACTS.chain): the lasso whips, the vault flash
   // blows out where the chain snapped, two broken links fly off. Parts sit in card % (centre x / y, width).
   artLayers: {
-    bg: '/cards/ch-bg.webp', hero: '/cards/ch-hero.webp', fx: '/cards/ch-fx.webp', heroY: '-9%', heroScale: 0.74,
+    bg: '/cards/ch-bg.webp', hero: '/cards/ch-hero-v2.webp', fx: '/cards/ch-fx.webp', heroY: '-6%', heroScale: 0.8, // dec6 v2: a teal bomb LEAPING a chain of stepping tiles (Andy: v1 read as brainrot)
     act: 'chain',
     parts: [
       { id: 'flash', src: '/cards/ch-flash.webp', x: 49, y: 19, w: 58, under: true },
@@ -135,12 +137,12 @@ const FUSE_GAME = {
   // PARTS for its act (ACTS.fuse): a tiptoe two-step, the fuse FLARES (flash + spark) and coughs a smoke puff. The
   // pieces ride the hero's frame (onHero), placed on its fuse tip.
   artLayers: {
-    bg: '/cards/fu-bg.webp', hero: '/cards/fu-hero.webp', fx: '/cards/fu-fx.webp', heroY: '-4%', heroScale: 0.66,
+    bg: '/cards/fu-bg.webp', hero: '/cards/fu-hero-v2.webp', fx: '/cards/fu-fx.webp', heroY: '-4%', heroScale: 0.7, // dec6 v2: a yellow bomb SNEAKING a tile, fuse almost gone
     act: 'fuse',
     parts: [
-      { id: 'flash', src: '/cards/fu-flash.webp', x: 72.6, y: 6, w: 44, onHero: true },
-      { id: 'spark', src: '/cards/fu-spark.webp', x: 73, y: 5, w: 30, onHero: true },
-      { id: 'smoke', src: '/cards/fu-smoke.webp', x: 68, y: 9, w: 24, onHero: true },
+      { id: 'flash', src: '/cards/fu-flash.webp', x: 84, y: 11, w: 44, onHero: true },
+      { id: 'spark', src: '/cards/fu-spark.webp', x: 84.5, y: 11, w: 30, onHero: true },
+      { id: 'smoke', src: '/cards/fu-smoke.webp', x: 79, y: 14, w: 24, onHero: true },
     ],
   },
   name: 'FUSE',
@@ -163,7 +165,7 @@ const FUSE_GAME = {
 const WORD_RACE_GAME = {
   id: 'word-race',
   artKey: 'WordRaceArt',
-  // nov2 (design audit: RACE was the one neon card still drawn in CSS / SVG): the painted 3-layer card like MINER —
+  // nov2 (design audit: RACE was the one neon card still drawn in CSS / SVG): the painted 3-layer card —
   // the neon starting-line stadium, the sprinting keycap racer, and flying keycaps + checkered scraps on hover
   artLayers: { bg: '/cards/race-bg-v2.webp', hero: '/cards/race-hero-v2.webp' }, // nov2 v2: a letter tile sprinting the track (v1 cut its feet off)
   name: 'WORD\nRACE',
@@ -179,34 +181,39 @@ const WORD_RACE_GAME = {
   enabled: true,
 };
 
-// MINER (Andy oct26) — the endless competitive rare-answer dig that replaced DAILY BLITZ. Painted card
-// (public/cards/miner-*.webp: the mine shaft, the miner, flying ore).
-const MINER_GAME = {
-  id: 'miner',
+// ODDBALL (dec6, replaced MINER — Andy: "the miner is horribly built … rebuilding"): the solo rare-answer game. Name the
+// answer nobody else will; the rarer it is, the more it scores. TODAY'S 6 (one shared set a day + a share card) and
+// ENDLESS. The card skips the mode dialog (Homepage handleOpenDialog): one tap and the first prompt is up.
+const ODDBALL_GAME = {
+  id: 'oddball',
   artKey: 'WordRaceArt',
-  artLayers: { bg: '/cards/miner-bg.webp', hero: '/cards/miner-hero.webp', fx: '/cards/miner-fx.webp' },
-  name: 'MINER',
-  description: 'RARER ANSWERS DIG DEEPER. FIRST TO THE CORE.',
-  baseColor: '#FFD23F',
-  iconBg: '#2a1a10',
-  badgeText: 'SOLO/MULTI', // takes bots: playable alone (Andy oct28)
+  artLayers: { bg: ODDBALL_ART.bg, hero: ODDBALL_ART.hero, heroY: '0%', heroScale: 1 },
+  name: MODE_NAME,
+  cardName: MODE_NAME_CARD, // two lines like WORD / BOMB
+  description: 'NAME THE ANSWER NOBODY ELSE WILL.',
+  baseColor: '#12B7C4',
+  iconBg: '#2a0b4e',
+  badgeText: 'SOLO/MULTI',
   badgeBg: '#000',
-  badgeColor: '#FFD23F',
+  badgeColor: '#C58BFF',
   textColor: '#000',
-  descColor: '#3b2410',
+  descColor: '#2a0b4e',
   enabled: true,
 };
 
-// SAT RUSH (when enabled) keeps slot 3; CHAIN + FUSE are the new slots 4 and 5,
-// so the stagger/rotation rules keyed to those slots land on the new cards.
+// WORD BOMB, CATEGORY BLITZ, ODDBALL, then SAT RUSH and the solo modes.
 export const GAMES = [
   ...BASE_GAMES,
+  ODDBALL_GAME, // always the 3rd card (Andy dec9): ALWAYS_SHOWN below keeps it there
   ...(SAT_RUSH_ENABLED ? [SAT_RUSH_GAME] : []),
-  MINER_GAME, // Andy oct27: MINER and SAT RUSH swapped - SAT RUSH back in slot 3
   CHAIN_GAME,
   FUSE_GAME,
   ...(WORD_RACE_ENABLED ? [WORD_RACE_GAME] : []),
 ];
+
+// The modes the desktop menu's six never drop, whatever you play most (progress/menuModes.js): the first three, so
+// ODDBALL is the 3rd card for everyone.
+export const ALWAYS_SHOWN = ['word-bomb', 'category-blitz', 'oddball'];
 
 // THE FEATURED MODE, DERIVED — the same flag GameCard reads to draw the ribbon, so the menu
 // cannot point at one card and quote another. The XP-bar hint under the bar ("N WORDS TO LEVEL

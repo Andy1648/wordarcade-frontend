@@ -11,7 +11,7 @@
   min-width: 44px; height: 44px; padding: 0 12px; cursor: pointer; font: 400 var(--fs-k16) 'Bungee', sans-serif; color: #fff;
   background: #3a2160; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000;
 }
-.pf-x { margin-left: auto; }
+.pf-x { margin: -4px 0 -4px auto; } /* the house ✕ (52px) overhangs the 44px head row instead of growing it (the hero preview fits with no scroll) */
 .pf-x:focus-visible, .pf-back:focus-visible, .pf-kit:focus-visible { outline: 3px solid #FFE94A; outline-offset: 2px; }
 .pf-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
 .pf-left { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
@@ -91,12 +91,32 @@
   .pf .pc-bio .pc-bio-t { font-size: var(--fs-k18); }
 }
 
+/* PC FILL (Andy dec12 "fill the screen on PC"): on a big desktop (1920x1080) the 980px card sat small in the middle of the
+   menu — it grows to 1240 and everything in it steps up with it; on every desktop the right column centres beside the
+   hero instead of leaving an empty block under ABOUT YOU */
+@media (min-width: 761px) { .pf-body { align-items: center; } }
+@media (min-width: 1500px) and (min-height: 901px) {
+  .pf { width: min(1240px, 100%); padding: 24px 28px; }
+  .pf-title { font-size: var(--fs-k38); }
+  .pf-body { gap: 36px; }
+  .pf-left .hs { max-width: 520px; }
+  .pf-hero { font-size: var(--fs-k38); }
+  .pf-right { gap: 22px; }
+  .pf-name { font-size: var(--fs-k60); }
+  .pf-medal-disc { width: min(184px, 100%); }
+  .pf-medal-v { font-size: var(--fs-k38); -webkit-text-stroke-width: 7px; }
+  .pf-medal-k { font-size: var(--fs-k20); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k20); }
+}
+
 /* oct28 DECLUTTER (Andy "unecessarily cramped … reduced unecessary stuff"): ONE button under your hero — CUSTOMIZE,
    wide and loud (the tagline, CHANGE HERO and the YOUR HEROES strip are gone: CUSTOMIZE's HERO tab is the one place) */
 .pf-kit { min-height: 56px; min-width: min(280px, 100%); margin-top: 10px; padding: 0 28px; font-size: var(--fs-k24); text-transform: uppercase; color: #000; background: #2EFFE0; }
 @media (hover: hover) { .pf-kit:hover { transform: translate(-2px, -2px); } }
 /* CUSTOMIZE gets room (Andy "you can extend the borders"): the card widens on desktop, the menu fills it */
 .pf.is-customize { width: min(1240px, 100%); }
+/* dec12: on a PC window CUSTOMIZE takes the window (it was a 1240px island at 1920); Customize.css adds the columns */
+@media (min-width: 761px) { .pf.is-customize { width: min(1800px, 100%); } }
 
 /* ===== THE BANNER (nov2 design audit #14, research 5.1): three painted STAT MEDALLIONS (hero-art, public/profile/
    medal-*-v1) in a row — the number set in Bungee with a thick black stroke on each medallion's glossy centre disc
@@ -114,7 +134,7 @@
 .pf-medal-k { font: 400 var(--fs-k16) 'Bungee', sans-serif; text-transform: uppercase; color: var(--pf-t); -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-align: center; white-space: nowrap; }
 @media (max-width: 760px) {
   .pf-medals { gap: 6px; }
-  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; }
+  .pf-medal-v { font-size: var(--fs-k22); -webkit-text-stroke-width: 5px; left: 16%; right: 16%; }
   .pf-medal-k { font-size: var(--fs-k14); white-space: normal; }
 }
 @media (min-width: 761px) and (max-height: 700px) {
@@ -132,8 +152,15 @@
   .pf { padding: 12px 14px; max-height: calc(100dvh - 24px); }
   .pf-scrim { padding: 12px; }
   .pf-head { margin-bottom: 6px; }
-  .pf-body { gap: 12px; }
-  .pf-left .hs { max-width: 210px; }
+  .pf-body { gap: 10px; }
+  /* dec13: the hero stays the biggest thing (> 55% of the card, e2e/customize-fit) — a full account (long bio) still fits
+     (e2e/profile-pass) because the medals step down and the bio's EDIT joins its label row instead of a row of its own */
+  .pf-left .hs { max-width: 206px; }
+  .pf-medal-disc { width: min(92px, 100%); }
+  .pf .pc-bio.is-mine:not(.is-editing) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-k { grid-row: 1; grid-column: 1; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-btn { grid-row: 1; grid-column: 2; justify-self: end; }
+  .pf .pc-bio.is-mine:not(.is-editing) .pc-bio-t { grid-column: 1 / -1; }
 }
 /* a short phone (360x640): the hero stands beside its name + CUSTOMIZE — on a taller phone it stays on top, the biggest thing */
 @media (max-width: 760px) and (max-height: 720px) {
@@ -144,4 +171,66 @@
   .pf-left > .pf-hero { grid-area: name; align-self: end; }
   .pf-left > .pf-kit { grid-area: kit; align-self: start; width: 100%; padding: 0 8px; font-size: var(--fs-k16); white-space: nowrap; }
   .pf-left > .pf-card ~ .pf-kit { grid-row: 1 / span 2; align-self: center; }
+}
+
+/* SAVE YOUR PROFILE (nov21, account/SignInPrompt): while a guest is asked on a phone, the ask drops its second line and the
+   hero stands BESIDE its name + CUSTOMIZE (the short-phone layout above), so the card still never scrolls
+   (e2e/signin-prompts.spec.js @390) */
+.pf-signin { flex: none; }
+@media (max-width: 760px) {
+  .pf-signin .sip-why { display: none; }
+  .pf-signin { padding: 8px 10px; }
+  .pf:has(.pf-signin) .pf-left { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); grid-template-areas: 'hero name' 'hero kit'; align-items: center; column-gap: 12px; row-gap: 8px; }
+  .pf:has(.pf-signin) .pf-left > .hs, .pf:has(.pf-signin) .pf-left > .pf-card { grid-area: hero; justify-self: center; }
+  .pf:has(.pf-signin) .pf-left .hs { max-width: 100%; width: 100%; }
+  .pf:has(.pf-signin) .pf-left .pf-card { width: 100%; }
+  .pf:has(.pf-signin) .pf-left > .pf-hero { grid-area: name; align-self: end; }
+  .pf:has(.pf-signin) .pf-left > .pf-kit { grid-area: kit; align-self: start; width: 100%; min-width: 0; padding: 0 8px; font-size: var(--fs-k16); white-space: nowrap; }
+  .pf:has(.pf-signin) .pf-left > .pf-card ~ .pf-kit { grid-row: 1 / span 2; align-self: center; }
+}
+
+/* ===== dec12 PC FILL (Andy: every PC screen as clean and full as the menu; hero-art: at 1920x743 the profile used about a
+   third of the window). On a PC the card IS the screen: it takes the window (16px in), the hero stands as tall as the card
+   allows, and the right column spreads down the height — bigger medallions, the bio slab to the foot. CUSTOMIZE takes the
+   same frame. The phone / tablet layouts above are untouched. e2e/pc-fill-profile.spec.js holds it. ===== */
+@media (min-width: 1000px) {
+  .pf, .pf.is-customize {
+    width: 100%; height: calc(100dvh - 32px); max-height: none;
+    display: flex; flex-direction: column; padding: 16px 28px 22px;
+  }
+  .pf > .pf-head { flex: none; }
+  .pf-title { font-size: var(--fs-k32); }
+  .pf-body {
+    flex: 1 1 auto; min-height: 0; align-items: stretch;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(22px, 3vw, 64px);
+  }
+  /* the hero: as big as the column's height allows (the stage is ~1:1, the name + CUSTOMIZE take ~130px under it) */
+  .pf-left { justify-content: center; min-height: 0; gap: 8px; }
+  .pf-left .hs { width: min(100%, calc(100dvh - 260px)); max-width: 620px; }
+  .pf-left .pf-card { width: min(380px, calc((100dvh - 250px) * .62)); }
+  .pf-hero { font-size: var(--fs-k38); }
+  .pf-right { justify-content: center; gap: clamp(12px, 2.4dvh, 26px); min-height: 0; }
+  .pf-name { font-size: var(--fs-k44); }
+  /* dec12 live sweep: a fresh player has no name plate, so the hint IS the headline here — Bungee, not a 16px caption */
+  .pf-hint { font: 400 var(--fs-k24)/1.15 'Bungee', sans-serif; text-transform: uppercase; color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-align: center; }
+  .pf-medals { gap: clamp(14px, 2vw, 34px); }
+  .pf-medal-disc { width: min(100%, clamp(112px, calc(100dvh * .24), 210px)); }
+  .pf-medal-v { font-size: var(--fs-k34); }
+  .pf-medal-k { font-size: var(--fs-k20); }
+  .pf .pc-badges { grid-template-columns: repeat(3, 76px); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k22); }
+  /* CUSTOMIZE: its menu fills the card, the list scrolls inside it (Customize.css) */
+  .pf.is-customize > .cz { flex: 1 1 auto; min-height: 0; }
+}
+/* a short PC window (1366x625, 1280x650): the medallions and type step down so the column still fits the card */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .pf { padding: 10px 24px 14px; }
+  .pf-title { font-size: var(--fs-k26); }
+  .pf-left .hs { width: min(100%, calc(100dvh - 230px)); }
+  .pf-hero { font-size: var(--fs-k30); }
+  .pf-name { font-size: var(--fs-k34); }
+  .pf-medal-v { font-size: var(--fs-k26); }
+  .pf-medal-k { font-size: var(--fs-k16); }
+  .pf .pc-badges { grid-template-columns: repeat(3, 64px); }
+  .pf .pc-bio .pc-bio-t { font-size: var(--fs-k18); }
 }

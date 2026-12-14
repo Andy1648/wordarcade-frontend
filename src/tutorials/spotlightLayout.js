@@ -4,7 +4,10 @@
 
 export const SPOT_PAD = 8; // breathing room round the target inside the hole (the glow ring sits on this edge)
 export const SPOT_GAP = 16; // hole edge → line
-export const SPOT_EDGE = 16; // min distance the line keeps from the viewport's top / bottom
+export const SPOT_EDGE = 16;
+// dec12: inside a `clear` band (the ROLL screen's reel → ROLL) a 16px gap each side ate half of a short laptop's band and
+// squeezed the first-roll tip to its floor (1366x625: 67px band, 35px room); the band keeps 8px to each edge instead
+export const SPOT_BAND_GAP = 8; // min distance the line keeps from the viewport's top / bottom
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -34,9 +37,9 @@ export function spotlightLayout(rect, vw, vh, capH = 0, pad = SPOT_PAD, clearBot
   // band (the component already shrank it to its floor), its top holds the band's top instead: the cleared content is
   // never covered, and the line never reaches the ring.
   if (clearBottom != null && Number.isFinite(clearBottom) && clearBottom < top) {
-    const bandTop = Math.max(SPOT_EDGE, clearBottom + SPOT_GAP);
-    const room = Math.max(0, top - SPOT_GAP - bandTop);
-    return { hole, caption: { top: Math.max(bandTop, top - SPOT_GAP - h), side: 'above', room } };
+    const bandTop = Math.max(SPOT_EDGE, clearBottom + SPOT_BAND_GAP);
+    const room = Math.max(0, top - SPOT_BAND_GAP - bandTop);
+    return { hole, caption: { top: Math.max(bandTop, top - SPOT_BAND_GAP - h), side: 'above', room } };
   }
   const below = bottom + SPOT_GAP;
   if (below + h <= vh - SPOT_EDGE) return { hole, caption: { top: below, side: 'below' } };

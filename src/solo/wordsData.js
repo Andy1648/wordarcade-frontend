@@ -20,5 +20,9 @@ import famousRaw from './words.famous.txt?raw';
 // claude/wordlists/build-common.mjs; measured by claude/wordlists/measure.mjs (before/after.json). ACCEPTANCE ONLY —
 // never generated or displayed (CHAIN's top-3000 and the reveal words read RECALL, not this).
 import commonRaw from './words.common.txt?raw';
+// MODERN WORDS (dec6, Andy nov4 "more accepted words in every mode"): slang, internet, tech and brand words players typed and
+// the lists refused (the reject log: larp, rizz, yeet, wordle, vape, ipad, minecraft…). One per line, ACCEPTANCE ONLY — never
+// generated or displayed. The backend's Word Bomb dictionary reads the same list (modernWords.txt).
+import modernRaw from './words.modern.txt?raw';
 
-export { recallRaw, acceptExtraRaw, famousRaw, commonRaw };
+export { recallRaw, acceptExtraRaw, famousRaw, commonRaw, modernRaw };

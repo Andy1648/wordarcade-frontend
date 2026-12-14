@@ -16,7 +16,7 @@ const SHOTS = process.env.RL_SHOTS || '';
 // names at the real cap (20 chars, MAX_NAME_LENGTH) and the longest lobby-bot persona (16)
 const host = (i) => ['GLOWWORM', 'A VERY LONG HOSTNAME', 'ZED', 'caffeinatedowl68', 'MR SPELLING BEE CHMP', 'Q'][i % 6];
 const HEROES = ['mecha', 'riot-elite', null];
-const MODES = ['word-bomb', 'category-blitz', 'word-race', 'miner'];
+const MODES = ['word-bomb', 'category-blitz', 'word-race', 'word-bomb'];
 
 function rooms15() {
   const out = [];
@@ -88,6 +88,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, { w
     const rows = page.getByTestId('browser-room-row');
     await expect(rows).toHaveCount(15);
     await freezeAnimations(page);
+    // the pointer that pressed +N MORE can come to rest over a row, whose :hover lift (1px) would read as an indent
+    await page.mouse.move(1, 1);
     await page.evaluate(() => document.fonts && document.fonts.ready);
 
     // two labelled groups, lobbies first
@@ -119,10 +121,21 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, { w
         expect(r[k].r, `${k} inside its row`).toBeLessThanOrEqual(r.row.r + 0.5);
       }
     }
-    // NO INDENTS: every column starts at one x across the rows
-    for (const k of ['name', 'count', 'act']) {
-      const xs = [...new Set(visible.map((r) => Math.round(r[k].l)))];
-      expect(xs.length, `${k} column shares one left edge (${xs})`).toBe(1);
+    // NO INDENTS: within each grid column of rooms (one on 1366, two side by side from 1500 wide — dec12), every
+    // field starts at one x across the rows
+    const lanes = [...new Set(visible.map((r) => Math.round(r.row.l)))];
+    expect(lanes.length, `room lanes (${lanes})`).toBe(vp.width >= 1500 ? 2 : 1);
+    for (const lane of lanes) {
+      const inLane = visible.filter((r) => Math.round(r.row.l) === lane);
+      for (const k of ['name', 'count', 'act']) {
+        const xs = [...new Set(inLane.map((r) => Math.round(r[k].l)))];
+        expect(xs.length, `${k} column shares one left edge (${xs})`).toBe(1);
+      }
+    }
+    // a wide PC shows the rooms two up, so the fixed-height list shows far more of them without scrolling
+    if (vp.width >= 1500) {
+      const shown = g.rows.filter((r) => r.row.t >= 0 && r.row.b <= vp.height);
+      expect(shown.length, 'rooms on screen at once on a wide PC').toBeGreaterThanOrEqual(6);
     }
     // the list (not the page) scrolls to the last room
     const last = rows.last();

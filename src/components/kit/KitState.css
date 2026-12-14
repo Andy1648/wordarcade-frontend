@@ -1,0 +1,97 @@
+/* KitState.css — the house empty / loading / error card. Flat fill, coloured outline (a darker shade of
+   the kind's colour), hard black offset shadow, Bungee title with a black stroke. Centres in its host. */
+.kstate {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: 12px;
+  --kstate-c: #FFE94A;
+  --kstate-o: #B8A21E;
+}
+.kstate--loading { --kstate-c: #2EFFE0; --kstate-o: #14998A; }
+.kstate--error { --kstate-c: #FF6B3D; --kstate-o: #B84522; }
+.kstate-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 420px);
+  padding: 20px 22px;
+  background: #1a0b2e;
+  border: 4px solid var(--kstate-o);
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 #000;
+  text-align: center;
+  animation: kstate-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) 1 both;
+}
+@keyframes kstate-in { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
+.kstate-title {
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-k24);
+  line-height: 1.05;
+  color: var(--kstate-c);
+  -webkit-text-stroke: 4px #000;
+  paint-order: stroke fill;
+  overflow-wrap: anywhere;
+}
+.kstate-line {
+  margin: 0;
+  font-family: 'Space Mono', monospace;
+  font-size: var(--fs-k16);
+  line-height: 1.35;
+  color: #e6dcf7;
+  max-width: 34ch;
+}
+.kstate-btn {
+  min-height: 48px;
+  min-width: 132px;
+  margin-top: 4px;
+  padding: 0 20px;
+  font-family: 'Bungee', cursive;
+  text-transform: uppercase;
+  font-size: var(--fs-k18);
+  color: #000;
+  background: var(--kstate-c);
+  border: 4px solid var(--kstate-o);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.kstate-btn:hover:not(:disabled) { transform: translate(-2px, -2px); }
+.kstate-btn:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+.kstate-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.kstate-btn:disabled { opacity: 0.55; cursor: default; }
+.kstate-dots { display: flex; gap: 10px; height: 16px; align-items: center; }
+.kstate-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2EFFE0;
+  border: 3px solid #000;
+  box-sizing: border-box;
+  animation: kstate-dot 600ms ease-in-out 30 alternate both; /* finite: ~18 s, then the dots rest */
+}
+.kstate-dots i:nth-child(2) { background: #FF4FA3; animation-delay: 150ms; }
+.kstate-dots i:nth-child(3) { background: #FFE94A; animation-delay: 300ms; }
+@keyframes kstate-dot { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+/* compact: a small panel (the menu's OPEN ROOMS chip) — the same card, tighter */
+.kstate--compact { padding: 4px; }
+.kstate--compact .kstate-card { gap: 6px; padding: 10px 12px; box-shadow: 4px 4px 0 #000; border-width: 3px; }
+.kstate--compact .kstate-title { font-size: var(--fs-k16); -webkit-text-stroke: 3px #000; }
+.kstate--compact .kstate-line { font-size: var(--fs-k14); }
+.kstate--compact .kstate-btn { min-height: 44px; min-width: 0; font-size: var(--fs-k14); }
+@media (max-width: 560px) {
+  .kstate-title { font-size: var(--fs-k20); }
+  .kstate-card { padding: 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kstate-card, .kstate-dots i { animation: none; }
+  .kstate-btn { transition: none; }
+}
