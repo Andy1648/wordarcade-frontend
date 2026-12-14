@@ -211,6 +211,12 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-win::before { left: 0; background: linear-gradient(90deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-win::after { right: 0; background: linear-gradient(270deg, #08030f, rgba(8, 3, 15, 0)); }
 .rs-track {
+  /* dec14 Chromebook pass: Reel.jsx measures the band's reach (--rs-up / --rs-down) on .rs-win, re-measured when the
+     result line LANDS. Inherited custom properties restyle EVERY descendant when they change — the 44 cards under the
+     track, ~2,300 elements, ~0.5–1 s at 4x CPU right on the landing. Only the overlay layers beside the track read
+     them, so the track pins its own: its computed style never changes and the restyle stops here. */
+  --rs-up: 0px;
+  --rs-down: 0px;
   position: absolute;
   top: calc((var(--band) - var(--cw) * 1.6667) / 2 - 3px);
   left: calc(50% - var(--slot) / 2);
@@ -482,6 +488,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 .rs-ticket-btn:hover { transform: rotate(1deg) translate(-2px, -2px); }
 .rs-ticket-btn:active { transform: rotate(1deg) translate(6px, 6px); box-shadow: 0 0 0 #000; }
 .rs-ticket-btn:disabled { cursor: progress; }
+/* dec14 small laptops: the controls' side column is ~330px at 1093x614 and OPEN LEGENDARY+ ROLL (nowrap, ~410px) ran left
+   over ROLL — the button now stays inside its column and its words wrap onto a second line when they must */
+.rs-opts { min-width: 0; max-width: 100%; }
+.rs-ticket-btn { max-width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
 .rs-ticket-k, .rs-ticket-v, .rs-ticket-w, .rs-ticket-n { line-height: 1; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
 .rs-ticket-k { color: #FFE94A; }
 .rs-ticket-btn .va { width: 48px; height: 48px; margin: -8px 0; } /* 065: the sealed vessel, not a die */
