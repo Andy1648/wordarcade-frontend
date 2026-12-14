@@ -324,3 +324,10 @@
   }
   .loading-spark { opacity: 0; }
 }
+
+/* REDUCE MOTION (dec14 audit): the start blast is a flash at its full size, not a ring that grows */
+@media (prefers-reduced-motion: reduce) {
+  .loading-explosion-ring { animation: loading-blast-still 500ms ease-out forwards; transform: scale(3); }
+  .loading-explosion-ring.inner { animation: loading-blast-still 400ms ease-out 80ms both; transform: scale(2); }
+}
+@keyframes loading-blast-still { 0% { opacity: 0.9; } 100% { opacity: 0; } }

@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatNum } from '../format';
 import './BlitzShowcase.css';
 import FitText from './kit/FitText.jsx';
+import { reduceMotion } from '../lib/reduceMotion';
 
 const ART = {
   crown: '/fx/blitz-crown.webp',
@@ -36,13 +37,8 @@ export function showcaseOn() {
   }
 }
 
-const reduced = () => {
-  try {
-    return document.documentElement.dataset.reduceMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-};
+// The in-game REDUCE MOTION toggle (dec14 audit: the old check wanted '…true' — the toggle writes '1' — and read the OS query).
+const reduced = reduceMotion;
 const keyOf = (a) => String(a || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const first = (name) => String(name || '').toUpperCase();
 

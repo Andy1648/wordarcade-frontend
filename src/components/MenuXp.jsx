@@ -12,7 +12,7 @@ import { tierFx, MILESTONE_FX } from '../progress/menuTier';
 import { CARD_MS } from '../lib/menuMoments';
 import { rebirthMult, loadProgress, getRebirths, tableRebirthThreshold } from '../progress/xp';
 import { careerLevel, popGrowth } from '../progress/popGrowth';
-import { reduceMotion } from '../lib/reduceMotion';
+import { reduceMotion, playMotion } from '../lib/reduceMotion'; // playMotion: pooled pops keep their fade, lose their motion under REDUCE MOTION
 import { V3 } from '../progress/season'; // P7 (SEASON2 only): V3.fx turns the centre cards below into edge toasts
 
 // MenuXpBar — the SPLASH's mini level bar ("LV n" + a bare track). The menu's bar is the v2 kit's
@@ -491,7 +491,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
         { transform: `${CENTER}translate(${dx}px,${dy}px) scale(0.2) rotate(${rot}deg)`, opacity: 0, offset: 1 },
       ]);
       anim.cancel();
-      anim.play();
+      playMotion(anim);
     }
   }
 
@@ -500,7 +500,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
     if (prefersReducedMotion()) return;
     if (burstAnimRef.current) {
       burstAnimRef.current.cancel();
-      burstAnimRef.current.play();
+      playMotion(burstAnimRef.current);
     }
     const { w, h } = layerSizeRef.current;
     if (w && h) spawnShards(w / 2, h * 0.46, TIER_GOLD, SHARD_POOL, 4);
@@ -610,7 +610,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       { transform: `translate(-50%, -50%) rotate(${rot + 14}deg) scale(1.3)`, opacity: 0 },
     ]);
     ra.effect.updateTiming({ delay: hitMs });
-    ra.play();
+    playMotion(ra);
     if (g.stage < 2 || !spark || !sa) return;
     if (!spark.getAttribute('src')) spark.setAttribute('src', SPARK_SRC); // fetched on the first stage-2 pop, never at paint
     const flip = Math.random() < 0.5 ? -1 : 1;
@@ -621,7 +621,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       { transform: `translate(-50%, -50%) rotate(${flip * 90}deg) scale(0)`, opacity: 0 },
     ]);
     sa.effect.updateTiming({ delay: hitMs + 60 });
-    sa.play();
+    playMotion(sa);
   }
   // streak scale x the career growth (`share` of it), clamped (the phone ceiling is lower)
   const grownScale = (scale, share = 1) => {
@@ -670,7 +670,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
         la.cancel();
         if (keyed && !prefersReducedMotion()) {
           key.style.willChange = 'transform, opacity'; // only for the slam's life (onfinish clears it)
-          la.play();
+          playMotion(la);
         } else key.style.willChange = '';
       }
       const tf0 = tierRef.current;
@@ -694,7 +694,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       anim.effect.updateTiming({ duration: mo.ms });
       anim.effect.setKeyframes(mo.frames);
       anim.cancel();
-      anim.play();
+      playMotion(anim);
     },
     // CRIT KEY pop (Andy oct8 "A + B"): the SAME pooled pop node as letterPop, in its crit dress (.is-crit — the key
     // CRIT YELLOW with a darker-yellow outline, "CRIT +N" big in Bungee), a scale PUNCH 1.35 → 0.92 → 1 over
@@ -763,7 +763,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
             { transform: 'none' },
           ]);
           sh.cancel();
-          sh.play();
+          playMotion(sh);
         }
       }
       // the key: no slam or squash (Andy oct28 — the number box never stretches): a quick fade in at its size, a long
@@ -778,7 +778,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
         { transform: `${CENTER}translateY(${-POP_DRIFT}px) scale(${s})`, opacity: 0, offset: 1 },
       ]);
       anim.cancel();
-      anim.play();
+      playMotion(anim);
     },
     // Tap pop: no letter — the "+N" ALONE, at the letter's size (via .is-tap CSS), in the
     // tier colour, spawned AT the tap client coords (converted to layer-local), still kept
@@ -812,7 +812,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       anim.effect.updateTiming({ duration: mo.ms });
       anim.effect.setKeyframes(mo.frames);
       anim.cancel();
-      anim.play();
+      playMotion(anim);
     },
     edgePulse(colour) {
       const anims = edgeAnimsRef.current;
@@ -824,7 +824,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (!el || !anim) return;
       el.style.boxShadow = `inset 0 0 64px 14px ${colour}`;
       anim.cancel();
-      anim.play();
+      playMotion(anim);
     },
     // `size` ('S' | 'M' | 'L' | 'XL', MILESTONE MOMENTS) is only ever passed with the flag on.
     celebrate(level, size) {
@@ -854,13 +854,13 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       // CLUTTER PASS (Andy oct3): no "LV n-1 → LV n" — the LEVEL n title right above it says it (:empty hides the row).
       if (levelDetailRef.current) levelDetailRef.current.textContent = '';
       a.cancel();
-      a.play();
+      playMotion(a);
       // BIGGER at higher tiers: the starburst from T1, and a ring of shards that grows per tier.
       const tf = tierRef.current;
       if (!prefersReducedMotion()) {
         if (tf.levelUpBurst && burstAnimRef.current) {
           burstAnimRef.current.cancel();
-          burstAnimRef.current.play();
+          playMotion(burstAnimRef.current);
         }
         const { w, h } = layerSizeRef.current;
         if (w && h) spawnShards(w / 2, h * 0.46, tf.tier >= 5 ? TIER_GOLD : TIER_TEAL, Math.min(SHARD_POOL, tf.levelUpShards + (m ? m.shards : 0)), 3 + tf.tier * 0.6);
@@ -882,10 +882,10 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (levelSubRef.current) levelSubRef.current.textContent = sub;
       if (levelDetailRef.current) levelDetailRef.current.textContent = detail;
       a.cancel();
-      a.play();
+      playMotion(a);
       if (burstAnimRef.current && !prefersReducedMotion()) {
         burstAnimRef.current.cancel();
-        burstAnimRef.current.play();
+        playMotion(burstAnimRef.current);
       }
     },
     // STEP 22: crossing into a new MENU TIER names the frame the player just earned. Reuses
@@ -901,10 +901,10 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (levelSubRef.current) levelSubRef.current.textContent = 'NEW FRAME UNLOCKED';
       if (levelDetailRef.current) levelDetailRef.current.textContent = '';
       a.cancel();
-      a.play();
+      playMotion(a);
       if (burstAnimRef.current && !prefersReducedMotion()) {
         burstAnimRef.current.cancel();
-        burstAnimRef.current.play();
+        playMotion(burstAnimRef.current);
       }
     },
     // One finite "REBIRTH N" celebration, reusing the level-up pooled element (1500ms). Rebirth Rush (Andy:
@@ -921,7 +921,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (levelSubRef.current) levelSubRef.current.textContent = n > 1 ? `×5 XP & WINS · NOW ×${formatNum(total)}` : '×5 XP & WINS';
       if (levelDetailRef.current) levelDetailRef.current.textContent = '';
       a.cancel();
-      a.play();
+      playMotion(a);
       bigBurst();
     },
     // One finite "+N WINS" stamp (menu return after a paying round). Same pooled pattern.
@@ -930,7 +930,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (!a || !winsStampRef.current) return;
       winsStampRef.current.textContent = `+${formatNum(amount)} WINS`;
       a.cancel();
-      a.play();
+      playMotion(a);
     },
     // One-time WINS explainer — shown the first time the player earns any wins (3s). Copy is
     // fixed; the caller owns the "only once" gate (a localStorage flag).
@@ -939,7 +939,7 @@ export const MenuXpFx = forwardRef(function MenuXpFx({ menuTier = 0, career }, r
       if (!a || !winsHintRef.current) return;
       winsHintRef.current.textContent = 'SPEND WINS IN UPGRADES';
       a.cancel();
-      a.play();
+      playMotion(a);
     },
   }));
 

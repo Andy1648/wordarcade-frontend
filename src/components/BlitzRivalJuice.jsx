@@ -18,6 +18,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './BlitzRivalJuice.css';
 import FitText from './kit/FitText.jsx';
+import { reduceMotion } from '../lib/reduceMotion';
 
 const CROWN = '/fx/blitz-crown.webp';
 const FLAME = '/fx/blitz-flame.webp';
@@ -38,13 +39,9 @@ export function juiceOn() {
 
 const HOT_N = 3;
 const HOT_MS = 8000;
-const reduced = () => {
-  try {
-    return document.documentElement.dataset.reduceMotion === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-};
+// The in-game REDUCE MOTION toggle (lib/reduceMotion.js). dec14 audit: this read `dataset.reduceMotion === 'true'` (the toggle
+// writes '1', so it never matched) plus the OS media query (which the app deliberately ignores: managed Chromebooks force it).
+const reduced = reduceMotion;
 
 /** Everyone's live count + rank. Ties keep roster order, so a tie never shuffles rows. */
 export function useRace({ roomPlayers, myId, myCount, playerProgress }) {

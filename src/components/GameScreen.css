@@ -7588,3 +7588,44 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-go-mid > :last-child,
   .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }
+
+/* ============================================================= */
+/* ===  REDUCE MOTION AUDIT (dec14): nothing on the board MOVES  === */
+/* ============================================================= */
+/* Walked with the in-game REDUCE MOTION toggle on (e2e/reduced-motion.spec.js): the board still shook, the bomb still lunged
+   and recoiled, sparks / debris / confetti still flew, chips and feed rows still slid in, the hearts still spun away and the
+   loser's GAME OVER letters wobbled FOREVER. Off now: the shakes are gone, the fly-outs are fades (opacity only, so every END
+   STATE still lands — a spent heart still empties, a +N still clears), the slides are fade-ins at their resting pose, and the
+   confetti and debris are not drawn. Gameplay timers are untouched. */
+@media (prefers-reduced-motion: reduce) {
+  .game-stage.game-shake,
+  .game-input.input-shake,
+  .bomb-reactor.recoil,
+  .bomb-reactor.reject,
+  .bomb-passer.pass-left,
+  .bomb-passer.pass-right,
+  .wobble-letter { animation: none; }
+  .burst-spark { animation: rm-fade-out 300ms ease-out forwards; }
+  .floating-score { animation: rm-fade-out 500ms ease-out forwards; }
+  .heart.heart-shatter { animation: rm-fade-out 400ms ease-in forwards; }
+  .cb-answer-chip { animation: rm-fade-in 200ms ease-out both; }
+  .kill-feed-row { animation: rm-fade-in 200ms ease-out both; }
+  .confetti-layer,
+  .explosion-debris { display: none; }
+  .explosion-blast { animation: rm-flash 500ms ease-out forwards; transform: scale(3); }
+  .explosion-blast.inner { animation: rm-flash 400ms ease-out 100ms both; transform: scale(2); }
+  .game-player-card { transition: box-shadow 80ms ease-out; }
+  .game-over-title.winner-bounce { animation: rm-fade-in 300ms ease-out both; }
+  .game-used-chip { animation: rm-fade-in 200ms ease-out both; }
+  .game-timer-track.urgent,
+  .bomb-flame-core,
+  .go-mascot-wrap.win { animation: none; }
+  .bomb-spark { display: none; }
+  /* the centred pop-ups keep their centring transform and only fade */
+  .clutch-popup { animation: rm-fade-in 200ms ease-out both; transform: translate(-50%, -50%); }
+  .floating-reaction { animation: rm-fade-hold 2s ease-out forwards; transform: translate(-50%, -50%); }
+}
+@keyframes rm-fade-hold { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rm-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rm-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }

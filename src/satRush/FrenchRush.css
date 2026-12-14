@@ -766,3 +766,8 @@
   0% { opacity: 0; transform: rotate(-6deg) scale(1.4); }
   100% { opacity: 1; transform: rotate(-2deg) scale(1); }
 }
+/* REDUCE MOTION (dec14 audit): the note fades in at its resting tilt */
+@media (prefers-reduced-motion: reduce) {
+  .sr-say-hint { animation: fr-say-hint-still 200ms ease-out both; transform: rotate(-2deg); }
+}
+@keyframes fr-say-hint-still { from { opacity: 0; } to { opacity: 1; } }
