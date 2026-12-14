@@ -5,7 +5,7 @@
 //     the waiting room), one valid word each and the turn passes, B is BACKGROUNDED ~3 s (hidden + frozen, like a phone) and
 //     comes back still in the game, and the game still moves.
 //   - CATEGORY BLITZ: the same, an answer each judged by the server.
-//   - WORD RACE: the race lobby by code, both race, a word each accepted, B backgrounded and back, B's next word accepted.
+//   - WORD RACE: the race lobby by code (a public one says PUBLIC ROOM), both race, a word each accepted, B backgrounded and back, B's next word accepted.
 //   - LATE JOIN: a third context joins the WB round by code mid-game → WATCHING, then dealt in at the next turn.
 // Every page: 0 page errors, 0 red console errors, 0 React key warnings.
 //
@@ -223,6 +223,10 @@ test('WORD RACE: create, join by code, both race, a word each, B backgrounded 3 
   // B is in when the host's roster holds two racers (B may carry an auto-generated name: the link join skips the name
   // prompt) — or a public lobby's auto-start clock already started the race with B aboard
   await expect(host.locator('.wr-roster > li:not(.is-open)').nth(1).or(host.locator('.wr-input'))).toBeVisible({ timeout: 20000 });
+  // the header names the room's kind: a lobby running the server's STARTS IN clock is PUBLIC (dec14: it always printed PRIVATE)
+  if (await host.getByTestId('room-autostart').isVisible().catch(() => false)) {
+    await expect(host.getByTestId('race-lobby-kind')).toHaveText('PUBLIC ROOM');
+  }
   const go = host.getByRole('button', { name: /START RACE/ });
   if (await go.isVisible().catch(() => false)) await go.click({ timeout: 3000 }).catch(() => { /* the auto-start won the race */ });
   for (const p of [host, guest]) {
