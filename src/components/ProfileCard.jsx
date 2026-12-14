@@ -255,7 +255,7 @@ export default function ProfileCard({ row, mine = false, onClose }) {
           {/* the card wears the same league badge, place on its plate, as the player's board row (RankSeal) */}
           {leagueOf(row.rank) ? <RankSeal rank={row.rank} className="pc-seal" /> : <span className="pc-rank">#{formatNum(Number(row.rank) || 0)}</span>}
           {/* names are never cut (FitText shrinks a long one beside the rank plate instead of an ellipsis) */}
-          <FitText className="pc-name" min={0.5}>{row.username}</FitText>
+          <FitText className="pc-name" min={0.47}>{row.username}</FitText>
           <LeagueBadge rank={row.rank} art={false} className="pc-plate pc-league" />
         </div>
         <div className="pc-sub">
