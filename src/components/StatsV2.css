@@ -148,7 +148,7 @@
   position: absolute;
   left: calc(-6px * var(--st2-k));
   /* the sticker sits ON TOP of the box, clear of its border (overlap audit oct29: it overlapped the box's top edge) */
-  bottom: calc(100% + 16px * var(--st2-k)); /* clear of the box's -2deg tilt: its right corner rises over the sticker's line */
+  bottom: calc(100% + 22px * var(--st2-k)); /* clear of the box's -2deg tilt: its right corner rises over the sticker's line (dec12: 16 still touched it at 1366x625) */
   line-height: 1;
   font-family: var(--k-display, 'Bungee', sans-serif);
   font-weight: 400;
@@ -408,7 +408,7 @@
   -webkit-text-stroke: 3px #000;
   paint-order: stroke fill;
   text-shadow: 2px 2px 0 #000;
-  white-space: nowrap; /* a long tag (SINGULARITY, WORD BOMB) SHRINKS to the chip (FitText), never "…" */
+  white-space: normal; /* dec12: a two-word tag (GUMBALL MACHINE) wraps; a long single word (SINGULARITY) SHRINKS (FitText, never under 13px), never "…" */
 }
 .st2-chip.is-off .st2-chip-name,
 .st2-chip.is-off .st2-chip-tag { color: #5d4a78; text-shadow: none; }
@@ -922,3 +922,7 @@
 .st2-boosts.is-empty .st2-where { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .st2-boosts.is-empty .st2-where-h { grid-column: 1 / -1; }
 .st2--narrow .st2-boosts.is-empty .st2-where { grid-template-columns: minmax(0, 1fr); }
+
+/* dec12 profile pass: a wrapped tag makes the top row taller than the tile — the row grows instead of spilling */
+.st2-chip-top { height: auto; min-height: calc(52px * var(--st2-k)); }
+.st2-chip-tag .fit-in { white-space: normal; } /* FitText's inner box is nowrap by default: here the words may break */
