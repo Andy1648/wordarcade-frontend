@@ -10,7 +10,7 @@
 // NO REBIRTH CANDIDATE: the spec lists "REBIRTH IN 2 LV" but also orders level before rebirth on a
 // tie, and the rebirth gate is always at or past the next level — so under "closest goal wins" it
 // could never be picked. Dead code is left out rather than shipped (Andy #2).
-import { formatNum } from '../format.js';
+import { formatNum, formatRank } from '../format.js';
 
 export const NEAR_MISS_MAX_RUNS = 1.0; // "one more run gets it"
 export const LETTERS_PER_WORD = 5; // = wins.js WORD_LEN_REF — the reference word every rate is quoted for
@@ -79,7 +79,7 @@ export function nearMiss(p = {}) {
   const b = p.board;
   if (b && num(b.rank) > 1 && num(b.aboveRank) >= 1 && Number.isFinite(Number(b.aboveLevel))) {
     const levels = Math.floor(num(b.aboveLevel)) - level;
-    if (levels >= 1) out.push({ kind: 'board', words: climb(levels), text: `${formatNum(levels)} LV TO #${formatNum(num(b.aboveRank))}` });
+    if (levels >= 1) out.push({ kind: 'board', words: climb(levels), text: `${formatNum(levels)} LV TO ${formatRank(num(b.aboveRank))}` });
   }
 
   // LEVEL — quoted in LETTERS (XP is paid per letter; the menu hint says the same).

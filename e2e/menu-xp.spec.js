@@ -255,13 +255,21 @@ test.describe('splash XP', () => {
         };
       }
     });
+    // NO CRIT DICE on the test's keys (dec14): every key rolls the 1% base crit (markRollsCore CRIT_BASE_RATE), and a crit
+    // pops "CRIT +4" (no " XP") and pays x2 — so 1 run in ~100 failed poppedA / into (CI run 49070861373, PRs 856 / 878).
+    // The key was credited (its pip lit): nothing was dropped. Only the keys below roll high (0.99 > any rate); the rest
+    // of the page keeps its real randomness. Same fix as pop-xp.spec.js.
+    await page.addInitScript(() => { const real = Math.random; window.__noCrit = false; Math.random = () => (window.__noCrit ? 0.99 : real()); });
     await page.goto('/'); // fresh context → the splash shows (no ?portal skip), xp=0 → 5-key gate
     await page.locator('.splash-screen').waitFor({ state: 'visible' });
     // Desktop Chrome is a fine pointer → the prompt invites typing.
     await expect(page.locator('.splash-start')).toHaveText('TYPE TO START');
 
     const key = () =>
-      page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })));
+      page.evaluate(() => {
+        window.__noCrit = true;
+        try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); } finally { window.__noCrit = false; }
+      });
 
     // First keystroke: credits + pops + fills ONE pip, but does NOT dismiss (gate is 5).
     await key();
