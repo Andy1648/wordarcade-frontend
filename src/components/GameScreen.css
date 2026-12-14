@@ -7429,8 +7429,23 @@ html[data-beat='true'] .wb-belly {
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
 /* the reject line has no row of its own here: it shows over the seats for its moment, never over the typing box */
-.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .wb-bottombar { position: relative; }
-.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide'], [data-seats='none']) .wb-bottombar { position: relative; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide'], [data-seats='none']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+
+/* PHONE PLATES ARE TWO COLUMNS (dec14, "nothing under 13px"): four columns left an 8-player name ~80px, so names drew at
+   6-10px at 360/390/412 (a watcher's 360 board, and every phone with the keyboard up). On a phone `wide` and `bare` keep the
+   two-column grid at 30px plates (a name ~165px = 13px); wbRingSize.js seatPlan only picks them when the rows fit, and the
+   bomb takes what the plates leave (--wb-plates). `none` = not even the plates fit (a 360x640 phone with the keyboard up,
+   where they ran over the clock and the field): the seats step out like the side lists; the prompt, clock and field stay. */
+@media (max-width: 700px) {
+  .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 3px; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - var(--wb-plates, 132px) - 64px) / 1.4), 110px); } /* the bomb + fuse stand ~1.4x their width; 64 = the 6px gap + the used-words strip (WB_USED_ALLOW) + slack */
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { line-height: 13px; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
+  .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status, .wb-ring) { display: none; }
+}
 
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need
    to feel benefits of playing)") =====

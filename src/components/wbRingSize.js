@@ -116,9 +116,25 @@ export function ringDiameter({
  *   side lists step out (the prompt already shows the fragment), for a landscape phone or an open keyboard.
  * The used-words strip is NOT part of rowH: `bare` hides it, so counting it would make the plan flip back and forth.
  */
-export function seatPlan(rowH, layout) {
-  const [full, wide] = layout === 'phone' ? [262, 196] : [284, 176];
-  return rowH >= full ? 'full' : rowH >= wide ? 'wide' : 'bare';
+export function seatPlan(rowH, layout, seats = 8) {
+  if (layout !== 'phone') return rowH >= 284 ? 'full' : rowH >= 176 ? 'wide' : 'bare';
+  // PHONE (dec14, "nothing under 13px"): four columns gave a name ~80px, so 8-player names drew at 6-10px. A phone keeps TWO
+  // columns of 30px plates in every plan (a name gets ~165px = 13px); `wide` keeps the bomb above them, `bare` drops it, and
+  // when not even the plates fit (a 360x640 phone with the keyboard up: they ran over the clock and the typing box) the
+  // plan is `none` - the seats step out until there is room again. The prompt, the clock and the field always stay.
+  if (rowH >= 262) return 'full';
+  // wide = the plates + the bomb's floor (56px tall) + the used-words strip, which shows in `wide` but is not counted in rowH
+  if (rowH >= Math.max(196, platesHeight(seats) + 6 + 56 + WB_USED_ALLOW)) return 'wide';
+  return rowH >= platesHeight(seats) ? 'bare' : 'none';
+}
+
+/** a phone's plate grid: two columns of 30px plates, 4px apart */
+export const WB_PLATE_H = 30;
+/** the used-words strip under a phone's `wide` ring (label + one row of chips + the row gap), measured 45px + gap */
+export const WB_USED_ALLOW = 52;
+export function platesHeight(seats) {
+  const rows = Math.ceil(Math.max(1, seats) / 2);
+  return rows * WB_PLATE_H + (rows - 1) * 4;
 }
 
 const px = (v) => {
@@ -170,7 +186,10 @@ export function applyRingSize(stage, { head, top, bottomBar, bottom } = {}) {
   });
   const heights = [head, top, bottomBar].map((el) => (el ? el.offsetHeight : 0));
   const rowH = Math.max(0, Math.floor(contentH - heights[0] - heights[1] - heights[2] - (heights[0] ? 3 : 2) * rowGap));
-  stage.dataset.seats = seatPlan(rowH, stack ? 'phone' : 'rails');
+  // seat count off the ring's own seats (this runs on resize / re-measure, never per frame or per key)
+  const seats = stage.querySelectorAll('.wb-seat').length || 8;
+  stage.dataset.seats = seatPlan(rowH, stack ? 'phone' : 'rails', seats);
+  stage.style.setProperty('--wb-plates', `${platesHeight(seats)}px`);
   stage.style.setProperty('--wb-rowh', `${rowH}px`);
   stage.style.setProperty('--wb-contentw', `${Math.floor(contentW)}px`);
   stage.style.setProperty('--wb-size', `${d}px`);

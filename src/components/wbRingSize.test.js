@@ -7,7 +7,7 @@
 // board ceiling that overrules the 220px floor on a phone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ringDiameter, seatPlan, WB_RING_MIN, WB_RING_MAX, WB_RING_OF_STAGE } from './wbRingSize.js';
+import { ringDiameter, seatPlan, platesHeight, WB_RING_MIN, WB_RING_MAX, WB_RING_OF_STAGE } from './wbRingSize.js';
 
 // A laptop board: 1227x745, bounded by the HEIGHT its rows leave, not by the 0.72 design size.
 const LAPTOP = {
@@ -160,5 +160,16 @@ test('phone: never wider than the content box, never negative', () => {
 
 test('seats step down with the row: full ring or grid, then four across, then plates only', () => {
   assert.deepEqual([400, 284, 283, 176, 175, 40].map((h) => seatPlan(h, 'rails')), ['full', 'full', 'wide', 'wide', 'bare', 'bare']);
-  assert.deepEqual([414, 262, 261, 196, 195, 72].map((h) => seatPlan(h, 'phone')), ['full', 'full', 'wide', 'wide', 'bare', 'bare']);
+  // 8 seats: wide needs 132 (plates) + 6 + 56 (the bomb's floor) + 52 (the used-words strip) = 246
+  assert.deepEqual([414, 262, 261, 246, 245, 196, 132, 131, 72].map((h) => seatPlan(h, 'phone')), ['full', 'full', 'wide', 'wide', 'bare', 'bare', 'bare', 'none', 'none']);
+  assert.equal(seatPlan(212, 'phone', 6), 'wide'); // 98 + 114
+  assert.equal(seatPlan(211, 'phone', 6), 'bare');
+  assert.equal(seatPlan(196, 'phone', 2), 'wide'); // never below the old 196 floor
+  // dec14: a phone's bare plan needs its two columns of 30px plates to fit, which depends on how many seats there are
+  assert.equal(platesHeight(8), 132);
+  assert.equal(platesHeight(6), 98);
+  assert.equal(platesHeight(3), 64);
+  assert.equal(seatPlan(70, 'phone', 3), 'bare');
+  assert.equal(seatPlan(60, 'phone', 3), 'none');
+  assert.equal(seatPlan(40, 'rails', 8), 'bare'); // a PC never drops its seats
 });

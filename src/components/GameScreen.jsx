@@ -1754,7 +1754,7 @@ function GameScreen({
         const rails =
           getComputedStyle(stage).getPropertyValue('--wb-layout').trim() === 'rails';
         setTinyBoard(!rails && stage.clientWidth < 300);
-        setBareBoard(stage.dataset.seats === 'bare');
+        setBareBoard(stage.dataset.seats === 'bare' || stage.dataset.seats === 'none'); // 'none': a phone with no room for even the plates
         // The stacked board's used-words strip sits between the field and the ring, and the
         // reaction slot has to clear it (see .wb-react in GameScreen.css). Its height is written
         // as a custom property from this same pass; the slot is absolutely positioned, so writing
