@@ -51,7 +51,7 @@
 .pc-plate { flex: none; --krp-h: min(40px, calc(220px / var(--krp-aspect, 4))); }
 /* a phone card: the title plate drops to its own line under the name, so the name keeps the whole width (never clipped) */
 @media (max-width: 480px) { .pc-head { flex-wrap: wrap; row-gap: 6px; } .pc-head .pc-name { flex-basis: calc(100% - 64px); } .pc-plate { --krp-h: min(34px, calc(200px / var(--krp-aspect, 4))); } }
-.pc .pc-name.fit-box { overflow: visible; text-overflow: clip; } /* FitText scales the name to its box — no ellipsis */
+.pc .pc-name.fit-box { overflow: clip; overflow-clip-margin: 8px; text-overflow: clip; } /* FitText scales the name to its box — no ellipsis (floor 0.47 ≈ 13px); past its floor (a wide fallback font) it is cut at the box, never drawn over the rank plate (the clip margin keeps the stroke + shadow) */
 .pc .pc-sub { display: flex; gap: 10px; }
 .pc-sub-c {
   display: inline-flex;
