@@ -856,18 +856,27 @@ export function CountUp({ to, duration = 1000 }) {
 /**
  * Renders text with each letter wrapped in its own span carrying a staggered
  * animation-delay, so the letters wobble out of sync (see letter-wobble).
- * Used for the loser's "GAME OVER" title.
+ * Used for the loser's "GAME OVER" title. Each WORD's letters sit in one no-wrap box: every letter is its own
+ * inline-block, so the line could break between ANY two of them — a wider fallback font (Google Fonts failed) printed
+ * "GAME OVE / R" (dec14 fallback sweep). Now it can only break between words.
  */
 export function WobbleText({ text }) {
+  let n = 0;
   return (
     <>
-      {text.split('').map((ch, i) => (
-        <span
-          key={i}
-          className="wobble-letter"
-          style={{ animationDelay: `${i * 80}ms` }}
-        >
-          {ch === ' ' ? ' ' : ch}
+      {text.split(' ').map((word, w) => (
+        <span key={w}>
+          {w > 0 ? ' ' : null}
+          <span className="wobble-word">
+            {word.split('').map((ch) => {
+              const i = n++;
+              return (
+                <span key={i} className="wobble-letter" style={{ animationDelay: `${(i + w) * 80}ms` }}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
         </span>
       ))}
     </>
@@ -894,13 +903,14 @@ function fusePointAt(t) {
   return [x, y];
 }
 
-// The mascot pose PNGs - the mascot IS the bomb now (idle until the timer gets
+// The mascot poses (dec13: the WebP copies - half the PNG's bytes, same 500px art) - the mascot IS the bomb now (idle until the timer gets
 // dire, then panic; brief celebrate/taunt flashes are driven by the parent).
+const SEAT_HERO_SIZES = '(min-height: 1000px) 200px, 120px';
 const BOMB_MASCOT_SRC = {
-  idle: '/mascot-idle.png',
-  panic: '/mascot-panic.png',
-  celebrate: '/mascot-celebrate.png',
-  taunt: '/mascot-taunt.png',
+  idle: '/mascot-idle.webp',
+  panic: '/mascot-panic.webp',
+  celebrate: '/mascot-celebrate.webp',
+  taunt: '/mascot-taunt.webp',
 };
 
 /**
@@ -3586,10 +3596,12 @@ function GameScreen({
                     const tier = isMe ? myTier : sh ? rarityOf(heroById(sh)).tier : null;
                     return (
                       <>
-                        {tier ? <img className="wb-seat-char wb-seat-ring" src={`/cast/rings/seat-ring-${tier}.webp`} alt="" aria-hidden="true" draggable="false" /> : null}
+                        {tier ? <img className="wb-seat-char wb-seat-ring" src={`/cast/rings/seat-ring-${tier}.webp`} srcSet={`/cast/rings/seat-ring-${tier}-160.webp 160w, /cast/rings/seat-ring-${tier}.webp 384w`} sizes={SEAT_HERO_SIZES} alt="" aria-hidden="true" draggable="false" /> : null}
+                        {/* dec13 image weight: a seat hero draws ~47-94px (more on a tall 2-seat ring): `sizes` lets a 1x
+                            screen take the 160px /cast/sm copy; a 2x screen / a 1000px+ tall one keeps the 512 */}
                         {sh
-                          ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} />
-                          : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} alt="" aria-hidden="true" draggable="false" />}
+                          ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} sizes={SEAT_HERO_SIZES} />
+                          : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} srcSet={`/cast/sm/bomb-hero.webp 160w, ${castSrc('bomb', 'hero')} 512w`} sizes={SEAT_HERO_SIZES} alt="" aria-hidden="true" draggable="false" />}
                       </>
                     );
                   })()}
@@ -3765,11 +3777,11 @@ function GameScreen({
                     {typeof gameState.round === 'undefined' ? '1' : gameState.round}
                   </span>
                 </div>
-                <div className="wb-status-row">
+                <div className="wb-status-row wb-status-row--turn">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here. dec14: scaled into the
+                      70-110px beside its key, a 20-letter name drew at 8-9px on a laptop rail: it takes the row's whole width now */}
+                  <FitText className="wb-status-v wb-status-turn fit-end" min={0.6} translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a
@@ -3854,6 +3866,9 @@ function GameScreen({
             ))}
           </div>
         ) : (
+          /* THE TYPING ROW + its reject line (dec12): the wrapper is the reject line's anchor on a PC (just above the field),
+             so the bar itself stays unpositioned and the receipt rail keeps docking to the STAGE. display:contents on a phone. */
+          <div className="wb-typing">
           <div className="game-input-row drain-exempt" ref={inputRowRef}>
             {/* THE RECEIPT for the word just accepted: base × every live multiplier = what you
                 were paid. It JOINS this cluster (CLAUDE.md: no orphan fixed UI) and is absolutely
@@ -4054,6 +4069,13 @@ function GameScreen({
               />
             )}
           </div>
+          {/* REJECTS ONLY — the note below (THE RECEIPT RAIL's neighbour) says why only rejects. */}
+          {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
+            <div className="game-toast rejected">
+              {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
+            </div>
+          )}
+          </div>
         )}
 
         {/* REJECTS ONLY. The accept branch used to print NICE! "MINSTREL" ACCEPTED down in the
@@ -4081,11 +4103,6 @@ function GameScreen({
           ) : null}
         </div>
 
-        {lastWordResult && !lastWordResult.accepted && lastWordResult !== dismissedResultRef.current && (
-          <div className="game-toast rejected">
-            {rejectionMessage(lastWordResult.reason, { combo, isCategory, message: lastWordResult.message })}
-          </div>
-        )}
         </div>
         </div>
         {/* ===== /BOTTOM STACK ===== */}
