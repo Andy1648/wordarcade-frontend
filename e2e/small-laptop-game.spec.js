@@ -97,6 +97,11 @@ const snap = async (page, tag, rootSel, skip = []) => {
   if (OUT) await page.screenshot({ path: `${OUT}/${tag}.png` });
   const fit = (await page.evaluate(fitProblems, { rootSel, skip, minFont: MIN }))
     .filter((x) => !/^\.wobble-letter .* is on \.wobble-letter /.test(x))
+    .filter((x) => !/^\.g ".*" is on \.g "/.test(x)) // a kerned word's own letters (the combo's ING)
+    // the language rushes' HUD is ONE skewX(-6deg) strip: neighbouring cells' boxes overlap by tan 6deg x 65px, their drawn cells do not
+    .filter((x) => !/^\.sr-hud-sound ".*" is on \.sr-hud-exit /.test(x))
+    // the cover's language picker label is screen-reader only (1x1, clip-path inset 50%)
+    .filter((x) => !/^\.sr-setup-label ".*" is on \.fr-pick-btn /.test(x))
     // SAT's 96px REWARD multiplier: fitProblems' "cut" reads the text's LINE box (the font's ascent + descent, 16px past
     // the ink each way at 96px); the glyphs and the element's own box sit inside the poster frame
     .filter((x) => !/^\.sr-mult ".*" is cut by \.sr-cardframe$/.test(x));
@@ -104,9 +109,9 @@ const snap = async (page, tag, rootSel, skip = []) => {
   expect.soft(await clippedControls(page, rootSel), `${tag}: clipped controls`).toEqual([]);
 };
 
-const run = (name, fn) => {
+const run = (name, fn, sizes = SIZES) => {
   if (ONLY && !ONLY.test(name)) return;
-  for (const [w, h] of SIZES) {
+  for (const [w, h] of process.env.SLG_SIZES ? SIZES : sizes) {
     test(`${w}x${h} ${name}`, async ({ page }) => {
       test.setTimeout(150_000);
       await fn(page, w, h, `${w}x${h}`);
@@ -266,3 +271,159 @@ run('LONGSHOT: ask, landed and results', async (page, w, h, sz) => {
   await root.and(page.locator('[data-phase="results"]')).waitFor({ timeout: 15000 });
   await snap(page, `longshot-results-${sz}`, '.ob-root');
 });
+
+// ==== THE SCHOOL LAPTOP (dec14, mission control: "an in-game sweep at 1280x720 (common school laptop) for every mode: WB 2/8,
+// Blitz 2/8, CHAIN, FUSE, Word Race, SAT lineup+briefing, French/Spanish rush, LONGSHOT. Cover mid-round, the reject line,
+// the end card, and the phone-keyboard-free state"). The runs above already play each mode to its board and its results at
+// 1280x720; these add what they did not reach, at 1280x720 (SLG_SIZES widens them like the rest): the 2-seat tables, the
+// REFUSED line in every typed mode, the idle board (nothing typed, the field unfocused: a laptop has no on-screen keyboard to
+// make room for), SAT's BRIEFING and the two language rushes start to finish.
+const SCHOOL = [[1280, 720]];
+const school = (name, fn) => run(name, fn, SCHOOL);
+/** refuse until the line answers (under load the first Enter can land before the field takes words) */
+const refused = async (page, line, refuse) => {
+  await expect(async () => {
+    await refuse();
+    await expect(page.locator(line).first()).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20000 });
+};
+const wbTable = async (page, mock, list, turn) => {
+  const players = list.map((p) => ({ ...p, lives: 3, eliminated: false }));
+  mock.pushToClient({ type: 'room_update', payload: { code: 'LAPWB', gameType: 'word-bomb', hostId: ME, difficultyKey: 'medium', players: list } });
+  await page.locator('.room-wrap').waitFor({ timeout: 15000 });
+  mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
+  mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: turn, players, combo: 'ing', usedWords: ['singing', 'bringing'], timerSeconds: 20, maxLives: 3 } });
+  await page.locator('.wb-seat').first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(3500); // past the 3-2-1
+  return players;
+};
+for (const n of [2, 8]) {
+  school(`WORD BOMB ${n} players: idle, refused, K.O.`, async (page, w, h, sz) => {
+    const mock = await boot(page, w, h);
+    await menuReady(page);
+    const players = await wbTable(page, mock, PLAYERS.slice(0, n), ME);
+    await page.locator('.game-input').first().blur().catch(() => {});
+    await snap(page, `wb${n}-idle-${sz}`, '.game-wrap');
+    const input = page.locator('.game-input').first();
+    await refused(page, '.game-toast.rejected', async () => { await input.fill('xq'); await input.press('Enter'); }); // too short: refused on the spot
+    await snap(page, `wb${n}-refused-${sz}`, '.game-wrap');
+    mock.pushToClient({ type: 'game_over', payload: { winnerId: 'p1', players: players.map((p) => ({ ...p, lives: p.id === 'p1' ? 2 : 0, eliminated: p.id !== 'p1' })) } });
+    await page.locator('.game-over-overlay').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(2500);
+    await snap(page, `wb${n}-ko-${sz}`, '.game-over-overlay');
+  });
+  school(`CATEGORY BLITZ ${n} players: idle, refused, results`, async (page, w, h, sz) => {
+    const mock = await boot(page, w, h);
+    await menuReady(page);
+    const list = PLAYERS.slice(0, n);
+    mock.pushToClient({ type: 'room_update', payload: { code: 'LAPCB', gameType: 'category-blitz', hostId: ME, players: list } });
+    await page.locator('.room-wrap').waitFor({ timeout: 15000 });
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 60, category: 'Things a pirate would refuse to share', categoryId: 'pirate', rerollsRemaining: 1, topN: 376, pack: 'food' } });
+    list.forEach((p, i) => mock.pushToClient({ type: 'player_progress', payload: { playerId: p.id, answerCount: i * 3 } }));
+    await page.locator('.game-input').first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(3500);
+    await page.locator('.game-input').first().blur().catch(() => {});
+    await snap(page, `blitz${n}-idle-${sz}`, '.game-wrap');
+    const input = page.locator('.game-input').first();
+    await refused(page, '.game-toast.rejected', async () => {
+      await input.fill('zzzq'); await input.press('Enter');
+      mock.pushToClient({ type: 'answer_result', payload: { accepted: false, answer: 'ZZZQ', reason: 'not_in_list' } });
+    });
+    await snap(page, `blitz${n}-refused-${sz}`, '.game-wrap');
+    const finalScores = list.map((p, i) => ({ id: p.id, name: p.name, score: 9876543 - i * 1013 }));
+    mock.pushToClient({ type: 'game_over', payload: { winnerId: list[1].id, finalScores: [finalScores[1], finalScores[0], ...finalScores.slice(2)] } });
+    await page.locator('.game-over-overlay').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(2500);
+    await snap(page, `blitz${n}-over-${sz}`, '.game-over-overlay');
+  });
+}
+for (const mode of ['chain', 'fuse']) {
+  school(`${mode.toUpperCase()}: idle and refused`, async (page, w, h, sz) => {
+    await boot(page, w, h, `/?${mode}=1&portal=1&soloms=9000&season2=1`);
+    const input = page.locator('.solo-input').first();
+    await input.waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForTimeout(1500);
+    await input.blur().catch(() => {});
+    await snap(page, `${mode}-idle-${sz}`, '.solo-root');
+    await refused(page, '.solo-reason', async () => { await input.fill('qzxvq'); await input.press('Enter'); });
+    await snap(page, `${mode}-refused-${sz}`, '.solo-root');
+  });
+}
+school('WORD RACE 5 racers: refused', async (page, w, h, sz) => {
+  const mock = await boot(page, w, h);
+  await menuReady(page);
+  const words = LONG.slice(0, 12);
+  const racers = PLAYERS.slice(0, 5).map((p) => ({ id: p.id, name: p.name, isBot: p.id !== ME }));
+  mock.pushToClient({ type: 'room_update', payload: { code: 'LAPWR', gameType: 'word-race', hostId: ME, difficultyKey: 'chill', players: racers.map((r, i) => ({ ...r, isHost: i === 0 })) } });
+  await page.waitForTimeout(80);
+  mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-race' } });
+  await page.waitForTimeout(80);
+  const now = Date.now();
+  mock.pushToClient({ type: 'race_start', payload: { seed: 7, variant: 'words', words, target: words.length, capMs: 60000, racers, serverNow: now, goAt: now + 50 } });
+  mock.pushToClient({ type: 'race_go', payload: { serverNow: now, goAt: now + 50, endsAt: now + 60000 } });
+  await page.locator('.wr-root[data-race-status="racing"]').waitFor({ timeout: 15000 });
+  const input = page.locator('.wr-input');
+  await refused(page, '.wr-toast.is-reject', async () => { await input.fill(''); await input.pressSequentially('zzzz'); await input.press('Enter'); });
+  await snap(page, `race-refused-${sz}`, '.wr-root');
+});
+school('LONGSHOT: refused', async (page, w, h, sz) => {
+  await boot(page, w, h, '/longshot?season2=1');
+  await page.getByRole('button', { name: /^PLAY/ }).click();
+  const input = page.locator('.ob-input');
+  await input.waitFor({ state: 'visible', timeout: 20000 });
+  await refused(page, '.ob-msg.is-bad', async () => { await input.fill('qzxvq'); await input.press('Enter'); });
+  await snap(page, `longshot-refused-${sz}`, '.ob-root');
+});
+school('SAT RUSH: briefing, play and case file', async (page, w, h, sz) => {
+  await boot(page, w, h, '/?satRush=1&portal=1&season2=1');
+  await menuReady(page);
+  await page.waitForTimeout(400);
+  await (await revealMode(page, 'sat-rush')).click();
+  await page.getByRole('button', { name: /BRIEFING/ }).click();
+  await satSetupGo(page);
+  await page.locator('.sr-brief-page').waitFor({ state: 'visible', timeout: 20000 });
+  await snap(page, `sat-brief-${sz}`, '.sr-brief-page');
+  await page.getByRole('button', { name: 'Start the run' }).click();
+  await page.locator('.sr-slots').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForTimeout(1200);
+  await snap(page, `sat-brief-play-${sz}`, '.sr-app, .sat-app, .sr-screen');
+  for (let i = 0; i < 60 && !(await page.locator('.sr-respage').isVisible()); i++) {
+    await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+    await page.keyboard.press('x'); await page.waitForTimeout(250);
+  }
+  await page.locator('.sr-respage').waitFor({ timeout: 20000 });
+  await snap(page, `sat-brief-over-${sz}`, '.sr-respage');
+});
+for (const [id, slug] of [['fr', 'french-rush'], ['es', 'spanish-rush']]) {
+  school(`${id.toUpperCase()} RUSH: cover, setup, study, play, answer, results`, async (page, w, h, sz) => {
+    await boot(page, w, h, `/${slug}`);
+    await page.locator('.sr-cover').waitFor({ state: 'visible', timeout: 20000 });
+    await snap(page, `${id}-cover-${sz}`, 'body');
+    await page.locator('.fr-cover-actions .fr-go').click();
+    await page.locator('.sr-modecard').first().click();
+    await page.locator('.sr-setup').waitFor({ state: 'visible' });
+    await page.locator('.sr-setup-row.duo [role="radio"]').nth(1).click(); // self-paced: every word ends on the review card
+    await page.locator('.sr-setup-opt', { hasText: /^5$/ }).click();
+    await snap(page, `${id}-setup-${sz}`, 'body');
+    await page.locator('.fr-setup-foot .fr-go').click();
+    await page.locator('.sr-brief-page').waitFor({ state: 'visible', timeout: 20000 });
+    await snap(page, `${id}-study-${sz}`, 'body');
+    await page.locator('.sr-brief-actions .sr-btn').click();
+    let first = true;
+    for (let i = 0; i < 40 && !(await page.locator('.sr-respage').isVisible()); i++) {
+      const card = page.locator('.sr-reencode');
+      if (await card.isVisible()) {
+        if (first) { await snap(page, `${id}-answer-${sz}`, 'body'); first = false; }
+        if (await card.locator('.sr-continue').isVisible()) await card.locator('.sr-continue').click();
+        await page.waitForTimeout(400);
+        continue;
+      }
+      if (i === 0) { await page.waitForTimeout(1200); await snap(page, `${id}-play-${sz}`, 'body'); }
+      await page.keyboard.press('Escape'); // SHOW ANSWER
+      await page.waitForTimeout(400);
+    }
+    await page.locator('.sr-respage').waitFor({ timeout: 20000 });
+    await snap(page, `${id}-results-${sz}`, 'body');
+  });
+}

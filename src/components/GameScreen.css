@@ -7588,3 +7588,6 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-go-mid > :last-child,
   .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }
+
+/* the MATCH card's TURN value is a FitText (the name scales to the row, never "MAINFRAME-MA…"): it takes the row's free width */
+.wb-status-row > .wb-status-v.fit-box { flex: 1 1 0; text-overflow: clip; }

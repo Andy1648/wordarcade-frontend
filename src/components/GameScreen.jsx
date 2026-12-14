@@ -3722,9 +3722,8 @@ function GameScreen({
                 </div>
                 <div className="wb-status-row">
                   <span className="wb-status-k">TURN</span>
-                  <span className="wb-status-v">
-                    {turnPlayer ? turnPlayer.name : '--'}
-                  </span>
+                  {/* dec12: a 15-letter bot name ("MAINFRAME-MABEL") ellipsised to "MAINFRAME-MA…" here: it scales to fit instead */}
+                  <FitText className="wb-status-v fit-end" translate="no">{turnPlayer ? turnPlayer.name : '--'}</FitText>
                 </div>
                 <div className="wb-status-row">
                   {/* C2: a COUNT, named like the ComboMeter beside it ("5 HITS") — "STREAK ×5" dressed it as a
