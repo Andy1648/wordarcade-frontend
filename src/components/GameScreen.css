@@ -7643,3 +7643,13 @@ html[data-beat='true'] .wb-belly {
    measures it once, and a layout that stacked only on a narrow card clipped MODE when the rail narrowed later */
 .wb-status-row--turn { flex-wrap: wrap; row-gap: 0; padding-inline: 3px; } /* 1024x768: 20 letters need every px for 11px */
 .wb-status-row--turn > .wb-status-turn.fit-box { flex: 1 1 100%; text-align: right; text-overflow: clip; letter-spacing: -0.04em; }
+
+/* LAPTOP FILL (dec14): the BLITZ results were a short band across the window (50-51% of the height at 1366x768 /
+   1536x864); the card reads 1.35x there and keeps inside the window's width. */
+@media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
+  .game-over-card.cb-over-card { zoom: 1.35; max-width: min(1300px, calc((100vw - 96px) / 1.35)); }
+  /* the empty USED WORDS placeholder is a caption: at the body size it wrapped to a line its one-line strip cut off (the
+     same fix as the 1800+ --wb-k block) */
+  .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
+  .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
+}

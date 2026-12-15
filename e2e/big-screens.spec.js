@@ -14,9 +14,10 @@ import { bootRoom, ME, SCREENS } from './support/screens.js';
 import { INGAME } from './support/ingameBoards.js';
 import { fitProblems } from './support/fitProblems.js';
 
-const SIZES = [[1920, 1080], [2560, 1440]];
+// dec14 round 4 (laptop fill): the two most common PC windows too - there the content takes >= 60% each way
+const SIZES = [[1366, 768], [1536, 864], [1920, 1080], [2560, 1440]];
 const MIN_W = 0.6;
-const MIN_H = 0.55;
+const minH = (w) => (w < 1800 ? 0.6 : 0.55);
 const S = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
 const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `p${i}` : 'e2e-player', name: i ? `FRIEND${i}` : 'WordWizard99', lives: 3 }));
 
@@ -107,6 +108,8 @@ for (const [w, h] of SIZES) {
   test.describe(`${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
     for (const p of PANELS) {
+      // Andy oct21: under the big-screen tiers the BLITZ pack picker stays the ordinary 660px card (blitz-pack-picker-fit)
+      if (p.name === 'blitz dialog' && w < 1800) continue;
       test(`${p.name} fills at least 60% of the width and 55% of the height`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.route('**/umami.is/**', (r) => r.abort());
@@ -115,7 +118,7 @@ for (const [w, h] of SIZES) {
         const m = await page.evaluate(ink, p.root);
         expect(m, `${p.root} on screen`).not.toBeNull();
         expect(m.frac, `${p.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
-        expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(MIN_H);
+        expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(minH(w));
         if (p.overlay) {
           expect(m.box.l, `${p.name} inside the left edge`).toBeGreaterThanOrEqual(-2);
           expect(m.box.t, `${p.name} inside the top edge`).toBeGreaterThanOrEqual(-2);
@@ -158,7 +161,7 @@ for (const [w, h] of SIZES) {
         const m = await page.evaluate(ink, g.root);
         expect(m, `${g.root} on screen`).not.toBeNull();
         expect(m.frac, `${g.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
-        expect(m.fracH, `${g.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(MIN_H);
+        expect(m.fracH, `${g.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(minH(w));
         expect(await page.evaluate(fitProblems, { rootSel: g.root, skip: INGAME_SKIP[g.name] || [], minFont: 13 }), g.name).toEqual([]);
       });
     }

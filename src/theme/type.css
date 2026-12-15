@@ -149,6 +149,17 @@
   :root .wr-roster { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } /* five seats on one row */
 }
 
+/* LAPTOP FILL (dec14, Andy: space filled, bigger content): at 1536x864 CHAIN sat in a band across 56% of the height and
+   WORD RACE in a 1270px box. From 1500x840 (and under the WIDE PC tier below) the solo board steps 1.3x (the WIDE PC
+   tier's step) and the race widens.
+   1366x768 already filled; 1280 and smaller are untouched. */
+@media (min-width: 1500px) and (min-height: 840px) and (max-width: 1699px) {
+  .solo-root { --solo-k: 1.3; }
+  /* the dial sets the board's height: it may take 54% of the short side here, not 46% */
+  :root .solo-root { --solo-hero: clamp(232px, 54vmin, calc(322px * var(--solo-k, 1))); }
+  :root .wr-root { width: min(1400px, 88vw); }
+}
+
 /* WIDE PC (dec12 fit sweep, Andy's own Chrome is 1920x743): the BIG tier above needs 1000px of height, so a wide window with
    a short viewport rendered CHAIN / FUSE / WORD RACE at their 1366 size - a 1270px board (66% of the width) with ~300px of
    empty screen either side - and even at 1920x1080 the BIG tier left them at 79% (solo) / 64% (race). From 1700px wide the

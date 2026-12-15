@@ -1900,3 +1900,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
      1366x768 the 4 HITS badge (10px out) clipped the field's corner by 2px */
   .solo-streak { left: calc(100% + 4px); }
 }
+
+/* LAPTOP FILL (dec14): the first-try run-over card was a 500px column at 29-34% of the width. It widens here, and
+   useFitCard grows it toward the window's height from 1340x740 too. */
+@media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
+  :root .solo-deathcard.is-bare { max-width: 740px; }
+}
