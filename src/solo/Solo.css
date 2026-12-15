@@ -826,7 +826,7 @@
   color: #2effe0;
 }
 .solo-chain-example .cx-arrow {
-  color: #6b5a86;
+  color: var(--k-dim, #9c90b4); /* dec14 contrast: #6b5a86 read 2.9:1 on the panel — the dim lilac is 6.2:1 */
 }
 .solo-firstrun-goal {
   /* was Bungee, below the 28px display floor: small UI text is a mono label */
