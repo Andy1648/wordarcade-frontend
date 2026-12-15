@@ -98,9 +98,6 @@ const snap = async (page, tag, rootSel, skip = []) => {
   const fit = (await page.evaluate(fitProblems, { rootSel, skip, minFont: MIN }))
     .filter((x) => !/^\.wobble-letter .* is on \.wobble-letter /.test(x))
     .filter((x) => !/^\.g ".*" is on \.g "/.test(x)) // a kerned word's own letters (the combo's ING)
-    // WORD BOMB's refused line sits IN the field it just cleared (dec14): only on an EMPTY field (its label is then the
-    // aria-label "Type a word…", never a typed value), and the field's placeholder is hidden under it
-    .filter((x) => !/^\.game-toast ".*" is on \.game-input "Type a word/.test(x))
     // the language rushes' HUD is ONE skewX(-6deg) strip: neighbouring cells' boxes overlap by tan 6deg x 65px, their drawn cells do not
     .filter((x) => !/^\.sr-hud-sound ".*" is on \.sr-hud-exit /.test(x))
     // the cover's language picker label is screen-reader only (1x1, clip-path inset 50%)

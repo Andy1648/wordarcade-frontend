@@ -83,15 +83,13 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1920, 1080], [1366, 768]]) {
         const c = document.querySelector('.game-combo');
         const vis = (e) => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && Number(s.opacity) > 0.15 && e.getBoundingClientRect().width > 0; };
         const toast = [...document.querySelectorAll('.game-toast.rejected')].filter(vis).map(box);
-        const q = (s) => { const e = document.querySelector(s); return e && box(e); };
-        return { combo: c && box(c), field: q('.game-input-row .game-input'), send: q('.game-send-btn'), skip: q('.game-skip-btn'), toast, innerH: innerHeight, innerW: innerWidth };
+        const row = document.querySelector('.game-input-row');
+        return { combo: c && box(c), row: row && box(row), toast, innerH: innerHeight, innerW: innerWidth };
       });
       const { innerH, innerW } = r;
       for (const t of r.toast) {
         if (hit(t, r.combo)) covers.push(`+${at}ms: the toast is on the combo`);
-        // dec14: the line sits IN the (just-cleared) field - never on SEND / SKIP, never out of the field onto the seats above it
-        if (hit(t, r.send) || hit(t, r.skip)) covers.push(`+${at}ms: the toast is on SEND / SKIP`);
-        if (r.field && (t.t < r.field.t - 4 || t.b > r.field.b + 4 || t.l < r.field.l - 4 || t.r > r.field.r + 4)) covers.push(`+${at}ms: the toast leaves the field`);
+        if (hit(t, r.row)) covers.push(`+${at}ms: the toast is on the typing row`);
         if (t.b > innerH - 2 || t.l < 0 || t.r > innerW) covers.push(`+${at}ms: the toast runs off the screen`);
         if (t.r - t.l > 780) covers.push(`+${at}ms: the toast is a ${Math.round(t.r - t.l)}px bar`);
       }
@@ -99,7 +97,7 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1920, 1080], [1366, 768]]) {
     }
     expect.soft(covers, `${sz}: the reject never covers the combo`).toEqual([]);
     await expect(page.locator('.game-toast.rejected')).toBeVisible();
-    // the toast sits in the empty field for its moment (small-laptop-game holds it off the seats with 8 players)
+    // the toast shows over the board for its moment (the seats / live feed under it are covered, not overlapped)
     expect.soft((await page.evaluate(fitProblems, { rootSel: '.game-stage', skip: ['.game-toast', '[class*="shard"]', '[class*="fling"]'] })).filter(kiss), `${sz} reject`).toEqual([]);
   });
 }

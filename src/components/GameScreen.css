@@ -7553,15 +7553,15 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .game-toast.rejected,
   .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
     /* dec14 (main red: 8 seats at 1024-1366 leave ~11px between the last seat row and the field, so a line ABOVE the field sat
-       on two seat names): the line sits IN THE FIELD's own space. The field is always empty while it shows (a reject clears the
-       draft; the first keystroke dismisses the line), so it covers nothing - not a seat, not a plate, not SEND / SKIP (the
-       246px the two buttons + gaps take at every PC size are kept clear). Click-through to the field under it. */
-    position: absolute; left: calc(50% - var(--wb-row-w) / 2 + 8px); right: auto; top: 50%; bottom: auto; margin: 0; z-index: 4;
-    box-sizing: border-box; width: max-content; max-width: calc(var(--wb-row-w) - 262px);
-    padding: 6px 16px; line-height: 1.15; text-align: center; pointer-events: none;
+       on two seat names; IN the field it sat on the typing box): the line sits in the row's LEFT GUTTER - the room the row's
+       max-width keeps each side for the payout receipt, which docks RIGHT - its right edge 10px off the field, centred on the row,
+       as wide as the gutter (it wraps to two lines). Off the seats, off the box, off SEND / SKIP. One absolutely placed element:
+       showing it changes no layout and restyles nothing else (wb-accept-restyle). */
+    position: absolute; left: auto; right: calc(50% + var(--wb-row-w) / 2 + 10px); top: 50%; bottom: auto; margin: 0; z-index: 4;
+    box-sizing: border-box; width: max-content; max-width: calc(50% - var(--wb-row-w) / 2 - 14px);
+    padding: 6px 10px; line-height: 1.15; text-align: center; text-wrap: balance; pointer-events: none;
     transform: translateY(-50%) rotate(-1deg);
   }
-  .game-stage--wb .wb-typing:has(> .game-toast.rejected) .game-input::placeholder { color: transparent; }
 }
 
 /* WORD BOMB late joiner (dec12 waiting-states pass): the WATCHING line heads the bottom bar, just above the field it will type into,
