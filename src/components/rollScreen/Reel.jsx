@@ -154,6 +154,9 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   const poolFull = poolR >= REEL_LEN;
   const fullPool = poolFull || spin != null;
   const inPool = (i) => fullPool || Math.abs(i - LAND_AT) <= poolR;
+  // ART ON DEMAND (dec16): at rest only the cells in the window draw their painted glyph; a spin draws them all (the
+  // ROLL button warmed the set, and RollScreen starts a spin only once its strip's art is decoded)
+  const artOn = (i) => spin != null || Math.abs(i - LAND_AT) <= VISIBLE_CELLS;
   const reg = (name) => (el) => { if (el) nodes.current[name] = el; };
 
   const anim = (el, frames, opts) => {
@@ -724,7 +727,7 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
                   >
                     {/* EPIC+ cells wear the rare-gear glow (GearFx): the passing cells a still aura, the landing cell breathes */}
                     {m && !inPool(i) ? null : m && GLOW_TIERS.has(m.tier) ? <GearFx tier={m.tier} scale={0.6} live={i === LAND_AT} /> : null}
-                    {m && inPool(i) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} /> : null}
+                    {m && inPool(i) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} art={artOn(i)} /> : null}
                   </div>
                 </div>
               );
