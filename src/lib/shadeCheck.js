@@ -33,7 +33,9 @@ export function initShadeCheck() {
   if (!ctx) return;
   const width = (fam) => { ctx.font = `${PX}px ${fam}`; return ctx.measureText(SAMPLE).width; };
   const check = () => {
-    const off = shadeMismatch(width("'Bungee', sans-serif"), width("'Bungee Shade', sans-serif"));
+    // a missing Bungee is caught by its face, not only by the width gap: a plain sans-serif fallback measured within 1.2%
+    // of Shade − 0.1em on the sample (dec16), so the width test alone let the extrude walk out from under the title
+    const off = !hasFace(width, 'Bungee') || shadeMismatch(width("'Bungee', sans-serif"), width("'Bungee Shade', sans-serif"));
     document.documentElement.toggleAttribute('data-shade-off', off);
     document.documentElement.toggleAttribute('data-lw-flat', !hasFace(width, 'Bungee Outline'));
   };
