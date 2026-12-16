@@ -17,7 +17,7 @@ import { rushSoundOn, setRushSound, syncRushSound } from './rushMute';
 
 // SOUND on/off (feat/french-rush-sound): a classroom of phones needs a way to go quiet. It JOINS this strip's
 // control end beside the way out (CLAUDE.md: no orphan fixed UI) and drives the arcade's own mute (rushMute.js).
-function SoundToggle() {
+export function SoundToggle({ className = '' }) {
   const [on, setOn] = useState(rushSoundOn);
   useEffect(() => {
     syncRushSound();
@@ -25,7 +25,7 @@ function SoundToggle() {
   return (
     <button
       type="button"
-      className={`sr-hud-sound${on ? '' : ' off'}`}
+      className={`sr-hud-sound${on ? '' : ' off'}${className ? ` ${className}` : ''}`}
       role="switch"
       aria-checked={on}
       aria-label="Sound"
