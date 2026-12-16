@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense
 import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
+import SoloStartCover from './components/soloStartCover/SoloStartCover.jsx';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
 // them (esp. the 4k-line GameScreen, which drags the whole share/result-card render
 // subtree with it) carves the majority of the app out of the initial JS chunk. They
@@ -265,6 +266,8 @@ const LAUNCH_INTENT = (() => {
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
 const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
+// the longest the solo cover may hide the room (App soloCover): a start that has not begun by then shows the room
+const SOLO_COVER_MAX_MS = 6000;
 
 // ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
 // LinkArrival screen says so over the menu until it shows up. Read once here, before anything tidies the address.
@@ -2254,6 +2257,19 @@ function App() {
   // PLAY SOLO's start: the vsBot split again - start_game once, the moment the roster is ready.
   // Armed by handlePlaySolo (below), cleared by goHome.
   const soloStartPendingRef = useRef(false);
+  // THE SOLO COVER (dec16 phone first-30s film): the room lobby flashed ~0.5 s between the title's PLAY and the 3-2-1.
+  // COSMETIC ONLY: the screen still renders off the live view (RoomScreen mounts underneath as before); SoloStartCover
+  // just sits on top while this is up and view is 'room'. Up from handlePlaySolo; down on game_started (view 'game'),
+  // a server error, goHome, or SOLO_COVER_MAX_MS - a start that stalls shows the real room, never a stuck cover.
+  const [soloCover, setSoloCover] = useState(false);
+  useEffect(() => {
+    if (soloCover && (view === 'game' || serverError)) setSoloCover(false);
+  }, [soloCover, view, serverError]);
+  useEffect(() => {
+    if (!soloCover) return undefined;
+    const t = setTimeout(() => setSoloCover(false), SOLO_COVER_MAX_MS);
+    return () => clearTimeout(t);
+  }, [soloCover]);
   useEffect(() => {
     if (!soloStartPendingRef.current) return;
     if (!cgRoomReady(room)) return; // human + bot seated
@@ -2343,6 +2359,7 @@ function App() {
 
   function goHome() {
     soloStartPendingRef.current = false; // a PLAY SOLO that never reached its start is abandoned
+    setSoloCover(false);
     // They are on their way to the menu: the "you have never seen the menu" pitch is spent,
     // for the rest of this session as well as (via taw.seenMenu) every later one.
     soloOfferRef.current = false;
@@ -2432,6 +2449,7 @@ function App() {
     send('set_difficulty', { difficultyKey: hasPlayedBefore() ? SOLO_RETURNING_PRESET : 'chill' });
     send('add_bot', { difficulty: 'medium' });
     soloStartPendingRef.current = true;
+    setSoloCover(true);
     track('solo_started', { mode: 'word-bomb' });
   }
 
@@ -3240,6 +3258,7 @@ function App() {
       {/* feat/reconnect — phase 1: RECONNECTING. The board stays mounted behind this; we're
           re-opening the socket (backoff) and trying to rejoin by code. No BACK-TO-MENU yet — give
           the blip a moment. Static (no idle spinner) per the animation budget. */}
+      {soloCover && view === 'room' && !serverError && <SoloStartCover />}
       {reconnect === 'trying' && (
         <div className="connlost-overlay" role="alertdialog" aria-label="Reconnecting">
           <div className="connlost-mascot">
