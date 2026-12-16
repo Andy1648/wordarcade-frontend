@@ -99,7 +99,7 @@ export default function KitPicker({ hero, kit, onKit }) {
                 {/* a two-word name (BOMB SQUAD) takes a second line instead of FitText shrinking it under 13px (dec12 shop pass) */}
                 {k.name.includes(' ')
                   ? <span className="skp-t-name is-wrap">{k.name}</span>
-                  : <FitText className="skp-t-name fit-center">{k.name}</FitText>}
+                  : <FitText className="skp-t-name fit-center" min={0.82}>{k.name}</FitText>}
                 {tag
                   ? <span className={`skp-t-chip is-${tag.toLowerCase()}`}>{tag}</span>
                   : <span className="skp-t-chip is-price"><KitIcon name="gems" size={16} shadow={1} extras={false} />{formatNum(k.price)}</span>}

@@ -7,7 +7,7 @@
 // oct28 (Andy "unecessarily cramped … reduced unecessary stuff"): the hero's tagline, CHANGE HERO and the YOUR HEROES
 // strip are gone — the HERO tab of CUSTOMIZE is the one place to pick. Lazy (its own chunk); pops in once, nothing loops.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { KitCloseButton } from '../kit/KitButton.jsx';
+import { KitCloseButton, KitBackButton } from '../kit/KitButton.jsx';
 import '../kit/tokens.css';
 import { createPortal } from 'react-dom';
 import { heroById, readMain, writeMain, BOMB } from '../../cast/cast.js';
@@ -102,7 +102,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
       <div ref={cardRef} className={`pf is-${view}`} role="dialog" aria-modal="true" aria-label="Your profile" data-testid="profile-popup"
         style={{ '--pf-c': h.color, '--pf-d': h.dark }} onClick={(e) => e.stopPropagation()}>
         <div className="pf-head">
-          {view !== 'profile' ? <button type="button" className="pf-back" onClick={() => setView('profile')} aria-label="Back to your profile">←<span className="pf-back-w"> PROFILE</span></button> : null}
+          {view !== 'profile' ? <KitBackButton label="PROFILE" className="pf-back" onClick={() => setView('profile')} ariaLabel="Back to your profile" /> : null}
           <span className="pf-title">{view === 'customize' ? 'CUSTOMIZE' : 'PROFILE'}</span>
           <KitCloseButton className="pf-x" onClick={onClose} ariaLabel="Close profile" />
         </div>

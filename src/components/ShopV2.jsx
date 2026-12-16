@@ -223,6 +223,16 @@ export default function ShopV2({ onBack }) {
   const buying = useRef(false);
   const spinRef = useRef(spin);
   spinRef.current = spin;
+  // the wheel hands focus BACK on close (dec15, keyboard-nav flake): whatever held it when the wheel opened (the spin card)
+  // gets it again — the wheel's own focused button unmounts, and focus fell to <body>
+  const spinOpener = useRef(null);
+  useEffect(() => {
+    if (spin) { spinOpener.current = document.activeElement; return; }
+    const el = spinOpener.current;
+    spinOpener.current = null;
+    if (el && el !== document.body && el.isConnected && typeof el.focus === 'function') el.focus();
+    else if (el !== null || document.activeElement === document.body) rootRef.current?.focus(); // nothing to go back to: the shop itself
+  }, [spin]);
   const [ladder, setLadder] = useState(false); // THE POWER LADDER popup (a tap on the plate)
   const ladderRef = useRef(ladder);
   ladderRef.current = ladder;
