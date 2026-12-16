@@ -46,6 +46,12 @@
 /* Google Fonts failed (lib/shadeCheck.js): Shade still loads (self-hosted) but the faces above it fell back — it steps
    aside rather than walk out from under the word */
 html[data-shade-off] .lw-shade { display: none; }
+/* Bungee Outline not there (lib/shadeCheck.js data-lw-flat — blocked Google Fonts, or before it loads): its fallback is a
+   SOLID font painted black on top of the fill, so the word read as a black blob. Flat instead: the accent fill keeps a
+   black keyline of its own; the outline and the sheen step aside. */
+html[data-lw-flat] .lw-outline,
+html[data-lw-flat] .lw-inline { display: none; }
+html[data-lw-flat] .lw-fill { -webkit-text-stroke: 0.06em #000; paint-order: stroke fill; }
 .lw-shade {
   font-family: 'Bungee Shade', 'Bungee', cursive;
   text-transform: uppercase;

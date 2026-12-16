@@ -10,6 +10,12 @@ import { useLayoutEffect } from 'react';
 
 const MIN = 0.85; // never below this: the 52px way-out pill stays a 44px touch target (and text at the type floor)
 const EDGE = 16; // the scrim's padding + the card's hard shadow
+// BIG SCREENS (dec14, Andy: space filled, bigger content): on a 1800x1000+ window the card GROWS too, to GROW_FILL of the
+// height (or of the width), up to GROW_MAX — it sat at 31% of a 1920x1080 screen. Laptops and phones are unchanged.
+const GROW_MIN_W = 1800;
+const GROW_MIN_H = 1000;
+const GROW_FILL = 0.88;
+const GROW_MAX = 2;
 
 export default function useFitCard(ref, active = true) {
   useLayoutEffect(() => {
@@ -22,9 +28,13 @@ export default function useFitCard(ref, active = true) {
       el.style.zoom = '';
       const h = el.offsetHeight; // natural height at zoom 1
       const avail = window.innerHeight - EDGE;
-      const next = h > avail ? Math.max(MIN, avail / h) : 1;
+      let next = h > avail ? Math.max(MIN, avail / h) : 1;
+      if (next === 1 && window.innerWidth >= GROW_MIN_W && window.innerHeight >= GROW_MIN_H && h) {
+        const w = el.offsetWidth;
+        next = Math.max(1, Math.min(GROW_MAX, (window.innerHeight * GROW_FILL) / h, w ? (window.innerWidth * GROW_FILL) / w : GROW_MAX));
+      }
       z = next;
-      el.style.zoom = z < 1 ? String(Math.floor(z * 1000) / 1000) : '';
+      el.style.zoom = z !== 1 ? String(Math.floor(z * 1000) / 1000) : '';
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(fit); };
     fit();

@@ -88,7 +88,9 @@ function pwaPlugin() {
     registerType: 'autoUpdate',
     // 'script-defer' (dec12 cold load): the default put a SYNC <script src=registerSW.js> in <head>, which held the
     // boot shell in <body> until it came back — a 0.6 s revalidation round trip on a slow link, every return visit.
-    injectRegister: 'script-defer',
+    // false (dec16): no registerSW.js at all - src/lib/swRegister.js registers from the app, and on a FIRST visit only once
+    // the app has settled (the precache's ~250 KB of mascot art no longer races the Word Bomb chunks on a slow link).
+    injectRegister: false,
     manifest: false, // keep the existing hand-authored public/manifest.json
     workbox: {
       // avif/webp ARE the mascot now, so they must precache alongside the png. <picture>
@@ -246,6 +248,24 @@ function stripHtmlCommentsPlugin() {
   }
 }
 
+// FIRST PAINT (dec16, perf/first-paint): the entry stylesheet no longer BLOCKS rendering. On a cold Fast 3G visit it held the
+// page white for ~1.9 s, though the only thing that paints before the JS is the boot shell, whose rules are inline in index.html.
+// The <link> keeps its place in <head> (so lazy chunks' sheets still come after it: the cascade is unchanged) and loads as
+// media=print, flipping to all on load, the same swap the Google Fonts link uses. main.jsx mounts React only once the sheet has
+// applied (window.__cssReady), so no screen ever renders unstyled. Build only: dev injects CSS through JS.
+export function asyncEntryCssPlugin() {
+  return {
+    name: 'async-entry-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => html.replace(/<link rel="stylesheet"( crossorigin)? href="(\/assets\/index-[^"]+\.css)">/, (_m, co, href) =>
+        '<script>__cssReady=new Promise(r=>{__cssDone=r;setTimeout(r,15e3)})</script>'
+        + `<link rel="stylesheet"${co || ''} href="${href}" media="print" onload="this.media='all';__cssDone()" onerror="__cssDone()">`),
+    },
+  }
+}
+
 export function pageMetaPlugin(defaultOutDir) {
   let outDir = defaultOutDir
   return {
@@ -311,6 +331,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       stripHtmlCommentsPlugin(),
+      asyncEntryCssPlugin(),
       react(),
       // Dev serves from public/, preview from the build output. `command` is 'serve' for BOTH
       // (vite preview resolves its config with command==='serve'), so it cannot tell them apart —
