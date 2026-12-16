@@ -299,3 +299,18 @@
   .sat-app .sr-root { font-size: clamp(var(--fs-body), 2.6vh, 20px); }
   .sat-app .sr-suspect-word { font-size: clamp(var(--fs-body), 2.7vh, 21px); }
 }
+/* SHORT PC RESULTS (dec14, 1093x614): the left column (stamp, tally, wins / XP / gems, the exits, the quest ribbon, the score
+   line) ran the page ~100px past its scroller once the corner cog kept its row (SatRush.css THE CORNER COG). The three
+   earnings print as ONE line (each its own inline block - a long wins figure wraps its neighbours under it, never clips)
+   and the exits print a step shorter; nothing is dropped. */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .sat-app .sr-respage > :is(.sr-winsline, .sr-xpline, .sr-gemsline) { display: inline-block; vertical-align: baseline; margin: 0 10px 6px; }
+  .sat-app .sr-respage .sr-results-actions { gap: 8px; }
+  .sat-app .sr-respage .sr-results-actions :is(.sr-btn, .try-mode-btn) { min-height: 44px; padding-block: 6px; }
+}
+/* ...and from 1000 to 1260px wide the page is a spread that reached the corner cog's column (16px in, 44px wide): it narrows
+   to keep the cog its own lane beside it (100vw - 150px: the cog, its 16px inset, the page's 10px shadow and a gap each side),
+   so the page keeps its full height (SatRush.css THE CORNER COG reserves a row under the page below 1000px only). */
+@media (min-width: 1000px) and (max-width: 1260px) {
+  .sat-app .sr-respage { width: min(1120px, calc(100vw - 150px)); }
+}
