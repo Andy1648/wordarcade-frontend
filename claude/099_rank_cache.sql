@@ -1,5 +1,6 @@
 -- 099_rank_cache.sql - the board is READ FROM A CACHE. SAME COLUMNS, SAME ORDER, SAME RANKS (at most a minute behind).
--- (NUMBER PENDING: 099 is the draft's guess - confirm with mission control before running.)
+-- BUILT ON 097_fast_board.sql (the last change to the board read path): 097 rewrote private.leaderboard_s2_all (092's
+-- real board); this file caches whatever that view says, so it is right whichever board 097 / 090 left.
 --
 -- WHY (dec15 outage: free NANO swapped ~800 MB, ~95% IOwait, Disk IO budget gone): the top query by time is
 --   GET leaderboard_s2?select=rank&id=eq.X   - 144 calls in 45 min of NIGHT traffic, mean 97 ms, MIN 85 ms.
