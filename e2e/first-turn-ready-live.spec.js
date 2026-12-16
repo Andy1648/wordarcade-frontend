@@ -38,9 +38,9 @@ async function player(browser, tag, { dropReady = false } = {}) {
     server.onMessage((m) => { log.push({ dir: 'in', t: typeOf(m), at: Date.now(), m }); ws.send(m); });
   });
   // the SLOW device: once armed, the GameScreen chunk is held until 3.5 s after START (a prefetch in the lobby waits too)
-  const slow = { armedAt: 0 };
-  await ctx.route(/\/assets\/GameScreen-[^/]+\.js$/, async (r) => {
-    while (!slow.armedAt || Date.now() < slow.armedAt + 3500) {
+  const slow = { armedAt: 0, holdMs: 3500 };
+  await ctx.route(/\/assets\/(GameScreen|WordRaceScreen)-[^/]+\.js$/, async (r) => {
+    while (!slow.armedAt || Date.now() < slow.armedAt + slow.holdMs) {
       if (!slow.armedAt && tag !== 'slow') break;
       await new Promise((res) => setTimeout(res, 100));
     }
@@ -52,6 +52,13 @@ async function player(browser, tag, { dropReady = false } = {}) {
       for (const k of ['taw.tut.pv10', 'taw.tut.keyTier', 'taw.tut.gems']) localStorage.setItem(k, '1');
     } catch { /* storage blocked */ }
     window.__TAW_NO_AUTONAME = true;
+    // WORD RACE: when did this page's race input first open, and did it ever show WAITING FOR RACERS
+    window.__ftr = { inputOpenAt: 0, sawWaiting: false };
+    setInterval(() => {
+      const i = document.querySelector('.wr-input');
+      if (i && !i.disabled && !window.__ftr.inputOpenAt) window.__ftr.inputOpenAt = Date.now();
+      if (document.querySelector('[data-testid=race-waiting]')) window.__ftr.sawWaiting = true;
+    }, 20);
   });
   const page = await ctx.newPage();
   page.errors = [];
@@ -59,13 +66,19 @@ async function player(browser, tag, { dropReady = false } = {}) {
   return { page, log, slow, ctx };
 }
 
-async function nameAndGo(page, name) {
+// WORD RACE has its own lobby (WordRaceLobby.jsx)
+const LOBBY = (mode) => (mode === 'word-race'
+  ? { room: '.wr-lobby', code: '.wr-code', chip: '.wr-roster li:not(.is-open)', start: '.wr-btn-go', started: 'race_start' }
+  : { room: '.room-wrap', code: '.room-code', chip: '.room-player-chip', start: '.room-start-btn', started: 'game_started' });
+
+async function nameAndGo(page, name, mode) {
   const field = page.getByRole('textbox', { name: 'YOUR NAME' });
-  const room = page.locator('.room-wrap');
+  const room = page.locator(LOBBY(mode).room);
   await Promise.race([field.waitFor({ timeout: 45000 }), room.waitFor({ timeout: 45000 })]);
   if (await field.isVisible()) {
     await field.fill(name);
-    await page.getByRole('button', { name: 'CONTINUE' }).click();
+    const go = page.getByRole('button', { name: /^(CONTINUE|JOIN)$/ });
+    if (await go.count()) await go.first().click(); else await field.press('Enter');
   }
   await room.waitFor({ timeout: 45000 });
 }
@@ -75,43 +88,60 @@ async function startTwo(host, guest, onArm, mode = 'word-bomb') {
   await host.page.goto('/?portal=1&season2=1');
   await menuReady(host.page);
   await openCreateRoom(host.page, mode);
-  await nameAndGo(host.page, 'HOSTFT');
-  const code = (await host.page.locator('.room-code').getAttribute('aria-label')).replace('Room code ', '').trim();
+  const L = LOBBY(mode);
+  await nameAndGo(host.page, 'HOSTFT', mode);
+  const code = (await host.page.locator(L.code).getAttribute('aria-label')).replace('Room code ', '').trim();
   await guest.page.goto(`/room/${code}?season2=1`);
-  await nameAndGo(guest.page, 'GUESTFT');
-  await expect(host.page.locator('.room-player-chip')).toHaveCount(2, { timeout: 20000 });
+  await nameAndGo(guest.page, 'GUESTFT', mode);
+  await expect.poll(() => host.page.locator(L.chip).count(), { timeout: 20000 }).toBeGreaterThanOrEqual(2);
   if (onArm) onArm();
-  await host.page.locator('.room-start-btn').click();
-  await expect.poll(() => host.log.find((f) => f.t === 'game_started'), { timeout: 20000 }).toBeTruthy();
-  // wait out the first tick (cap 8 s + 1 s tick + slack)
-  await expect.poll(() => host.log.find((f) => f.t === 'timer_tick'), { timeout: 20000 }).toBeTruthy();
+  // a private race lobby fills with bots and may auto-start first - either way the race starts
+  await host.page.locator(L.start).click({ timeout: 5000 }).catch(() => {});
+  await expect.poll(() => host.log.find((f) => f.t === L.started), { timeout: 20000 }).toBeTruthy();
+  expect(guest.log.find((f) => f.t === L.started), 'the guest is dealt into this game').toBeTruthy();
+  // wait out the clock's first sign (cap 8 s + 1 s tick + slack): a timer_tick, or Word Race's race_go
+  const clock = CLOCK[mode];
+  await expect.poll(() => host.log.find((f) => f.t === clock), { timeout: 20000 }).toBeTruthy();
   const at = (log, dir, t) => (log.find((f) => f.dir === dir && f.t === t) || {}).at;
   return {
-    started: at(host.log, 'in', 'game_started'),
-    firstTick: at(host.log, 'in', 'timer_tick'),
+    started: at(host.log, 'in', L.started),
+    firstTick: at(host.log, 'in', clock),
     guestReady: at(guest.log, 'out', 'client_ready'),
     hostReady: at(host.log, 'out', 'client_ready'),
-    firstTickPayload: JSON.parse(host.log.find((f) => f.t === 'timer_tick').m).payload,
+    firstTickPayload: JSON.parse(host.log.find((f) => f.t === clock).m).payload,
   };
 }
 
+const CLOCK = { 'word-bomb': 'timer_tick', 'category-blitz': 'timer_tick', 'word-race': 'race_go' };
 const RESULTS = [];
 test.afterAll(() => console.log('FIRST-TURN READY (ms after game_started):\n' + RESULTS.join('\n')));
 
 // dec16: Category Blitz round 1 holds its round clock the same way (its board sends client_ready after round 1's 3-2-1)
-for (const mode of ['word-bomb', 'category-blitz']) {
+for (const mode of ['word-bomb', 'category-blitz', 'word-race']) {
+  // the clock's first sign lands 1 s after the clock starts (a timer_tick) - Word Race's race_go IS the start
+  const LAG = mode === 'word-race' ? 0 : 1000;
   test.describe(mode, () => {
     test('a SLOW client gets its whole first turn / round: the clock waits for its client_ready', async ({ browser }) => {
       test.setTimeout(180000);
       const host = await player(browser, 'host');
       const guest = await player(browser, 'slow');
+      // WB / Blitz send ready after their 3 s 3-2-1, a racer the moment its board mounts: hold the race chunk longer so all land ~6 s
+      guest.slow.holdMs = mode === 'word-race' ? 6300 : 3500;
       const r = await startTwo(host, guest, () => { guest.slow.armedAt = Date.now(); }, mode);
-      RESULTS.push(`${mode} slow:    guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started} (${r.firstTickPayload.secondsRemaining}s left)`);
+      RESULTS.push(`${mode} slow:    guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started} (${mode === 'word-race' ? 'race_go' : r.firstTickPayload.secondsRemaining + 's left'})`);
       expect(r.guestReady - r.started, 'the slow client really was slow (past the old 3 s start)').toBeGreaterThan(4500);
       expect(r.guestReady - r.started, 'and still inside the 8 s cap, so its ready - not the cap - is what releases the clock').toBeLessThan(7500);
-      expect(r.firstTick, 'no tick before the slow client is live').toBeGreaterThan(r.guestReady);
-      expect(r.firstTick - r.guestReady, 'the clock starts the moment it is ready (first tick 1 s later)').toBeLessThan(1600);
-      expect(r.firstTick - r.started, 'released by the ready, well before the cap (cap = first tick at ~9 s)').toBeLessThan(8600);
+      expect(r.firstTick, 'no tick / go before the slow client is live').toBeGreaterThanOrEqual(r.guestReady);
+      expect(r.firstTick - r.guestReady, 'the clock starts the moment it is ready (first tick 1 s later)').toBeLessThan(600 + LAG);
+      expect(r.firstTick - r.started, 'released by the ready, well before the cap (cap = first tick at ~9 s)').toBeLessThan(7600 + LAG);
+      if (mode === 'word-race') {
+        // the FAST racer never had an open input the server would refuse: it waited (WAITING FOR RACERS) and opened on race_go
+        await expect.poll(() => host.page.evaluate(() => window.__ftr.inputOpenAt), { timeout: 5000 }).toBeGreaterThan(0);
+        const fast = await host.page.evaluate(() => window.__ftr);
+        RESULTS.push(`word-race fast racer: input opened +${fast.inputOpenAt - r.started} (race_go +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
+        expect(fast.inputOpenAt, 'the fast racer input opens only after race_go').toBeGreaterThanOrEqual(r.firstTick);
+        expect(fast.sawWaiting, 'and it showed WAITING FOR RACERS while held').toBe(true);
+      }
       for (const p of [host.page, guest.page]) expect(p.errors).toEqual([]);
       await host.ctx.close(); await guest.ctx.close();
     });
@@ -123,8 +153,17 @@ for (const mode of ['word-bomb', 'category-blitz']) {
       const r = await startTwo(host, guest, null, mode);
       RESULTS.push(`${mode} normal:  guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started}`);
       expect(r.guestReady && r.hostReady, 'both clients sent client_ready').toBeTruthy();
-      expect(r.firstTick - r.started).toBeGreaterThan(3800);
-      expect(r.firstTick - r.started).toBeLessThan(5000);
+      if (mode === 'word-race') {
+        // no hold: the input opens on race_go, which lands on the usual count - no WAITING flash, nothing opened early
+        await expect.poll(() => host.page.evaluate(() => window.__ftr.inputOpenAt), { timeout: 5000 }).toBeGreaterThan(0);
+        const fast = await host.page.evaluate(() => window.__ftr);
+        RESULTS.push(`word-race normal input: opened +${fast.inputOpenAt - r.started} (race_go +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
+        expect(fast.inputOpenAt).toBeGreaterThanOrEqual(r.firstTick);
+        expect(fast.inputOpenAt - r.firstTick).toBeLessThan(300);
+        expect(fast.sawWaiting).toBe(false);
+      }
+      expect(r.firstTick - r.started).toBeGreaterThan(2800 + LAG);
+      expect(r.firstTick - r.started).toBeLessThan(4000 + LAG);
       for (const p of [host.page, guest.page]) expect(p.errors).toEqual([]);
       await host.ctx.close(); await guest.ctx.close();
     });
@@ -135,8 +174,8 @@ for (const mode of ['word-bomb', 'category-blitz']) {
       const guest = await player(browser, 'old', { dropReady: true });
       const r = await startTwo(host, guest, null, mode);
       RESULTS.push(`${mode} missing: host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started}`);
-      expect(r.firstTick - r.started).toBeGreaterThan(8700);
-      expect(r.firstTick - r.started).toBeLessThan(9800);
+      expect(r.firstTick - r.started).toBeGreaterThan(7700 + LAG);
+      expect(r.firstTick - r.started).toBeLessThan(8800 + LAG);
       for (const p of [host.page, guest.page]) expect(p.errors).toEqual([]);
       await host.ctx.close(); await guest.ctx.close();
     });
