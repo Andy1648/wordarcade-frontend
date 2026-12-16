@@ -6105,6 +6105,13 @@ html[data-beat='true'] .cb-category-display {
   text-transform: uppercase;
   color: #000;
 }
+/* the fonts did not all arrive (lib/shadeCheck.js, school filters): the same steps LayeredWord takes — the extrude steps
+   aside when Bungee fell back, and without Bungee Outline the black "keyline" is a SOLID fallback over the fragment the
+   player has to type, so the fill draws flat with its own black keyline instead */
+html[data-shade-off] .wb-belly-shade { display: none; }
+html[data-lw-flat] .wb-belly-outline,
+html[data-lw-flat] .wb-belly-inline { display: none; }
+html[data-lw-flat] .wb-belly-fill { -webkit-text-stroke: 0.06em #000; paint-order: stroke fill; }
 
 /* =====================  WORD BOMB - POSTERISED VALUE BAND  ==================
    The solo vocabulary, carried over: one off-axis band cutting the board, a violet facet
