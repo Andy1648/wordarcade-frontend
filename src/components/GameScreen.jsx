@@ -1515,6 +1515,7 @@ function GameScreen({
   onSubmitAnswer,
   onSkipTurn,
   onTypingUpdate,
+  onClientReady,
   onLeave,
   onRematch,
   onPlayAgain,
@@ -1624,6 +1625,16 @@ function GameScreen({
   // (the server lists me in turn_update.spectators; I am not in players yet).
   const isLateJoiner = !!gameState && Array.isArray(gameState.spectators) && gameState.spectators.some((p) => p.id === myId);
   const inputEnabled = isMyTurn && !gameOver && !showCountdown;
+  // FIRST-TURN READY (dec16): tell the server this board is live (the 3-2-1 is over / skipped) once per game
+  // (gameNonce), so turn 1's clock waits for a slow device instead of burning its turn behind LOADING... The
+  // server caps the wait at 8 s; a spectator / live-join never holds anyone up, so it never sends.
+  const readySentRef = useRef(null);
+  useEffect(() => {
+    if (gameType !== 'word-bomb' || watchOnly || joinedLive || showCountdown || !gameState) return;
+    if (readySentRef.current === gameNonce) return;
+    readySentRef.current = gameNonce;
+    if (onClientReady) onClientReady();
+  }, [gameType, watchOnly, joinedLive, showCountdown, gameState, gameNonce, onClientReady]);
 
   // Drop focus into the input the moment the turn swings to us, so the
   // player can just start typing without clicking first.
