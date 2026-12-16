@@ -1690,6 +1690,13 @@ function GameScreen({
   // to replace. A callback ref re-runs the effect the moment the node attaches, and
   // again if it is ever remounted.
   const [wbStage, setWbStage] = useState(null);
+  // KEYBOARD AUDIT (dec14): while the Word Bomb results card is up, the board under it is INERT — Tab walked onto
+  // LEAVE and the sound button hidden under the card (a focus ring nobody could see). DOM property only, no state.
+  useEffect(() => {
+    if (!wbStage) return undefined;
+    wbStage.inert = !!gameOver;
+    return () => { wbStage.inert = false; };
+  }, [wbStage, gameOver]);
   // The primitives wbRailFit needs: the chrome around each rail card's list and the
   // height of one of its rows. Measured on mount/resize ONLY (and once more the first
   // time a card actually has a row to sample), so the per-word fit below is arithmetic
@@ -2737,8 +2744,8 @@ function GameScreen({
   const [, setGlossTick] = useState(0);
   // P9c: the list is pulled once the GAME is up (not only at game over) — PAUSE TO LEARN needs it mid-game, the moment
   // you blow up. Still lazy (the shared solo word chunk, usually already prefetched), never on the play path.
-  // GAME-START COLD PATH (dec13): not during the 3-2-1. The list is ~280 KB of word data plus a 50k-word Set build
-  // (~0.6 s of main thread at 4x CPU); loaded the moment the game came up, it ran under the countdown, whose 700 ms
+  // GAME-START COLD PATH (dec13): not during the 3-2-1. The list was ~280 KB of word data plus a 50k-word Set build
+  // (~0.6 s of main thread at 4x CPU; dec14: now only the recall split); loaded the moment the game came up, it ran under the countdown, whose 700 ms
   // steps are timers that wait behind it, so the first typeable frame waited too. It now starts once the countdown
   // is over, in an idle slot — still seconds before the first blow-up can use it (and if a blow-up beats it, the card
   // simply stays away, as it always has without the list).
@@ -2749,7 +2756,10 @@ function GameScreen({
     const go = () => {
       if (!live) return;
       Promise.all([
-        import('../solo/words.js').then((m) => m.loadSoloWords()),
+        // TYPING FEEL (dec14): only the RECALL list (rank order) — the one thing exampleContaining reads. It is the rarity
+        // index's own chunk (usually already here) and a split; loadSoloWords() also fetched the ~280 KB accept data and
+        // built a ~50k-word Set, ONE ~0.7 s task at 4x CPU that landed mid-typing (every key behind it waited).
+        import('../solo/words.recall.txt?raw').then((m) => ({ recall: (m.default || '').split(' ') })),
         loadGlossary(),
       ])
         .then(([d]) => { if (live) { setMissWords(d); setGlossTick((n) => n + 1); } })
