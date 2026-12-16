@@ -279,7 +279,7 @@
 /* ---- THE LAPTOP POSTER (dec16, mission control: "mostly empty paper" at 1093-1366). On the short-laptop spread (900+ wide,
    <= 820 tall) the page stayed the 920px poster - 64% of a 1366 window - with the clue at 3.1vh and DESCRIPTION / ALIASES
    and the suspects at the 16-19px field floor. On a 700+ tall laptop the page takes the width the corner controls leave it (90px a
-   side: the WINS pill and the settings cog keep their lanes), and the type grows with the window's height: the clue to ~27px at
+   side: the WINS pill and the settings cog keep their lanes), and the type grows with the window's height: the clue to ~32px at
    1366x768, the reveals and suspects to ~20px. The FIT LADDER (WordCard) still steps a too-long clue back down, so the
    longest clue never scrolls; 1280x551 (under 580px) keeps its own lane rule untouched. ---- */
 /* 700+ tall: the page widens and is as tall as the window leaves under the corner pills (it held 620px: 1366x768 left
@@ -292,8 +292,10 @@
   }
 }
 @media (min-width: 1000px) and (min-height: 580px) and (max-height: 820px) {
-  .sat-app .sr-sentence { font-size: clamp(var(--fs-body), min(3.5vh, 2.1vw), 30px); }
+  .sat-app .sr-sentence { font-size: clamp(var(--fs-body), min(4.2vh, 2.4vw), 34px); }
+  /* a clue too long for that steps back to the old spread size at fit-3, before fit-4's 16px floor */
+  .sat-app .sr-fields.fit-3 .sr-sentence { font-size: clamp(var(--fs-body), min(3.1vh, 1.9vw), 26px); }
   .sat-app .sr-gloss,
-  .sat-app .sr-root { font-size: clamp(16px, 2.6vh, 20px); }
-  .sat-app .sr-suspect-word { font-size: clamp(16px, 2.7vh, 21px); }
+  .sat-app .sr-root { font-size: clamp(var(--fs-body), 2.6vh, 20px); }
+  .sat-app .sr-suspect-word { font-size: clamp(var(--fs-body), 2.7vh, 21px); }
 }
