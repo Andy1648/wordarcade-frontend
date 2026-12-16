@@ -54,9 +54,12 @@ const card = (page) => page.locator('[data-testid="mark-roll-result"]');
 //   * THE RARE-GEAR GLOW (GearFx): an EPIC+ landed card's aura breath on the same kind of shared scheduler.
 // RUNNING only: a finished one-shot (the rarity sweep's fill-mode both) stays in getAnimations() but moves nothing.
 const REST_MOTION = '.mc-sheen, .gfx';
+// A CSS TRANSITION is not motion at rest: it is the pointer's own hover / press feedback (dec14 flake: closing the INDEX
+// leaves the pointer on the roll screen's BACK, whose :hover lift is a 200 ms transition — on a slow CI box still running
+// 200 ms later). A replayed reveal is an ANIMATION (WAAPI / keyframes); a transition can't loop.
 const rollUiAnims = (page) => page.evaluate((rest) => document.getAnimations().filter((a) => {
   const el = a.effect && a.effect.target;
-  return el && el.closest && el.closest('.rs-overlay') && a.playState === 'running'
+  return el && el.closest && el.closest('.rs-overlay') && a.playState === 'running' && !(a instanceof CSSTransition)
     && !(/^(mc-spin|mc-bob|mc-rock)$/.test(a.animationName || '') && a.effect.getTiming().iterations === Infinity)
     && !el.closest(rest);
 }).length, REST_MOTION);

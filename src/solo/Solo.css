@@ -826,7 +826,7 @@
   color: #2effe0;
 }
 .solo-chain-example .cx-arrow {
-  color: #6b5a86;
+  color: var(--k-dim, #9c90b4); /* dec14 contrast: #6b5a86 read 2.9:1 on the panel — the dim lilac is 6.2:1 */
 }
 .solo-firstrun-goal {
   /* was Bungee, below the 28px display floor: small UI text is a mono label */
@@ -1787,6 +1787,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 }
 @media (min-width: 820px) and (max-height: 560px) {
   :root .solo-deathcard { --dc-gap: 10px; }
+  /* dec15: the 24px scrim padding is overflow too — a season-2 CHAIN card that came within 24px of a 501px window's
+     edge FIT, yet the scrim scrolled 22-24px (e2e/solo-s2-fit 1163x501, ~1 in 3 on CI fonts). A short PC keeps 8px. */
+  .solo-over { padding: 8px; }
 }
 /* desktop: the way out pins to the card's top-left, the story centres in the room under it */
 @media (min-width: 820px) {
@@ -1894,4 +1897,10 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   /* the field now sits level with the ring's middle, so the streak badge beside the ring keeps the phones' 4px offset: at
      1366x768 the 4 HITS badge (10px out) clipped the field's corner by 2px */
   .solo-streak { left: calc(100% + 4px); }
+}
+
+/* KEYBOARD AUDIT (dec14): the typing field had outline:none and no focus style of its own. A flat
+   accent border (no glow) says "you're typing here" when focus arrives by keyboard. */
+.solo-input:focus-visible {
+  border-color: var(--solo-accent, #FFE94A);
 }
