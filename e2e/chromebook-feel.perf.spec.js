@@ -6,7 +6,7 @@
 //   * LONG FRAMES: the Long Animation Frames API (frames > 50 ms while typing), with their scripts and the style + layout
 //     time in each — what the frame was spent on.
 // Prints one [chromebook] line per mode (p50 / p95 / max / long frames) and, with CB_LOAF=1, the top long frames' scripts.
-// The `perf` project (one worker, own CI job). Gates are REGRESSION guards on CI hardware, not Andy's 50 ms (a 6x throttle
+// The `perf` project (one worker, own CI job). REPORT-ONLY unless CB_GATE=1; the guard is a REGRESSION guard on CI hardware, not Andy's 50 ms (a 6x throttle
 // on a CI runner is ~9x a dev box): local numbers are the record (PR / claude/chromebook-feel/).
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
@@ -116,6 +116,9 @@ async function measure(page, inputSel, text, { delay = 110 } = {}) {
   return { p50: all[Math.floor(all.length / 2)], p95: all[Math.floor(all.length * 0.95)], max: all[all.length - 1] || 0, slow: d.length, n, long: loaf.length, longMs: loaf.reduce((s, f) => s + f.d, 0), loaf, rx, trace };
 }
 
+// REPORT-ONLY by default: at 6x the same build's p95 spread 136-752 ms run to run on a loaded box (dec16), too wide for a
+// hard gate — e2e/input-latency.spec.js (4x) stays the gate. CB_GATE=1 turns the p95 guard on.
+const GATE = !!process.env.CB_GATE;
 const gate = () => (process.env.CI ? 400 : 250); // regression guard only (see header)
 const report = (mode, r) => {
   const { loaf, rx, trace, ...num } = r;
@@ -147,7 +150,7 @@ for (const [mode, url, sel, text] of [
     await page.waitForTimeout(2500);
     const r = await measure(page, sel, text);
     report(mode, r);
-    expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
+    if (GATE) expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
   });
 }
 
@@ -180,7 +183,7 @@ test(`SAT RUSH: key → paint at ${RATE}x CPU + Fast 3G (typing the real word)`,
   expect(target).toBeTruthy();
   const r = await measure(page, '.sr-keyinput', target.word.slice(0, -1));
   report('SAT RUSH', r);
-  expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
+  if (GATE) expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
 });
 
 test(`WORD BOMB: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page }) => {
@@ -201,7 +204,7 @@ test(`WORD BOMB: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page }) => {
   await page.waitForTimeout(5000);
   const r = await measure(page, '.game-input', 'strawberrystrong');
   report('WORD BOMB', r);
-  expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
+  if (GATE) expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
 });
 
 test(`CATEGORY BLITZ: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page }) => {
@@ -222,7 +225,7 @@ test(`CATEGORY BLITZ: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page })
   await page.waitForTimeout(4500);
   const r = await measure(page, '.game-input', 'losangeleslakers');
   report('BLITZ', r);
-  expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
+  if (GATE) expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
 });
 
 test(`LONGSHOT: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page }) => {
@@ -237,5 +240,5 @@ test(`LONGSHOT: key → paint at ${RATE}x CPU + Fast 3G`, async ({ page }) => {
   await page.waitForTimeout(2500);
   const r = await measure(page, '[data-testid=oddball-input]', 'pepperonipizza');
   report('LONGSHOT', r);
-  expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
+  if (GATE) expect.soft(r.p95, 'p95 regression guard').toBeLessThan(gate());
 });

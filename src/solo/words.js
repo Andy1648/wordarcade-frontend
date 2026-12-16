@@ -93,23 +93,31 @@ export function loadSoloAcceptExt() {
     // dec16 (Chromebook feel): WALKED in slices too, never split(' ') up front — splitting the ~1.7 MB string into 182k
     // strings was itself one 230-330 ms task at 6x CPU, landing mid-typing on a fresh CHAIN / FUSE run.
     const raw = acceptExtRaw;
-    const SLICE = 6000;
+    // A slice is a TIME budget, not a word count: 6000 words was 5 ms on a dev box but 100-350 ms at 6x CPU.
+    const BUDGET_MS = 6;
+    const clock = typeof performance !== 'undefined' ? performance : Date;
     let at = 0;
     const accept = cache.accept;
     const merge = accept instanceof AcceptSet; // a test may inject a plain Set (__setSoloWordsForTest)
+    const PART = 6000; // a part stays open across slices until it holds this many (few parts = a cheap has())
+    let part = null;
     while (at < raw.length) {
-      const part = new Set();
-      for (let k = 0; k < SLICE && at < raw.length; k++) {
+      const t0 = clock.now();
+      for (let k = 1; at < raw.length; k++) {
+        if ((k & 255) === 0 && clock.now() - t0 > BUDGET_MS) break;
         let sp = raw.indexOf(' ', at);
         if (sp < 0) sp = raw.length;
         if (sp > at) {
           const w = raw.slice(at, sp);
-          if (!accept.has(w)) (merge ? part : accept).add(w);
+          if (!merge) accept.add(w);
+          else if (!accept.has(w)) {
+            if (!part || part.size >= PART) accept.addPart((part = new Set()));
+            part.add(w);
+          }
           if (w.length > cache.maxAcceptLen) cache.maxAcceptLen = w.length;
         }
         at = sp + 1;
       }
-      if (merge) accept.addPart(part);
       if (at < raw.length) await new Promise((r) => setTimeout(r, 0));
     }
     extState = 'done';

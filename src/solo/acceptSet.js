@@ -18,7 +18,7 @@ export class AcceptSet {
     return this;
   }
   addPart(part) {
-    if (part.size) this.parts.push(part);
+    if (part && !this.parts.includes(part)) this.parts.push(part); // may still be filling (words.js merges in slices)
   }
   get size() {
     let n = this.base.size;
