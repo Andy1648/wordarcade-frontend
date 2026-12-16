@@ -10,7 +10,23 @@ import { loadProgress } from '../progress/xp';
 import { splashDismissed as evSplashDismissed } from '../lib/events.js';
 import { MenuXpBar, MenuXpFx } from './MenuXp';
 import { titleHeroSrc } from '../cast/mainFace.js';
-import PlayPlate from './playPlate/PlayPlate.jsx';
+import PlayPlate, { PLATE_SRC } from './playPlate/PlayPlate.jsx';
+
+// SPLASH ART EARLY (dec16 phone first-30s film): the splash's two images (your hero + the painted PLAY plate, ~24 KB) were
+// only requested when the splash mounted, so on Slow 4G it opened as a yellow burst and bare PLAY text and the art popped
+// in ~0.6 s later. App calls this at module load when the splash will show, so they download, low priority, under the
+// fuse loading screen and are cached by the time the splash paints. Fire-and-forget; a failed fetch just loads as before.
+export function prefetchSplashArt() {
+  if (typeof Image === 'undefined') return;
+  setTimeout(() => {
+    for (const src of [titleHeroSrc(), PLATE_SRC]) {
+      const img = new Image();
+      img.fetchPriority = 'low';
+      img.decoding = 'async';
+      img.src = src;
+    }
+  }, 0);
+}
 
 const TAGLINES = [
   // "TYPE FAST. DIE SLOW." intentionally lives in the post-dismiss intro card,

@@ -50,7 +50,7 @@ const CgArmScreen = lazyWithReload(() => import('./components/CgArmScreen'), 'Cg
 // The room-mode deep-link boot screen (/word-bomb/play, /category-blitz/play). Lazy like CgArmScreen:
 // it is off the default first-paint path (splash -> menu) and only a deep link ever mounts it.
 const DeepLandScreen = lazyWithReload(() => import('./components/DeepLandScreen'), 'DeepLandScreen');
-import SplashScreen from './components/SplashScreen';
+import SplashScreen, { prefetchSplashArt } from './components/SplashScreen';
 import TransitionIntro from './components/TransitionIntro';
 // Eager (not lazy): KnifeSplit must cover the menu on the FIRST frame after the
 // intro unmounts. As a lazy chunk, the Suspense gap while it downloaded left the
@@ -323,6 +323,8 @@ const SEEN_MENU_AT_BOOT = hasSeenMenu();
 // Read once at module load, alongside the flags above. The flag is written when
 // the intro finishes on a first visit (handleIntroComplete).
 const SEEN_INTRO = hasSeenIntro();
+// the splash's art downloads under the loading screen, so the splash opens whole (dec16 phone first-30s)
+if (!SKIP_INTRO && !SEEN_INTRO) prefetchSplashArt();
 // A fresh session (30+ min of absence, so the intro replays) is a new session for the permanent
 // record: count it and stamp firstPlayed once. Guarded internally; runs once per page load.
 if (!SEEN_INTRO) noteSession();
@@ -2605,6 +2607,8 @@ function App() {
     onRerollCategory: useStableEvent(handleRerollCategory),
     onSpectatorReaction: useStableEvent(handleSpectatorReaction),
     onShake: useStableEvent(triggerShake),
+    // FIRST-TURN READY (dec16): one send, no handler - the server holds Word Bomb turn 1's clock for it (capped at 8 s).
+    onClientReady: useStableEvent(() => send('client_ready', {})),
   };
   const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
   const gameAudioSlot = useMemo(() => (
@@ -2807,6 +2811,7 @@ function App() {
         onSubmitAnswer={gs.onSubmitAnswer}
         onSkipTurn={gs.onSkipTurn}
         onTypingUpdate={gs.onTypingUpdate}
+        onClientReady={gs.onClientReady}
         onLeave={gs.onLeave}
         onRematch={gs.onRematch}
         onPlayAgain={gs.onPlayAgain}
