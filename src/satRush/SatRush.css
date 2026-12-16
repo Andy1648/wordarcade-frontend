@@ -3694,6 +3694,20 @@ body:has(.sr-app) .wpm-hud {
   .sr-respage .sr-dead { margin-bottom: 0; }
 }
 
+/* NO SCROLL ON A PHONE (dec16): SAT LINEUP's six suspects stood 178px in the 184px the 390x844 poster leaves them (the
+   list scrolled by a few px). The chip's own block padding goes: the 44px button inside is still the thumb target. */
+@media (max-width: 480px) {
+  .sr-app:not(.fr-app) .sr-lineup-grid { gap: 5px; }
+  .sr-app:not(.fr-app) .sr-suspect { padding-block: 0; }
+}
+/* ...and on a LINEUP card the REWARD footer takes the short-phone form (label dropped, the multiplier at h2): its ~40px go
+   to the choices, which a long word's second slot row had already squeezed (8 language-rush CHOICES at 390x844) */
+@media (max-width: 520px) {
+  .sr-card.lineup .sr-reward { margin-top: 6px; padding-top: 6px; }
+  .sr-card.lineup .sr-reward-label { display: none; }
+  .sr-card.lineup .sr-mult { font-size: max(32px, var(--fs-h2)); }
+}
+
 /* THE CORNER COG ON THE RESULTS (dec14 corner-chrome sweep): the app's sound cog (AudioControls .audio-ctrl - fixed, 44px, 16px
    in from the bottom-right) sat on the case file's corner at 1093x614 and on the case-file rows as a phone scrolled. Where the
    page reaches the cog's column (a ~1112px spread + its shadow: under ~1260px wide) the results scroller keeps the cog's row as

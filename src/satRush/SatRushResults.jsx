@@ -29,6 +29,7 @@ import { rushLang } from './rushLang';
 import { copyText } from '../share/copyText.js';
 import { SoundToggle } from './Hud';
 import { capToWholeLines } from './wholeLineCap';
+import { preloadMode } from '../lib/modePreload';
 
 const C = JUICE.CELEBRATION;
 
@@ -82,6 +83,11 @@ function CaseFileRow({ c, outcomes, mastery = null, speak }) {
 export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, onChangeSetup = null, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
   // a pack's own words for this page (FRENCH RUSH: TERMINÉ / correct / missed / your words …)
   const RU = (ui && ui.results) || null;
+  // THE NEXT GAME LOADS WHILE THE CASE FILE IS READ (dec16 second-game film): MENU -> the title's PLAY is Word Bomb, whose
+  // screens (GameScreen ~60 KB + RoomScreen) only started downloading when the menu mounted - 2.7 s at Fast 3G, so the
+  // PLAY tap waited on them. Starting them here hides that behind the reading. Arcade SAT only (economy): the language
+  // rushes exit to their own cover, never the arcade menu. preloadMode is once per page and never throws.
+  useEffect(() => { if (economy) preloadMode('word-bomb'); }, [economy]);
   const speak = !!(ui && ui.stamps); // FRENCH RUSH reads words aloud (its pack has its own stamps)
   const [copied, setCopied] = useState(false);
   // a copy that FAILED (no clipboard, denied): the text shows, selected, for Ctrl+C — never a fake "Copied!" (dec12)
