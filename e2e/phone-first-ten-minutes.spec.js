@@ -52,6 +52,37 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
     let n = 0;
     const shot = async (name) => { n += 1; if (dir) await page.screenshot({ path: `${dir}/${String(n).padStart(2, '0')}-${name}.png` }); };
     const settle = (ms = 900) => page.waitForTimeout(ms);
+    // wait out every FINITE animation inside `sel` (a seat slamming in over START), then until the `still` boxes hold
+    // their place for 20 frames (the room re-lays out once after the keyboard's height comes back: the seat list sat 89px
+    // lower and 56px shorter for a beat, its YOU seat over START). Never a fixed sleep (dec14 fix/room-seat-settle). Capped.
+    const settleAnims = (sel, timeout = 4000, still = ['.room-players-list', '.room-start-btn']) => page.evaluate(async ([s, t, keep]) => {
+      const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await raf(); // a seat mounted by the last message starts its animation a frame later
+      const end = performance.now() + t;
+      for (;;) {
+        const root = document.querySelector(s);
+        if (!root) return;
+        const run = root.getAnimations({ subtree: true }).filter((a) => {
+          if (a.playState !== 'running' && a.playState !== 'pending') return false;
+          const tm = a.effect && a.effect.getComputedTiming();
+          return tm && tm.iterations !== Infinity && tm.endTime !== Infinity;
+        });
+        const left = end - performance.now();
+        if (left <= 0) return;
+        if (!run.length) break;
+        await Promise.race([Promise.allSettled(run.map((a) => a.finished)), new Promise((r) => setTimeout(r, left))]);
+        await raf();
+      }
+      const at = () => keep.map((k) => { const e = document.querySelector(k); if (!e) return ''; const b = e.getBoundingClientRect(); return `${Math.round(b.top)},${Math.round(b.height)}`; }).join('|');
+      let last = at();
+      let same = 0;
+      while (same < 20 && performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        const now = at();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    }, [sel, timeout, still]);
     /** A finger: the centre of the thing, and the thing must be what is under it (no dead / stolen tap). */
     const tap = async (loc, what) => {
       await expect(loc, `${what} on screen`).toBeVisible();
@@ -218,7 +249,8 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
     await tap(page.locator('.room-addbot-btn'), 'ADD BOT');
     await tap(page.locator('.room-addbot-diff').first(), 'bot difficulty');
     await expect.poll(() => g.sent.includes('add_bot')).toBe(true);
-    await settle(800);
+    await expect.poll(() => page.locator('.room-players-list > .room-player-slot:not(.room-seat-open)').count()).toBeGreaterThanOrEqual(2);
+    await settleAnims('.room-box');
     expect(await defects(page, '.room-box'), 'room').toEqual([]);
     expect(await smallTargets(page, '.room-box'), 'room targets').toEqual([]);
     await shot('room');
@@ -226,7 +258,9 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
     for (const n of [2, 4, 8]) {
       while (g.players.length < n) g.players.push({ id: `p${g.players.length}`, name: `XX_SPEEDDEMON_${g.players.length}`, lives: 3, isBot: g.players.length % 2 === 1, botDifficulty: 'easy' });
       g.push('room_update', { code: 'FRST', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: g.players });
-      await settle(700);
+      // every seat is in, then every seat has finished slamming in (dec14: a fixed 700 ms measured one mid-slam)
+      await expect.poll(() => page.locator('.room-players-list > .room-player-slot:not(.room-seat-open)').count()).toBe(n);
+      await settleAnims('.room-box');
       const fit = await page.evaluate(() => {
         const list = document.querySelector('.room-players-list').getBoundingClientRect();
         const seats = [...document.querySelectorAll('.room-players-list > .room-player-slot:not(.room-seat-open)')].map((e) => e.getBoundingClientRect());
