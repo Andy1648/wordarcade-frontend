@@ -41,6 +41,7 @@ import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
 import { installChunkReloadGuard, isStaleChunkError } from './lib/chunkReload'
 import { installSwUpdateReload } from './lib/swUpdate'
+import { registerSwWhenSettled } from './lib/swRegister'
 import { firstVisit, refreshSessionProps } from './lib/events'
 import { loadProgress, getRebirths, progressOf } from './progress/xp'
 import { migrateEconomyV11 } from './progress/econMigrate'
@@ -87,6 +88,8 @@ try {
 // A service worker that just updated is still showing the previous deploy — reload onto the new one at once
 // (anywhere that is not a round in progress), and ask for a new worker whenever the tab comes back. See lib/swUpdate.js.
 try { installSwUpdateReload() } catch { /* never block startup */ }
+// dec16: the worker registers here (vite-plugin-pwa injects nothing) - a first visit waits for the app to settle
+if (import.meta.env.PROD) { try { registerSwWhenSettled() } catch { /* never block startup */ } }
 
 // Apply the persisted menu theme BEFORE React mounts, so the first paint is already in the
 // player's palette (no default-then-swap flash). Guarded internally; a blocked store → default.
@@ -253,6 +256,9 @@ if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   // off — AFTER the season install (its gem key mapping) and BEFORE the first render reads a gear. Never blocks startup.
   // nov2 (Andy: "dont want win fx or sound"): WIN FX + SOUND PACKS retired once per save — paid ones refunded in gems
   const boot = () => { try { migrateRollSave() } catch { /* never block startup */ } try { retireCosmetics() } catch { /* never block startup */ } renderApp() }
-  if (SEASON2) import('./progress/v3/installUi.jsx').then(boot, boot)
-  else boot()
+  // FIRST PAINT (dec16): the entry stylesheet loads without blocking the boot shell (vite.config.js asyncEntryCssPlugin); React
+  // waits for it so no screen mounts unstyled. Dev has no such promise and renders at once.
+  const cssReady = window.__cssReady || Promise.resolve()
+  if (SEASON2) Promise.all([import('./progress/v3/installUi.jsx'), cssReady]).then(boot, boot)
+  else cssReady.then(boot, boot)
 }

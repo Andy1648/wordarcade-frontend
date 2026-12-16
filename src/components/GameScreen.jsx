@@ -4624,7 +4624,12 @@ function CategoryBlitzScreen({
   // Reduced motion for the word landing below — read once, same test the Word Bomb screen uses.
   const goReduce =
     reduceMotion();
-  const [draft, setDraft] = useState('');
+  // dec16 (Chromebook feel): the draft lives in the same tiny store Word Bomb uses (createDraftStore), not this
+  // screen's state — a keystroke re-rendered all ~1000 lines of it (p95 552 ms at 6x CPU); now only the input does.
+  const cbDraftRef = useRef(null);
+  if (!cbDraftRef.current) cbDraftRef.current = createDraftStore();
+  const cbDraft = cbDraftRef.current;
+  const setDraft = cbDraft.set;
   const inputRef = useRef(null);
   // Countdown replays at the start of every NEW round (and the first one).
   const [showCountdown, setShowCountdown] = useState(false);
@@ -4858,7 +4863,7 @@ function CategoryBlitzScreen({
   }, [cbLanding && cbLanding.key, cbShowsLanding, goReduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function submit() {
-    const answer = draft.trim();
+    const answer = cbDraft.get().trim();
     if (!answer || !roundActive || showCountdown) return;
     cbSubmitTimerRef.current = timerSeconds; // snapshot the round clock at submit
     cbSubmitWordRef.current = answer; // capture for the per-letter feedback
@@ -5411,16 +5416,16 @@ function CategoryBlitzScreen({
               <div className="game-watch-bar" data-testid="watch-bar">YOU&apos;RE WATCHING · A SEAT OPENS IF THEY REMATCH</div>
             ) : (
               <>
-                <input
-                  ref={inputRef}
+                <DraftInput
+                  store={cbDraft}
+                  inputRef={inputRef}
                   className={`game-input${checkingAnswer ? ' cb-checking' : ''}`}
                   type="text"
-                  value={draft}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    noteTypedLetters(draft, value, 'category-blitz'); // v11: LETTERS fill the bar (batched)
+                  onDraftChange={(value) => {
+                    const prev = cbDraft.get();
+                    noteTypedLetters(prev, value, 'category-blitz'); // v11: LETTERS fill the bar (batched)
                     // Soft key tick on actual character entry (parity with Word Bomb).
-                    if (value.length > draft.length) sound.keystroke();
+                    if (value.length > prev.length) sound.keystroke();
                     setDraft(value);
                   }}
                   onKeyDown={handleKeyDown}
