@@ -3687,3 +3687,13 @@ body:has(.sr-app) .wpm-hud {
   .sr-respage .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
   .sr-respage .sr-dead { margin-bottom: 0; }
 }
+
+/* THE CORNER COG ON THE RESULTS (dec14 corner-chrome sweep): the app's sound cog (AudioControls .audio-ctrl - fixed, 44px, 16px
+   in from the bottom-right) sat on the case file's corner at 1093x614 and on the case-file rows as a phone scrolled. Where the
+   page reaches the cog's column (a ~1112px spread + its shadow: under ~1260px wide) the results scroller keeps the cog's row as
+   a transparent BOTTOM BORDER (a one-column page, under 1000px) - a border is outside the scroll area, so nothing ever scrolls under the cog (the brief page's
+   --sr-cog-room, for a scroller). SAT only: the language rushes have no corner cog. */
+@media (max-width: 999px) {
+  .sat-app .sr-results { border-bottom: 76px solid transparent; }
+}
+/* from 1000px the page is a two-column spread and it gives the cog a LANE instead (SatRushPlay.css: 1000-1260px it narrows) */
