@@ -216,7 +216,7 @@
   text-transform: uppercase;
   color: #d9c8ff;
 }
-.mr-empty.is-loading { opacity: 0.5; }
+.mr-empty.is-loading { color: #b6a6d6; }
 .mr-create {
   min-height: 44px;
   padding: 0 10px;
@@ -226,6 +226,9 @@
   border: 3px solid #b8206e;
 }
 .mr-create:disabled { cursor: default; }
+/* dec16: still waiting on the first list reads PENDING with solid muted ink, never a fade (a 0.5 fade sank the line under
+   4.5:1 on every theme — e2e/theme-contrast) */
+.mr-empty.is-loading .mr-create { color: #d9c8ff; background: #2a1450; border-color: #5a1499; box-shadow: none; }
 
 /* CHIP: "N OPEN" — joins the phone's LV row / the narrow desktop's footer cluster; opens the JOIN ROOM screen */
 .mr-chip {
