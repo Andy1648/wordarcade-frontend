@@ -10,3 +10,8 @@
   font: 400 var(--fs-k26) 'Bungee', sans-serif; line-height: 1; color: #fff; white-space: nowrap;
   -webkit-text-stroke: 5px #000; paint-order: stroke fill;
 }
+
+/* dec12 cosmetics pass: the try-on's small framed card (~95px) drew MVP HYPE at 11.7px — a small card shows HYPE */
+.fc { container-type: inline-size; }
+.fc .hn-s { display: none; }
+@container (max-width: 170px) { .fc-name .hn-l { display: none; } .fc-name .hn-s { display: inline; } }
