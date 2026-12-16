@@ -72,16 +72,25 @@ try { installChunkReloadGuard() } catch { /* never block startup */ }
 // Before the first render, so every art slot's load event is seen (lib/artLoad.js).
 try { installArtLoad() } catch { /* never block startup */ }
 try { loadFocusManager() } catch { /* never block startup */ } // popups: focus in, Tab stays, focus back (a11y; lazy chunk)
-// The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on the first field focus on a touch
-// screen so none of it is in the first paint. The boot height goes with it: by then the keyboard may already be up.
+// The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on a touch screen's FIRST TOUCH (the
+// splash tap) or first field focus, whichever comes first, so none of it is in the first paint. The boot height goes with it.
+// FIRST TOUCH (dec16 phone first-30s film): loaded on the field focus alone, the ~1.3 KB chunk was a Slow 4G round trip behind
+// the keyboard on a player's very first turn - the board painted squeezed under the keyboard, then snapped compact ~0.6 s later.
+// The watcher only acts while a field has focus, so installing it a little early changes nothing else.
 try {
   if (matchMedia('(pointer: coarse)').matches) {
     const vh = innerHeight
-    addEventListener('focusin', function kb(e) {
-      if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return
-      removeEventListener('focusin', kb)
+    let started = false
+    const load = () => {
+      if (started) return
+      started = true
+      removeEventListener('focusin', onFocus)
+      removeEventListener('pointerdown', load, true)
       import('./lib/viewportKeyboardLoad').then((m) => m.default(vh), () => {})
-    })
+    }
+    const onFocus = (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) load() }
+    addEventListener('focusin', onFocus)
+    addEventListener('pointerdown', load, { capture: true, passive: true })
   }
 } catch { /* never block startup */ }
 // A service worker that just updated is still showing the previous deploy — reload onto the new one at once
