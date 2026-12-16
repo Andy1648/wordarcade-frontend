@@ -3002,7 +3002,9 @@ function GameScreen({
   const title = isCategory ? 'CATEGORY BLITZ' : 'WORD BOMB';
   const promptLabel = isCategory
     ? 'NAME SOMETHING IN THIS CATEGORY'
-    : 'TYPE A WORD CONTAINING';
+    : watchOnly
+      ? 'A WORD CONTAINING' // dec14: a WATCHER is told what the seat on the clock needs, never told to type
+      : 'TYPE A WORD CONTAINING';
   const promptValue = isCategory
     ? categoryRaw.toUpperCase() || '—'
     : combo || '—';
@@ -3416,7 +3418,9 @@ function GameScreen({
                   ROOM <b>{roomCode}</b>
                 </span>
               )}
-              {audioSlot}
+              {/* the results card covers this header and carries the sound control in its own corner cluster (ResultsCard
+                  cornerSlot) - one control on screen, never a second one hidden under the card */}
+              {gameOver ? null : audioSlot}
               <button className="game-leave-btn" onClick={onLeave}>
                 LEAVE
               </button>
@@ -4187,6 +4191,7 @@ function GameScreen({
                 gemsSince={gemsSince}
                 table={table}
                 seatHeroes={seatHeroes}
+                cornerSlot={audioSlot}
                 learn={!iWon && missedWord ? (
                   // PAUSE TO LEARN (loss only): a word that WOULD have worked for the fragment you could not fill.
                   <MissedWordHold key={`wb-miss-${missedWord}`} word={missedWord} gloss={glossFor(missedWord)} prompt={missCombo} promptLabel="A WORD CONTAINING" />
