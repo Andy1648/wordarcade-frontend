@@ -7,7 +7,7 @@
 }
 .pf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .pf-title { font: 400 var(--fs-k32) 'Bungee', sans-serif; color: #FFE94A; -webkit-text-stroke: 4px #000; paint-order: stroke fill; text-shadow: 3px 3px 0 #000; }
-.pf-x, .pf-back {
+.pf-x {
   min-width: 44px; height: 44px; padding: 0 12px; cursor: pointer; font: 400 var(--fs-k16) 'Bungee', sans-serif; color: #fff;
   background: #3a2160; border: 3px solid #000; border-radius: 8px; box-shadow: 3px 3px 0 #000;
 }
@@ -234,3 +234,10 @@
   .pf .pc-badges { grid-template-columns: repeat(3, 64px); }
   .pf .pc-bio .pc-bio-t { font-size: var(--fs-k18); }
 }
+
+/* dec12 cosmetics pass: CUSTOMIZE's back is the kit back (KitBackButton, 804) — the old "← PROFILE" pill was the last
+   hand-made back in the profile; this only places it */
+.pf-head button.kb.kb--back.pf-back:not(#kb-host) { --kb-back-h: 44px; } /* the head row stays 44px (the hero preview fits) */
+/* a phone profile wearing a FRAME: the framed card (170 wide, a frame is taller than the bare hero) ran a full account
+   72px past the card at 390x844 — on a phone that is not short the framed card is 136 wide */
+@media (max-width: 760px) and (max-height: 900px) { .pf-left .pf-card { width: 120px; } }
