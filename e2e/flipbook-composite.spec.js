@@ -87,6 +87,10 @@ test('the climb hero flipbook: one transform animation, every frame the same pic
   expect(r.filter((a) => /cast-/.test(a.cls)), 'one finite transform animation on the strip').toEqual([{ cls: 'cast-strip', props: 'transform', inf: false }]);
   // hold the strip on each frame, then draw that frame the OLD way (alone, stacked on the box) and compare the pixels
   await host.evaluate((h) => Promise.all([...h.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))));
+  // HOLD THE STRIP: the flipbook re-arms its play every cycle + rest, and a play that starts between our hold and the screenshot
+  // (whose animations:'disabled' jumps a finite animation to its END, frame 0) compared frame 0 to frame k — 247/255 off (dec14
+  // flake, ~1 in 5 runs). From here no new play starts: kitPlay catches a refused animate() and leaves the strip where we put it.
+  await host.evaluate((h) => { h.querySelector('.cast-strip').animate = () => { throw new Error('held for the frame check'); }; });
   for (let k = 0; k < 12; k++) {
     await host.evaluate((h, k) => {
       const s = h.querySelector('.cast-strip');
