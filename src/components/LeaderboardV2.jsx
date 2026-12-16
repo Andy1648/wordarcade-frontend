@@ -523,8 +523,11 @@ export default function LeaderboardV2({ onBack }) {
   // a phone's header columns are 70px / 52px: the '+' ran REBIRTHS into LEVELS ("+REBIRTHS+LEVELS", audit 2); the row numbers
   // already read +R / +12
   const plus = gains && !narrow ? '+' : '';
-  const hR = wk ? `${plus}REBIRTHS` : 'REBIRTHS';
-  const hL = wk ? (gains ? `${plus}LEVELS` : 'WORDS') : 'LEVELS';
+  // dec15 prod audit: the phone's number columns went to 62px / 48px (the name's width), and "REBIRTHS" alone fills 62px
+  // of mono — the two heads ran together again ("REBIRTHSLEVELS" at 390). A phone uses the board's own shorthand, the
+  // R / LV the ALL TIME chip already spells (★ → R → LV).
+  const hR = narrow ? 'R' : wk ? `${plus}REBIRTHS` : 'REBIRTHS';
+  const hL = wk ? (gains ? (narrow ? 'LV' : `${plus}LEVELS`) : 'WORDS') : narrow ? 'LV' : 'LEVELS';
   // TOP n% (Andy oct17) rides the PLAYER column head, not YOUR row (Andy oct19: in the row it sat on your REBIRTHS — the
   // name line has no width to spare at any size, and on a phone the chase line is already cut)
   const myPct = !wk && meRow ? topPercent(meRow.rank, data.total) : null;
@@ -577,19 +580,9 @@ export default function LeaderboardV2({ onBack }) {
       kitPlay(mySeal, SLAM, { duration: 620, delay: at, easing: 'cubic-bezier(.25,1.2,.4,1)', fill: 'backwards' });
       kitPlay(root.querySelector('.lb2-new-tier'), TAG_IN, { duration: 320, delay: at + 300, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' });
     }
-    // TOP 20: open the scroll list on YOUR row (one layout read when the data lands — never per frame)
+    // (the list opens on YOUR row in its own effect below — placeOnMe)
     const sc = scrollRef.current;
     const meEl = sc && sc.querySelector('.lb2-row.is-me');
-    // (YOUR row is sticky, so its own offsetTop is where it is STUCK: its place in the list is where the row before it ends)
-    const before = meEl && meEl.previousElementSibling;
-    const meTop = before ? before.offsetTop + before.offsetHeight : 0;
-    if (sc && meEl) {
-      // ...then back up to the start of the row (or cut line) there, so the list's top edge never shows a sliver of a row
-      const want = Math.max(0, meTop - (sc.clientHeight - meEl.offsetHeight) / 2);
-      let top = 0;
-      for (const el of sc.children) { if (el === meEl || el.offsetTop > want) break; top = el.offsetTop; }
-      sc.scrollTop = top;
-    }
     // THE CLIMB (Andy oct14 "climb animation when passing someone"): you moved up N since your last look → your row
     // starts where you WERE (N rows lower) and slides up past the players you overtook, who each drop one slot. One
     // finite transform one-shot after the list lands; rows measured once here (not per frame). Podium climbs keep
@@ -622,6 +615,58 @@ export default function LeaderboardV2({ onBack }) {
         ], { duration: 900 + 120 * passed.length, delay: 650, easing: 'ease-in-out', fill: 'backwards' }));
       }
     }
+    // shown is the trigger; data.loaded guards it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+
+  // OPEN THE LIST ON YOUR ROW. Placed when the data lands, then placed AGAIN once the fonts are in (+ one frame) and
+  // whenever the list box or a row's height changes — until the player scrolls it themselves (dec14: on a slow CI box the
+  // one-time placement ran before the rows settled, the list ended ~330px past you, and your pinned row sat over #151).
+  // Each placement is one measurement on an event (data / fonts / resize), never per frame.
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (!sc || !data.loaded) return undefined;
+    let done = false;
+    let raf = 0;
+    let placed = -1;
+    const place = () => {
+      const meEl = sc.querySelector('.lb2-row.is-me');
+      if (!meEl) return;
+      // (YOUR row is sticky, so its own offsetTop is where it is STUCK: its place in the list is where the row before it ends)
+      const before = meEl.previousElementSibling;
+      const meTop = before ? before.offsetTop + before.offsetHeight : 0;
+      // ...then back up to the start of the row (or cut line) there, so the list's top edge never shows a sliver of a row
+      const want = Math.max(0, meTop - (sc.clientHeight - meEl.offsetHeight) / 2);
+      let top = 0;
+      for (const el of sc.children) { if (el === meEl || el.offsetTop > want) break; top = el.offsetTop; }
+      sc.scrollTop = top;
+      placed = sc.scrollTop; // (clamped by the browser)
+    };
+    const again = () => { if (done) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!done) place(); }); };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null;
+    const stop = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      clearTimeout(quit);
+      USER.forEach((t) => sc.removeEventListener(t, stop));
+      sc.removeEventListener('scroll', onScroll);
+    };
+    // a scroll that isn't ours (a scrollbar drag) hands the list to the player
+    const onScroll = () => { if (placed >= 0 && Math.abs(sc.scrollTop - placed) > 1) stop(); };
+    const USER = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    place();
+    if (ro) {
+      ro.observe(sc);
+      const meEl = sc.querySelector('.lb2-row.is-me');
+      if (meEl) { ro.observe(meEl); if (meEl.previousElementSibling) ro.observe(meEl.previousElementSibling); }
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
+    USER.forEach((t) => sc.addEventListener(t, stop, { passive: true }));
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    const quit = setTimeout(stop, 6000); // settled long before this; nothing keeps watching an idle board
+    return stop;
     // shown is the trigger; data.loaded guards it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);

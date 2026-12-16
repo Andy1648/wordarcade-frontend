@@ -62,8 +62,8 @@
    smaller where the clock is close (under 1240px that band is the clock's: it keeps its usual height) */
 body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
 @media (min-width: 1240px) { body:has(.game-stage--wb) .cxt-host { top: 122px; } }
-/* PC (dec12): the scaled card's small line (CONTRACT DONE · +30 / DAY 1) still reads at 12px drawn, not 9.75 */
-@media (min-width: 481px) and (max-width: 1499px) { body:has(.game-stage--wb) .cxt-head { font-size: var(--fs-k16); } }
+/* PC (dec12): the scaled card's small line (CONTRACT DONE · +30 / DAY 1) at 18 × 0.75 = 13.5px drawn (dec15: was 16 → 12px, under the 13px floor) */
+@media (min-width: 481px) and (max-width: 1499px) { body:has(.game-stage--wb) .cxt-head { font-size: var(--fs-k18); } }
 @media (min-width: 1500px) { body:has(.game-stage--wb) .cxt-host { scale: none; } }
 @media (max-width: 480px) {
   .cxt-host { top: 64px; }
@@ -234,4 +234,12 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   .cx3-screen .kp-name { font-size: max(var(--fs-k14), calc(var(--fs-k13) / var(--cx-k, 1))); }
   .cx3-streak-rule, .cx3-reset, .cx3-tier { font-size: max(var(--fs-k15), calc(var(--fs-k13) / var(--cx-k, 1))); }
   .cx3-anygame { font-size: max(var(--fs-k16), calc(var(--fs-k13) / var(--cx-k, 1))); } /* ANY GAME (dealt only on some days) drew 12.8px at 1093x614 */
+}
+
+/* dec15 prod audit: at 390 the phone head (MENU · CONTRACTS · QUESTS, or BACK · QUESTS · CONTRACTS) was ~420px in a 370px
+   row — the tab ran off the window. A slimmer tab face and a title that gives up a few px fit it, 360 included. */
+@media (max-width: 699px) {
+  .cx3-head .cx3-title { min-width: 0; font-size: clamp(16px, 5.1vw, var(--fs-k22)); }
+  .qs-tab .kb-gface { height: 40px; padding: 0 8px; }
+  .qs-tab .kb-gtext { font-size: var(--fs-k14); }
 }
