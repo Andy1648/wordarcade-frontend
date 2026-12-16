@@ -1,6 +1,7 @@
 // GameScreen.jsx
 import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
 import { flushSync } from 'react-dom';
+import { preloadMode } from '../lib/modePreload';
 import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
@@ -1499,7 +1500,17 @@ const NO_RACE = { rows: [], top: 0 };
 
 // memo (dec12 churn pass): App re-renders ~2x a second in a game; with stable props from App (useStableEvent) a commit
 // that changes nothing GameScreen shows (e.g. a WS frame landing in useWebSocket's queue) now skips the whole board.
-export default memo(GameScreen);
+export default memo(GameScreenPerGame);
+
+// ONE MOUNT PER WORD BOMB GAME (dec16 second-game loop). A game that starts while the board is still up - a solo PLAY AGAIN
+// against bots now sends rematch + start_game together (App handleRematch), so the view never leaves 'game' - must look
+// exactly like one started from the lobby: a fresh board and its 3-2-1 (showCountdown only seeds on mount; the server
+// holds the first turn's clock behind that countdown). game_started bumps gameNonce in the same commit that sets view
+// 'game', so from the lobby this key changes nothing; only a game started in place remounts. Category Blitz keeps one
+// key: it remounts its own screen per game (key cb-<nonce>, below) and runs its countdown per round.
+function GameScreenPerGame(props) {
+  return <GameScreen key={props.gameType === 'category-blitz' ? 'cb' : `wb-${props.gameNonce}`} {...props} />;
+}
 
 function GameScreen({
   // The app's sound control, handed down as an element so this screen can host it in its header
@@ -1753,6 +1764,12 @@ function GameScreen({
   // `gameState` is null until a game exists - this hook block runs on every render of
   // GameScreen, including the pre-game screens, so it cannot be dereferenced bare.
   const gs = gameState || {};
+  // THE NEXT GAME LOADS WHILE THE RESULTS ARE READ (dec16 second-game film, 1366 at Fast 3G + 4x): a deep-link player's
+  // PLAY AGAIN landed on the room screen with its code (RoomScreen, ~9 KB) still to fetch - a blank second (2+ on a phone)
+  // before the lobby or the next round. The results card is up for seconds and nothing is typed on it, so the mode's
+  // screens start loading the moment the game ends (modePreload: idempotent, once per page; a no-op if the title or a mode
+  // dialog already did it).
+  useEffect(() => { if (gameOver) preloadMode(gameType === 'category-blitz' ? 'category-blitz' : 'word-bomb'); }, [gameOver, gameType]);
   const railSample =
     (((gs.usedWords || []).length + (gs.usedAnswers || []).length) > 0 ? 1 : 0) +
     ((feedEvents || []).length > 0 ? 2 : 0);
