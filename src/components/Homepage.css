@@ -1066,6 +1066,9 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .hp-daily-flame { position: relative; flex: 0 0 auto; display: block; width: calc(var(--hp-nav-h) - 8px); height: calc(var(--hp-nav-h) - 8px); }
 .hp-daily-flame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hp-daily-flame.is-cold img { opacity: 0.4; }
+/* the art would not load (lib/artLoad.js stand-in): the DAILY word is a label, not a lit/unlit flame — full strength, in the
+   CONTRACTS header ink (#FF6B3D, .hp-daily-k), never dimmed to dark red on the brown tile */
+.hp-daily-flame.is-cold img[data-art='alt'] { opacity: 1; }
 .hp-daily-n {
   position: absolute;
   right: -4px;
