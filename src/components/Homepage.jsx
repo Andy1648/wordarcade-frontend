@@ -1778,8 +1778,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             never a fixed orphan. Under 1200 / on a phone the "N OPEN" chip joins the footer links / the LV row instead. */}
         {roomsPanel && (
           <div className="hp-rooms">
-            {/* the grid slot is eager; the panel chunk loads on the first list reply (until then the slot is empty) */}
-            {roomsHeard && <Suspense fallback={null}><MenuRooms
+            {/* the grid slot is eager; the panel mounts once the socket is open and the list is asked for — until the first
+                reply it is the panel's own dimmed LOOKING FOR ROOMS block (dec16 first-paint sweep: it used to pop into a blank cell) */}
+            {(roomsHeard || wsStatus === 'open') && <Suspense fallback={null}><MenuRooms
               variant="panel"
               rooms={rooms}
               heard={roomsHeard}
