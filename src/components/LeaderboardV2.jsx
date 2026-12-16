@@ -34,6 +34,7 @@ import {
   topPercent,
   getMyProfile,
   submitStats,
+  takeBoardOpen,
   setLastRank,
   setRankNews,
   clearRankFrom,
@@ -403,8 +404,9 @@ export default function LeaderboardV2({ onBack }) {
 
   const loadAll = useCallback(async () => {
     try {
-      await submitStats();
-      const b = await fetchBoard();
+      // a menu press already started this exact submit-then-read (client.prefetchBoardOpen): take it, never read twice
+      const pre = takeBoardOpen();
+      const b = pre ? await pre : await submitStats().then(() => fetchBoard());
       const moves = boardMoves([...b.rows, ...(b.me ? [b.me] : [])], readSeen().all);
       writeSeen('all', boardSnapshot(b.rows, b.me));
       // THE ROWS FIRST (dec10): the player count and (when your rank has moved far) your neighbours used to hold the whole

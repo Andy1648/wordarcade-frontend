@@ -6,6 +6,7 @@
 // finished while the menu is up. It reads storage through the eager bus only — the pool + rules (contracts/live.js) load
 // on the first gesture, deal a new day and say so on CONTRACTS_CHANGE (payload ratchet: the homepage carries none of it).
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import OverlaySkeleton from '../OverlaySkeleton';
 import { peekToday, loadLive, CONTRACTS_CHANGE } from '../../progress/contracts/bus.js';
 import { getStreak } from '../../progress/streak.js';
 import { kitPlay } from '../kit/motion.js';
@@ -60,7 +61,8 @@ export default function DailyTile({ onPlay, navigating = false, variant = 'chip'
   const play = onPlay ? (id, el) => { setOpen(false); onPlay(id, el); } : null;
   const close = () => { setOpen(false); setTab('contracts'); };
   const sheet = open ? (
-    <Suspense fallback={null}>
+    // the sheet's chrome while its chunk downloads (dec16 film: a cold open sat 1.8 s on the menu with no sign of the press)
+    <Suspense fallback={<OverlaySkeleton title={tab === 'quests' ? 'QUESTS' : 'DAILY CONTRACTS'} />}>
       {tab === 'quests'
         ? <QuestsSheet onClose={close} onPlay={play} onTab={() => setTab('contracts')} />
         : <ContractsSheet onClose={close} onPlay={play} onTab={() => setTab('quests')} />}

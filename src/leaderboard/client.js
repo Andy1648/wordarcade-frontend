@@ -506,6 +506,25 @@ export async function fetchBoard(limit = BOARD_SIZE) {
   return { rows, me, near };
 }
 
+// THE OPEN READ (dec16, lib/screenPreload.js): a press on the menu's board button starts the board's first load — the same
+// submit-then-read the screen runs — while its code is still downloading (on Fast 3G the read used to wait 3-4 s behind
+// two chunks). The board's first load TAKES that promise (takeBoardOpen), once, so a press is still exactly one read; a
+// press that never opened the board expires unused.
+const OPEN_READ_MS = 15000;
+let openRead = null;
+export function prefetchBoardOpen() {
+  if (!LEADERBOARD_ENABLED) return;
+  if (openRead && Date.now() - openRead.at < OPEN_READ_MS) return;
+  const p = submitStats().then(() => fetchBoard());
+  p.catch(() => {}); // the screen sees the error when it takes it
+  openRead = { at: Date.now(), p };
+}
+export function takeBoardOpen() {
+  const r = openRead;
+  openRead = null;
+  return r && Date.now() - r.at < OPEN_READ_MS ? r.p : null;
+}
+
 /** How many players the all-time board holds (a HEAD count, no rows) — for YOUR row's "TOP n%" (Andy oct17). null when
  *  offline / off / the count fails; never throws. */
 export async function fetchBoardCount() {
