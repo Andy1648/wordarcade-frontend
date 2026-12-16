@@ -25,6 +25,7 @@
 // scripts/clean-accept-artifacts.mjs (tiny; static so it is known before any chunk loads).
 import acceptMaxLen from './acceptMaxLen.json';
 import { SLURS } from '../moderation/blockedTerms.js';
+import { AcceptSet } from './acceptSet.js';
 
 // CHAIN reads the top-N most frequent RECALL words as its "common" continuations
 // (dead-end rescue + the live supply readout). 3000 per the spec.
@@ -52,7 +53,7 @@ export async function loadSoloWords() {
   // can be TYPED on the first run too, before the extension chunk lands.
   let maxAcceptLen = acceptMaxLen.maxLen;
   for (const w of accept) if (w.length > maxAcceptLen) maxAcceptLen = w.length;
-  cache = { recall, accept, topCommon: recall.slice(0, TOP_COMMON), maxAcceptLen };
+  cache = { recall, accept: new AcceptSet(accept), topCommon: recall.slice(0, TOP_COMMON), maxAcceptLen };
   return cache;
 }
 
@@ -89,17 +90,27 @@ export function loadSoloAcceptExt() {
     // IN SLICES (STEP 59): 182k words added in one loop was a single ~150 ms task (620 ms at 4x CPU
     // throttle) that froze the run-over card's entrance on every CHAIN / FUSE death. Each slice is
     // a few ms; the set only ever grows, so a lookup mid-merge is at worst the old (smaller) answer.
-    const words = acceptExtRaw.split(' ');
+    // dec16 (Chromebook feel): WALKED in slices too, never split(' ') up front — splitting the ~1.7 MB string into 182k
+    // strings was itself one 230-330 ms task at 6x CPU, landing mid-typing on a fresh CHAIN / FUSE run.
+    const raw = acceptExtRaw;
     const SLICE = 6000;
-    for (let i = 0; i < words.length; i += SLICE) {
-      const end = Math.min(words.length, i + SLICE);
-      for (let j = i; j < end; j++) {
-        const w = words[j];
-        if (!w) continue;
-        cache.accept.add(w);
-        if (w.length > cache.maxAcceptLen) cache.maxAcceptLen = w.length;
+    let at = 0;
+    const accept = cache.accept;
+    const merge = accept instanceof AcceptSet; // a test may inject a plain Set (__setSoloWordsForTest)
+    while (at < raw.length) {
+      const part = new Set();
+      for (let k = 0; k < SLICE && at < raw.length; k++) {
+        let sp = raw.indexOf(' ', at);
+        if (sp < 0) sp = raw.length;
+        if (sp > at) {
+          const w = raw.slice(at, sp);
+          if (!accept.has(w)) (merge ? part : accept).add(w);
+          if (w.length > cache.maxAcceptLen) cache.maxAcceptLen = w.length;
+        }
+        at = sp + 1;
       }
-      if (end < words.length) await new Promise((r) => setTimeout(r, 0));
+      if (merge) accept.addPart(part);
+      if (at < raw.length) await new Promise((r) => setTimeout(r, 0));
     }
     extState = 'done';
     return cache;
