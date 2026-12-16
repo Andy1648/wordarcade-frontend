@@ -699,6 +699,9 @@ body:has(.claim-pop:not(.claim-pop--inline)) .homepage-cards-region { margin-bot
   letter-spacing: 0;
 }
 .homepage-stage[data-paged] .hp-rail .kb-rwrap.is-locked .kb-rlabel { color: var(--k-dim, #9c90b4); }
+/* dec14 contrast: black on REBIRTH's violet tab read 3.8:1, and the corner cluster's 0.86 value-grouping dim (arcane.css)
+   leaves plain white at 4.1:1 — white with the violet's own dark outline (drawn behind the fill) reads at any dim */
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-rebirth:not(.is-locked) .kb-rlabel { color: #fff; -webkit-text-stroke: 3px var(--k-purple-d, #7A1FC4); paint-order: stroke fill; }
 .homepage-stage[data-paged] .hp-rail .kb-rval { margin: 0; overflow: visible; white-space: nowrap; min-width: 0; align-self: stretch; max-width: 100%; } /* bounded, so a long value FITS (FitText) instead of leaving the tile */
 .homepage-stage[data-paged] .hp-rail .kb-rval-full,
 .homepage-stage[data-paged] .hp-rail .kb-rval-short { display: none; }
