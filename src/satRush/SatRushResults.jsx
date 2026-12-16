@@ -27,6 +27,7 @@ import { withArticle } from './speak';
 import SayButton from './SayButton';
 import { rushLang } from './rushLang';
 import { copyText } from '../share/copyText.js';
+import { SoundToggle } from './Hud';
 
 const C = JUICE.CELEBRATION;
 
@@ -290,6 +291,10 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
               {RU ? RU.menu : 'Menu'}
             </button>
           )}
+          {/* THE SOUND, on the LANGUAGE RUSHES' results (dec14 corner-chrome): a rush is its own app (no App-wide corner cog), so
+              its sound switch - the play strip's own (Hud SoundToggle, rushMute) - JOINS this cluster beside the way out, as
+              it does on the strip. SAT keeps the app's corner cog. */}
+          {!economy && <SoundToggle className="sr-res-sound" />}
           {/* SECOND ROW (feat/solo-endgame): a DIFFERENT unlocked mode — the one played least —
               so the run ends on a fork, not only "run it back". Nothing renders when every other
               mode is still locked.

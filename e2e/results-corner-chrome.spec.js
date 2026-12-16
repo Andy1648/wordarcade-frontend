@@ -6,7 +6,11 @@
 //     the hidden header copy is gone: ONE cog, reachable, clear of the wallets, inside the card — with a 9-digit wins total and
 //     a 6-digit gem balance;
 //   * SAT RUSH: the app's fixed bottom-right cog sat on the case file's corner at 1093x614 and on the case-file rows as a phone
-//     scrolled — the results scroller now keeps the cog's row free (no page content ever under it, top or bottom of the scroll).
+//     scrolled — a phone's results scroller keeps the cog's row free (no page content ever under it, top or bottom of the scroll),
+//     and from 1000px the two-column page gives the cog a lane beside it and fits the window with NO page scroll (dec14: at
+//     1093x614 it ran 7px past the window, 100px once the cog had its row);
+//   * the LANGUAGE RUSHES (fr / es / it / la / zh) had no sound control on their results at all: the play strip's own sound
+//     switch now closes the exits cluster, beside the way out (dec14).
 // Season 2, as typeaword.com serves it.
 import { test, expect } from '@playwright/test';
 import { SCREENS } from './support/screens.js';
@@ -72,7 +76,7 @@ for (const [w, h] of SIZES) {
   });
 }
 
-for (const [w, h] of [[1093, 614], [390, 844]]) {
+for (const [w, h] of [[1093, 614], [1024, 768], [1280, 650], [1366, 625], [390, 844]]) {
   test(`SAT RUSH results ${w}x${h}: nothing of the page ever sits under the corner cog`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: w, height: h });
@@ -107,11 +111,68 @@ for (const [w, h] of [[1093, 614], [390, 844]]) {
       return [...new Set(out)];
     });
     expect(await under(), 'page content under the cog (top of the scroll)').toEqual([]);
+    if (w >= 1000) {
+      // a PC's results page is ONE screen: no scroll, nothing past the window (the case file scrolls inside its own panel)
+      const fit = await page.evaluate(() => {
+        const sc = document.querySelector('.sr-results');
+        return { scroll: sc.scrollHeight - sc.clientHeight, below: Math.round(document.querySelector('.sr-respage').getBoundingClientRect().bottom - innerHeight) };
+      });
+      expect(fit.scroll, `the results screen scrolls ${fit.scroll}px`).toBeLessThanOrEqual(1);
+      expect(fit.below, `the page runs ${fit.below}px past the window`).toBeLessThanOrEqual(1);
+    }
     await page.locator('.sr-results').evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await page.waitForTimeout(300);
     expect(await under(), 'page content under the cog (bottom of the scroll)').toEqual([]);
     await page.locator('.sr-results').evaluate((el) => { el.scrollTop = el.scrollHeight / 2; });
     await page.waitForTimeout(300);
     expect(await under(), 'page content under the cog (mid scroll)').toEqual([]);
+  });
+}
+
+// THE LANGUAGE RUSHES: a self-paced STUDY FIRST run of 5, every word given up (SHOW ANSWER, then CONTINUE on the review card),
+// to the results. One sound switch, in the exits cluster, clear of every exit, hit-testable, a 44px target, and it flips.
+const RUSH_CASES = [['french-rush', 1366, 768], ['spanish-rush', 1366, 768], ['italian-rush', 1366, 768], ['latin-rush', 1366, 768],
+  ['chinese-rush', 1366, 768], ['french-rush', 1093, 614], ['french-rush', 390, 844], ['spanish-rush', 360, 640]];
+for (const [slug, w, h] of RUSH_CASES) {
+  test(`${slug} results ${w}x${h}: the sound switch closes the exits cluster`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await installBackendMock(page);
+    await page.goto(`/${slug}?mode=briefing&level=easy&n=5&pace=self`);
+    await page.locator('.fr-setup-foot .fr-go').click();
+    await page.locator('.sr-brief-actions .sr-btn').click();
+    for (let i = 0; i < 80 && !(await page.locator('.sr-respage').isVisible()); i++) {
+      await page.waitForTimeout(400);
+      const more = page.locator('.sr-reencode .sr-continue');
+      if (await more.isVisible()) { await more.click(); continue; }
+      const give = page.getByRole('button', { name: 'Show answer' });
+      if (await give.isVisible()) await give.click();
+    }
+    await expect(page.locator('.sr-respage')).toBeVisible();
+    await page.waitForTimeout(1200);
+    if (process.env.CSHOTS) await page.screenshot({ path: `${process.env.CSHOTS}/rush-${slug}-${w}.png` });
+    const sound = page.locator('.sr-results-actions > .sr-res-sound');
+    await expect(sound).toHaveCount(1);
+    await expect(page.locator('.sr-respage [role="switch"][aria-label="Sound"]')).toHaveCount(1);
+    const r = await page.evaluate(() => {
+      const box = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height }; };
+      const s = document.querySelector('.sr-res-sound');
+      const b = box(s);
+      const hitEl = document.elementFromPoint((b.l + b.r) / 2, (b.t + b.b) / 2);
+      const pageBox = box(document.querySelector('.sr-respage'));
+      const sibs = [...s.parentElement.children].filter((e) => e !== s && e.getBoundingClientRect().width > 0).map((e) => ({ n: e.textContent.trim().slice(0, 20), ...box(e) }));
+      return { b, hit: !!hitEl && s.contains(hitEl), pageBox, sibs, iw: innerWidth, ih: innerHeight };
+    });
+    const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+    expect(r.hit, 'the sound switch is the top element at its own centre').toBe(true);
+    expect(Math.min(r.b.w, r.b.h), 'a 44px target').toBeGreaterThanOrEqual(44);
+    for (const sb of r.sibs) expect(hit(r.b, sb), `the switch is on "${sb.n}"`).toBe(false);
+    expect(r.b.l >= r.pageBox.l && r.b.r <= r.pageBox.r && r.b.t >= r.pageBox.t && r.b.b <= r.pageBox.b, 'inside the page').toBe(true);
+    expect(r.b.r <= r.iw && r.b.b <= r.ih, 'on screen').toBe(true);
+    const was = await sound.getAttribute('aria-checked');
+    await sound.click();
+    await expect(sound).not.toHaveAttribute('aria-checked', was);
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-checked', was);
   });
 }
