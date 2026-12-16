@@ -787,6 +787,10 @@
 .fr-app .sr-results-actions:has(> .sr-res-sound) > :is(.sr-btn, .sr-copybox) { flex: 1 1 100%; min-width: 0; margin: 0; }
 .fr-app .sr-results-actions:has(> .sr-res-sound) > :nth-last-child(2) { flex: 1 1 0; }
 .fr-app .sr-results-actions:has(> .sr-res-sound) > .sr-res-sound { flex: 0 0 48px; }
+/* RUN IT BACK (dec16): again + its quiet CHANGE SETUP link are one row, as wide as the buttons around it */
+.fr-app .sr-results-actions > .sr-again-row { grid-column: 1 / -1; }
+.fr-app .sr-results-actions:has(> .sr-res-sound) > .sr-again-row { flex: 1 1 100%; min-width: 0; }
+.fr-app .sr-again-row > [data-parade-again] { min-height: 46px; }
 @media (min-width: 1000px) {
   .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > :not(:first-child):not(.sr-copybox):not(.sr-res-sound) { flex: 1 1 calc(50% - 5px); }
   .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > :nth-last-child(2):not(:first-child):not(.sr-copybox):not(.sr-res-sound) { flex: 1 1 0; }

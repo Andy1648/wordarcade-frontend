@@ -380,7 +380,11 @@ export default function FrenchRushGame({ lang = 'fr' }) {
             ) : null
           }
           ui={inClassRun && ui && ui.results ? { ...ui, results: { ...ui.results, again: ui.results.classAgain || 'Back to the class', menu: ui.results.classLeave || 'Leave the class' } } : ui}
-          onAgain={inClassRun ? () => (classStandbyRef.current ? classStandbyRef.current() : leaveClassRun()) : game.startGame}
+          // RUN IT BACK (dec16, parity with SAT #951): again = the same language + mode + setup (theme, level, length, pace)
+          // straight into the run - the language rushes have no 3-2-1 (caseBeat is SAT only), their press transition is the
+          // beat. CHANGE SETUP opens the picker. A class run keeps its own again (back to the class) and no link.
+          onAgain={inClassRun ? () => (classStandbyRef.current ? classStandbyRef.current() : leaveClassRun()) : game.runItBack}
+          onChangeSetup={inClassRun ? null : game.startGame}
           onReplay={inClassRun ? null : game.replayMisses}
           onExit={inClassRun ? leaveClassRun : home}
         />
