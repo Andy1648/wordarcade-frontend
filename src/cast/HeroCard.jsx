@@ -56,7 +56,8 @@ export default function HeroCard({ hero, locked = false, req = null, dim = false
         </span>
         <span className="hc-plate" aria-hidden="true" />
         <img className="hc-frame" src={hero.legend ? '/cards/frame-legend.webp' : hero.elite || hero.gold ? '/cards/frame-elite.webp' : '/cards/frame.webp'} alt="" aria-hidden="true" draggable="false" />
-        <FitText className="hc-name fit-center">{hero.name}</FitText>
+        {/* dec12: ROCKSTAR RIOT on a phone's 150px card drew at 11px — a small card shows RIOT (its frame says ELITE) */}
+        <FitText className="hc-name fit-center">{hero.name.includes(' ') ? <><span className="hn-l">{hero.name}</span><span className="hn-s">{hero.name.split(' ').pop()}</span></> : hero.name}</FitText>
       </span>
       {children}
     </Tag>
