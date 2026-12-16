@@ -719,6 +719,7 @@ export async function fetchMyRank({ fresh = false } = {}) {
         rank = row ? Number(row.rank) : null;
       }
       if (rank) writeJson(RANK_MEMO_KEY, { id: mine.id, sig, rank, at: Date.now() });
+      noteRankAnswer(mine.id, rank); // a real answer (a rank, or 'not on the board') - not a failed read
       return rank;
     } catch {
       return null;
@@ -751,6 +752,7 @@ function noteMyRank(rank) {
   const mine = getMyProfile();
   const r = Number(rank);
   if (!mine || !mine.id || !(r > 0)) return;
+  noteRankAnswer(mine.id, r);
   const pushed = lastPushed;
   writeJson(RANK_MEMO_KEY, { id: mine.id, sig: (pushed && pushed.sig) || '', rank: r, at: Date.now() });
 }
@@ -789,7 +791,38 @@ export function getLastRank() {
   try { const n = Number(localStorage.getItem(LAST_RANK_KEY)); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; }
 }
 export function setLastRank(n) {
-  try { if (Number.isFinite(n) && n > 0) localStorage.setItem(LAST_RANK_KEY, String(n)); } catch { /* ignore */ }
+  try { if (Number.isFinite(n) && n > 0) { localStorage.setItem(LAST_RANK_KEY, String(n)); localStorage.removeItem(UNRANKED_KEY); emitRank(); } } catch { /* ignore */ }
+}
+
+// RANK STATUS (dec16 first-paint sweep): the menu plate and the profile showed UNRANKED on a first visit until the first rank
+// read landed - a claimed player who is ranked read as unranked for a moment. Now they show a neutral '…' while PENDING:
+//   'known'   - a rank is cached (lastRank) or answered;
+//   'none'    - no claimed name / no board, or the board ANSWERED 'not on it' (cached per profile across reloads);
+//   'pending' - a claimed player whose first answer has not come (a failed read stays pending: it is not an answer).
+// No read of its own: fetchMyRank's read (the read budget above) and the board read (noteMyRank) answer it.
+const UNRANKED_KEY = 'taw.lb.unranked';
+// the plate / profile re-render on it (they read rankStatus / getLastRank at render; nothing else re-renders an idle menu)
+function emitRank() { try { window.dispatchEvent(new Event('taw:rank')); } catch { /* no window */ } }
+/** Re-render hook for anything that shows rankStatus / getLastRank: calls fn when a rank answer lands. */
+export function onRankAnswer(fn) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('taw:rank', fn);
+  return () => window.removeEventListener('taw:rank', fn);
+}
+function noteRankAnswer(id, rank) {
+  const r = Number(rank);
+  // a rank: lastRank is stored by its own callers (checkRankUp measures a rise FROM the old one first), so only the
+  // unranked memo is dropped here
+  if (r > 0) { try { localStorage.removeItem(UNRANKED_KEY); } catch { /* blocked */ } emitRank(); return; }
+  try { localStorage.setItem(UNRANKED_KEY, String(id)); } catch { /* blocked */ }
+  emitRank();
+}
+export function rankStatus() {
+  const mine = getMyProfile();
+  if (!LEADERBOARD_ENABLED || !mine || !mine.id) return 'none';
+  if (getLastRank()) return 'known';
+  try { if (localStorage.getItem(UNRANKED_KEY) === String(mine.id)) return 'none'; } catch { /* blocked */ }
+  return 'pending';
 }
 export function hasRankNews() {
   try { return localStorage.getItem(RANK_NEWS_KEY) === '1'; } catch { return false; }
