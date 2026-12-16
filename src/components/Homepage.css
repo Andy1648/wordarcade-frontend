@@ -348,6 +348,10 @@ html[data-beat='true'] .homepage-logo {
 .hp-rankplate-n[data-league='titan'] { color: #FF6B3D; }
 .hp-rankplate-n[data-league='champion'] { color: #FF4FA3; }
 .hp-rankplate-n[data-league='unranked'] { color: #c9b8e8; }
+/* dec16: the rank not answered yet - '…' over an invisible UNRANKED (Homepage.jsx rankPending) */
+.hp-plate-wait { position: relative; display: inline-block; }
+.hp-plate-ghost { visibility: hidden; }
+.hp-plate-dots { position: absolute; left: 0; top: 0; }
 .menu-xp-cluster .kx-read-n { font-size: var(--fs-hp18); }
 .menu-xp-cluster .kx-read-s,
 .menu-xp-cluster .kx-read-u { font-size: var(--fs-hp13); }

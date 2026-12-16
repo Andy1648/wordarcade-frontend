@@ -23,7 +23,7 @@ import '../kit/kitIconData.js';
 import { kitPlay } from '../kit/motion.js';
 import { Bio, BadgeRow } from '../ProfileCard.jsx';
 import { myBio, myShowcase } from '../../leaderboard/showcase.js';
-import { getMyProfile, myStats, pushShowcaseNow, getLastRank } from '../../leaderboard/client.js';
+import { getMyProfile, myStats, pushShowcaseNow, getLastRank, rankStatus, onRankAnswer } from '../../leaderboard/client.js';
 import LeagueBadge from '../../leaderboard/LeagueBadge.jsx';
 import { readPlaySec, formatPlayTime } from '../../progress/playClock.js';
 import { formatNum } from '../../format';
@@ -77,6 +77,8 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
   // no found-count on your profile (Andy oct19 "i still see how many unlisted ive found in profile - i dont want that")
   useState(() => unlistedIndex());
 
+  const [, setRankTick] = useState(0); // the league plate leaves '…' when the first rank answer lands
+  useEffect(() => onRankAnswer(() => setRankTick((n) => n + 1)), []);
   useEffect(() => { kitPlay(cardRef.current, POP, { duration: 300, easing: 'cubic-bezier(.2,1.2,.4,1)' }); }, []);
   useEffect(() => {
     const onKey = (e) => {
@@ -129,7 +131,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
                       stands alone and the hint under it says how to get one */}
                   {me ? <FitText className="pf-name" min={0.26}>{me.username}</FitText> : null}
                   {/* LEAGUE (nov2, Andy: titles out — "top x amount are a certain rank"): your board band + place (leagues.js) */}
-                  {me ? <LeagueBadge rank={getLastRank()} place className="pf-league" data-testid="profile-league" /> : null}
+                  {me ? <LeagueBadge rank={getLastRank()} pending={rankStatus() === 'pending'} place className="pf-league" data-testid="profile-league" /> : null}
                 </div>
                 {!me ? <span className="pf-hint">CLAIM A NAME ON THE LEADERBOARD</span> : null}
                 {me ? <Suspense fallback={null}><SaveCodeChip /></Suspense> : null}

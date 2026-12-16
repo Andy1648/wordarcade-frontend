@@ -616,7 +616,9 @@
 .st2--narrow { overflow-y: auto; }
 .st2--narrow .st2-stage > * { flex-shrink: 0; }
 @media (max-height: 900px) {
-  .st2--narrow .st2-stage { gap: 10px; }
+  /* dec16: the WINS tab still ran 6px past a 390x844 phone (deep-screens-fit) - 8px gaps + a tighter MORE give 10px back */
+  .st2--narrow .st2-stage { gap: 8px; }
+  .st2--narrow .st2-life-more { margin-top: 4px; }
   .st2--narrow .st2-chip { min-height: 78px; }
   .st2--narrow .st2-hero { padding-top: 18px; gap: 6px; }
   .st2--narrow .st2-box { height: 96px; }
