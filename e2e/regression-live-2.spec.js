@@ -123,6 +123,7 @@ for (const pair of PAIRS) {
     for (const [who, vp] of [['Ana', pair[1]], ['Ben', { width: 390, height: 844 }]]) {
       const p = await freshPage(browser, who, vp);
       await p.goto(`/french-rush?class=${code}&tap=1`);
+      await p.locator('#fr-class-join input').nth(1).waitFor({ timeout: 20000 }); // past the REJOINS intro
       await audit(p, 'class', '1join');
       await p.locator('#fr-class-join input').nth(1).fill(who);
       await p.locator('button[form="fr-class-join"]').click();
