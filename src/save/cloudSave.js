@@ -48,7 +48,18 @@ export function econRpcArg(serverEcon) {
 const econArg = (econ) => (econ === true ? ECON_RPC_VERSION : Number(econ) > 0 ? Number(econ) : 0);
 
 const LAST_BACKUP_KEY = 'taw.cloud.lastBackup';
-const BACKUP_EVERY_MS = 60 * 1000;
+// dec16 DB budget: every 3 min (was 1) - each write is a jsonb blob of up to 64 KB (gzipped) on a disk-IO-bound free
+// database, and the save in localStorage stays the primary copy. An UNCHANGED blob is not sent again (LAST_BLOB_KEY)
+// until BLOB_RESEND_MS has passed.
+const BACKUP_EVERY_MS = 3 * 60 * 1000;
+const LAST_BLOB_KEY = 'taw.cloud.lastBlob';
+const BLOB_RESEND_MS = 30 * 60 * 1000;
+/** A cheap fingerprint of a blob (FNV-1a 32 + its length): equal saves give equal prints. */
+export function blobPrint(blob) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < blob.length; i += 1) { h ^= blob.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return `${blob.length}:${(h >>> 0).toString(36)}`;
+}
 
 // ---- progress score: a single number that only goes up with real progress ------------------------
 // Rebirths dominate, then level, then lifetime letters (a monotone counter), then lifetime wins.
@@ -187,6 +198,13 @@ export async function backupNow({ rpc, secret, force = false, storage, econ = fa
       noteBackupFail(s, 'too_big', blob && blob.length);
       return false;
     }
+    const print = blobPrint(blob);
+    if (!force) {
+      try {
+        const [was, at] = String((s && s.getItem(LAST_BLOB_KEY)) || '').split(' ');
+        if (was === print && Date.now() - Number(at) < BLOB_RESEND_MS) return false; // the server holds exactly this
+      } catch { /* blocked: send */ }
+    }
     const body = { p_secret: secret, p_blob: blob, p_score: localScore(s).toString() };
     const pe = econArg(econ);
     let r;
@@ -196,7 +214,10 @@ export async function backupNow({ rpc, secret, force = false, storage, econ = fa
       noteBackupFail(s, (e && e.message) || 'refused', blob.length);
       return false;
     }
-    if (r && r.saved) clearBackupFail(s);
+    if (r && r.saved) {
+      clearBackupFail(s);
+      try { if (s) s.setItem(LAST_BLOB_KEY, `${print} ${Date.now()}`); } catch { /* blocked */ }
+    }
     return !!(r && r.saved);
   } catch {
     return false;
