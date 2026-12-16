@@ -2265,10 +2265,17 @@ function App() {
   // COSMETIC ONLY: the screen still renders off the live view (RoomScreen mounts underneath as before); SoloStartCover
   // just sits on top while this is up and view is 'room'. Up from handlePlaySolo; down on game_started (view 'game'),
   // a server error, goHome, or SOLO_COVER_MAX_MS - a start that stalls shows the real room, never a stuck cover.
+  // 'start' (the PLAY plate) or 'rematch' (PLAIN, dec16: a solo PLAY AGAIN vs bots sends rematch + start_game together,
+  // and for one server hop - game_reset -> game_started - the view is 'room': under load a frame of the lobby painted.
+  // The plain cover is the game's dark ground. It goes down when the NEXT game starts (gameNonce moves on game_started);
+  // the view is already 'game' when it goes up, so that, not the view, is its signal.)
   const [soloCover, setSoloCover] = useState(false);
+  const coverNonceRef = useRef(0);
   useEffect(() => {
-    if (soloCover && (view === 'game' || serverError)) setSoloCover(false);
-  }, [soloCover, view, serverError]);
+    if (!soloCover) return;
+    const started = soloCover === 'rematch' ? gameNonce !== coverNonceRef.current : view === 'game';
+    if (started || serverError) setSoloCover(false);
+  }, [soloCover, view, serverError, gameNonce]);
   useEffect(() => {
     if (!soloCover) return undefined;
     const t = setTimeout(() => setSoloCover(false), SOLO_COVER_MAX_MS);
@@ -2453,7 +2460,7 @@ function App() {
     send('set_difficulty', { difficultyKey: hasPlayedBefore() ? SOLO_RETURNING_PRESET : 'chill' });
     send('add_bot', { difficulty: 'medium' });
     soloStartPendingRef.current = true;
-    setSoloCover(true);
+    setSoloCover('start');
     track('solo_started', { mode: 'word-bomb' });
   }
 
@@ -2566,6 +2573,8 @@ function App() {
       send('rematch', {});
       if (soloVsBots) send('start_game', {});
     });
+    // the one-hop 'room' between game_reset and game_started stays covered (cosmetic: shown only while view is 'room')
+    if (soloVsBots) { coverNonceRef.current = gameNonce; setSoloCover('rematch'); }
   }
 
   // Solo Category Blitz "PLAY AGAIN": fire a brand new game immediately without
@@ -3279,7 +3288,7 @@ function App() {
       {/* feat/reconnect — phase 1: RECONNECTING. The board stays mounted behind this; we're
           re-opening the socket (backoff) and trying to rejoin by code. No BACK-TO-MENU yet — give
           the blip a moment. Static (no idle spinner) per the animation budget. */}
-      {soloCover && view === 'room' && !serverError && <SoloStartCover />}
+      {soloCover && view === 'room' && !serverError && <SoloStartCover variant={soloCover === 'rematch' ? 'plain' : 'plate'} />}
       {reconnect === 'trying' && (
         <div className="connlost-overlay" role="alertdialog" aria-label="Reconnecting">
           <div className="connlost-mascot">

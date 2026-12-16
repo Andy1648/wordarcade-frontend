@@ -10,7 +10,10 @@ import PlayPlate from '../playPlate/PlayPlate.jsx';
 import ConnectingContent from '../ConnectingContent';
 import './SoloStartCover.css';
 
-export default function SoloStartCover() {
+// variant 'plain' (dec16): a solo PLAY AGAIN's one-hop gap - the game's dark ground only, no plate (the next round is a
+// frame away; a plate flashing in would be its own flash).
+export default function SoloStartCover({ variant = 'plate' }) {
+  if (variant === 'plain') return <div className="ssc" data-testid="solo-start-cover" data-variant="plain" aria-hidden="true" />;
   return (
     <div className="ssc" data-testid="solo-start-cover" role="status" aria-label="Starting Word Bomb against a bot">
       <PlayPlate className="ssc-plate" word={null} nudge={false} disabled tabIndex={-1} aria-hidden="true">
