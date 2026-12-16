@@ -5,3 +5,4 @@
 .fit-box.fit-center .fit-in { transform-origin: center center; }
 .fit-box.fit-end { text-align: right; }
 .fit-box.fit-end .fit-in { transform-origin: right center; }
+.fit-in.fit-clip { overflow: hidden; text-overflow: ellipsis; vertical-align: top; }

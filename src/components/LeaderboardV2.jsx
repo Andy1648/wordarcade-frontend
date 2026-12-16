@@ -687,7 +687,7 @@ export default function LeaderboardV2({ onBack }) {
             {profile && (
               <button type="button" className="lb2-me-btn" onClick={() => setRenaming((v) => !v)} aria-expanded={renaming} aria-label={`Your name is ${profile.username}. Change name`}>
                 <span className="lb2-me-k">YOU</span>
-                <FitText className="lb2-me-v" min={0.5}>{profile.username}</FitText>
+                <FitText className="lb2-me-v" min={0.5} floor={13}>{profile.username}</FitText>
                 <span className="lb2-me-a">CHANGE</span>
               </button>
             )}

@@ -462,6 +462,10 @@
 .wr-standings li.is-me {
   border-color: var(--wr-cyan-dark);
 }
+/* dec16: a long name ellipsises at the 13px floor; the (BOT) tag sits outside the fitted text so it is never the part cut */
+.wr-st-who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.wr-st-who .wr-st-name { flex: 0 1 auto; min-width: 0; }
+.wr-st-bot { flex: none; font-size: var(--fs-label); }
 .wr-st-place {
   font-family: 'Space Mono', monospace;
   font-weight: 700;

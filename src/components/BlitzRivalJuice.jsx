@@ -113,7 +113,7 @@ function RaceRow({ row, slot, hidden, me, top, hot, color }) {
   return (
     <li className={`rj-row${me ? ' is-me' : ''}${row.leads ? ' is-lead' : ''}${hidden ? ' is-out' : ''}`} style={{ '--slot': slot, '--pc': color }} aria-hidden={hidden || undefined}>
       <span className="rj-rank">{row.rank + 1}</span>
-      <FitText className="rj-name" translate="no">{me ? 'YOU' : row.name}</FitText>
+      <FitText className="rj-name" floor={13} translate="no">{me ? 'YOU' : row.name}</FitText>
       <span className="rj-track" aria-hidden="true"><span className="rj-fill" style={{ transform: `scaleX(${frac})` }} /></span>
       <span className="rj-count">{row.count}</span>
       {row.leads && <img className="rj-crown" src={CROWN} alt="" aria-hidden="true" key={`c-${row.id}`} />}
@@ -285,7 +285,7 @@ export function RevealBoard({ results, myId, colorOf, totals, sound, PlayerDot, 
             <div className="rj-res-head">
               <span className="cb-result-name">
                 <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                <FitText className="cb-result-name-text" translate="no">{pr.name}</FitText>
+                <FitText className="cb-result-name-text" floor={13} translate="no">{pr.name}</FitText>
                 {pr.id === myId && <span className="game-player-you">YOU</span>}
               </span>
               {pr.unique.size > 0 && !solo && (

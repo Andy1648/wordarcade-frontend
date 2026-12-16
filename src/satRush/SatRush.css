@@ -3130,7 +3130,8 @@ body:has(.sr-app) .wpm-hud {
   .sr-setup .sr-modeselect-head { font-size: var(--fs-panel); }
   .sr-setup { gap: 8px; }
   .sr-setup-col { gap: 8px; }
-  .sr-setup-row.stack .sr-setup-opt { min-height: 40px; }
+  .sr-setup-row.stack .sr-setup-opt { min-height: 44px; } /* dec16: the 44px tap floor (was 40) */
+  .sr-setup-row:not(.stack):not(.grid):not(.duo) .sr-setup-opt { min-height: 44px; }
 }
 /* with themes the right column is half the page: difficulty stacks as rows at every width (three cards
    side by side clipped "STANDARD" at 1280) */
@@ -3696,3 +3697,6 @@ body:has(.sr-app) .wpm-hud {
 @media (max-width: 1260px) {
   .sat-app .sr-results { border-bottom: 76px solid transparent; }
 }
+
+/* dec16 360x640 pass: EXIT drew 33px tall. Its 44px hit area sits in an out-of-flow ::after, so the chip keeps its look. */
+.sr-brief-exit::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }

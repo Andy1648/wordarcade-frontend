@@ -3611,7 +3611,7 @@ function GameScreen({
                   })()}
                   <div className="game-player-name">
                     <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                    <FitText className="game-player-name-text" translate="no">{player.name}</FitText>
+                    <FitText className="game-player-name-text" floor={13} translate="no">{player.name}</FitText>
                     {isMe && <span className="game-player-you">YOU</span>}
                     {/* Hearts live INSIDE the card, on the name row (right side). */}
                     <div className="game-player-hearts">
@@ -5088,7 +5088,7 @@ function CategoryBlitzScreen({
                   <span className="cb-score-rank">{i + 1}</span>
                   <span className="cb-score-name">
                     <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                    <FitText className="cb-score-name-text" translate="no">{s.name}</FitText>
+                    <FitText className="cb-score-name-text" floor={13} translate="no">{s.name}</FitText>
                     {s.id === myId && <span className="game-player-you">YOU</span>}
                   </span>
                   <span className="cb-score-pts">
@@ -5499,7 +5499,7 @@ function CategoryBlitzScreen({
                   >
                     <span className="cb-progress-name">
                       <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                      <FitText className="cb-progress-name-text" translate="no">{p.name}</FitText>
+                      <FitText className="cb-progress-name-text" floor={13} translate="no">{p.name}</FitText>
                     </span>
                     <span className="cb-progress-count">
                       {playerProgress[p.id] || 0}
@@ -5572,7 +5572,7 @@ function CategoryBlitzScreen({
                 <div className="cb-result-head">
                   <span className="cb-result-name">
                     <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                    <FitText className="cb-result-name-text" translate="no">{pr.name}</FitText>
+                    <FitText className="cb-result-name-text" floor={13} translate="no">{pr.name}</FitText>
                     {pr.id === myId && <span className="game-player-you">YOU</span>}
                   </span>
                   <span className="cb-result-scores">

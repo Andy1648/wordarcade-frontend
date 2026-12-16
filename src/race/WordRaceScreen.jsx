@@ -382,7 +382,7 @@ export default function WordRaceScreen({
               data-racer-index={r.index}
             >
               <span className="wr-lane-name">
-                <FitText className="wr-lane-name-txt" translate="no">{r.name}</FitText>
+                <FitText className="wr-lane-name-txt" floor={13} translate="no">{r.name}</FitText>
                 {isMe && <span className="wr-tag wr-tag-me">YOU</span>}
                 {r.isBot && <span className="wr-tag">BOT</span>}
                 {r.left && <span className="wr-tag">LEFT</span>}
@@ -535,7 +535,10 @@ export default function WordRaceScreen({
             {standings.map((s) => (
               <li key={s.id} className={s.id === myId ? 'is-me' : ''} data-standing-id={s.id}>
                 <span className="wr-st-place">{ordinal(s.place)}</span>
-                <FitText className="wr-st-name" translate="no">{`${s.name}${s.isBot ? ' (BOT)' : ''}`}</FitText>
+                <span className="wr-st-who">
+                  <FitText className="wr-st-name" floor={13} translate="no">{s.name}</FitText>
+                  {s.isBot ? <span className="wr-st-bot">(BOT)</span> : null}
+                </span>
                 <span className="wr-st-words">{plural(s.words, 'WORD')}</span>
               </li>
             ))}

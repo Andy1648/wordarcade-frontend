@@ -8,7 +8,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import './FitText.css';
 
-export default function FitText({ children, className = '', min = 0.45, as: Tag = 'span', ...rest }) {
+// floor (px, opt-in — NAMES only, never numbers): the text never renders under `floor` px. A name that would need to shrink
+// further stops at the floor and ends in an ellipsis instead (dec16 360x640 pass: race / board names drew at 10.7px).
+export default function FitText({ children, className = '', min = 0.45, floor = 0, as: Tag = 'span', ...rest }) {
   const boxRef = useRef(null);
   const inRef = useRef(null);
   const text = typeof children === 'string' || typeof children === 'number' ? String(children) : null;
@@ -26,10 +28,20 @@ export default function FitText({ children, className = '', min = 0.45, as: Tag 
     // padding is read ONCE here (mount / text change), never per re-fit — a menu re-form re-fits every box at once.
     const cs = getComputedStyle(box);
     const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const fs = floor ? parseFloat(getComputedStyle(inner).fontSize) || 0 : 0;
+    const lo = fs ? Math.min(1, Math.max(min, floor / fs)) : min;
     const fit = () => {
       const avail = box.clientWidth - pad;
-      const need = inner.scrollWidth;
-      const k = avail > 0 && need > avail ? Math.max(min, avail / need) : 1;
+      // scrollWidth is the full text width even while a floored name is clipped (overflow:hidden)
+      let need = inner.scrollWidth;
+      const k = avail > 0 && need > avail ? Math.max(lo, avail / need) : 1;
+      if (fs) {
+        const clip = avail > 0 && need * k > avail + 0.5;
+        const mw = clip ? `${(avail / k).toFixed(1)}px` : '';
+        if (inner.style.maxWidth !== mw) inner.style.maxWidth = mw;
+        if (inner.classList.contains('fit-clip') !== clip) inner.classList.toggle('fit-clip', clip);
+        if (clip) need = avail / k;
+      }
       // write only what changed: an unchanged margin write would still dirty layout for the next box's read
       const set = (p, v) => { if (inner.style[p] !== v) inner.style[p] = v; };
       set('transform', k < 1 ? `scale(${k.toFixed(3)})` : '');
@@ -49,7 +61,7 @@ export default function FitText({ children, className = '', min = 0.45, as: Tag 
     ro.observe(box);
     ro.observe(inner); // the text's own width changes when a font swaps in
     return () => { live = false; ro.disconnect(); if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', onFonts); };
-  }, [text, min]);
+  }, [text, min, floor]);
 
   return (
     <Tag ref={boxRef} className={`fit-box ${className}`} {...rest}>

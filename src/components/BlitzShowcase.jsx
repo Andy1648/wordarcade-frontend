@@ -225,7 +225,7 @@ export function ShowcaseBoard({ results, totals, myId, colorOf, sound, PlayerDot
                 </span>
                 <span className="sc-name">
                   <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                  <FitText className="cb-result-name-text" translate="no">{r.name}</FitText>
+                  <FitText className="cb-result-name-text" floor={13} translate="no">{r.name}</FitText>
                   {r.id === myId && <span className="game-player-you">YOU</span>}
                 </span>
               </div>
