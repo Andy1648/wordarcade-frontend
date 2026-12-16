@@ -176,3 +176,30 @@ test('season 2: ★ outranks rebirths in the score, and a fresh second device re
   withStorage({ 'taw.econ': '13', 'taw.xp': xp(10), 'taw.rebirths': '9' }, (m) => assert.equal(shouldRestore(cloud, { getItem: (k) => m.get(k) ?? null }).restore, true));
   withStorage({ 'taw.econ': '13', 'taw.s2.stars': '2' }, (m) => assert.equal(shouldRestore(cloud, { getItem: (k) => m.get(k) ?? null }).restore, false));
 });
+
+// dec16 DB budget: an unchanged save is not written again (until 30 min pass); a changed one, or a forced one, is.
+test('backup: an unchanged blob is not re-sent once the throttle opens; a change or force is', async () => {
+  const m = new Map([['taw.xp', xp(5)]]);
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  try {
+    const calls = [];
+    const rpc = async (fn) => { calls.push(fn); return { saved: true }; };
+    const open = () => m.set('taw.cloud.lastBackup', '0'); // the 3-minute throttle has passed
+    assert.equal(await backupNow({ rpc, secret: 's'.repeat(48) }), true);
+    open();
+    assert.equal(await backupNow({ rpc, secret: 's'.repeat(48) }), false, 'same save: not sent');
+    assert.equal(calls.length, 1);
+    open();
+    m.set('taw.xp', xp(6));
+    assert.equal(await backupNow({ rpc, secret: 's'.repeat(48) }), true, 'changed save: sent');
+    assert.equal(await backupNow({ rpc, secret: 's'.repeat(48), force: true }), true, 'forced: sent');
+    assert.equal(calls.length, 3);
+    open();
+    const [p] = m.get('taw.cloud.lastBlob').split(' ');
+    m.set('taw.cloud.lastBlob', `${p} ${Date.now() - 31 * 60 * 1000}`);
+    assert.equal(await backupNow({ rpc, secret: 's'.repeat(48) }), true, 'same save, 30 min later: sent again');
+  } finally {
+    globalThis.localStorage = prev; // (withStorage restores before an async body finishes)
+  }
+});
