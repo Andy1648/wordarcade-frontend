@@ -4,7 +4,7 @@
 // count up on the shared JUICE.CELEBRATION timings (same staged sequence Category
 // Blitz solo results use), then the rest of the page staggers in. AVG ANTE stays
 // working untouched; only its container is styled to sit on the page.
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { recordBestStreak } from '../solo/bestStreak.js';
 import { contractEvent } from '../progress/contracts/bus.js';
 import { formatNum } from '../format';
@@ -27,6 +27,9 @@ import { withArticle } from './speak';
 import SayButton from './SayButton';
 import { rushLang } from './rushLang';
 import { copyText } from '../share/copyText.js';
+import { SoundToggle } from './Hud';
+import { capToWholeLines } from './wholeLineCap';
+import { preloadMode } from '../lib/modePreload';
 
 const C = JUICE.CELEBRATION;
 
@@ -80,11 +83,32 @@ function CaseFileRow({ c, outcomes, mastery = null, speak }) {
 export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
   // a pack's own words for this page (FRENCH RUSH: TERMINÉ / correct / missed / your words …)
   const RU = (ui && ui.results) || null;
+  // THE NEXT GAME LOADS WHILE THE CASE FILE IS READ (dec16 second-game film): MENU -> the title's PLAY is Word Bomb, whose
+  // screens (GameScreen ~60 KB + RoomScreen) only started downloading when the menu mounted - 2.7 s at Fast 3G, so the
+  // PLAY tap waited on them. Starting them here hides that behind the reading. Arcade SAT only (economy): the language
+  // rushes exit to their own cover, never the arcade menu. preloadMode is once per page and never throws.
+  useEffect(() => { if (economy) preloadMode('word-bomb'); }, [economy]);
   const speak = !!(ui && ui.stamps); // FRENCH RUSH reads words aloud (its pack has its own stamps)
   const [copied, setCopied] = useState(false);
   // a copy that FAILED (no clipboard, denied): the text shows, selected, for Ctrl+C — never a fake "Copied!" (dec12)
   const [copyBox, setCopyBox] = useState('');
   const pageRef = useRef(null); // the results page: the parade's tap-to-skip surface + its fit box
+  // THE CASE FILE ends on a WHOLE line (dec15): its scroll cap could slice a definition in half. Re-measured on resize and
+  // whenever its rows change size (an IN ENGLISH line opening), never per frame.
+  const fileRef = useRef(null);
+  useLayoutEffect(() => {
+    const box = fileRef.current;
+    if (!box) return undefined;
+    let raf = 0;
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => capToWholeLines(box)); };
+    again();
+    window.addEventListener('resize', again);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
+    const list = box.querySelector('.sr-casefile-list');
+    const ro = typeof ResizeObserver === 'function' && list ? new ResizeObserver(again) : null;
+    if (ro) ro.observe(list);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', again); if (ro) ro.disconnect(); };
+  }, []);
   const [pageNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
   // BEST STREAK vs the all-time record (nov12, the Word Bomb pass): recorded ONCE per results page (a ref guards a re-run)
   const [peak, setPeak] = useState(null);
@@ -290,6 +314,10 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
               {RU ? RU.menu : 'Menu'}
             </button>
           )}
+          {/* THE SOUND, on the LANGUAGE RUSHES' results (dec14 corner-chrome): a rush is its own app (no App-wide corner cog), so
+              its sound switch - the play strip's own (Hud SoundToggle, rushMute) - JOINS this cluster beside the way out, as
+              it does on the strip. SAT keeps the app's corner cog. */}
+          {!economy && <SoundToggle className="sr-res-sound" />}
           {/* SECOND ROW (feat/solo-endgame): a DIFFERENT unlocked mode — the one played least —
               so the run ends on a fork, not only "run it back". Nothing renders when every other
               mode is still locked.
@@ -315,7 +343,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
 
         {/* THE CASE FILE — every word of the run (a list, so it may scroll inside its own panel) */}
         {caseFile.length > 0 && (
-          <div className={`sr-panel sr-casefile${revealed ? ' in' : ''}`}>
+          <div className={`sr-panel sr-casefile${revealed ? ' in' : ''}`} ref={fileRef}>
             <span className="sr-panel-label">{RU ? RU.file : 'case file'}</span>
             <ul className="sr-casefile-list">
               {caseFile.map((c) => (

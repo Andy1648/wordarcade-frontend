@@ -235,3 +235,11 @@ body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
   .cx3-streak-rule, .cx3-reset, .cx3-tier { font-size: max(var(--fs-k15), calc(var(--fs-k13) / var(--cx-k, 1))); }
   .cx3-anygame { font-size: max(var(--fs-k16), calc(var(--fs-k13) / var(--cx-k, 1))); } /* ANY GAME (dealt only on some days) drew 12.8px at 1093x614 */
 }
+
+/* dec15 prod audit: at 390 the phone head (MENU · CONTRACTS · QUESTS, or BACK · QUESTS · CONTRACTS) was ~420px in a 370px
+   row — the tab ran off the window. A slimmer tab face and a title that gives up a few px fit it, 360 included. */
+@media (max-width: 699px) {
+  .cx3-head .cx3-title { min-width: 0; font-size: clamp(16px, 5.1vw, var(--fs-k22)); }
+  .qs-tab .kb-gface { height: 40px; padding: 0 8px; }
+  .qs-tab .kb-gtext { font-size: var(--fs-k14); }
+}
