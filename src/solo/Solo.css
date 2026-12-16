@@ -1915,3 +1915,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (min-width: 1000px) and (min-height: 580px) and (max-width: 1339px) {
   :root .solo-deathcard.is-bare { max-width: 680px; }
 }
+
+/* KEYBOARD AUDIT (dec14): the typing field had outline:none and no focus style of its own. A flat
+   accent border (no glow) says "you're typing here" when focus arrives by keyboard. */
+.solo-input:focus-visible {
+  border-color: var(--solo-accent, #FFE94A);
+}
