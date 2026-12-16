@@ -3002,7 +3002,9 @@ function GameScreen({
   const title = isCategory ? 'CATEGORY BLITZ' : 'WORD BOMB';
   const promptLabel = isCategory
     ? 'NAME SOMETHING IN THIS CATEGORY'
-    : 'TYPE A WORD CONTAINING';
+    : watchOnly
+      ? 'A WORD CONTAINING' // dec14: a WATCHER is told what the seat on the clock needs, never told to type
+      : 'TYPE A WORD CONTAINING';
   const promptValue = isCategory
     ? categoryRaw.toUpperCase() || '—'
     : combo || '—';
