@@ -53,6 +53,13 @@ async function freshPage(browser, tag) {
     let hidden = false;
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+    // every screen-change WIPE that plays (lib/navWipe sets the pooled overlay to data-state=play), with its word
+    window.__wipes = [];
+    new MutationObserver((ms) => {
+      // one playWipe = one synchronous burst (stop() -> idle, then play) = one observer batch
+      const o = ms.map((m) => m.target).find((t) => t.classList && t.classList.contains('transition-overlay'));
+      if (o && o.dataset.state === 'play') window.__wipes.push(o.textContent);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
     window.__setHidden = (h) => { hidden = h; document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event(h ? 'pagehide' : 'pageshow')); };
   });
   const page = await ctx.newPage();
@@ -162,6 +169,33 @@ test('WORD BOMB: create, join by code, both in, a word each, the turn passes, B 
   other = me === host ? guest : host;
   const w3 = await playWord(me, other, used);
   console.log(`WB room ${code}: ${w1} / ${w2} / after background: ${w3}`);
+  noErrors([host, guest]);
+});
+
+const wipes = (p) => p.evaluate(() => window.__wipes.splice(0));
+
+test('REMATCH: game -> lobby -> game plays NO wipe for either player; the first menu -> room -> game still wipes', async ({ browser }) => {
+  test.setTimeout(420000);
+  const { host, guest, code } = await twoInRoom(browser, 'word-bomb');
+  const [hostIn, guestIn] = [await wipes(host), await wipes(guest)];
+  expect(hostIn, 'the host came menu -> lobby -> room -> game with wipes').toContain("LET'S GO!");
+  expect(guestIn.length, 'the guest got its entry wipe').toBeGreaterThan(0);
+  // nobody types: the bomb runs both players' lives out
+  for (const p of [host, guest]) await expect(p.locator('.game-over-rematch').first()).toBeVisible({ timeout: 300000 });
+  await wipes(host); await wipes(guest);
+  await host.locator('.game-over-rematch').first().click();
+  for (const p of [host, guest]) await expect(p.locator('.room-wrap')).toBeVisible({ timeout: 20000 });
+  await expect(host.locator('.room-player-chip')).toHaveCount(2, { timeout: 20000 });
+  await host.locator('.room-start-btn').click();
+  for (const p of [host, guest]) {
+    await expect(p.locator('.room-wrap')).toHaveCount(0, { timeout: 30000 });
+    await expect(p.locator('.game-input').first()).toBeVisible({ timeout: 30000 });
+  }
+  await host.waitForTimeout(1000);
+  const [hostRe, guestRe] = [await wipes(host), await wipes(guest)];
+  console.log(`REMATCH room ${code}: in host=${JSON.stringify(hostIn)} guest=${JSON.stringify(guestIn)}; rematch host=${JSON.stringify(hostRe)} guest=${JSON.stringify(guestRe)}`);
+  expect(guestRe, 'the guest sees no SQUAD UP / LET\'S GO! on the rematch bounce').toEqual([]);
+  expect(hostRe, 'nor does the host').toEqual([]);
   noErrors([host, guest]);
 });
 

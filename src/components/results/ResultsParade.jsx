@@ -26,7 +26,7 @@ import { formatNum, formatRank } from '../../format';
 import { gemsLedgerSince } from '../../progress/gemsCore.js';
 import { peekToday } from '../../progress/contracts/bus.js';
 import { getStreak } from '../../progress/streak.js';
-import { LEADERBOARD_ENABLED, fetchMyRank, getLastRank, getMyProfile, getRankFrom } from '../../leaderboard/client.js';
+import { LEADERBOARD_ENABLED, fetchMyRank, getLastRank, getMyProfile, getRankFrom, submitStats } from '../../leaderboard/client.js';
 import { leagueMove } from '../../leaderboard/leagues.js';
 import LeagueBadge from '../../leaderboard/LeagueBadge.jsx';
 import { BY_ID, WEEK, nudge as nudgeOf } from '../../progress/quests.js';
@@ -251,7 +251,8 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     const from = me && me.id ? getRankFrom() || getLastRank() : null;
     if (!from) leagueDone = true;
     else {
-      fetchMyRank().then((to) => {
+      // after this run's push (shared with BoardClimb's, never a second one), then the rank memo: one read a game (dec16)
+      submitStats(true).then(() => fetchMyRank()).then((to) => {
         if (to && to < from) league = { from, to, move: leagueMove(from, to) };
       }, () => {}).finally(() => { leagueDone = true; finish(); });
     }
