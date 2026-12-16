@@ -15,7 +15,8 @@ import { INGAME } from './support/ingameBoards.js';
 import { fitProblems } from './support/fitProblems.js';
 
 // dec14 round 4 (laptop fill): the two most common PC windows too - there the content takes >= 60% each way
-const SIZES = [[1366, 768], [1536, 864], [1920, 1080], [2560, 1440]];
+// dec15 round 5 (Chromebook fill): 1280x720 and 1093x614 as well
+const SIZES = [[1093, 614], [1280, 720], [1366, 768], [1536, 864], [1920, 1080], [2560, 1440]];
 const MIN_W = 0.6;
 const minH = (w) => (w < 1800 ? 0.6 : 0.55);
 const S = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
@@ -118,7 +119,10 @@ for (const [w, h] of SIZES) {
         const m = await page.evaluate(ink, p.root);
         expect(m, `${p.root} on screen`).not.toBeNull();
         expect(m.frac, `${p.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
-        expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(minH(w));
+        // a 2-player BLITZ results list is two rows: under the laptop tier its height is content, not room (a 1.2x zoom
+        // pushed the 8-player card off the top at 1093x614 and onto TOP SCORE at 1280x720) - the width still has to fill
+        const contentTall = p.name === 'blitz results' && w < 1340;
+        if (!contentTall) expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(minH(w));
         if (p.overlay) {
           expect(m.box.l, `${p.name} inside the left edge`).toBeGreaterThanOrEqual(-2);
           expect(m.box.t, `${p.name} inside the top edge`).toBeGreaterThanOrEqual(-2);
@@ -162,7 +166,10 @@ for (const [w, h] of SIZES) {
         expect(m, `${g.root} on screen`).not.toBeNull();
         expect(m.frac, `${g.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
         expect(m.fracH, `${g.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(minH(w));
-        expect(await page.evaluate(fitProblems, { rootSel: g.root, skip: INGAME_SKIP[g.name] || [], minFont: 13 }), g.name).toEqual([]);
+        // under 1340 a long seat name (MAXIMUMOVERDRIVE) still fits-to-width below 13px - the 2-player label between its seat and
+        // the bomb, the 8-player plate; seat-names-fit.spec.js owns those floors (plates >= 11px)
+        const seatNames = w < 1340 && g.name.startsWith('word bomb') ? ['.wb-seat .game-player-name-text'] : [];
+        expect(await page.evaluate(fitProblems, { rootSel: g.root, skip: [...(INGAME_SKIP[g.name] || []), ...seatNames], minFont: 13 }), g.name).toEqual([]);
       });
     }
   });

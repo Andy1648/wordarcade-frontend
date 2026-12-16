@@ -1906,3 +1906,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
   :root .solo-deathcard.is-bare { max-width: 740px; }
 }
+
+/* CHROMEBOOK FILL (dec15): at 1280x720 / 1093x614 the run-over card was the same 500px column (35-42% of the width);
+   it widens like the laptop tier and useFitCard grows it from 1000x580. */
+@media (min-width: 1000px) and (min-height: 580px) and (max-width: 1339px) {
+  :root .solo-deathcard.is-bare { max-width: 680px; }
+}
