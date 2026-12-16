@@ -29,17 +29,14 @@ const MIN_FLUX = 0.025; // floor so quiet/steady passages don't false-trigger
 const COOLDOWN_MS = 130; // min gap between beats (no double-trigger per hit)
 const BEAT_HOLD_MS = 120; // how long data-beat stays "true" per hit
 
-// The whole-viewport screen flash is pink on every beat (was a random palette
-// pick, which read as a multicolour strobe). [TUNABLE: for slight variety, pick
-// from a pink-biased array each beat, e.g. ['#ff4fa3','#ff4fa3','#ff4fa3','#2EFFE0'].]
-const FLASH_COLOR = '#FF2EC4';
+// The whole-viewport screen flash is pink on every beat: .screen-flash's own fallback,
+// `var(--flash-color, #FF2EC4)` in index.css (nothing writes --flash-color any more).
 
-const NEUTRAL = {
-  '--beat-intensity': '0',
-};
-
+// FIRST KEY (dec16, perf/first-key-audio): --flash-color and --beat-intensity are no longer written on <html> at all.
+// Every rule that reads them sits under html[data-beat='true'] and falls back to the same values (#FF2EC4 / 1), so the
+// writes changed nothing on screen — but a custom property on the root is inherited, and the one write when the music
+// started re-resolved the style of every element (~586 in a game) inside the first key's frame.
 function applyNeutral(root) {
-  for (const key in NEUTRAL) root.style.setProperty(key, NEUTRAL[key]);
   root.removeAttribute('data-beat');
 }
 
@@ -89,9 +86,6 @@ export function useBeatSync(getFrequencyData, active, onBeatRef = null) {
     }
 
     setIsAnalysing(true);
-    // Pink wash for the whole-viewport screen flash (same colour every beat) — written once.
-    root.style.setProperty('--flash-color', FLASH_COLOR);
-    root.style.setProperty('--beat-intensity', '1');
 
     const loop = () => {
       const data = getFrequencyData();
