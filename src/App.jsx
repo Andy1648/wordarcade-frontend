@@ -2552,8 +2552,20 @@ function App() {
 
   // Host-only "play again": the server resets the room's game and broadcasts a
   // room_update, which the handler above turns back into the 'room' view.
+  // SOLO PLAY AGAIN (dec16 second-game film): a player alone with bots (the title's PLAY, a /word-bomb/play or
+  // /category-blitz/play link, a private room with ADD BOT) pressed PLAY AGAIN and landed back in the LOBBY - its code
+  // fetched, then a START to press - about 2 s and a tap before the next round on a Chromebook. Nobody else is waiting
+  // to be asked, so start_game goes out right behind the rematch on the same socket: the server resets the room
+  // (room_update + game_reset), then starts it (game_started), in that order. NO NEW PROTOCOL and no handler change -
+  // the FIFO drain and the views run exactly as for a host pressing START. Private rooms only (a public room's lobby is
+  // where strangers join); a human anywhere else in the room keeps the lobby.
   function handleRematch() {
-    fireRematch(() => send('rematch', {}));
+    const others = room && Array.isArray(room.players) ? room.players.filter((p) => p.id !== myId) : [];
+    const soloVsBots = !!room && !room.isPublic && room.hostId === myId && others.length > 0 && others.every((p) => p.isBot);
+    fireRematch(() => {
+      send('rematch', {});
+      if (soloVsBots) send('start_game', {});
+    });
   }
 
   // Solo Category Blitz "PLAY AGAIN": fire a brand new game immediately without
