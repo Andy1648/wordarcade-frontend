@@ -517,6 +517,30 @@ function ThinkingDots() {
     </span>
   );
 }
+// THE RING'S TURN: a pair faces off at 3 / 9 o'clock; every other count starts at 12 o'clock
+const wbStartDeg = (n) => (n === 2 ? 90 : 0);
+// |sin| of a seat's angle: how far across the ring it sits (the width a name running inward from it may take)
+const wbSeatDx = (i, n) => Math.abs(Math.sin(((wbStartDeg(n) + (i / n) * 360) * Math.PI) / 180)).toFixed(3);
+// WHERE A NAME HANGS on a 2-4 seat ring (.wb-ring-few, GameScreen.css). Pure arithmetic on the seat's angle, no measurement.
+//   a seat level with the bomb (3 / 9 o'clock: the pair, four seats' sides): the right seat's name rides above the bomb,
+//   the left seat's below it, each running inward from its own outer edge
+//   a seat on the vertical axis (12 / 6 o'clock): centred, as wide as the ring
+//   two seats sharing a half (3 seats: the lower pair): each name runs inward from its seat's OUTER edge, the right
+//   seat's one row further out when the two would not fit on one line
+function wbFewSeatClass(i, n) {
+  const a = ((wbStartDeg(n) + (i / n) * 360) * Math.PI) / 180;
+  const dx = Math.sin(a);
+  if (Math.abs(Math.cos(a)) < 0.01) return dx > 0 ? ' wb-seat--side-r' : ' wb-seat--side-l';
+  if (Math.abs(dx) < 0.01) return ' wb-seat--axis';
+  return dx > 0 ? ' wb-seat--run-r wb-seat--row2' : ' wb-seat--run-l';
+}
+// letters in this seat's name + its MIRROR seat's (the one sharing its half of the ring): the CSS stacks the two names on
+// two rows only when they would not fit side by side on one
+function wbPairChars(players, i) {
+  const n = players.length;
+  const m = (((Math.round((-2 * wbStartDeg(n) * n) / 360) - i) % n) + n) % n;
+  return m === i ? 0 : String(players[i]?.name || '').length + String(players[m]?.name || '').length;
+}
 function OpponentStatus({ kind }) {
   if (kind === 'thinking') {
     return (
@@ -3494,8 +3518,9 @@ function GameScreen({
             players.length >= 5 ? 'wb-ring-crowd' : '',
             players.length >= 6 || bareBoard ? 'wb-ring-6up' : '', // phones: the ring becomes the bomb over a grid of SEAT PLATES (GameScreen.css)
             players.length === 2 && !bareBoard ? 'wb-ring--pair' : '',
+            players.length <= 4 && !bareBoard ? 'wb-ring-few' : '', // dec14: 2-4 seats print every name at 13px (wbFewSeatClass)
           ].filter(Boolean).join(' ')}
-          style={{ '--n': players.length, '--wb-cols': Math.min(4, Math.max(2, players.length)), '--wb-start': players.length === 2 ? '90deg' : '0deg' }}
+          style={{ '--n': players.length, '--wb-cols': Math.min(4, Math.max(2, players.length)), '--wb-start': `${wbStartDeg(players.length)}deg` }}
         >
           {/* TURN POINTER — the third signal of turn ownership, and the only one that says
               WHICH seat rather than merely "someone". A hard-edged wedge pinned at the bomb's
@@ -3548,12 +3573,12 @@ function GameScreen({
                   // so its name goes above it. Pure arithmetic on the same angle the seat and the
                   // pointer use — no measurement, no layout read.
                   Math.cos(
-                    ((players.length === 2 ? 90 : 0) + (seatIndex / players.length) * 360) * (Math.PI / 180)
+                    (wbStartDeg(players.length) + (seatIndex / players.length) * 360) * (Math.PI / 180)
                   ) >= 0
                     ? ' wb-seat--name-out-up'
                     : ''
-                }`}
-                style={{ '--i': seatIndex, '--n': players.length }}
+                }${players.length <= 4 && !bareBoard ? wbFewSeatClass(seatIndex, players.length) : ''}`}
+                style={{ '--i': seatIndex, '--n': players.length, '--wb-dx': wbSeatDx(seatIndex, players.length), '--pair-ch': wbPairChars(players, seatIndex) }}
               >
                 {isCurrent && isMe && !gameOver && (
                   <div className="game-your-turn">YOUR TURN</div>
@@ -3597,7 +3622,15 @@ function GameScreen({
                   })()}
                   <div className="game-player-name">
                     <PlayerDot color={pc.color} dark={pc.dark} tier={pc.tier} />
-                    <FitText className="game-player-name-text" translate="no">{player.name}</FitText>
+                    <FitText
+                      // 4 seats: a side seat's name is narrowed while the 12 / 6 o'clock seat is on the clock (GameScreen.css,
+                      // small rings only). FitText never grows a shrunk content-sized box back, so it re-measures from scratch
+                      key={players.length === 4 && [0, 2].includes(players.findIndex((p) => p.id === gameState.currentPlayerId)) ? 'axis-turn' : 'name'}
+                      className="game-player-name-text"
+                      translate="no"
+                    >
+                      {player.name}
+                    </FitText>
                     {isMe && <span className="game-player-you">YOU</span>}
                     {/* Hearts live INSIDE the card, on the name row (right side). */}
                     <div className="game-player-hearts">

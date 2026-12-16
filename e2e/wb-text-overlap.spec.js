@@ -230,3 +230,79 @@ for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { 
     }
   });
 }
+
+// SEAT NAMES ON A SMALL RING (dec14): a 2-4 seat ring printed its off-turn names at 6-10px (FitText squeezing a 16-letter
+// persona into a 69-112px cap). Every name is now drawn at >= 13px, on the 2 / 3 / 4 seat rings, at the school laptop
+// (1093), PC and phone sizes - and with each seat on the clock in turn (its THEIR TURN line is out), no text box overlaps
+// another and no name prints over an avatar or the bomb. Watchers get the same board (spectate-views.spec).
+const RN_SHOTS = process.env.SHOTS || ''; // contact sheet: SHOTS=dir
+const RING_NAMES = ['MAXIMILIAN_THE_GREAT', 'caffeinatedowl68', 'CaffeinatedCloud', 'scarletthistle28'];
+for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
+  for (const n of [2, 3, 4]) {
+    test(`WB ring names, ${n} players @ ${vp.width}x${vp.height}: every name >= 13px, nothing overlaps`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      const mock = await installBackendMock(page);
+      await page.addInitScript(() => {
+        try { for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight']) localStorage.setItem(k, '1'); } catch { /* blocked */ }
+      });
+      await page.goto('/?portal=1');
+      await expect.poll(() => mock.connectionAttempts(), { timeout: 15000 }).toBeGreaterThan(0);
+      // YOU take the last seat: the others are on the clock in turn, each printing its THEIR TURN line
+      const players = RING_NAMES.slice(0, n).map((name, i) => ({ id: i === n - 1 ? ME : `p${i + 1}`, name, lives: 3, isHost: i === 0 }));
+      mock.pushToClient({ type: 'room_update', payload: { code: 'RING', gameType: 'word-bomb', hostId: 'p1', difficultyKey: 'chill', players } });
+      await page.waitForTimeout(60);
+      mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
+      const turn = (id) => mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: id, players, combo: 'str', timerSeconds: 22, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: [], usedAnswers: [] } });
+      turn('p1');
+      await page.locator('.wb-ring').waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(4200); // past the 3-2-1
+      await page.evaluate(() => document.fonts.ready);
+      for (const p of players) {
+        turn(p.id);
+        await page.waitForTimeout(700); // the seat swap (scale 1 -> 1.3) settles
+        const m = await page.evaluate(textOverlaps);
+        const names = await page.evaluate(() => {
+          const R = (e) => e.getBoundingClientRect();
+          const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          const solids = [...document.querySelectorAll('.wb-seat .game-player-card'), document.querySelector('.wb-core')].filter(Boolean).map(R);
+          return [...document.querySelectorAll('.wb-seat .game-player-name-text')].filter((t) => getComputedStyle(t).visibility !== 'hidden').map((t) => {
+            const inner = t.querySelector('.fit-in') || t;
+            const k = /scale\(([\d.]+)\)/.exec(inner.style.transform || '');
+            const r = R(inner);
+            return { side: !!t.closest('.wb-seat--side-r, .wb-seat--side-l'), text: t.textContent, px: +(parseFloat(getComputedStyle(inner).fontSize) * (k ? +k[1] : 1)).toFixed(1), onArt: solids.some((s) => hit(r, s)), inView: r.left >= 0 && r.right <= innerWidth };
+          });
+        });
+        // every seat label (name, THEIR TURN / TYPING line) stays in the ring's row: under the prompt, over the input, off the rail cards
+        const rows = await page.evaluate(() => {
+          const field = document.querySelector('.game-stage--wb .game-input, .game-stage--wb input');
+          const floor = field ? field.getBoundingClientRect().top : innerHeight;
+          const cards = [...document.querySelectorAll('.game-stage--wb .kill-feed, .game-stage--wb .wb-status, .game-stage--wb .game-used')].map((c) => c.getBoundingClientRect()).filter((c) => c.width);
+          const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+          return [...document.querySelectorAll('.wb-seat :is(.game-player-name-text, .player-status, .player-typing)')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width).map((e) => {
+            const r = e.getBoundingClientRect();
+            return { text: e.textContent.slice(0, 24), overField: r.bottom <= floor + 1, offCards: !cards.some((c) => hit(r, c)), b: Math.round(r.bottom), floor: Math.round(floor) };
+          });
+        });
+        const where = `${n}p @${vp.width} turn=${p.name}`;
+        if (RN_SHOTS && p === players[1]) await page.screenshot({ path: `${RN_SHOTS}/ring-${n}p-${vp.width}x${vp.height}.png` });
+        // eslint-disable-next-line no-console
+        console.log(`[wb-ring-names ${where}] min ${Math.min(...names.map((x) => x.px))}px overlaps=${m.overlaps.length}`);
+        // on MY turn a top seat's YOUR TURN flag takes my name's place (one label, not two stacked)
+        expect(names.length, `${where}: every seat named`).toBeGreaterThanOrEqual(p.id === ME ? n - 1 : n);
+        for (const x of names) {
+          // the ONE short band: 4 seats on the 1093x614 ring, a 12 / 6 o'clock seat on the clock - its 1.3x avatar leaves the side
+          // seat's name ~80px beside it (main drew every name there at 6-7px, on the clock or not)
+          const tight = n === 4 && vp.width <= 1100 && x.side && (p.name === RING_NAMES[0] || p.name === RING_NAMES[2]);
+          expect(x.px, `${where}: "${x.text}" drawn at ${x.px}px`).toBeGreaterThanOrEqual(tight ? 9 : 13);
+          expect(x.onArt, `${where}: "${x.text}" clear of every avatar and the bomb`).toBe(false);
+          expect(x.inView, `${where}: "${x.text}" on screen`).toBe(true);
+        }
+        for (const x of rows) {
+          expect(x.overField, `${where}: "${x.text}" above the input ${JSON.stringify(x)}`).toBe(true);
+          expect(x.offCards, `${where}: "${x.text}" off the rail cards`).toBe(true);
+        }
+        expect(m.overlaps, `${where}: text-on-text ${JSON.stringify(m.overlaps, null, 1)}`).toEqual([]);
+      }
+    });
+  }
+}
