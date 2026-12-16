@@ -88,7 +88,9 @@ function pwaPlugin() {
     registerType: 'autoUpdate',
     // 'script-defer' (dec12 cold load): the default put a SYNC <script src=registerSW.js> in <head>, which held the
     // boot shell in <body> until it came back — a 0.6 s revalidation round trip on a slow link, every return visit.
-    injectRegister: 'script-defer',
+    // false (dec16): no registerSW.js at all - src/lib/swRegister.js registers from the app, and on a FIRST visit only once
+    // the app has settled (the precache's ~250 KB of mascot art no longer races the Word Bomb chunks on a slow link).
+    injectRegister: false,
     manifest: false, // keep the existing hand-authored public/manifest.json
     workbox: {
       // avif/webp ARE the mascot now, so they must precache alongside the png. <picture>

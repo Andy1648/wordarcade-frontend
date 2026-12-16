@@ -28,7 +28,9 @@ test('the app-wide Google Fonts link carries no SAT-only face (Dela Gothic One i
 
 test('the service-worker register script never blocks the boot shell (no sync <script> in <head>)', () => {
   const cfg = read(join(ROOT, 'vite.config.js'));
-  assert.match(cfg, /injectRegister:\s*'script-defer'/);
+  // dec16: false - no registerSW.js at all; the app registers the worker (src/lib/swRegister.js) once a first visit settles
+  assert.match(cfg, /injectRegister:\s*(false|'script-defer')/);
+  if (/injectRegister:\s*false/.test(cfg)) assert.match(read(join(SRC, 'main.jsx')), /registerSwWhenSettled\(\)/, 'main.jsx registers the worker');
 });
 
 test('the rarity index (240 KB chunk) is not fetched at mount — it waits for load + idle', () => {
