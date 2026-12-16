@@ -63,6 +63,8 @@ const ResultsParade = lazyWithReload(() => import('../components/results/Results
 const WinnerPopup = lazyWithReload(() => import('../components/WinnerPopup'), 'WinnerPopup');
 
 const ACCENT = '#FFE94A';
+// the last count holds this long past goAt before WAITING FOR RACERS... (race_go is a round trip behind goAt)
+const GO_GRACE_MS = 400;
 
 function ordinal(n) {
   const s = ['TH', 'ST', 'ND', 'RD'];
@@ -103,6 +105,7 @@ export default function WordRaceScreen({
   rematchPending,
   onSubmit,
   onLocalReject,
+  onClientReady,
   onRematch,
   onLeave,
   watchOnly = false, // SPECTATE (nov9): watching a public race from the room list - never a racer
@@ -160,12 +163,27 @@ export default function WordRaceScreen({
   useEffect(() => () => clearTimeout(shareTimerRef.current), []);
 
   const goIn = race?.goAt ? race.goAt - now : 0;
-  const counting = status === 'countdown' && goIn > 0;
-  const live = status === 'racing' || (status === 'countdown' && goIn <= 0);
+  // GO ONLY ON race_go (dec16): the input opens when the SERVER says go, never on the local goAt clock - the server
+  // holds go until every racer's board is live (capped at 8 s), and a word typed before it would only be rejected.
+  // The last count (1) holds GO_GRACE_MS past goAt (race_go is a round trip behind it); after that, if go still hasn't
+  // come, WAITING FOR RACERS... Against a backend without the hold, go lands at goAt as before.
+  const counting = status === 'countdown' && goIn > -GO_GRACE_MS;
+  const waitingGo = status === 'countdown' && !counting;
+  const live = status === 'racing';
   const timeLeft = race?.endsAt ? race.endsAt - now : race?.capMs || 90000;
   const finished = me && myIndex >= target;
   // A new race (rematch) starts the local cursor over.
   const seed = race?.seed;
+  // RACE READY (dec16): this racer's board is on screen for this race (seed) - the server holds race_go for it
+  // (capped). Once per race; a watcher never sends.
+  const readySeedRef = useRef(null);
+  const amRacer = !!me;
+  useEffect(() => {
+    if (watchOnly || !amRacer || seed == null || status === 'over') return;
+    if (readySeedRef.current === seed) return;
+    readySeedRef.current = seed;
+    if (onClientReady) onClientReady();
+  }, [watchOnly, amRacer, seed, status, onClientReady]);
   useEffect(() => {
     setSentIndex(0);
     setText('');
@@ -420,8 +438,8 @@ export default function WordRaceScreen({
             ) : null}
             {counting ? (
               <>
-                <span className="wr-count" key={Math.ceil(goIn / 1000)}>
-                  {Math.ceil(goIn / 1000)}
+                <span className="wr-count" key={Math.max(1, Math.ceil(goIn / 1000))}>
+                  {Math.max(1, Math.ceil(goIn / 1000))}
                 </span>
                 {/* less-is-more: the one pre-race statement of the match-win multiplier, only with a
                     human rival; keyed on the race seed so a rematch announces it again. */}
@@ -429,6 +447,8 @@ export default function WordRaceScreen({
               </>
             ) : watchOnly ? (
               <span className="wr-hero-done" data-testid="watch-leader">{leaderLine(racers, target)}</span>
+            ) : waitingGo ? (
+              <span className="wr-hero-done wr-hero-wait" data-testid="race-waiting">WAITING FOR RACERS…</span>
             ) : finished ? (
               <span className="wr-hero-done">FINISHED — WAITING ON THE FIELD</span>
             ) : fragment && wordsMode ? (
@@ -476,7 +496,7 @@ export default function WordRaceScreen({
                 onType(e.target.value);
               }}
               disabled={!live || finished}
-              placeholder={counting ? 'GET READY…' : wordsMode ? 'TYPE THE WORD' : 'TYPE A WORD'}
+              placeholder={counting || waitingGo ? 'GET READY…' : wordsMode ? 'TYPE THE WORD' : 'TYPE A WORD'}
               aria-label="Your word"
               autoComplete="off"
               autoCorrect="off"

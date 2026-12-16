@@ -2750,6 +2750,7 @@ function App() {
         rematchPending={rematchPending}
         onSubmit={(word) => send('submit_word', { word })}
         onLocalReject={(result) => dispatchRace({ type: 'local', result })}
+        onClientReady={gs.onClientReady}
         onRematch={handleRematch}
         onLeave={handleLeaveRequest}
         watchOnly={!!watching}
