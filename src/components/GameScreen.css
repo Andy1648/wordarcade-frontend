@@ -2135,6 +2135,9 @@
    The ellipsis is the belt: Blitz's placeholder interpolates a CATEGORY NAME and so has no bounded
    length at all, and an overflow that reads as "…" is a truncation rather than a defect. */
 .game-input { text-overflow: ellipsis; }
+/* KEYBOARD AUDIT (dec14): the answer field had outline:none and no focus state of its own — the one control a keyboard
+   player lives in showed nothing when it took focus. A flat cyan border (no glow) while it has focus; CHECKING keeps its yellow. */
+.game-input:focus-visible:not(.cb-checking) { border-color: #2EFFE0; }
 /* 1024, not 430. The original breakpoint assumed the field only ever gets tight on a phone; then
    the board started giving width back to the receipt's gutter and the field at a 900px viewport
    came out 155px of inner box — against 165px of "WAIT YOUR TURN…" at --fs-panel. At 1024 the same

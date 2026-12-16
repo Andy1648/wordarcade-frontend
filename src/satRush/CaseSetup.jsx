@@ -103,6 +103,19 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
   useEffect(() => {
     if (goRef.current) goRef.current.focus();
   }, []);
+  // KEYBOARD AUDIT (dec14): Escape backs out to the mode pick, like every other screen's BACK. An open theme
+  // picker (PrintPicker) claims its own Escape first (preventDefault), so this only fires with it closed.
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !backRef.current) return;
+      e.preventDefault();
+      backRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const isBrief = mode === 'briefing';
   const start = () =>
