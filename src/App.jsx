@@ -2603,6 +2603,8 @@ function App() {
     onRerollCategory: useStableEvent(handleRerollCategory),
     onSpectatorReaction: useStableEvent(handleSpectatorReaction),
     onShake: useStableEvent(triggerShake),
+    // FIRST-TURN READY (dec16): one send, no handler - the server holds Word Bomb turn 1's clock for it (capped at 8 s).
+    onClientReady: useStableEvent(() => send('client_ready', {})),
   };
   const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
   const gameAudioSlot = useMemo(() => (
@@ -2803,6 +2805,7 @@ function App() {
         onSubmitAnswer={gs.onSubmitAnswer}
         onSkipTurn={gs.onSkipTurn}
         onTypingUpdate={gs.onTypingUpdate}
+        onClientReady={gs.onClientReady}
         onLeave={gs.onLeave}
         onRematch={gs.onRematch}
         onPlayAgain={gs.onPlayAgain}
