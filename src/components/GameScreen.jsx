@@ -4665,7 +4665,9 @@ function CategoryBlitzScreen({
     const fit = () => {
       let d = 0;
       el.dataset.fit = '0';
-      while (d < 3 && el.scrollHeight > el.clientHeight + 1) el.dataset.fit = String(++d);
+      // PC has two finer steps between body size and the 13px floor (dec16: 0..5); phones keep 0..3
+      const last = window.innerWidth >= 900 ? 5 : 3;
+      while (d < last && el.scrollHeight > el.clientHeight + 1) el.dataset.fit = String(++d);
     };
     fit();
     // re-fit when the LIST's own box changes (a window resize, the race strip above it filling in, the header's web
