@@ -7686,3 +7686,19 @@ html[data-beat='true'] .wb-belly {
   .cb-round-side .rj-count { font-size: var(--fs-body); }
   .cb-round-side .rj-row { grid-template-columns: 24px minmax(0, 10em) minmax(36px, 1fr) 2.6em; }
 }
+
+/* dec16 (#932 follow-up): space-evenly also opened a gap BETWEEN the reject and the field (1920x1080: the refused line sat
+   ~100px above it — e2e/reject-place-pc). The spread is auto margins instead: free space goes ABOVE each block, never between
+   the reject and the field it belongs to. The field keeps its slot (44px, 32px short) with or without a reject, so it never
+   jumps when one lands. */
+@media (min-width: 900px) {
+  .game-stage--blitz .cb-round .cb-round-main { justify-content: flex-start; }
+  .game-stage--blitz .cb-round .cb-round-main > * { margin-top: auto; }
+  .game-stage--blitz .cb-round .cb-round-main > .game-input-row { margin-top: 44px; margin-bottom: auto; }
+  .game-stage--blitz .cb-round .cb-round-main > .game-toast { margin-top: auto; }
+  .game-stage--blitz .cb-round .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}
+@media (min-width: 900px) and (max-height: 650px) {
+  .game-stage--blitz .cb-round .cb-round-main > .game-input-row { margin-top: 32px; }
+  .game-stage--blitz .cb-round .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}
