@@ -52,9 +52,10 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
     let n = 0;
     const shot = async (name) => { n += 1; if (dir) await page.screenshot({ path: `${dir}/${String(n).padStart(2, '0')}-${name}.png` }); };
     const settle = (ms = 900) => page.waitForTimeout(ms);
-    // wait out every FINITE animation inside `sel` (a seat slamming in over START), never a fixed sleep (dec14
-    // fix/room-seat-settle: the room check measured a seat mid-slam 2 times in 8). Loops for chained one-shots; capped.
-    const settleAnims = (sel, timeout = 4000) => page.evaluate(async ([s, t]) => {
+    // wait out every FINITE animation inside `sel` (a seat slamming in over START), then until the `still` boxes hold
+    // their place for 20 frames (the room re-lays out once after the keyboard's height comes back: the seat list sat 89px
+    // lower and 56px shorter for a beat, its YOU seat over START). Never a fixed sleep (dec14 fix/room-seat-settle). Capped.
+    const settleAnims = (sel, timeout = 4000, still = ['.room-players-list', '.room-start-btn']) => page.evaluate(async ([s, t, keep]) => {
       const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await raf(); // a seat mounted by the last message starts its animation a frame later
       const end = performance.now() + t;
@@ -67,11 +68,21 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
           return tm && tm.iterations !== Infinity && tm.endTime !== Infinity;
         });
         const left = end - performance.now();
-        if (!run.length || left <= 0) return;
+        if (left <= 0) return;
+        if (!run.length) break;
         await Promise.race([Promise.allSettled(run.map((a) => a.finished)), new Promise((r) => setTimeout(r, left))]);
         await raf();
       }
-    }, [sel, timeout]);
+      const at = () => keep.map((k) => { const e = document.querySelector(k); if (!e) return ''; const b = e.getBoundingClientRect(); return `${Math.round(b.top)},${Math.round(b.height)}`; }).join('|');
+      let last = at();
+      let same = 0;
+      while (same < 20 && performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        const now = at();
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    }, [sel, timeout, still]);
     /** A finger: the centre of the thing, and the thing must be what is under it (no dead / stolen tap). */
     const tap = async (loc, what) => {
       await expect(loc, `${what} on screen`).toBeVisible();
