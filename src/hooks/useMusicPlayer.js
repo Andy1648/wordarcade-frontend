@@ -11,8 +11,11 @@
 // quiet (0.3) or ducked in-game (0.15). That's what makes the beat sync punchy.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { primeAudioCtx, sharedAudioCtx } from '../juice/audio';
 
 const DEFAULT_VOLUME = 0.3;
+// how long after the load event the idle prime waits (the boot's own work runs first; a visitor rarely types sooner)
+const PRIME_DELAY_MS = 1200;
 
 // Music-mute preference persists across reloads (like the keystroke/event toggles), so a player who
 // silenced music stays silenced next visit. Stored as a plain '1' flag; absent/blocked → unmuted.
@@ -70,12 +73,16 @@ export function useMusicPlayer() {
   // every play() call site is already inside a real gesture: the document-level
   // pointerdown/keydown/touchstart listener in App.jsx, and the splash click handler.
   // `preload = 'auto'` is kept — at creation time we genuinely do want the bytes.
-  const ensureAudio = useCallback(() => {
+  //
+  // FIRST KEY (dec16): the idle PRIME below may build the element earlier, with preload 'none' — still no fetch. The
+  // gesture's play() switches it to 'auto' and load()s it, so the download starts exactly where it always did.
+  const ensureAudio = useCallback((preload = 'auto') => {
     if (audioRef.current === null && typeof Audio !== 'undefined') {
-      const audio = new Audio(MUSIC_SRC);
+      const audio = new Audio();
+      audio.preload = preload;
       audio.loop = true;
       audio.volume = DEFAULT_VOLUME; // used until the gain node takes over
-      audio.preload = 'auto';
+      audio.src = MUSIC_SRC;
       audioRef.current = audio;
     }
     return audioRef.current;
@@ -114,31 +121,34 @@ export function useMusicPlayer() {
         }
         audioRef.current = null;
       }
-      const ctx = audioCtxRef.current;
-      if (ctx) {
+      // The context is the SHARED juice one (juice/audio.js) — the SFX keep using it, so it is not closed here.
+      const source = sourceRef.current;
+      if (source) {
         try {
-          ctx.close();
+          source.disconnect();
         } catch {
           /* no-op */
         }
-        audioCtxRef.current = null;
       }
+      audioCtxRef.current = null;
     };
   }, []);
 
   // Build the AudioContext + analyser + gain once (a MediaElementSource can only
   // be created once per element) and resume the context. Safe to call again.
-  const ensureAnalyser = useCallback(() => {
+  // FIRST KEY (dec16): built on the ONE shared juice context (one context to build, not two), and — when `primed` —
+  // ahead of any gesture in an idle slot: the context is then born suspended and the gesture only resumes it.
+  const ensureAnalyser = useCallback((primed = false) => {
     try {
       const audio = audioRef.current;
       if (!audio) return;
       if (!audioCtxRef.current) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        audioCtxRef.current = new AC();
+        const shared = primed ? primeAudioCtx() : sharedAudioCtx();
+        if (!shared) return;
+        audioCtxRef.current = shared;
       }
       const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (!primed && ctx.state === 'suspended') ctx.resume().catch(() => {});
       if (!sourceRef.current) {
         const source = ctx.createMediaElementSource(audio);
         const analyser = ctx.createAnalyser();
@@ -163,6 +173,42 @@ export function useMusicPlayer() {
       // Analysis is optional - never let it break playback.
     }
   }, []);
+
+  // FIRST KEY (dec16, perf/first-key-audio): on a repeat visit (no splash) the first gesture is often the first KEY,
+  // and it paid for the whole audio setup — new AudioContext + the element + the analyser graph, 89–452 ms of handler
+  // at 6x CPU — between the key and its paint. That setup needs no gesture, so it now runs in an idle slot once the
+  // page has settled: the element (preload 'none', so nothing is fetched), the shared context (born suspended, silent)
+  // and the graph. The gesture still decides WHEN the music starts; it only resumes, loads and plays. Skipped where
+  // navigator.userActivation is missing (primeAudioCtx answers null: the gesture builds it all, as before).
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let idleId = 0;
+    let timer = 0;
+    const prime = () => {
+      idleId = 0;
+      try {
+        if (sourceRef.current || !primeAudioCtx()) return;
+        if (!ensureAudio('none')) return;
+        ensureAnalyser(true);
+      } catch {
+        /* the gesture builds it, as before */
+      }
+    };
+    const schedule = () => {
+      timer = 0;
+      if (typeof window.requestIdleCallback === 'function') idleId = window.requestIdleCallback(prime, { timeout: 3000 });
+      else timer = setTimeout(prime, 50);
+    };
+    // after the boot's own work: the load event, then a beat, then an idle slot
+    const start = () => { timer = setTimeout(schedule, PRIME_DELAY_MS); };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      window.removeEventListener('load', start);
+      if (timer) clearTimeout(timer);
+      if (idleId && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+    };
+  }, [ensureAudio, ensureAnalyser]);
 
   // Live frequency snapshot. Bands are normalized 0..1 (byte value / 255).
   // `flux` is the spectral flux over the percussive low-mid range (bins 0-32):
@@ -229,6 +275,7 @@ export function useMusicPlayer() {
     if (!loadedRef.current) {
       loadedRef.current = true;
       try {
+        audio.preload = 'auto';
         audio.load();
       } catch {
         /* no-op — play() below still triggers the fetch */

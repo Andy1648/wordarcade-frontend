@@ -39,7 +39,7 @@ test('the rarity index (240 KB chunk) is not fetched at mount — it waits for l
   }
 });
 
-test('no AudioContext is constructed before the page has had a user gesture', () => {
+test('no AudioContext is constructed by getCtx before the page has had a user gesture', () => {
   // juice/audio.js imports extensionless modules node cannot resolve, so this reads the source: the userActivation
   // gate must come BEFORE the constructor in getCtx (a context made pre-gesture is born suspended and only costs time)
   const s = read(join(SRC, 'juice/audio.js'));
@@ -47,4 +47,20 @@ test('no AudioContext is constructed before the page has had a user gesture', ()
   const gate = body.search(/userActivation[\s\S]{0,40}hasBeenActive\)\s*return null/);
   const make = body.indexOf('new AC()');
   assert.ok(gate > 0 && make > gate, 'getCtx returns null before a gesture, ahead of new AC()');
+});
+
+test('the one pre-gesture context (the first-key prime) is built after the load event, in an idle slot', () => {
+  // dec16 perf/first-key-audio: primeAudioCtx builds the shared context BEFORE a gesture on purpose, so the first key
+  // does not pay for it — but never during the boot (that was the dec12 cost). Its only caller is useMusicPlayer's
+  // prime, which waits for 'load', then PRIME_DELAY_MS, then requestIdleCallback.
+  const callers = ['hooks/useMusicPlayer.js', 'App.jsx', 'hooks/useSoundEffects.js', 'audio/audioCore.js']
+    .filter((f) => /primeAudioCtx\(/.test(read(join(SRC, f))));
+  assert.deepEqual(callers, ['hooks/useMusicPlayer.js']);
+  const m = read(join(SRC, 'hooks/useMusicPlayer.js'));
+  assert.match(m, /addEventListener\('load', start/);
+  assert.match(m, /requestIdleCallback\(prime/);
+  // and getCtx keeps a primed (suspended) context silent until a gesture: the gate is not only on construction
+  const a = read(join(SRC, 'juice/audio.js'));
+  const body = a.slice(a.indexOf('function getCtx()'), a.indexOf('function getCtx()') + 900);
+  assert.ok(body.search(/hasBeenActive\)\s*return null/) < body.indexOf('if (!ctx)'), 'the gesture gate runs before the existing-context return');
 });
