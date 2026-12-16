@@ -268,7 +268,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             </button>
           )}
           {(() => {
-            const again = (
+            const newCaseBtn = (
               <button type="button" className={`sr-btn${finite && unsettled > 0 && onReplay ? ' sr-btn-ghost' : ''}`} data-parade-again onClick={onAgain}>
                 {RU ? RU.again : finite ? 'New case' : 'Run it back'}
               </button>
@@ -277,12 +277,12 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             // on the SAME row (the results page must not grow a row - it fits without scrolling at 1093x614)
             return onChangeSetup ? (
               <div className="sr-again-row">
-                {again}
+                {newCaseBtn}
                 <button type="button" className="sr-linkbtn sr-change-setup" data-change-setup onClick={onChangeSetup}>
                   Change setup
                 </button>
               </div>
-            ) : again;
+            ) : newCaseBtn;
           })()}
           {/* COPY RESULTS (FRENCH RUSH): a plain-text summary to paste to a teacher */}
           {RU && caseFile.length > 0 && (
