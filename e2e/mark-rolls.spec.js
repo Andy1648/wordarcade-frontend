@@ -150,7 +150,11 @@ test('MARKS opens the ROLL screen: tutorial, one big ROLL (no ×10), pity ladder
     return t && t.iterations === Infinity && !/^(mc-spin|mc-bob|mc-rock|hp-gear-)/.test(a.animationName || '');
   }).length);
   expect(infinite).toBeLessThanOrEqual(1); // the menu's single pre-existing loop, nothing new
-  const wc = await page.evaluate(() => [...document.querySelectorAll('.rs-overlay, .rs-overlay *')].filter((n) => n.style && n.style.willChange).length);
+  // will-change is off on the roll UI. The cards' REST motion (the shine band, the gear aura + motes) sets will-change for
+  // the life of its own one-shot and clears it on finish — it may be mid-sweep at any moment by design (dec16 flake:
+  // 2 runs in 10 caught .mc-sheen-band with will-change: transform), so it is excluded here exactly as in rollUiAnims.
+  const wc = await page.evaluate((rest) => [...document.querySelectorAll('.rs-overlay, .rs-overlay *')]
+    .filter((n) => n.style && n.style.willChange && !n.closest(rest)).length, REST_MOTION);
   expect(wc).toBe(0);
 });
 
