@@ -26,9 +26,10 @@
 // It disappears on the first accepted word (the player has demonstrated the gist) or when
 // dismissed. It does NOT auto-hide on a timer: a player who types nothing for ten seconds is
 // exactly the player who still needs it.
+import { memo } from 'react';
 import './TeachStrip.css';
 
-export default function TeachStrip({ rule, example, onDismiss, payLine = 'BASE 10 XP/LETTER × POWER × REBIRTH' }) {
+export default memo(function TeachStrip({ rule, example, onDismiss, payLine = 'BASE 10 XP/LETTER × POWER × REBIRTH' }) {
   return (
     <div className="teach-strip" role="note" aria-label="How to play this mode">
       <div className="teach-strip-main">
@@ -51,4 +52,4 @@ export default function TeachStrip({ rule, example, onDismiss, payLine = 'BASE 1
       ) : null}
     </div>
   );
-}
+});

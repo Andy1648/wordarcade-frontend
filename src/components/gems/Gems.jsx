@@ -6,7 +6,7 @@
 // ANIMATION BUDGET: GemPop is ONE pooled node per mounted screen, replayed with a finite WAAPI one-shot
 // (transform + opacity only); will-change is set for the life of the animation and cleared on finish. No layout
 // reads anywhere (the pop sits at a fixed spot inside an already-positioned slot). Nothing loops.
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { formatNum } from '../../format';
 import { V3 } from '../../progress/season';
 import { subscribeGemLedger, gemsLedgerMark, gemsLedgerSince, sumGems } from '../../progress/gems';
@@ -85,7 +85,7 @@ export function GemsEarnedLine({ since = 0, className = '', print = false }) {
  * (the gems ledger, reason 'drop'). Mount it inside an existing positioned reaction slot — it never brings its own
  * coordinates to the page (no orphan fixed UI). Renders nothing visible at rest (opacity 0).
  */
-export function GemPop({ reduced = false, className = '' }) {
+export const GemPop = memo(function GemPop({ reduced = false, className = '' }) {
   const ref = useRef(null);
   const numRef = useRef(null);
   const anim = useRef(null);
@@ -118,4 +118,4 @@ export function GemPop({ reduced = false, className = '' }) {
       <span ref={numRef} className="gem-pop-num" />
     </span>
   );
-}
+});
