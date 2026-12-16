@@ -69,7 +69,7 @@ for (const [w, h] of SIZES) {
     expect(r.reachable, `the cog is on top (a tap reaches it; hit ${r.hitWas})`).toBe(true);
     expect(r.onWallet, 'the cog touches no wallet / gem / mode plate').toBe(0);
     expect(r.inCard && r.inView, 'the cog sits inside the card and the window').toBe(true);
-    expect(r.size, 'the cog stays a 40px+ target').toBeGreaterThanOrEqual(40);
+    expect(r.size, 'the cog stays a 44px+ target').toBeGreaterThanOrEqual(43.5);
     expect(r.topRow, 'the mode plate and the wallets stay inside the card').toBe(true);
     // and it still opens the settings
     await page.locator('.rs2-corner .audio-btn').click();

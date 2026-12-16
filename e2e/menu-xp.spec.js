@@ -117,7 +117,12 @@ test.describe('menu XP', () => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: keys[i % keys.length], bubbles: true }));
         await sleep(70);
       }
-      await sleep(900); // the last retarget's ~600 ms ease-out glide (SEASON 2 #5) + slack
+      // the last retarget's ~600 ms ease-out glide (SEASON 2 #5): wait for the bar to SAY it is at rest (data-state), not a
+      // fixed 900 ms — on a starved CI page the glide had not landed by then (dec14: 0.084 short of the real fraction)
+      await sleep(200);
+      const bar = document.querySelector('.menu-xp-bar');
+      for (let g = 0; g < 300 && bar.dataset.state !== 'rest'; g += 1) await sleep(20);
+      await sleep(50);
       on = false;
       const real = window.__tawXp();
       return { before, real, samples, endScale: scale(), endLv: lv(), state: document.querySelector('.menu-xp-bar').dataset.state };

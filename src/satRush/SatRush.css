@@ -974,21 +974,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 }
 
 /* ---------- wrong-key shake wiring (unchanged from part 1) ---------- */
-.sr-card.shake {
-  animation: sr-shake 0.19s;
-}
-@keyframes sr-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-9px);
-  }
-  75% {
-    transform: translateX(9px);
-  }
-}
+/* the card's wrong-key shake is a WAAPI one-shot in WordCard.jsx (dec14: the keyed remount it needed was the costliest key) */
 
 /* ---------- results — one retro-print PAGE (death dominates entry) ---------- */
 .sr-results {
@@ -1356,7 +1342,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 
 /* ---------- reduced motion: kill decoration, keep the signal ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .sr-card.shake,
   .sr-slot.bad,
   .sr-slot.revealed,
   .sr-tch,

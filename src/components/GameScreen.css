@@ -2132,6 +2132,9 @@
    The ellipsis is the belt: Blitz's placeholder interpolates a CATEGORY NAME and so has no bounded
    length at all, and an overflow that reads as "…" is a truncation rather than a defect. */
 .game-input { text-overflow: ellipsis; }
+/* KEYBOARD AUDIT (dec14): the answer field had outline:none and no focus state of its own — the one control a keyboard
+   player lives in showed nothing when it took focus. A flat cyan border (no glow) while it has focus; CHECKING keeps its yellow. */
+.game-input:focus-visible:not(.cb-checking) { border-color: #2EFFE0; }
 /* 1024, not 430. The original breakpoint assumed the field only ever gets tight on a phone; then
    the board started giving width back to the receipt's gutter and the field at a 900px viewport
    came out 155px of inner box — against 165px of "WAIT YOUR TURN…" at --fs-panel. At 1024 the same
@@ -7526,6 +7529,25 @@ html[data-beat='true'] .wb-belly {
 }
 @media (min-width: 1700px) and (min-height: 950px) {
   .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
+}
+/* dec14 round 2 (Andy: fill the HEIGHT too): at 1920x1080 the 1.25x card was a short band (54% of the height); from
+   1800x1000 it reads 1.5x (an 8-player card still fits inside the window, e2e/big-screens) */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .game-over-card.cb-over-card { zoom: 1.5; max-width: min(1240px, calc((100vw - 160px) / 1.5)); }
+}
+/* HUGE SCREENS (dec14, Andy: space filled, bigger content): at 2560x1440 the 1.25x card used 60% of the width and its
+   verdict column broke GAME OVER mid-word (GAME OV / ER). The 2200x1250 tier (type.css) reads it 2x and wider, and the
+   verdict never breaks inside its word. */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  .game-over-card.cb-over-card { zoom: 2; max-width: min(1240px, calc((100vw - 200px) / 2)); }
+}
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main .game-over-title { white-space: nowrap; }
+  /* ...and it sizes to its column: beside an 8-player board the column narrows, and the one-line title ran off the card's
+     left edge (the column is the size container; GAME OVER is ~7 Bungee widths) */
+  .cb-over-card .cb-go-main { container-type: inline-size; }
+  .cb-over-card .cb-go-main .game-over-title,
+  .cb-over-card .cb-go-main .game-over-title.win { font-size: min(var(--fs-h1), 13cqi); }
 }
 /* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
    its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
