@@ -27,8 +27,6 @@ export function installViewportKeyboard(win = typeof window !== 'undefined' ? wi
   const vv = win.visualViewport;
   const tallest = new Map(); // width -> tallest visible height seen (a rotation is a new width)
   if (seedTall > 0) tallest.set(Math.round(win.innerWidth), Math.round(seedTall));
-  let pending = false;
-  let raf = 0;
   const apply = () => {
     const h = Math.round(vv ? vv.height : win.innerHeight);
     const w = Math.round(win.innerWidth);
@@ -38,11 +36,10 @@ export function installViewportKeyboard(win = typeof window !== 'undefined' ? wi
     if (keyboardUp(h, t, isField(win.document.activeElement))) root.setAttribute('data-kb', h < SHORT_PX ? 'short' : '');
     else root.removeAttribute('data-kb');
   };
-  const schedule = () => {
-    if (pending) return;
-    pending = true;
-    raf = win.requestAnimationFrame(() => { pending = false; apply(); });
-  };
+  // APPLIED IN THE EVENT, not on the next frame (dec16 phone first-30s film): a resize fires at most once per frame and
+  // runs before that frame's style + layout, so the compact (data-kb) layout lands in the SAME frame as the shrink. Deferred
+  // to rAF, one frame painted the full board squeezed into the keyboard-short page and the next snapped it compact.
+  const schedule = apply;
   apply();
   const target = vv || win;
   target.addEventListener('resize', schedule);
@@ -54,6 +51,5 @@ export function installViewportKeyboard(win = typeof window !== 'undefined' ? wi
     if (vv) win.removeEventListener('resize', schedule);
     win.removeEventListener('focusin', schedule);
     win.removeEventListener('focusout', schedule);
-    if (raf) win.cancelAnimationFrame(raf);
   };
 }

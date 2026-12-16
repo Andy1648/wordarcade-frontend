@@ -394,7 +394,7 @@
   .sp2-stock-title { flex-direction: column; gap: 0; }
   .sp2-stock-name { font-size: var(--fs-k28); }
   .sp2-stock-sub { font-size: var(--fs-k14); }
-  .sp2-timer .ktc { width: 150px; }
+  .sp2-timer .ktc { width: 164px; } /* dec15: 150 left no room between RESTOCK and its clock */
   /* 196 -> 224: the WHAT + TIME lines added by the "boost what?" pass wrap on a 110px-wide card, and the
      tallest card (EVERYTHING BOOST's three-line WHAT) needs the most — at 196
      its gem price was pushed clean out of the card (measured: 225 by 21px, 150 and SOON by 10px). Numbers never
@@ -1118,4 +1118,11 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    badge it labels — it tucks 3px higher there, still hanging off the badge's bottom edge */
 @media (min-width: 1700px) and (min-height: 700px) {
   .sp2-next-at { bottom: -9px; }
+}
+
+/* dec15 prod audit: the GEMS pill's body (value + the buy-gems "+") draws 30px past the pill's own box (the gem icon
+   hangs off its left), and the shop head is only padded 20px — so at 1093x614 the "+" ran off the window and .sp2 clipped
+   it. Reserve that overhang at the end of the pills row (phones keep their own scaled-pill rule). */
+@media (min-width: 700px) {
+  .sp2-pills { margin-right: 30px; }
 }
