@@ -6,7 +6,9 @@
 //
 // ART VS MOTION: the hero is the cast's webp, the burst is /art/starburst.svg used as a mask (the SHAPE is the asset;
 // CSS only tints it). Motion = one finite enter pop (transform/opacity) — no loops.
+import { useEffect } from 'react';
 import ConnectingContent from './ConnectingContent';
+import { preloadMode } from '../lib/modePreload.js';
 import PlayPlate from './playPlate/PlayPlate.jsx';
 import './TitlePlay.css';
 
@@ -29,6 +31,11 @@ const CHIP = {
  * @param connecting  true while PLAY waits on the socket (shows CONNECTING… / WAKING THE SERVER…)
  */
 export default function TitlePlay({ heroSrc, games = [], onPlay, onPick, connecting = false, coldStart = false, navigating = false, variant = 'desk' }) {
+  // HEAD START (dec16 first-30s film, 1366x768 at Fast 3G + 4x CPU): this one PLAY is Word Bomb vs a bot, and its
+  // screens (RoomScreen + GameScreen, ~30 chunks) only began downloading at the press — the press then sat on LOADING…
+  // for 6 s. The title is up for a breath before anyone presses, so the fetch starts on mount (the same preload a mode
+  // dialog's open does; idempotent). Not under the splash: that stays quiet (first-visit-cold.spec).
+  useEffect(() => { preloadMode('word-bomb'); }, []);
   const play = (e) => {
     if (navigating) return;
     if (onPlay) onPlay();
