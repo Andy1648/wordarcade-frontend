@@ -1515,6 +1515,7 @@ function GameScreen({
   onSubmitAnswer,
   onSkipTurn,
   onTypingUpdate,
+  onClientReady,
   onLeave,
   onRematch,
   onPlayAgain,
@@ -1624,6 +1625,16 @@ function GameScreen({
   // (the server lists me in turn_update.spectators; I am not in players yet).
   const isLateJoiner = !!gameState && Array.isArray(gameState.spectators) && gameState.spectators.some((p) => p.id === myId);
   const inputEnabled = isMyTurn && !gameOver && !showCountdown;
+  // FIRST-TURN READY (dec16): tell the server this board is live (the 3-2-1 is over / skipped) once per game
+  // (gameNonce), so turn 1's clock waits for a slow device instead of burning its turn behind LOADING... The
+  // server caps the wait at 8 s; a spectator / live-join never holds anyone up, so it never sends.
+  const readySentRef = useRef(null);
+  useEffect(() => {
+    if (gameType !== 'word-bomb' || watchOnly || joinedLive || showCountdown || !gameState) return;
+    if (readySentRef.current === gameNonce) return;
+    readySentRef.current = gameNonce;
+    if (onClientReady) onClientReady();
+  }, [gameType, watchOnly, joinedLive, showCountdown, gameState, gameNonce, onClientReady]);
 
   // Drop focus into the input the moment the turn swings to us, so the
   // player can just start typing without clicking first.
@@ -2906,6 +2917,7 @@ function GameScreen({
         // Remount per game so the solo PLAY AGAIN loop starts clean and replays
         // its countdown (the round number stays 1 across solo games).
         key={`cb-${gameNonce}`}
+        onClientReady={onClientReady}
         audioSlot={audioSlot}
         offerMenu={offerMenu}
         myId={myId}
@@ -4537,6 +4549,7 @@ function CategoryBlitzScreen({
   categoryRerolls,
   lastReroll,
   onSubmitAnswer,
+  onClientReady,
   onLeave,
   onRematch,
   onPlayAgain,
@@ -4591,7 +4604,12 @@ function CategoryBlitzScreen({
   // Reduced motion for the word landing below — read once, same test the Word Bomb screen uses.
   const goReduce =
     reduceMotion();
-  const [draft, setDraft] = useState('');
+  // dec16 (Chromebook feel): the draft lives in the same tiny store Word Bomb uses (createDraftStore), not this
+  // screen's state — a keystroke re-rendered all ~1000 lines of it (p95 552 ms at 6x CPU); now only the input does.
+  const cbDraftRef = useRef(null);
+  if (!cbDraftRef.current) cbDraftRef.current = createDraftStore();
+  const cbDraft = cbDraftRef.current;
+  const setDraft = cbDraft.set;
   const inputRef = useRef(null);
   // Countdown replays at the start of every NEW round (and the first one).
   const [showCountdown, setShowCountdown] = useState(false);
@@ -4780,6 +4798,17 @@ function CategoryBlitzScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundNumber]);
 
+  // FIRST-ROUND READY (dec16): this screen remounts per game (key cb-<gameNonce>), so the FIRST 3-2-1 it finishes is
+  // round 1's - tell the server the board is live so round 1's clock waits for a slow device (capped at 8 s server-side).
+  // A watcher / mid-round snapshot never plays the countdown, so it never sends.
+  const readySentRef = useRef(false);
+  const onCountdownDone = useCallback(() => {
+    setShowCountdown(false);
+    if (readySentRef.current || watchOnly) return;
+    readySentRef.current = true;
+    if (onClientReady) onClientReady();
+  }, [watchOnly, onClientReady]);
+
   // Auto-focus the input once a round is active AND its countdown has
   // finished - no turn-taking here, so the player can fire answers freely.
   useEffect(() => {
@@ -4827,7 +4856,7 @@ function CategoryBlitzScreen({
   }, [cbLanding && cbLanding.key, cbShowsLanding, goReduce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function submit() {
-    const answer = draft.trim();
+    const answer = cbDraft.get().trim();
     if (!answer || !roundActive || showCountdown) return;
     cbSubmitTimerRef.current = timerSeconds; // snapshot the round clock at submit
     cbSubmitWordRef.current = answer; // capture for the per-letter feedback
@@ -5193,7 +5222,7 @@ function CategoryBlitzScreen({
             banner={(!categoryRound || (categoryRound.round || 1) <= 1) && hasHumanRival(roomPlayers, myId)
               ? <MatchWinBanner mode="category-blitz" />
               : null}
-            onComplete={() => setShowCountdown(false)}
+            onComplete={onCountdownDone}
             onStep={(step) => {
               // FIGHT beat on each Category Blitz round-start GO (cosmetic; fires at
               // input-live, no delay). CB stays silent by design, so no sfx here.
@@ -5380,16 +5409,16 @@ function CategoryBlitzScreen({
               <div className="game-watch-bar" data-testid="watch-bar">YOU&apos;RE WATCHING · A SEAT OPENS IF THEY REMATCH</div>
             ) : (
               <>
-                <input
-                  ref={inputRef}
+                <DraftInput
+                  store={cbDraft}
+                  inputRef={inputRef}
                   className={`game-input${checkingAnswer ? ' cb-checking' : ''}`}
                   type="text"
-                  value={draft}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    noteTypedLetters(draft, value, 'category-blitz'); // v11: LETTERS fill the bar (batched)
+                  onDraftChange={(value) => {
+                    const prev = cbDraft.get();
+                    noteTypedLetters(prev, value, 'category-blitz'); // v11: LETTERS fill the bar (batched)
                     // Soft key tick on actual character entry (parity with Word Bomb).
-                    if (value.length > draft.length) sound.keystroke();
+                    if (value.length > prev.length) sound.keystroke();
                     setDraft(value);
                   }}
                   onKeyDown={handleKeyDown}
