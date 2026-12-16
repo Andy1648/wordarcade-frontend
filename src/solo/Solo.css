@@ -1787,6 +1787,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 }
 @media (min-width: 820px) and (max-height: 560px) {
   :root .solo-deathcard { --dc-gap: 10px; }
+  /* dec15: the 24px scrim padding is overflow too — a season-2 CHAIN card that came within 24px of a 501px window's
+     edge FIT, yet the scrim scrolled 22-24px (e2e/solo-s2-fit 1163x501, ~1 in 3 on CI fonts). A short PC keeps 8px. */
+  .solo-over { padding: 8px; }
 }
 /* desktop: the way out pins to the card's top-left, the story centres in the room under it */
 @media (min-width: 820px) {
@@ -1905,4 +1908,10 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
    useFitCard grows it toward the window's height from 1340x740 too. */
 @media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
   :root .solo-deathcard.is-bare { max-width: 740px; }
+}
+
+/* KEYBOARD AUDIT (dec14): the typing field had outline:none and no focus style of its own. A flat
+   accent border (no glow) says "you're typing here" when focus arrives by keyboard. */
+.solo-input:focus-visible {
+  border-color: var(--solo-accent, #FFE94A);
 }
