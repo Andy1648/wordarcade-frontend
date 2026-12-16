@@ -1819,6 +1819,11 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-deathcard.is-bare .solo-death-story > .solo-exit + .solo-death-mascot { margin-top: calc(-52px - var(--dc-gap)); }
   .solo-deathcard.is-bare .solo-death-story > :last-child { margin-bottom: 0; }
 }
+/* BIG SCREENS (dec14, Andy: space filled, bigger content): useFitCard grows the card to the window's height there, so a
+   wider card turns into a card that spans the screen (the first-try card sat at 31% of a 1920x1080 window). */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  :root .solo-deathcard.is-bare { max-width: calc(640px * var(--solo-k, 1)); }
+}
 .solo-deathcard.is-bare .solo-death-actions > .solo-restart { min-height: 56px; font-size: var(--fs-k20); }
 .solo-deathcard.is-bare .solo-death-reward,
 .solo-deathcard.is-bare .solo-death-actions { align-self: stretch; width: 100%; }

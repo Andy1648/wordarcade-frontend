@@ -253,6 +253,9 @@ if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   // off — AFTER the season install (its gem key mapping) and BEFORE the first render reads a gear. Never blocks startup.
   // nov2 (Andy: "dont want win fx or sound"): WIN FX + SOUND PACKS retired once per save — paid ones refunded in gems
   const boot = () => { try { migrateRollSave() } catch { /* never block startup */ } try { retireCosmetics() } catch { /* never block startup */ } renderApp() }
-  if (SEASON2) import('./progress/v3/installUi.jsx').then(boot, boot)
-  else boot()
+  // FIRST PAINT (dec16): the entry stylesheet loads without blocking the boot shell (vite.config.js asyncEntryCssPlugin); React
+  // waits for it so no screen mounts unstyled. Dev has no such promise and renders at once.
+  const cssReady = window.__cssReady || Promise.resolve()
+  if (SEASON2) Promise.all([import('./progress/v3/installUi.jsx'), cssReady]).then(boot, boot)
+  else cssReady.then(boot, boot)
 }
