@@ -5,6 +5,7 @@
 // The pill is visible from the FIRST word of a run (it no longer hides at 0). Below the
 // MIN_WORDS payout gate it makes the gate explicit — "3 WORDS TO EARN" — then flips to the
 // running "+N WINS" once the gate is crossed, so a player is never left staring at nothing.
+import { memo } from 'react';
 import './WinsHud.css';
 import { formatNum } from '../format';
 import { useCountUp } from '../hooks/useCountUp';
@@ -15,7 +16,7 @@ import LiveWpm from './LiveWpm';
 // the continuous-typing modes (SAT Rush, CHAIN, FUSE) + the menu. Word Bomb and Category Blitz are
 // turn-based (you spend the round waiting for your turn), so wall-clock-free WPM there is noise;
 // they pass showWpm={false} and get the wins pill without it (§2).
-export function WinsHudPill({ amount = 0, words = 0, showWpm = true }) {
+export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, showWpm = true }) {
   const gate = minWordsFor(); // rises with rebirths (wins.js)
   const earning = words >= gate && amount > 0;
   // THE one count-up (Andy oct3 #4): each word's wins climb into the tally over 1.2–2 s, a word
@@ -48,7 +49,7 @@ export function WinsHudPill({ amount = 0, words = 0, showWpm = true }) {
       )}
     </>
   );
-}
+});
 
 /**
  * The end-of-run payout, ITEMISED.
