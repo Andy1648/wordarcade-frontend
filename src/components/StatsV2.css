@@ -926,3 +926,14 @@
 /* dec12 profile pass: a wrapped tag makes the top row taller than the tile — the row grows instead of spilling */
 .st2-chip-top { height: auto; min-height: calc(52px * var(--st2-k)); }
 .st2-chip-tag .fit-in { white-space: normal; } /* FitText's inner box is nowrap by default: here the words may break */
+
+/* SHORT LAPTOPS UNDER 1100 WIDE (dec16 big-screens pass: 1093x614 scrolled 81px — the ALL TIME row was cut). They take the
+   stacked layout (the stage is too small for its floors there), but a landscape window has the width for the chain in ONE
+   row of six, like the stage: that row of chips is the height the stacked 3-up + 2-up rows wasted. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .st2--narrow .st2-cell,
+  .st2--narrow .st2-cell:nth-child(n + 5) { grid-column: span 1; }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { flex-direction: column; align-items: stretch; gap: 0; min-height: clamp(0px, 12vh, 92px); }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-v { margin: 0 0 2px; }
+  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-top { flex: none; margin-top: auto; }
+}

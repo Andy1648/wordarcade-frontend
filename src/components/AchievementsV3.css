@@ -514,3 +514,9 @@
 }
 /* a MAXED tile: the kit MAX stamp says it — the badge's own MAX tag would sit under the stamp in the tall tiles */
 .av3-cell.is-max .av3-tile-row .av3-badge-roman { display: none; }
+
+/* BIG-SCREENS PASS (dec16): on a 1366+ laptop the LEGENDARIES names read 15px, not the 13px floor (letter-spacing goes
+   so GRANDMASTER still fits its eighth of the row). */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .av3-lg-name { font-size: var(--fs-k15); letter-spacing: 0; }
+}
