@@ -692,6 +692,8 @@
 @media (min-width: 1800px) and (min-height: 1000px) {
   .mode-dialog-shell:not(.is-blitz):has(.mode-dialog-art) { width: 800px; }
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { width: 260px; }
+  /* the hero layer rides up 11% (scaled about 40%): in the 260px column its box poked 3px over the frame's top edge */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art-hero { --md-hy: -9%; }
   .mode-dialog-shell.is-blitz { width: min(60vw, 1000px); }
   .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
 }
