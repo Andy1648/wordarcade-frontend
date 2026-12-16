@@ -39,7 +39,7 @@ async function player(browser, tag, { dropReady = false } = {}) {
   });
   // the SLOW device: once armed, the GameScreen chunk is held until 3.5 s after START (a prefetch in the lobby waits too)
   const slow = { armedAt: 0, holdMs: 3500 };
-  await ctx.route(/\/assets\/(GameScreen|WordRaceScreen)-[^/]+\.js$/, async (r) => {
+  await ctx.route(/\/assets\/(GameScreen|WordRaceScreen|OddballVersus)-[^/]+\.js$/, async (r) => {
     while (!slow.armedAt || Date.now() < slow.armedAt + slow.holdMs) {
       if (!slow.armedAt && tag !== 'slow') break;
       await new Promise((res) => setTimeout(res, 100));
@@ -52,12 +52,13 @@ async function player(browser, tag, { dropReady = false } = {}) {
       for (const k of ['taw.tut.pv10', 'taw.tut.keyTier', 'taw.tut.gems']) localStorage.setItem(k, '1');
     } catch { /* storage blocked */ }
     window.__TAW_NO_AUTONAME = true;
+    try { localStorage.setItem('wa_playername', 'FT' + Math.random().toString(36).slice(2, 6).toUpperCase()); } catch { /* storage blocked */ }
     // WORD RACE: when did this page's race input first open, and did it ever show WAITING FOR RACERS
     window.__ftr = { inputOpenAt: 0, sawWaiting: false };
     setInterval(() => {
-      const i = document.querySelector('.wr-input');
+      const i = document.querySelector('.wr-input, [data-testid=oddball-input]');
       if (i && !i.disabled && !window.__ftr.inputOpenAt) window.__ftr.inputOpenAt = Date.now();
-      if (document.querySelector('[data-testid=race-waiting]')) window.__ftr.sawWaiting = true;
+      if (document.querySelector('[data-testid=race-waiting], [data-testid=oddball-waiting]')) window.__ftr.sawWaiting = true;
     }, 20);
   });
   const page = await ctx.newPage();
@@ -84,7 +85,31 @@ async function nameAndGo(page, name, mode) {
 }
 
 /** Host opens a private Word Bomb room, the guest joins by code, START. Returns the game_started time (host). */
+async function startOdd(host, guest, onArm) {
+  await host.page.goto('/longshot');
+  await host.page.getByRole('button', { name: /^ROOM/ }).click();
+  await host.page.getByTestId('browser-create-mode').click();
+  await host.page.getByTestId('oddball-lobby').waitFor({ timeout: 45000 });
+  const code = (await host.page.getByTestId('oddball-code').textContent()).trim();
+  await guest.page.goto(`/?join=${code}`);
+  await guest.page.getByTestId('oddball-lobby').waitFor({ timeout: 45000 });
+  await expect.poll(() => host.page.locator('.ob-seats li:not(.is-add)').count(), { timeout: 20000 }).toBeGreaterThanOrEqual(2);
+  if (onArm) onArm();
+  await host.page.getByRole('button', { name: /^START/ }).click();
+  await expect.poll(() => host.log.find((f) => f.t === 'odd_round'), { timeout: 20000 }).toBeTruthy();
+  expect(guest.log.find((f) => f.t === 'odd_start'), 'the guest is dealt into this game').toBeTruthy();
+  const at = (log, dir, t) => (log.find((f) => f.dir === dir && f.t === t) || {}).at;
+  return {
+    started: at(host.log, 'in', 'odd_start'),
+    firstTick: at(host.log, 'in', 'odd_round'),
+    guestReady: at(guest.log, 'out', 'client_ready'),
+    hostReady: at(host.log, 'out', 'client_ready'),
+    firstTickPayload: {},
+  };
+}
+
 async function startTwo(host, guest, onArm, mode = 'word-bomb') {
+  if (mode === 'oddball') return startOdd(host, guest, onArm);
   await host.page.goto('/?portal=1&season2=1');
   await menuReady(host.page);
   await openCreateRoom(host.page, mode);
@@ -112,33 +137,34 @@ async function startTwo(host, guest, onArm, mode = 'word-bomb') {
   };
 }
 
-const CLOCK = { 'word-bomb': 'timer_tick', 'category-blitz': 'timer_tick', 'word-race': 'race_go' };
+const CLOCK = { 'word-bomb': 'timer_tick', 'category-blitz': 'timer_tick', 'word-race': 'race_go', oddball: 'odd_round' };
+const GOES = (mode) => mode === 'word-race' || mode === 'oddball'; // their first frame IS the start (no 1 s tick lag); their ready is sent on mount
 const RESULTS = [];
 test.afterAll(() => console.log('FIRST-TURN READY (ms after game_started):\n' + RESULTS.join('\n')));
 
 // dec16: Category Blitz round 1 holds its round clock the same way (its board sends client_ready after round 1's 3-2-1)
-for (const mode of ['word-bomb', 'category-blitz', 'word-race']) {
+for (const mode of ['word-bomb', 'category-blitz', 'word-race', 'oddball']) {
   // the clock's first sign lands 1 s after the clock starts (a timer_tick) - Word Race's race_go IS the start
-  const LAG = mode === 'word-race' ? 0 : 1000;
+  const LAG = GOES(mode) ? 0 : 1000;
   test.describe(mode, () => {
     test('a SLOW client gets its whole first turn / round: the clock waits for its client_ready', async ({ browser }) => {
       test.setTimeout(180000);
       const host = await player(browser, 'host');
       const guest = await player(browser, 'slow');
       // WB / Blitz send ready after their 3 s 3-2-1, a racer the moment its board mounts: hold the race chunk longer so all land ~6 s
-      guest.slow.holdMs = mode === 'word-race' ? 6300 : 3500;
+      guest.slow.holdMs = GOES(mode) ? 6300 : 3500;
       const r = await startTwo(host, guest, () => { guest.slow.armedAt = Date.now(); }, mode);
-      RESULTS.push(`${mode} slow:    guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started} (${mode === 'word-race' ? 'race_go' : r.firstTickPayload.secondsRemaining + 's left'})`);
+      RESULTS.push(`${mode} slow:    guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started} (${GOES(mode) ? CLOCK[mode] : r.firstTickPayload.secondsRemaining + 's left'})`);
       expect(r.guestReady - r.started, 'the slow client really was slow (past the old 3 s start)').toBeGreaterThan(4500);
       expect(r.guestReady - r.started, 'and still inside the 8 s cap, so its ready - not the cap - is what releases the clock').toBeLessThan(7500);
       expect(r.firstTick, 'no tick / go before the slow client is live').toBeGreaterThanOrEqual(r.guestReady);
       expect(r.firstTick - r.guestReady, 'the clock starts the moment it is ready (first tick 1 s later)').toBeLessThan(600 + LAG);
       expect(r.firstTick - r.started, 'released by the ready, well before the cap (cap = first tick at ~9 s)').toBeLessThan(7600 + LAG);
-      if (mode === 'word-race') {
+      if (GOES(mode)) {
         // the FAST racer never had an open input the server would refuse: it waited (WAITING FOR RACERS) and opened on race_go
         await expect.poll(() => host.page.evaluate(() => window.__ftr.inputOpenAt), { timeout: 5000 }).toBeGreaterThan(0);
         const fast = await host.page.evaluate(() => window.__ftr);
-        RESULTS.push(`word-race fast racer: input opened +${fast.inputOpenAt - r.started} (race_go +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
+        RESULTS.push(`${mode} fast player: input opened +${fast.inputOpenAt - r.started} (${CLOCK[mode]} +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
         expect(fast.inputOpenAt, 'the fast racer input opens only after race_go').toBeGreaterThanOrEqual(r.firstTick);
         expect(fast.sawWaiting, 'and it showed WAITING FOR RACERS while held').toBe(true);
       }
@@ -153,11 +179,11 @@ for (const mode of ['word-bomb', 'category-blitz', 'word-race']) {
       const r = await startTwo(host, guest, null, mode);
       RESULTS.push(`${mode} normal:  guest ready +${r.guestReady - r.started}, host ready +${r.hostReady - r.started}, first tick +${r.firstTick - r.started}`);
       expect(r.guestReady && r.hostReady, 'both clients sent client_ready').toBeTruthy();
-      if (mode === 'word-race') {
+      if (GOES(mode)) {
         // no hold: the input opens on race_go, which lands on the usual count - no WAITING flash, nothing opened early
         await expect.poll(() => host.page.evaluate(() => window.__ftr.inputOpenAt), { timeout: 5000 }).toBeGreaterThan(0);
         const fast = await host.page.evaluate(() => window.__ftr);
-        RESULTS.push(`word-race normal input: opened +${fast.inputOpenAt - r.started} (race_go +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
+        RESULTS.push(`${mode} normal input: opened +${fast.inputOpenAt - r.started} (${CLOCK[mode]} +${r.firstTick - r.started}), saw WAITING: ${fast.sawWaiting}`);
         expect(fast.inputOpenAt).toBeGreaterThanOrEqual(r.firstTick);
         expect(fast.inputOpenAt - r.firstTick).toBeLessThan(300);
         expect(fast.sawWaiting).toBe(false);
