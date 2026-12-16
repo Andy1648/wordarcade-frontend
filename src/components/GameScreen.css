@@ -3467,7 +3467,7 @@
 }
 
 .cb-score-row.winner .cb-score-rank {
-  color: #fff;
+  color: #0d0618; /* dec14 contrast: white on the yellow winner row read 1.3:1 — dark ink is 16:1 */
 }
 
 .cb-score-name {
@@ -7548,13 +7548,22 @@ html[data-beat='true'] .wb-belly {
    off the stage and onto SKIP (word-landing). */
 .wb-typing { display: contents; }
 @media (min-width: 900px) {
-  .game-stage--wb .wb-typing { display: block; position: relative; }
+  .game-stage--wb .wb-typing {
+    display: block; position: relative;
+    /* the typing row's own width (its max-width rule, against this same box) - the reject line finds the field's left edge from it */
+    --wb-row-w: min(calc(760px * var(--wb-k, 1)), calc(100% - 2 * (var(--wb-receipt-w) + var(--wb-receipt-gap))));
+  }
   .game-stage--wb .game-toast.rejected,
   .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
-    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
-    width: max-content; max-width: min(760px, 100%);
-    padding: 10px 28px;
-    transform: translateX(-50%) rotate(-1deg);
+    /* dec14 (main red: 8 seats at 1024-1366 leave ~11px between the last seat row and the field, so a line ABOVE the field sat
+       on two seat names; IN the field it sat on the typing box): the line sits in the row's LEFT GUTTER - the room the row's
+       max-width keeps each side for the payout receipt, which docks RIGHT - its right edge 10px off the field, centred on the row,
+       as wide as the gutter (it wraps to two lines). Off the seats, off the box, off SEND / SKIP. One absolutely placed element:
+       showing it changes no layout and restyles nothing else (wb-accept-restyle). */
+    position: absolute; left: auto; right: calc(50% + var(--wb-row-w) / 2 + 10px); top: 50%; bottom: auto; margin: 0; z-index: 4;
+    box-sizing: border-box; width: max-content; max-width: calc(50% - var(--wb-row-w) / 2 - 14px);
+    padding: 6px 10px; line-height: 1.15; text-align: center; text-wrap: balance; pointer-events: none;
+    transform: translateY(-50%) rotate(-1deg);
   }
 }
 
