@@ -41,6 +41,7 @@ import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
 import { installChunkReloadGuard, isStaleChunkError } from './lib/chunkReload'
 import { installSwUpdateReload } from './lib/swUpdate'
+import { registerSwWhenSettled } from './lib/swRegister'
 import { firstVisit, refreshSessionProps } from './lib/events'
 import { loadProgress, getRebirths, progressOf } from './progress/xp'
 import { migrateEconomyV11 } from './progress/econMigrate'
@@ -87,6 +88,8 @@ try {
 // A service worker that just updated is still showing the previous deploy — reload onto the new one at once
 // (anywhere that is not a round in progress), and ask for a new worker whenever the tab comes back. See lib/swUpdate.js.
 try { installSwUpdateReload() } catch { /* never block startup */ }
+// dec16: the worker registers here (vite-plugin-pwa injects nothing) - a first visit waits for the app to settle
+if (import.meta.env.PROD) { try { registerSwWhenSettled() } catch { /* never block startup */ } }
 
 // Apply the persisted menu theme BEFORE React mounts, so the first paint is already in the
 // player's palette (no default-then-swap flash). Guarded internally; a blocked store → default.
