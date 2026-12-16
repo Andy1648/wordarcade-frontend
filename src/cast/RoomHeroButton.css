@@ -95,4 +95,14 @@
   .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name {
     white-space: nowrap;
   }
+  /* dec15 small laptops (891): at 1093x614 the full-room seat leaves the name ~113px and a 16-letter name scaled to 11.4px.
+     A name that does not fit now WRAPS onto a second line at its full size instead — FitText measures the wrapped inner as
+     fitting and never scales it, so no seat name draws under 13px. Names that fit stay one line (1280+ are unchanged). */
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name,
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name > .fit-in {
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.1;
+  }
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name > .fit-in {
+    max-width: 100%;
+  }
 }
