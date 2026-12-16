@@ -22,7 +22,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { KitBackButton } from '../kit/KitButton.jsx';
 import '../kit/tokens.css';
-import { registerMarkGlyphs, gearArtReady, gearArtIsReady, gearArtWarm } from '../MarkBadge';
+import { registerMarkGlyphs, gearArtIsReady, gearArtWarm } from '../MarkBadge';
 import { ROLLED_GLYPHS, GLYPH_FINISH } from '../markGlyphsRolled.jsx';
 import Reel from './Reel';
 import ShinyBadge from './ShinyBadge';
@@ -75,10 +75,8 @@ const MarksIndex = lazyWithReload(() => import('../MarksIndex'), 'MarksIndex');
 // 065: an EPIC+ / LEGENDARY+ ticket opens as a SEALED CAPSULE (its own big reveal), not the reel
 const SealedRollReveal = lazyWithReload(() => import('./SealedRollReveal'), 'SealedRollReveal');
 const SEALED_TIERS = ['epic', 'legendary'];
-// the whole rollable set, warmed by the ROLL button. A spin waits for its strip's art (dec16: never a blank cell mid-spin);
-// this is only the stalled-line safety net - on Fast 3G a cold first roll waits ~2-5 s, on a normal line ~0
+// the whole rollable set, warmed by the ROLL button (dec16: the reel fetches a spin's own art itself — Reel's HOLD)
 const ROLL_IDS = ROLL_MARKS.map((m) => m.id);
-const ART_WAIT_MS = 12000;
 const tierName = (t) => (MARK_TIERS[t] ? MARK_TIERS[t].name : String(t || '').toUpperCase());
 
 // REDUCE MOTION: the in-game toggle (PR #207, src/lib/reduceMotion.js) — live, never the OS media query.
@@ -200,12 +198,10 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
   const epicFrac = Math.max(0, Math.min(1, 1 - epicLeft / PITY.epic.hard));
   const col = collection(view);
   const tutDef = TUTORIALS.find((t) => t.id === 'markRolls');
-  const [artWaiting, setArtWaiting] = useState(false); // a paid roll waiting for its strip's art: ROLL shows it is rolling
-  const rolling = !!(spin && pending.current) || artWaiting;
-  // ART BEFORE THE SPIN (dec16): the reel's off-screen cells no longer fetch their glyph on open. The ROLL button warms
-  // every rollable gear's art on hover / focus / press; a spin whose strip is not decoded yet waits for it (capped), so a
-  // passing cell is never blank. A tap during that wait is ignored (it would commit the roll that has not spun).
-  const artWait = useRef(false);
+  const rolling = !!(spin && pending.current);
+  // ART ON DEMAND (dec16): the reel's off-screen cells no longer fetch their glyph on open. The ROLL button warms every
+  // rollable gear's art on hover / focus (not on the press: a spin fetches its own art first). A spin starts at once and
+  // the reel holds its full speed until the art it slows over is in (Reel.jsx, THE HOLD)
   const warmAll = () => { gearArtWarm(ROLL_IDS); };
   // the set also warms on its own once the cells on screen have their art (never competing with the screen's first paint):
   // a player on GEARS is about to roll, and on a slow line the ~1.5 MB set needs that head start
@@ -223,22 +219,6 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
     }, 400);
     return () => { clearInterval(t); if (ric) window.cancelIdleCallback(ric); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const spinWhenArt = (strip, go) => {
-    if (gearArtIsReady(strip)) { go(); return; }
-    artWait.current = true;
-    setArtWaiting(true);
-    let fired = false;
-    const fire = () => {
-      if (fired) return;
-      fired = true;
-      artWait.current = false;
-      if (!live.current.mounted) return;
-      setArtWaiting(false);
-      go();
-    };
-    gearArtReady(strip).then(fire);
-    setTimeout(fire, ART_WAIT_MS);
-  };
   // the worn mark's stat for the EQUIPPED chip (read on render; the line updates when a reel lands / an equip lands)
   const wornE = equippedId ? markEntry(equippedId) : null;
   const worn = wornE ? { name: wornE.name, tier: wornE.tier, tag: mainTag(equippedId, view) } : null;
@@ -335,7 +315,7 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
     setShown(null);
     queue.current = parts.slice(1);
     partProbs.current = table.probs;
-    spinWhenArt(strip, () => setSpin((s) => ({ seq: (s ? s.seq : 0) + 1, result: first, strip, mode, rest })));
+    setSpin((s) => ({ seq: (s ? s.seq : 0) + 1, result: first, strip, mode, rest }));
     return res;
   };
   live.current.doRoll = doRoll;
@@ -365,7 +345,7 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
     const strip = drawShowcaseStrip(ticketTable(t.tier), Math.random, { resultId: res.markId, marks: ROLL_MARKS });
     pending.current = res;
     setShown(null);
-    spinWhenArt(strip, () => setSpin((sp) => ({ seq: (sp ? sp.seq : 0) + 1, result: res, strip, mode: reduced ? 'none' : 'full', rest: restOffset() })));
+    setSpin((sp) => ({ seq: (sp ? sp.seq : 0) + 1, result: res, strip, mode: reduced ? 'none' : 'full', rest: restOffset() }));
   };
   const offer = bestTicket(tickets);
 
@@ -379,7 +359,7 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
     const mode = revealMode(nxt, { skipBelow, reduced, autoUntil: auto.current.on ? auto.current.until : null });
     const strip = drawShowcaseStrip(partProbs.current, Math.random, { resultId: nxt.markId, marks: ROLL_MARKS });
     setShown(null);
-    spinWhenArt(strip, () => setSpin((s) => ({ seq: (s ? s.seq : 0) + 1, result: nxt, strip, mode, rest: restOffset() })));
+    setSpin((s) => ({ seq: (s ? s.seq : 0) + 1, result: nxt, strip, mode, rest: restOffset() }));
   };
   // RE-ARM (R4 step 7, the one thing the prod critique found missing): after a roll is kept, nothing pulled the thumb
   // back — the slab just went quiet. Now the ROLL slab gives ONE bump (transform, 320 ms) + a two-note "ready" blip
@@ -409,14 +389,12 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
   // The server's pick (036) is asked AHEAD — when the screen opens, on the press itself and after every landing — so the
   // tap almost never waits for it. Mid-spin a tap jumps to the result. Short of gems: the tap shows the shortfall.
   const tap = () => {
-    if (artWait.current) return; // a paid roll is waiting for its strip's art: it spins in a moment
     if (ctl.current && ctl.current.busy()) { ctl.current.finish(); return; }
     if (!canAfford) { short(); return; }
     sndRollRelease();
     doRoll();
   };
   const pressStart = () => {
-    warmAll();
     if (canAfford && !(ctl.current && ctl.current.busy())) askServer();
   };
   useEffect(() => {

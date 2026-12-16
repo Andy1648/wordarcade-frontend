@@ -4,14 +4,19 @@
 //   - at rest only the cells in the window draw their glyph; the off-screen cells are the same sized card without it;
 //   - the ROLL button warms the whole rollable set (hover / focus / press), and the set also warms on its own once the
 //     cells on screen have their art;
-//   - a spin starts only once its strip's art is decoded (capped), so EVERY frame of a spin shows every passing cell's
-//     glyph — checked here frame by frame with each glyph fetch held back, by mouse (hover first) and by a cold touch tap.
+//   - a spin starts AT ONCE (tap → reel moving ≤ 1.2 s). Its art is fetched in the order the reel needs it — the landing
+//     cell and the cells it slows over first — and until that art is decoded the reel HOLDS its launch speed (a loop of
+//     the blur). A passing cell whose art is not in yet shows a flat TOKEN, never a hole; the cells the reel slows over
+//     (the landing cell, 7 before it, 4 after) are NEVER a token or a loading glyph — checked frame by frame, with each
+//     glyph fetch held back 1.5 s, by mouse (hover first) and by a cold touch tap.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
 
 const LAND_AT = 38; // reelPlan.LAND_AT
 const NEAR = 5; // Reel VISIBLE_CELLS
+const SLOW_FROM = LAND_AT - 7; // reelPlan NEED_BEFORE: from this cell on the reel is slowing — art only, never a token
+const GLYPH_DELAY = 1500; // per glyph: the landing art is late, so the reel must hold
 const SEED = {
   'taw.rollsOn': '1',
   'taw.seenMenu': '1',
@@ -51,31 +56,52 @@ const cellArt = (page) => page.evaluate(() => [...document.querySelectorAll('.rs
   i, mark: c.dataset.mark || null, img: !!c.querySelector('.mc-badge image'),
 })));
 
-// every animation frame while the reel moves: an on-window cell whose glyph is missing or still loading = BLANK
-const watchSpin = (page) => page.evaluate(() => {
-  const f = (window.__spin = { on: true, frames: 0, moving: 0, blank: [] });
+// every animation frame while the reel moves: an on-window cell with no glyph AND no token = a HOLE (never allowed);
+// a cell the reel slows over (index ≥ SLOW_FROM) showing a token or a still-loading glyph = LATE (never allowed)
+const watchSpin = (page) => page.evaluate((SLOW) => {
+  const f = (window.__spin = { on: true, frames: 0, moving: 0, tokens: 0, hole: [], late: [], tap: null, moveAt: null });
   const win = document.querySelector('.rs-win');
   const track = document.querySelector('.rs-track');
+  const btn = document.querySelector('.rs-roll');
+  const press = () => { if (f.tap == null) f.tap = performance.now(); };
+  btn.addEventListener('pointerdown', press, true);
+  btn.addEventListener('click', press, true);
+  const cells = [...track.querySelectorAll('.rs-cell')];
   const tick = () => {
     if (!f.on) return;
     f.frames += 1;
     if (track.getAnimations().length) {
+      if (f.moveAt == null) f.moveAt = performance.now();
       f.moving += 1;
       const W = win.getBoundingClientRect();
-      for (const c of document.querySelectorAll('.rs-cell[data-mark]')) {
+      cells.forEach((c, i) => {
+        if (!c.dataset.mark) return;
         const r = c.getBoundingClientRect();
-        if (r.right < W.left + 4 || r.left > W.right - 4) continue;
+        if (r.right < W.left + 4 || r.left > W.right - 4) return;
         const im = c.querySelector('.mc-badge image');
+        const token = c.querySelector('.mc-badge .mb-token');
         const glyph = im || c.querySelector('.mc-badge g path');
-        if (!glyph) f.blank.push(`${c.dataset.mark}:none`);
-        else if (im && !window.__glyphReady(im.getAttribute('href'))) f.blank.push(`${c.dataset.mark}:loading`);
-      }
+        if (token) f.tokens += 1;
+        if (!glyph && !token) f.hole.push(`${i}:${c.dataset.mark}`);
+        if (i >= SLOW && (token || (im && !window.__glyphReady(im.getAttribute('href'))))) f.late.push(`${i}:${c.dataset.mark}:${token ? 'token' : 'loading'}`);
+      });
     }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+}, SLOW_FROM);
+const spinReport = (page) => page.evaluate(() => {
+  const f = window.__spin;
+  f.on = false;
+  return { frames: f.frames, moving: f.moving, tokens: f.tokens, hole: [...new Set(f.hole)], late: [...new Set(f.late)], startMs: f.tap != null && f.moveAt != null ? Math.round(f.moveAt - f.tap) : null };
 });
-const spinReport = (page) => page.evaluate(() => { const f = window.__spin; f.on = false; return { frames: f.frames, moving: f.moving, blank: [...new Set(f.blank)] }; });
+const expectClean = (r) => {
+  expect(r.moving, 'the reel spun').toBeGreaterThan(10);
+  expect(r.startMs, 'tap → the reel moving').not.toBeNull();
+  expect(r.startMs, 'tap → the reel moving ≤ 1.2 s').toBeLessThanOrEqual(1200);
+  expect(r.hole, 'no frame shows a cell with neither its glyph nor a token').toEqual([]);
+  expect(r.late, 'no frame of the slow-down / landing shows a token or a loading glyph').toEqual([]);
+};
 
 test('at rest only the window draws its glyphs; the off-screen cells are sized cards without one', async ({ page }) => {
   test.setTimeout(60_000);
@@ -91,29 +117,30 @@ test('at rest only the window draws its glyphs; the off-screen cells are sized c
   expect(new Set(sizes).size).toBe(1);
 });
 
-test('a spin never shows a blank cell: mouse (hover warms), every glyph fetch held back 400 ms', async ({ page }) => {
-  test.setTimeout(90_000);
-  await open(page, { glyphDelay: 400 });
+test('mouse (hover warms): the reel moves within 1.2 s and never slows over a missing glyph, every glyph held back 1.5 s', async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page, { glyphDelay: GLYPH_DELAY });
   const roll = page.locator('.rs-roll');
   await roll.hover();
   await watchSpin(page);
   await roll.click();
-  await expect(page.locator('[data-testid="mark-roll-result"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-testid="mark-roll-result"]')).toBeVisible({ timeout: 30_000 });
   const r = await spinReport(page);
-  expect(r.moving, 'the reel spun').toBeGreaterThan(10);
-  expect(r.blank, 'no frame of the spin shows a cell without its glyph').toEqual([]);
+  console.log('reel-art mouse', JSON.stringify({ ...r, hole: r.hole.length, late: r.late.length }));
+  expectClean(r);
+  expect(r.tokens, 'the art was late, so the blur showed tokens (the hold really ran)').toBeGreaterThan(0);
 });
 
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test('a spin never shows a blank cell: a cold tap (no hover), every glyph fetch held back 400 ms', async ({ page }) => {
-    test.setTimeout(90_000);
-    await open(page, { glyphDelay: 400 });
+  test('a cold tap (no hover): the reel moves within 1.2 s and never slows over a missing glyph, every glyph held back 1.5 s', async ({ page }) => {
+    test.setTimeout(120_000);
+    await open(page, { glyphDelay: GLYPH_DELAY });
     await watchSpin(page);
     await page.locator('.rs-roll').tap();
-    await expect(page.locator('[data-testid="mark-roll-result"]')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-testid="mark-roll-result"]')).toBeVisible({ timeout: 30_000 });
     const r = await spinReport(page);
-    expect(r.moving, 'the reel spun').toBeGreaterThan(10);
-    expect(r.blank, 'no frame of the spin shows a cell without its glyph').toEqual([]);
+    console.log('reel-art touch', JSON.stringify({ ...r, hole: r.hole.length, late: r.late.length }));
+    expectClean(r);
   });
 });
