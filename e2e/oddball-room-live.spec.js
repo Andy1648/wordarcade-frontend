@@ -12,9 +12,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listSlug } from '../src/oddball/slug.js';
 import { oddballOverlaps } from './support/oddballOverlaps.js';
+import { oddballFit } from './support/oddballFit.js';
 
 const BASE = process.env.LIVE_BASE || '';
 const SHOTS = process.env.OB_SHOTS || '';
+const REDUCE = !!process.env.OB_REDUCE; // OB_REDUCE=1: both browsers ask for reduced motion, and nothing in the game may animate
 const size = (name, w, h) => { const [a, b] = (process.env[name] || `${w}x${h}`).split('x').map(Number); return { width: a, height: b }; };
 test.skip(!BASE, 'live check: set LIVE_BASE to a build pointed at a running backend (see header)');
 /** A prompt's ranked answers, best known first. */
@@ -22,10 +24,17 @@ const ranked = (name) => { const l = JSON.parse(readFileSync(new URL(`../src/odd
 const NOISE = /Failed to load resource|net::ERR_|posthog|adsbygoogle|sentry|supabase|lb\.e2e|www\.google\.com/i; // the ad frame logs its own CSP line
 
 const errors = [];
-const clear = async (pages, step) => { await pages[0].waitForTimeout(400); for (const p of pages) expect(await p.evaluate(oddballOverlaps), `${tag(p)} ${step}`).toEqual([]); };
+const clear = async (pages, step) => {
+  await pages[0].waitForTimeout(400);
+  for (const p of pages) {
+    expect(await p.evaluate(oddballOverlaps), `${tag(p)} ${step}`).toEqual([]);
+    expect.soft(await p.evaluate(oddballFit), `${tag(p)} ${step}: fit`).toEqual([]); // 13px+, 44px buttons, whole labels, no scroll
+    if (REDUCE) expect.soft(await p.evaluate(() => document.getAnimations().filter((x) => x.playState === 'running' && x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('.ob-root')).length), `${tag(p)} ${step}: animating under reduce motion`).toBe(0);
+  }
+};
 async function freshPage(browser, name, viewport, hero) {
   const phone = viewport.width < 700;
-  const ctx = await browser.newContext({ baseURL: BASE, viewport, isMobile: phone, hasTouch: phone });
+  const ctx = await browser.newContext({ baseURL: BASE, viewport, isMobile: phone, hasTouch: phone, reducedMotion: REDUCE ? 'reduce' : 'no-preference' });
   await ctx.addInitScript(([n, h]) => {
     try {
       localStorage.setItem('taw.reveal', 'all');
@@ -37,6 +46,17 @@ async function freshPage(browser, name, viewport, hero) {
     } catch { /* storage blocked */ }
     window.__TAW_NO_AUTONAME = true;
   }, [name, hero]);
+  // LOCAL BACKEND ONLY (dec12 incident: a build with no backend URL opened rooms on the LIVE server): any WebSocket to a host
+  // that is not this machine throws, so a wrong build fails loudly instead of playing on production
+  await ctx.addInitScript(() => {
+    const Real = window.WebSocket;
+    window.WebSocket = function (url, ...rest) {
+      if (!/^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(String(url) + '/')) throw new Error(`refused a non-local WebSocket: ${url}`);
+      return new Real(url, ...rest);
+    };
+    window.WebSocket.prototype = Real.prototype;
+    Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !NOISE.test(m.text())) errors.push(`${name}: ${m.text()}`); });
@@ -45,6 +65,7 @@ async function freshPage(browser, name, viewport, hero) {
 const tag = (p) => `${p.viewportSize().width}`;
 async function shot(page, name) {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `room-${tag(page)}-${name}.png`) });
+  expect.soft(await page.evaluate(oddballFit), `${tag(page)} ${name}: fit`).toEqual([]); // 13px+, 44px buttons, whole labels
 }
 const phase = (p, x, n) => p.locator(`[data-testid=oddball-room][data-phase=${x}]${n ? `[data-round="${n}"]` : ''}`).waitFor({ timeout: 30000 });
 const say = async (p, word) => { await p.getByTestId('oddball-input').fill(word); await p.getByTestId('oddball-input').press('Enter'); };
