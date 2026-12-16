@@ -594,7 +594,7 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
               data-tier={offer.tier}
               aria-label={`Use a ${ticketLabel(offer.tier)} ticket — a guaranteed ${tierName(offer.tier)} or better`}
             >
-              {SEALED_TIERS.includes(offer.tier) ? <VesselArt tier={offer.tier} size={null} label={false} className="rs-ticket-vessel" /> : null}
+              {SEALED_TIERS.includes(offer.tier) ? <VesselArt tier={offer.tier} size={null} label={false} sm className="rs-ticket-vessel" /> : null}
               <span className="rs-ticket-k">OPEN</span>{' '}
               <span className="rs-ticket-v">{ticketLabel(offer.tier)}</span>{' '}
               <span className="rs-ticket-w">{SEALED_TIERS.includes(offer.tier) ? 'ROLL' : 'TICKET'}</span>{' '}

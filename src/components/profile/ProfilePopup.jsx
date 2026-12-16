@@ -40,10 +40,11 @@ const POP = [{ transform: 'scale(.9) translateY(12px)', opacity: 0 }, { transfor
  *  counts), the number in Bungee on its glossy centre disc (`cy` = that disc's centre, % of the art), the label under it. */
 const MEDAL_CY = { time: 58, level: 58, rebirths: 54 };
 function Medal({ tone, value, label, id }) {
+  const art = `/profile/medal-${id === 'rebirths' ? 'rebirth' : id}-v1`; // + -288: the phone-sized file (dec16 art pass)
   return (
     <div className="pf-medal" style={{ '--pf-t': tone, '--mcy': `${MEDAL_CY[id] || 50}%` }} data-testid={`profile-medal-${id}`}>
       <span className="pf-medal-disc">
-        <img className="pf-medal-art" src={`/profile/medal-${id === 'rebirths' ? 'rebirth' : id}-v1.webp`} width="512" height="512" alt="" aria-hidden="true" draggable="false" />
+        <img className="pf-medal-art" src={`${art}.webp`} srcSet={`${art}-288.webp 288w, ${art}.webp 512w`} sizes="auto, (max-width: 700px) 92px, 184px" loading="lazy" width="512" height="512" alt="" aria-hidden="true" draggable="false" />
         <FitText className="pf-medal-v fit-center">{value}</FitText>
       </span>
       <span className="pf-medal-k">{label}</span>

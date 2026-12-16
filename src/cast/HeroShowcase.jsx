@@ -43,7 +43,7 @@ export default function HeroShowcase({ id, cheer = 0, className = '' }) {
 
   return (
     <div className={`hs ${className}`} style={{ '--hs-c': h.color }}>
-      <img className="hs-pedestal" src="/showcase/pedestal.webp" width="1234" height="590" alt="" aria-hidden="true" draggable="false" />
+      <img className="hs-pedestal" src="/showcase/pedestal.webp" srcSet="/showcase/pedestal-640.webp 640w, /showcase/pedestal.webp 1234w" sizes="auto, (max-width: 700px) 200px, 570px" loading="lazy" width="1234" height="590" alt="" aria-hidden="true" draggable="false" />
       <button type="button" className="hs-hero" onClick={() => setCheering(true)} aria-label={`${h.name}: tap to cheer`}>
         <CastArt artRef={artRef} key={h.id} className="hs-art" id={h.id} pose={cheering ? 'win' : 'hero'} alt={h.name} />
       </button>
