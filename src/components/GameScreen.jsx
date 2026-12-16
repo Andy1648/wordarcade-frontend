@@ -2783,14 +2783,27 @@ function GameScreen({
   // Set by the lives diff below; display-only, never touches the socket or the turn.
   const [learn, setLearn] = useState(null);
   const learnRef = useRef(null);
-  learnRef.current = (combo) => {
-    if (!combo || !missWords) return;
+  // A blow-up that beats the list (dec14): since the list loads after the 3-2-1 (#873, cold path), a slow device that
+  // blew up in the first second or two of play got no card at all. That blow-up now waits for the list and the card
+  // shows for what is left of the hold - never past it, and not at all if under 0.6 s would be left.
+  const learnPendingRef = useRef(null);
+  learnRef.current = (combo, at = Date.now()) => {
+    if (!combo) return;
+    const hold = gameState && Number.isFinite(gameState.learnPauseMs) && gameState.learnPauseMs > 0 ? gameState.learnPauseMs : 2000;
+    if (!missWords) { learnPendingRef.current = { combo, at }; return; }
+    const ms = hold - (Date.now() - at);
+    if (ms < 600) return;
     const used = new Set(((gameState && gameState.usedWords) || []).map((w) => String(w).toLowerCase()));
     const word = exampleContaining(missWords.recall, combo, (w) => used.has(w));
     if (!word) return;
-    const ms = gameState && Number.isFinite(gameState.learnPauseMs) && gameState.learnPauseMs > 0 ? gameState.learnPauseMs : 2000;
     setLearn((cur) => ({ word, combo: String(combo).toUpperCase(), ms, key: ((cur && cur.key) || 0) + 1 }));
   };
+  useEffect(() => {
+    const p = learnPendingRef.current;
+    if (!missWords || !p) return;
+    learnPendingRef.current = null;
+    learnRef.current(p.combo, p.at);
+  }, [missWords]);
 
   // ONE-TIME first-game input spotlight (fix/logic-and-onboarding). MUST live with the other
   // hooks ABOVE the early returns below (the category-blitz branch + the null-gameState
@@ -3285,6 +3298,8 @@ function GameScreen({
         /* EDGE FRAME (escalation ladder): the board edge takes the combo tier's colour — a static
            attribute toggle (FeelLadder.css), never animated, kept under reduced motion. */
         data-heat={heatTier(streak.count)}
+        /* the PAUSE TO LEARN list has landed (loads after the 3-2-1): a hook for tests, no style reads it */
+        data-learn={missWords ? 'ready' : undefined}
         /* NIGHT oct8 #6 (Andy: "they don't even look remotely similar to before"): season 2 plays on the ORIGINAL
            board again — the v2 skin (data-hud="v2", the fuse ring, upright seat cards) is off in every season. */
         /* --wb-railh (the fitted rail-card height) is NOT written here: it changes on every accepted word as the
