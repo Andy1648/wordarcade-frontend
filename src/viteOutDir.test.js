@@ -11,7 +11,7 @@ import { outDirOf, pageMetaPlugin, sitemapPlugin, PAGE_METAS } from '../vite.con
 const SHELL = `<!doctype html><html><head><title>x</title>
 <meta name="description" content="d"><link rel="canonical" href="c">
 <meta property="og:title" content="t"><meta property="og:description" content="d"><meta property="og:url" content="u">
-<meta property="og:image" content="i"><meta property="og:image:alt" content="a">
+<meta property="og:image" content="i"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="a">
 <meta name="twitter:title" content="t"><meta name="twitter:description" content="d">
 <meta name="twitter:image" content="i"><meta name="twitter:image:alt" content="a">
 <script type="module" src="/assets/index-NEW.js"></script></head><body></body></html>`;
