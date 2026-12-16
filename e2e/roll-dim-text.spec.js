@@ -137,11 +137,16 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 551], [1024, 768], [390,
       const bar = win.querySelector('.rs-ptr > .rs-ptr-bar');
       const tri = win.querySelector('.rs-ptr > .rs-ptr-tri.is-top').getBoundingClientRect();
       const card = win.querySelector('.rs-cell.is-land .mc').getBoundingClientRect();
-      return { parked: win.classList.contains('is-parked'), bar: Number(getComputedStyle(bar).opacity), triBottom: tri.bottom, cardTop: card.top };
+      // the CSS parks the tip at the card's top edge, but never more than 6px past the panel's frame (max(-rs-up - 6px, ...)):
+      // a long result (the roll is random — a 3-line perk on CI's fonts) lifts the band until there is no room, and then
+      // the frame wins (dec14 flake: --rs-up 17px, the tip 1-3px on the card). That is the rule, not a fault.
+      const atFrame = Math.abs(new DOMMatrix(getComputedStyle(win.querySelector('.rs-ptr > .rs-ptr-tri.is-top')).transform).m42
+        + parseFloat(win.style.getPropertyValue('--rs-up')) + 6) < 0.5;
+      return { parked: win.classList.contains('is-parked'), bar: Number(getComputedStyle(bar).opacity), triBottom: tri.bottom, cardTop: card.top, atFrame };
     });
     expect(ptr.parked).toBe(true);
     expect(ptr.bar).toBe(0);
-    expect(ptr.triBottom).toBeLessThanOrEqual(ptr.cardTop + 2);
+    if (!ptr.atFrame) expect(ptr.triBottom).toBeLessThanOrEqual(ptr.cardTop + 2);
   });
 }
 
