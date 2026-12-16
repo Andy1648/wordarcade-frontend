@@ -659,6 +659,9 @@
   transform: skewX(-4deg) translate(2px, 2px);
   box-shadow: 1px 1px 0 #000;
 }
+/* a 44px target on a PC too (dec15 back/close sweep 2): the WB header chip was 32px tall at 1366 and 1093 (phones already
+   held 44). The label centres in the taller chip. */
+.game-leave-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
 
 /* Mute toggle + LEAVE sit side by side under the meta badges. */
 .game-header-actions {

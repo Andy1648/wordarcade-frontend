@@ -15,6 +15,7 @@ import { GAMES } from '../gameData';
 import { useSound } from '../contexts/SoundContext';
 import { rememberName } from '../playerName';
 import useFitZoom from '../hooks/useFitZoom';
+import useEscBack from '../hooks/useEscBack';
 import './PublicRoomsScreen.css';
 import KitState from './kit/KitState.jsx';
 import './kit/tokens.css';
@@ -109,6 +110,7 @@ export default function PublicRoomsScreen({
   // design size (the list region is a fixed-height scroller), so a refresh that adds a row must never re-fit the zoom.
   const boxRef = useRef(null);
   useFitZoom(boxRef, true, { observeContent: false });
+  useEscBack(() => { sound.click(); onBack(); });
   // The row we've sent a join for, locked until we either transition into the
   // room (this screen unmounts) or the server bounces it (cleared below).
   const [joiningCode, setJoiningCode] = useState(null);
@@ -236,7 +238,7 @@ export default function PublicRoomsScreen({
     <div className="browser-wrap" data-skin={SEASON2 ? 'v2' : undefined}>
       <div className="browser-box" ref={boxRef}>
         <div className="browser-header">
-          <KitBackButton label="BACK" ariaLabel="Back to menu" className="browser-back-btn" onClick={() => { sound.click(); onBack(); }} />
+          <KitBackButton label="MENU" ariaLabel="Back to menu" className="browser-back-btn" onClick={() => { sound.click(); onBack(); }} />
           <button className="browser-refresh-btn" onClick={handleManualRefresh}>
             ⟳ REFRESH
           </button>

@@ -5,6 +5,7 @@
 // one press. Both rows are radio groups (arrow keys move, Enter starts).
 import { useState, useRef, useEffect } from 'react';
 import PrintPicker from './PrintPicker';
+import useEscBack from '../hooks/useEscBack';
 import { DIFFICULTY_ORDER, LENGTHS, normalizeSpec, difficultiesFor } from './runSpec';
 
 const isBriefPreview = (mode) => mode === 'briefing';
@@ -78,6 +79,7 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
   const hasPace = !!U.pace;
   const [pace, setPace] = useState(p.pace === 'timed' || p.pace === 'self' ? p.pace : U.pace || 'timed');
   const [copied, setCopied] = useState(false);
+  useEscBack(onBack || onExit, !!(onBack || onExit)); // Esc = the first way back (← MODES), like every other screen's (dec15)
   // STUDY FIRST (FRENCH RUSH): leave out words already studied — on unless the player turned it off
   const [skipStudied, setSkipStudied] = useState(p.skipStudied !== false);
   const offerSkip = hasPace && isBriefPreview(mode);

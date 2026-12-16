@@ -18,7 +18,7 @@ export default function CreditsScreen({ onBack }) {
   return (
     <div className="credits-wrap" role="dialog" aria-modal="true" aria-label="Credits">
       <div className="credits-box">
-        <KitBackButton label="BACK" ariaLabel="Back to menu" className="credits-back-btn" onClick={onBack} />
+        <KitBackButton label="MENU" ariaLabel="Back to menu" className="credits-back-btn" onClick={onBack} />
 
         <div className="credits-title">CREDITS</div>
 

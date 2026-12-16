@@ -1460,6 +1460,8 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   box-shadow: 3px 3px 0 var(--ink);
   cursor: pointer;
 }
+/* a 44px target (dec15 back/close sweep 2: it was 55x33); still the paper chip */
+.sr-brief-exit { min-height: 44px; min-width: 64px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 .sr-brief-exit:active {
   transform: translate(3px, 3px);
   box-shadow: none;

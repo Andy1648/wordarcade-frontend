@@ -22,6 +22,8 @@ export default function useFitScale(ref, opts) {
     const fit = () => {
       const k = fitScaleFor(el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight, { max, minWidth, wFrac, hFrac });
       el.style.scale = k === 1 ? '' : String(k);
+      // the kit ✕ / back hull inside divide by it, so they DRAW the house size on a grown dialog (KitButton.css --kb-stage)
+      if (k === 1) el.style.removeProperty('--kb-stage'); else el.style.setProperty('--kb-stage', String(k));
       el.toggleAttribute('data-fit', k > 1);
     };
     fit();

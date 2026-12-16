@@ -9,6 +9,7 @@
 // keyboard Enter repeats it. It is still one tap, and the choice is meaningful, so
 // the picker is always shown (never auto-skipped to the last mode).
 import { useRef, useEffect } from 'react';
+import useEscBack from '../hooks/useEscBack';
 
 const MODES = [
   { id: 'briefing', title: 'BRIEFING', line: 'study the words, then hunt them' },
@@ -21,6 +22,7 @@ export default function ModeSelect({ lastMode = 'briefing', onChoose, onExit, ui
   const modes = MODES.map((m) => ({ ...m, ...((U.modes && U.modes[m.id]) || {}) }));
   const head = U.modeHead || 'PICK YOUR BEAT';
   const selRef = useRef(null);
+  useEscBack(onExit, !!onExit); // Esc = the EXIT chip (dec15 back/close sweep 2)
 
   // Preselect: focus the last-chosen card so Enter repeats it.
   useEffect(() => {

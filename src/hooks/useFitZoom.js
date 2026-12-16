@@ -49,6 +49,7 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
           z = 1;
           el.style.removeProperty('zoom');
           el.style.removeProperty('--fit-zoom');
+          el.style.removeProperty('--kb-stage');
         }
         return;
       }
@@ -64,6 +65,8 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
         el.style.zoom = next.toFixed(3);
         // the zoom as a CSS var too, so a caption can hold the 13px floor under a shrink (RoomScreenV2.css .room-code-copied)
         el.style.setProperty('--fit-zoom', next.toFixed(3));
+        // the kit back hull inside divides by it: it DRAWS the house 56px at any zoom (KitButton.css --kb-stage)
+        el.style.setProperty('--kb-stage', next.toFixed(3));
       }
     };
     const schedule = () => {

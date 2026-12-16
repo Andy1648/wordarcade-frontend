@@ -18,15 +18,8 @@
   animation: pn-in 300ms cubic-bezier(0.2, 1.4, 0.4, 1) 1 both;
 }
 .pn-wallet { position: absolute; left: 16px; top: 16px; z-index: 2; }
-.pn-x {
-  position: absolute; right: 10px; top: 10px; width: 44px; height: 44px;
-  display: grid; place-items: center; cursor: pointer;
-  font: 22px/1 'Bungee', system-ui, sans-serif; color: #fff;
-  background: #2a1546; border: 3px solid #5a2a8a; border-radius: 8px; box-shadow: 3px 3px 0 #000;
-  transition: transform 120ms ease-out;
-}
-.pn-x:hover { transform: translate(-1px, -1px) rotate(-6deg); }
-.pn-x:active { transform: translate(3px, 3px); box-shadow: none; }
+/* the house ✕ (KitCloseButton, dec15 back/close sweep 2); this only PLACES it */
+.pn-x { position: absolute; right: 10px; top: 10px; z-index: 2; }
 
 .pn-head { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; }
 .pn-body { width: 100%; display: flex; flex-direction: column; gap: 10px; }

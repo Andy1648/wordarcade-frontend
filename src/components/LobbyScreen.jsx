@@ -5,6 +5,7 @@ import './kit/tokens.css';
 import { getStoredName, rememberName } from '../playerName';
 import { useSound } from '../contexts/SoundContext';
 import useFitZoom from '../hooks/useFitZoom';
+import useEscBack from '../hooks/useEscBack';
 import './LobbyScreen.css';
 
 const MAX_NAME_LENGTH = 20;
@@ -38,6 +39,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   // Scale the form to the viewport (see hooks/useFitZoom.js).
   const boxRef = useRef(null);
   useFitZoom(boxRef);
+  useEscBack(() => { sound.click(); onBack(); });
 
   useEffect(() => {
     if (serverError) {
@@ -103,7 +105,7 @@ export default function LobbyScreen({ mode, defaultPublic = false, onBack, onCon
   return (
     <div className="lobby-wrap">
       <div className="lobby-box" ref={boxRef}>
-        <KitBackButton label="BACK" ariaLabel="Back to menu" className="lobby-back-btn" onClick={() => { sound.click(); onBack(); }} />
+        <KitBackButton label="MENU" ariaLabel="Back to menu" className="lobby-back-btn" onClick={() => { sound.click(); onBack(); }} />
 
         {/* THE HEADLINE IS GONE. A screen with one job does not need a title naming the job:
             .lobby-title ("JOIN ROOM" / the mode name) and .lobby-subtitle were 20px and 16px of

@@ -215,8 +215,11 @@
    phone — over the 44px floor), the host's class only PLACES it. The reset outranks a host rule (button.kb = 0,2,1) so
    an old host look (a dark box, a cyan hairline, a transform: scale() fit, a hover lift, a beat pop) can never leak onto the
    hull: :not(#kb-host) lifts it over any class-based host rule. The host keeps PLACEMENT (margin, grid-area, offsets). */
+/* ONE DRAWN SIZE (dec15 back/close sweep 2): a screen that scales its whole stage (zoom / transform / scale) sets
+   --kb-stage to that factor, and the hull divides by it — so it DRAWS 56px (48 on a phone) on every screen, never 71 on a
+   grown lobby or 36 on a shrunk room. Same for the ✕ below (52 / 44). */
 button.kb.kb--back:not(#kb-host) {
-  --kb-back-h: 56px;
+  --kb-back-h: calc(56px / var(--kb-stage, 1));
   display: block;
   animation: none;
   opacity: 1;
@@ -300,7 +303,7 @@ button.kb.kb--back:not(#kb-host):disabled { opacity: 0.6; cursor: not-allowed; }
 /* ---- CLOSE (the popup ✕) — one look, one size (dec12 back/close sweep). The face carries the hard shadow; the press
    sinks it onto the shadow (transform) and the shadow is toggled off, never animated. Same reset as BACK. ---- */
 button.kb.kb--close:not(#kb-host) {
-  --kb-x: 52px; /* 52 on a PC: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
+  --kb-x: calc(52px / var(--kb-stage, 1)); /* 52 on a PC: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
   display: block;
   animation: none;
   flex: none;
@@ -342,8 +345,8 @@ button.kb.kb--close:not(#kb-host) {
 .kb--close:active .kb-xface { transform: translate(4px, 4px); box-shadow: none; transition: transform var(--k-t-press); will-change: transform; }
 .kb--close:focus-visible .kb-xface { outline: 3px solid #2EFFE0; outline-offset: 3px; }
 @media (max-width: 560px) {
-  button.kb.kb--back:not(#kb-host) { --kb-back-h: 48px; }
-  button.kb.kb--close:not(#kb-host) { --kb-x: 44px; }
+  button.kb.kb--back:not(#kb-host) { --kb-back-h: calc(48px / var(--kb-stage, 1)); }
+  button.kb.kb--close:not(#kb-host) { --kb-x: calc(44px / var(--kb-stage, 1)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-xface { transition: none; }

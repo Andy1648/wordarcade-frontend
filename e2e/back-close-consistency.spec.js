@@ -5,14 +5,17 @@
 //     a phone (≥44px), 184:76;
 //   - LEAVE (the room) = the same hull in red (.kb--back-leave);
 //   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 52px (44px on a phone).
-// Size = the control's own CSS box (a screen that scales its whole stage scales it with everything else), and drawn
-// never under 44px. For every top-level screen at 1366x625, 1920x743 and 390x844: its control is that component, at exactly that size,
-// fully on screen, and overlapping nothing else in its header (no button, tab, heading or input of its own screen).
+// Size = the DRAWN size (dec15 sweep 2: a screen that scales its whole stage passes the factor as --kb-stage and the control
+// divides by it — the lobby's back drew 71px tall and the room's LEAVE 36px at 1093x614 before). For every top-level screen at
+// 1366x625, 1920x743, 1093x614 and 390x844: its control is that component, drawn at exactly that size, fully on screen, and
+// overlapping nothing else in its header (no button, tab, heading or input of its own screen). The way back is the hull
+// labelled with where it goes (MENU / ROLL; LEAVE for the room), in the top-left; a popup's ✕ is in its top-right.
+// Esc does what the control does: every menu screen and popup closes on it, CREATE and JOIN included (room: Esc never leaves).
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, revealMode, isPhoneMenu } from './support/menu.js';
 
-const SIZES = [[1366, 625], [1920, 743], [390, 844]];
+const SIZES = [[1366, 625], [1920, 743], [1093, 614], [390, 844]];
 
 async function boot(page, w, h) {
   await page.setViewportSize({ width: w, height: h });
@@ -62,6 +65,8 @@ const SCREENS = [
       await page.locator('.room-box').waitFor({ state: 'visible' });
     },
   },
+  { name: 'MODE CHAIN', kind: 'close', open: async (page) => { await (await revealMode(page, 'chain')).click(); } },
+  { name: 'DAILY WHEEL', kind: 'close', open: async (page) => { await nav('shop')(page); await page.getByTestId('daily-spin-card').click(); } },
   {
     name: 'CREDITS', kind: 'back', open: async (page) => {
       const link = page.locator(isPhoneMenu(page) ? '.hp-m-credits' : '.homepage-credits-link');
@@ -106,18 +111,41 @@ for (const [w, h] of SIZES) {
           const oy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
           if (ox > 2 && oy > 2) hits.push(`${o.tagName.toLowerCase()}.${String(o.className).split(' ')[0]} "${(o.textContent || '').trim().slice(0, 20)}"`);
         }
-        return { w: el.offsetWidth, h: el.offsetHeight, rw: r.width, rh: r.height, l: r.left, t: r.top, r: r.right, b: r.bottom, hits };
+        const pr = (el.closest('[role="dialog"], .lobby-box, .browser-box, .credits-box, .room-box') || document.body).getBoundingClientRect();
+        const cr = (r.top - pr.top < pr.bottom - r.bottom ? 'top' : 'bottom') + '-' + (r.left - pr.left < pr.right - r.right ? 'left' : 'right');
+        const label = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+        return { w: el.offsetWidth, h: el.offsetHeight, rw: r.width, rh: r.height, l: r.left, t: r.top, r: r.right, b: r.bottom, hits, cr, label };
       });
       if (s.kind === 'close') {
-        expect(Math.round(m.w), `${s.name} ✕ width`).toBe(closeS);
-        expect(Math.round(m.h), `${s.name} ✕ height`).toBe(closeS);
+        expect(Math.abs(m.rw - closeS), `${s.name} ✕ drawn width ${m.rw.toFixed(1)}`).toBeLessThan(1.5);
+        expect(Math.abs(m.rh - closeS), `${s.name} ✕ drawn height ${m.rh.toFixed(1)}`).toBeLessThan(1.5);
+        expect(m.cr, `${s.name} ✕ sits in its panel's top-right (${m.cr})`).toBe('top-right');
       } else {
-        expect(Math.round(m.h), `${s.name} back height`).toBe(backH);
-        expect(Math.abs(m.w - backH * 184 / 76), `${s.name} back width`).toBeLessThan(1.5);
+        expect(Math.abs(m.rh - backH), `${s.name} back drawn height ${m.rh.toFixed(1)}`).toBeLessThan(1.5);
+        expect(Math.abs(m.rw - backH * 184 / 76), `${s.name} back drawn width ${m.rw.toFixed(1)}`).toBeLessThan(2);
+        if (s.kind === 'back') expect(m.cr, `${s.name} back sits in its screen's top-left (${m.cr})`).toBe('top-left');
+        expect(m.label, `${s.name}: the hull names where it goes`).toMatch(s.kind === 'leave' ? /^LEAVE$/ : /^(MENU|ROLL)$/);
       }
       expect(Math.min(m.rw, m.rh), `${s.name} drawn ≥ 44px`).toBeGreaterThanOrEqual(43.5);
       expect(m.l >= -1 && m.t >= -1 && m.r <= w + 1 && m.b <= h + 1, `${s.name} on screen (${Math.round(m.l)},${Math.round(m.t)} → ${Math.round(m.r)},${Math.round(m.b)})`).toBe(true);
       expect(m.hits, `${s.name}: nothing under the ${s.kind} control`).toEqual([]);
     });
   }
+}
+
+// Esc does what the control does (dec15 sweep 2): on every menu screen and popup it closes back to the menu (or the screen
+// under the popup). CREATE and JOIN used to ignore it.
+const visibleRoot = (page) => page.evaluate(() => [...document.querySelectorAll('.kb--back, .kb--close')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; }).map((e) => e.className).join('|'));
+for (const s of SCREENS.filter((x) => x.kind !== 'leave' && x.name !== 'INDEX')) {
+  test(`1366x625 ${s.name}: Esc closes it like its ${s.kind} control`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const mock = await boot(page, 1366, 625);
+    await s.open(page, mock);
+    await page.waitForTimeout(1200);
+    await page.locator('.ovsk-overlay').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+    const before = await visibleRoot(page);
+    expect(before, `${s.name} is open`).not.toBe('');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => visibleRoot(page), { message: `${s.name}: Esc closed it`, timeout: 4000 }).not.toBe(before);
+  });
 }
