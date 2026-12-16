@@ -46,6 +46,9 @@ const NAV_DEPTH = {
   [SAT_RUSH_VIEW]: 2, [CHAIN_VIEW]: 2, [FUSE_VIEW]: 2, [ODDBALL_VIEW]: 2,
 };
 
+// a rematch lobby that starts within this long after the game -> room bounce enters the game without a wipe too
+export const REMATCH_BOUNCE_MS = 60000;
+
 export function useOverlays({ view, setView, sound, gameType }) {
   // Which menu control ('shop' | 'stats' | 'rebirth' | null) opened the overlay we're in, so the
   // homepage can restore focus to it on close (a11y). A ref: read once by the remounting Homepage.
@@ -86,11 +89,22 @@ export function useOverlays({ view, setView, sound, gameType }) {
   // this only lays the overlay on top. The early-return avoids a spurious wipe when `view` didn't
   // actually change (initial mount / no-op setState).
   const lastNavViewRef = useRef(CG_ENTRY ? 'cg-arm' : 'home');
+  // REMATCH BOUNCE (dec16): game -> room only happens on the server's game_reset (a rematch / reset; room_update never
+  // leaves 'game'), and the next room -> game is that rematch starting. On a phone the guest got two full-screen wipes in
+  // ~1 s (SQUAD UP, then LET'S GO!) for a lobby it never asked to see. Both hops now swap without a wipe. Cosmetic only:
+  // the screen already swapped underneath; this decides only whether the band plays.
+  const bounceAtRef = useRef(-Infinity);
   useEffect(() => {
     if (view === lastNavViewRef.current) return;
     // Nav DIRECTION (Job 12): deeper view = "forward" (enter); toward home = "back". Equal = forward.
     const dir = (NAV_DEPTH[view] ?? 1) >= (NAV_DEPTH[lastNavViewRef.current] ?? 1) ? 'forward' : 'back';
+    const from = lastNavViewRef.current;
     lastNavViewRef.current = view;
+    const t = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (from === 'game' && view === 'room') { bounceAtRef.current = t; return; }
+    const bounced = from === 'room' && view === 'game' && t - bounceAtRef.current < REMATCH_BOUNCE_MS;
+    bounceAtRef.current = -Infinity;
+    if (bounced) return;
     // WORD RACE starts its own countdown the instant the race mounts — a LET'S GO! wipe on top of it was
     // the "yellow column" (the panel stalling mid-screen over the 3-2-1). The race enters clean.
     if (view === 'game' && (gameType === 'word-race' || gameType === 'oddball')) return; // ODDBALL counts down too

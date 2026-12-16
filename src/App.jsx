@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense
 import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
 import Homepage from './components/Homepage';
+import SoloStartCover from './components/soloStartCover/SoloStartCover.jsx';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
 // them (esp. the 4k-line GameScreen, which drags the whole share/result-card render
 // subtree with it) carves the majority of the app out of the initial JS chunk. They
@@ -50,7 +51,7 @@ const CgArmScreen = lazyWithReload(() => import('./components/CgArmScreen'), 'Cg
 // The room-mode deep-link boot screen (/word-bomb/play, /category-blitz/play). Lazy like CgArmScreen:
 // it is off the default first-paint path (splash -> menu) and only a deep link ever mounts it.
 const DeepLandScreen = lazyWithReload(() => import('./components/DeepLandScreen'), 'DeepLandScreen');
-import SplashScreen from './components/SplashScreen';
+import SplashScreen, { prefetchSplashArt } from './components/SplashScreen';
 import TransitionIntro from './components/TransitionIntro';
 // Eager (not lazy): KnifeSplit must cover the menu on the FIRST frame after the
 // intro unmounts. As a lazy chunk, the Suspense gap while it downloaded left the
@@ -265,6 +266,8 @@ const LAUNCH_INTENT = (() => {
 // (?cg=1 wins — it is an embed contract, and it holds start_game for its own arm gesture).
 const NO_PLAYERS = []; // a stable empty roster for the memo'd GameScreen (a fresh [] broke its memo every render)
 const VS_BOT_LAUNCH = !CG_ENTRY ? LAUNCH_INTENT.play : null;
+// the longest the solo cover may hide the room (App soloCover): a start that has not begun by then shows the room
+const SOLO_COVER_MAX_MS = 6000;
 
 // ARRIVING FROM A LINK (dec12): what the address promised — a room invite, a WORD RACE challenge, a Stripe return. The
 // LinkArrival screen says so over the menu until it shows up. Read once here, before anything tidies the address.
@@ -323,6 +326,8 @@ const SEEN_MENU_AT_BOOT = hasSeenMenu();
 // Read once at module load, alongside the flags above. The flag is written when
 // the intro finishes on a first visit (handleIntroComplete).
 const SEEN_INTRO = hasSeenIntro();
+// the splash's art downloads under the loading screen, so the splash opens whole (dec16 phone first-30s)
+if (!SKIP_INTRO && !SEEN_INTRO) prefetchSplashArt();
 // A fresh session (30+ min of absence, so the intro replays) is a new session for the permanent
 // record: count it and stamp firstPlayed once. Guarded internally; runs once per page load.
 if (!SEEN_INTRO) noteSession();
@@ -2256,6 +2261,19 @@ function App() {
   // PLAY SOLO's start: the vsBot split again - start_game once, the moment the roster is ready.
   // Armed by handlePlaySolo (below), cleared by goHome.
   const soloStartPendingRef = useRef(false);
+  // THE SOLO COVER (dec16 phone first-30s film): the room lobby flashed ~0.5 s between the title's PLAY and the 3-2-1.
+  // COSMETIC ONLY: the screen still renders off the live view (RoomScreen mounts underneath as before); SoloStartCover
+  // just sits on top while this is up and view is 'room'. Up from handlePlaySolo; down on game_started (view 'game'),
+  // a server error, goHome, or SOLO_COVER_MAX_MS - a start that stalls shows the real room, never a stuck cover.
+  const [soloCover, setSoloCover] = useState(false);
+  useEffect(() => {
+    if (soloCover && (view === 'game' || serverError)) setSoloCover(false);
+  }, [soloCover, view, serverError]);
+  useEffect(() => {
+    if (!soloCover) return undefined;
+    const t = setTimeout(() => setSoloCover(false), SOLO_COVER_MAX_MS);
+    return () => clearTimeout(t);
+  }, [soloCover]);
   useEffect(() => {
     if (!soloStartPendingRef.current) return;
     if (!cgRoomReady(room)) return; // human + bot seated
@@ -2345,6 +2363,7 @@ function App() {
 
   function goHome() {
     soloStartPendingRef.current = false; // a PLAY SOLO that never reached its start is abandoned
+    setSoloCover(false);
     // They are on their way to the menu: the "you have never seen the menu" pitch is spent,
     // for the rest of this session as well as (via taw.seenMenu) every later one.
     soloOfferRef.current = false;
@@ -2434,6 +2453,7 @@ function App() {
     send('set_difficulty', { difficultyKey: hasPlayedBefore() ? SOLO_RETURNING_PRESET : 'chill' });
     send('add_bot', { difficulty: 'medium' });
     soloStartPendingRef.current = true;
+    setSoloCover(true);
     track('solo_started', { mode: 'word-bomb' });
   }
 
@@ -2532,8 +2552,20 @@ function App() {
 
   // Host-only "play again": the server resets the room's game and broadcasts a
   // room_update, which the handler above turns back into the 'room' view.
+  // SOLO PLAY AGAIN (dec16 second-game film): a player alone with bots (the title's PLAY, a /word-bomb/play or
+  // /category-blitz/play link, a private room with ADD BOT) pressed PLAY AGAIN and landed back in the LOBBY - its code
+  // fetched, then a START to press - about 2 s and a tap before the next round on a Chromebook. Nobody else is waiting
+  // to be asked, so start_game goes out right behind the rematch on the same socket: the server resets the room
+  // (room_update + game_reset), then starts it (game_started), in that order. NO NEW PROTOCOL and no handler change -
+  // the FIFO drain and the views run exactly as for a host pressing START. Private rooms only (a public room's lobby is
+  // where strangers join); a human anywhere else in the room keeps the lobby.
   function handleRematch() {
-    fireRematch(() => send('rematch', {}));
+    const others = room && Array.isArray(room.players) ? room.players.filter((p) => p.id !== myId) : [];
+    const soloVsBots = !!room && !room.isPublic && room.hostId === myId && others.length > 0 && others.every((p) => p.isBot);
+    fireRematch(() => {
+      send('rematch', {});
+      if (soloVsBots) send('start_game', {});
+    });
   }
 
   // Solo Category Blitz "PLAY AGAIN": fire a brand new game immediately without
@@ -2605,6 +2637,8 @@ function App() {
     onRerollCategory: useStableEvent(handleRerollCategory),
     onSpectatorReaction: useStableEvent(handleSpectatorReaction),
     onShake: useStableEvent(triggerShake),
+    // FIRST-TURN READY (dec16): one send, no handler - the server holds Word Bomb turn 1's clock for it (capped at 8 s).
+    onClientReady: useStableEvent(() => send('client_ready', {})),
   };
   const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
   const gameAudioSlot = useMemo(() => (
@@ -2807,6 +2841,7 @@ function App() {
         onSubmitAnswer={gs.onSubmitAnswer}
         onSkipTurn={gs.onSkipTurn}
         onTypingUpdate={gs.onTypingUpdate}
+        onClientReady={gs.onClientReady}
         onLeave={gs.onLeave}
         onRematch={gs.onRematch}
         onPlayAgain={gs.onPlayAgain}
@@ -3244,6 +3279,7 @@ function App() {
       {/* feat/reconnect — phase 1: RECONNECTING. The board stays mounted behind this; we're
           re-opening the socket (backoff) and trying to rejoin by code. No BACK-TO-MENU yet — give
           the blip a moment. Static (no idle spinner) per the animation budget. */}
+      {soloCover && view === 'room' && !serverError && <SoloStartCover />}
       {reconnect === 'trying' && (
         <div className="connlost-overlay" role="alertdialog" aria-label="Reconnecting">
           <div className="connlost-mascot">

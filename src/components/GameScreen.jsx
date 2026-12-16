@@ -1,5 +1,7 @@
 // GameScreen.jsx
 import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
+import { flushSync } from 'react-dom';
+import { preloadMode } from '../lib/modePreload';
 import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
@@ -1474,7 +1476,17 @@ const NO_RACE = { rows: [], top: 0 };
 
 // memo (dec12 churn pass): App re-renders ~2x a second in a game; with stable props from App (useStableEvent) a commit
 // that changes nothing GameScreen shows (e.g. a WS frame landing in useWebSocket's queue) now skips the whole board.
-export default memo(GameScreen);
+export default memo(GameScreenPerGame);
+
+// ONE MOUNT PER WORD BOMB GAME (dec16 second-game loop). A game that starts while the board is still up - a solo PLAY AGAIN
+// against bots now sends rematch + start_game together (App handleRematch), so the view never leaves 'game' - must look
+// exactly like one started from the lobby: a fresh board and its 3-2-1 (showCountdown only seeds on mount; the server
+// holds the first turn's clock behind that countdown). game_started bumps gameNonce in the same commit that sets view
+// 'game', so from the lobby this key changes nothing; only a game started in place remounts. Category Blitz keeps one
+// key: it remounts its own screen per game (key cb-<nonce>, below) and runs its countdown per round.
+function GameScreenPerGame(props) {
+  return <GameScreen key={props.gameType === 'category-blitz' ? 'cb' : `wb-${props.gameNonce}`} {...props} />;
+}
 
 function GameScreen({
   // The app's sound control, handed down as an element so this screen can host it in its header
@@ -1515,6 +1527,7 @@ function GameScreen({
   onSubmitAnswer,
   onSkipTurn,
   onTypingUpdate,
+  onClientReady,
   onLeave,
   onRematch,
   onPlayAgain,
@@ -1624,6 +1637,16 @@ function GameScreen({
   // (the server lists me in turn_update.spectators; I am not in players yet).
   const isLateJoiner = !!gameState && Array.isArray(gameState.spectators) && gameState.spectators.some((p) => p.id === myId);
   const inputEnabled = isMyTurn && !gameOver && !showCountdown;
+  // FIRST-TURN READY (dec16): tell the server this board is live (the 3-2-1 is over / skipped) once per game
+  // (gameNonce), so turn 1's clock waits for a slow device instead of burning its turn behind LOADING... The
+  // server caps the wait at 8 s; a spectator / live-join never holds anyone up, so it never sends.
+  const readySentRef = useRef(null);
+  useEffect(() => {
+    if (gameType !== 'word-bomb' || watchOnly || joinedLive || showCountdown || !gameState) return;
+    if (readySentRef.current === gameNonce) return;
+    readySentRef.current = gameNonce;
+    if (onClientReady) onClientReady();
+  }, [gameType, watchOnly, joinedLive, showCountdown, gameState, gameNonce, onClientReady]);
 
   // Drop focus into the input the moment the turn swings to us, so the
   // player can just start typing without clicking first.
@@ -1717,6 +1740,12 @@ function GameScreen({
   // `gameState` is null until a game exists - this hook block runs on every render of
   // GameScreen, including the pre-game screens, so it cannot be dereferenced bare.
   const gs = gameState || {};
+  // THE NEXT GAME LOADS WHILE THE RESULTS ARE READ (dec16 second-game film, 1366 at Fast 3G + 4x): a deep-link player's
+  // PLAY AGAIN landed on the room screen with its code (RoomScreen, ~9 KB) still to fetch - a blank second (2+ on a phone)
+  // before the lobby or the next round. The results card is up for seconds and nothing is typed on it, so the mode's
+  // screens start loading the moment the game ends (modePreload: idempotent, once per page; a no-op if the title or a mode
+  // dialog already did it).
+  useEffect(() => { if (gameOver) preloadMode(gameType === 'category-blitz' ? 'category-blitz' : 'word-bomb'); }, [gameOver, gameType]);
   const railSample =
     (((gs.usedWords || []).length + (gs.usedAnswers || []).length) > 0 ? 1 : 0) +
     ((feedEvents || []).length > 0 ? 2 : 0);
@@ -1840,7 +1869,12 @@ function GameScreen({
     // Observe ONLY boxes that cannot be moved by --wb-size (the stage is a pinned
     // dvh box; the stacks are full-width rows). Writing --wb-size therefore never
     // re-triggers this observer - no resize loop.
-    const ro = new ResizeObserver(measure);
+    // ONE PASS (dec16 phone first-30s film): the phone keyboard shrinking the page painted FOUR layouts in ~135 ms -
+    // applyRingSize writes the ring at once, but bareBoard (the seat-plates switch) and railMetrics went through React
+    // state, which rendered a frame later, and the seats then re-laid out again. flushSync commits them INSIDE this
+    // callback, which runs after layout and before paint, so the re-render (and any observer round it causes) lands in
+    // the same frame as the resize. Only here: the mount call above runs inside a layout effect (no flushSync there).
+    const ro = new ResizeObserver(() => flushSync(measure));
     ro.observe(stage);
     if (wbHeadRef.current) ro.observe(wbHeadRef.current);
     if (wbTopRef.current) ro.observe(wbTopRef.current);
@@ -2906,6 +2940,7 @@ function GameScreen({
         // Remount per game so the solo PLAY AGAIN loop starts clean and replays
         // its countdown (the round number stays 1 across solo games).
         key={`cb-${gameNonce}`}
+        onClientReady={onClientReady}
         audioSlot={audioSlot}
         offerMenu={offerMenu}
         myId={myId}
@@ -4537,6 +4572,7 @@ function CategoryBlitzScreen({
   categoryRerolls,
   lastReroll,
   onSubmitAnswer,
+  onClientReady,
   onLeave,
   onRematch,
   onPlayAgain,
@@ -4629,7 +4665,9 @@ function CategoryBlitzScreen({
     const fit = () => {
       let d = 0;
       el.dataset.fit = '0';
-      while (d < 3 && el.scrollHeight > el.clientHeight + 1) el.dataset.fit = String(++d);
+      // PC has two finer steps between body size and the 13px floor (dec16: 0..5); phones keep 0..3
+      const last = window.innerWidth >= 900 ? 5 : 3;
+      while (d < last && el.scrollHeight > el.clientHeight + 1) el.dataset.fit = String(++d);
     };
     fit();
     // re-fit when the LIST's own box changes (a window resize, the race strip above it filling in, the header's web
@@ -4782,6 +4820,17 @@ function CategoryBlitzScreen({
     // streak.reset is stable; we only react to the round number changing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundNumber]);
+
+  // FIRST-ROUND READY (dec16): this screen remounts per game (key cb-<gameNonce>), so the FIRST 3-2-1 it finishes is
+  // round 1's - tell the server the board is live so round 1's clock waits for a slow device (capped at 8 s server-side).
+  // A watcher / mid-round snapshot never plays the countdown, so it never sends.
+  const readySentRef = useRef(false);
+  const onCountdownDone = useCallback(() => {
+    setShowCountdown(false);
+    if (readySentRef.current || watchOnly) return;
+    readySentRef.current = true;
+    if (onClientReady) onClientReady();
+  }, [watchOnly, onClientReady]);
 
   // Auto-focus the input once a round is active AND its countdown has
   // finished - no turn-taking here, so the player can fire answers freely.
@@ -5196,7 +5245,7 @@ function CategoryBlitzScreen({
             banner={(!categoryRound || (categoryRound.round || 1) <= 1) && hasHumanRival(roomPlayers, myId)
               ? <MatchWinBanner mode="category-blitz" />
               : null}
-            onComplete={() => setShowCountdown(false)}
+            onComplete={onCountdownDone}
             onStep={(step) => {
               // FIGHT beat on each Category Blitz round-start GO (cosmetic; fires at
               // input-live, no delay). CB stays silent by design, so no sfx here.

@@ -5,6 +5,7 @@
 //   * the reveal: the category name cut (wider / taller than its box), off screen, or under 13px;
 //   * the round: an answer chip under 13px, the race running out of its panel or off the screen, a page scroll — or a
 //     contract toast sliding in over the round (it now waits for the round's break, and plays there).
+//   * dec16: on a PC, 25 answers + the race under 15px (the round now fills the window's height).
 import { test, expect } from '@playwright/test';
 import { installBackendMock, gotoMenu } from './support/backendMock.js';
 import { revealMode } from './support/menu.js';
@@ -114,6 +115,13 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1280, 650], [390, 844]]) {
     expect(g.toast, 'no contract toast over the live round').toBe(false);
     const at = await minText(page, '.cb-my-answers, .rj-race');
     expect(at.min, `answers / race text (${at.at})`).toBeGreaterThanOrEqual(13);
+    // dec16 (the round fills the PC window): 25 answers + a full race read at 15px+, not the 13px floor
+    if (w >= 900) {
+      const chip = await minText(page, '.cb-answers-list');
+      expect(chip.min, `25 answers on a PC (${chip.at})`).toBeGreaterThanOrEqual(15);
+      const race = await minText(page, '.rj-race .rj-name');
+      expect(race.min, `race names on a PC (${race.at})`).toBeGreaterThanOrEqual(15);
+    }
 
     // ---- the BREAK: the contract that finished mid-round plays now
     mock.pushToClient({ type: 'round_end', payload: { round: 1, totalRounds: 3, category: CAT, playerResults: [], sampleAnswers: [] } });

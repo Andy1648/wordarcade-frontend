@@ -523,8 +523,11 @@ export default function LeaderboardV2({ onBack }) {
   // a phone's header columns are 70px / 52px: the '+' ran REBIRTHS into LEVELS ("+REBIRTHS+LEVELS", audit 2); the row numbers
   // already read +R / +12
   const plus = gains && !narrow ? '+' : '';
-  const hR = wk ? `${plus}REBIRTHS` : 'REBIRTHS';
-  const hL = wk ? (gains ? `${plus}LEVELS` : 'WORDS') : 'LEVELS';
+  // dec15 prod audit: the phone's number columns went to 62px / 48px (the name's width), and "REBIRTHS" alone fills 62px
+  // of mono — the two heads ran together again ("REBIRTHSLEVELS" at 390). A phone uses the board's own shorthand, the
+  // R / LV the ALL TIME chip already spells (★ → R → LV).
+  const hR = narrow ? 'R' : wk ? `${plus}REBIRTHS` : 'REBIRTHS';
+  const hL = wk ? (gains ? (narrow ? 'LV' : `${plus}LEVELS`) : 'WORDS') : narrow ? 'LV' : 'LEVELS';
   // TOP n% (Andy oct17) rides the PLAYER column head, not YOUR row (Andy oct19: in the row it sat on your REBIRTHS — the
   // name line has no width to spare at any size, and on a phone the chase line is already cut)
   const myPct = !wk && meRow ? topPercent(meRow.rank, data.total) : null;
@@ -674,7 +677,10 @@ export default function LeaderboardV2({ onBack }) {
     { key: 'all', label: 'ALL TIME', sub: '★ → R → LV' },
     ...(caps.weekly ? [{ key: 'week', label: 'THIS WEEK', sub: formatResetIn(weekResetInMs()) }] : []),
     // a place on the board is what puts you in a league: no row, no tab
-    ...(allMe && leagueOf(allMe.rank) ? [{ key: 'league', label: 'MY LEAGUE', sub: leagueOf(allMe.rank).name }] : []),
+    ...(allMe && leagueOf(allMe.rank) ? [{ key: 'league', label: 'MY LEAGUE', sub: leagueOf(allMe.rank).name }]
+      // dec16 first-paint sweep: a named player's MY LEAGUE tab is held (disabled, '…') while the board loads, so ALL TIME /
+      // THIS WEEK don't shrink ~14px when it lands
+      : !data.loaded && profile ? [{ key: 'league', label: 'MY LEAGUE', sub: '…', wait: true }] : []),
   ];
 
   return (
@@ -713,7 +719,7 @@ export default function LeaderboardV2({ onBack }) {
           <h2 className="lb2-title">LEADERBOARD</h2>
           <div className="lb2-tabs" role="tablist" aria-label="Board">
             {tabs.map((t) => (
-              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} data-tab={t.key} className={`lb2-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => pick(t.key)}>
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} data-tab={t.key} className={`lb2-tab${tab === t.key ? ' is-on' : ''}${t.wait ? ' is-wait' : ''}`} disabled={!!t.wait} onClick={() => pick(t.key)}>
                 <span className="lb2-tab-l">{t.key === 'week' ? <KitIcon name="gems" size={22} shadow={1} extras={false} className="lb2-tab-gem" /> : null}{t.label}</span>
                 <span className="lb2-tab-s">{t.sub}</span>
               </button>
@@ -798,7 +804,8 @@ export default function LeaderboardV2({ onBack }) {
               // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
               <div className="lb2-climb-empty">
                 <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
-                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {/* dec16: while the board loads it is not an empty board (the podium's '…' rule, nov6) — no 'play a game' line yet */}
+                <p className={`lb2-climb-none${profile && !data.loaded ? ' is-wait' : ''}`}>{profile && !data.loaded ? 'FINDING YOUR PLACE…' : profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
                 {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
               </div>
             )}
