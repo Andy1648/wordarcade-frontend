@@ -1,5 +1,6 @@
 // GameScreen.jsx
 import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
+import { flushSync } from 'react-dom';
 import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
 import { lazyWithReload } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
@@ -1840,7 +1841,12 @@ function GameScreen({
     // Observe ONLY boxes that cannot be moved by --wb-size (the stage is a pinned
     // dvh box; the stacks are full-width rows). Writing --wb-size therefore never
     // re-triggers this observer - no resize loop.
-    const ro = new ResizeObserver(measure);
+    // ONE PASS (dec16 phone first-30s film): the phone keyboard shrinking the page painted FOUR layouts in ~135 ms -
+    // applyRingSize writes the ring at once, but bareBoard (the seat-plates switch) and railMetrics went through React
+    // state, which rendered a frame later, and the seats then re-laid out again. flushSync commits them INSIDE this
+    // callback, which runs after layout and before paint, so the re-render (and any observer round it causes) lands in
+    // the same frame as the resize. Only here: the mount call above runs inside a layout effect (no flushSync there).
+    const ro = new ResizeObserver(() => flushSync(measure));
     ro.observe(stage);
     if (wbHeadRef.current) ro.observe(wbHeadRef.current);
     if (wbTopRef.current) ro.observe(wbTopRef.current);
