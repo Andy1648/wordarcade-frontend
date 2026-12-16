@@ -160,7 +160,7 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2-tab:hover { transform: translate(-2px, -2px); }
 .lb2-tab:active { transform: translate(3px, 3px); }
 /* dec16 first-paint sweep: MY LEAGUE held while the board loads (LeaderboardV2.jsx) — its place, not yet a button */
-.lb2-tab.is-wait { opacity: 0.45; cursor: default; }
+.lb2-tab.is-wait { color: #9c90b4; cursor: default; } /* muted ink, not a fade (contrast) */
 .lb2-tab.is-wait:hover, .lb2-tab.is-wait:active { transform: none; }
 .lb2-tab-s {
   font-family: var(--k-mono, 'Space Mono', monospace);
