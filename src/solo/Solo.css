@@ -1903,3 +1903,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
      1366x768 the 4 HITS badge (10px out) clipped the field's corner by 2px */
   .solo-streak { left: calc(100% + 4px); }
 }
+
+/* KEYBOARD AUDIT (dec14): the typing field had outline:none and no focus style of its own. A flat
+   accent border (no glow) says "you're typing here" when focus arrives by keyboard. */
+.solo-input:focus-visible {
+  border-color: var(--solo-accent, #FFE94A);
+}
