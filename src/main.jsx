@@ -41,6 +41,7 @@ import { initAnalytics, initSentry, captureException } from './lib/analytics'
 import ErrorBoundary from './components/ErrorBoundary.js'
 import { installChunkReloadGuard, isStaleChunkError } from './lib/chunkReload'
 import { installSwUpdateReload } from './lib/swUpdate'
+import { registerSwWhenSettled } from './lib/swRegister'
 import { firstVisit, refreshSessionProps } from './lib/events'
 import { loadProgress, getRebirths, progressOf } from './progress/xp'
 import { migrateEconomyV11 } from './progress/econMigrate'
@@ -72,21 +73,32 @@ try { installChunkReloadGuard() } catch { /* never block startup */ }
 // Before the first render, so every art slot's load event is seen (lib/artLoad.js).
 try { installArtLoad() } catch { /* never block startup */ }
 try { loadFocusManager() } catch { /* never block startup */ } // popups: focus in, Tab stays, focus back (a11y; lazy chunk)
-// The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on the first field focus on a touch
-// screen so none of it is in the first paint. The boot height goes with it: by then the keyboard may already be up.
+// The phone keyboard (lib/viewportKeyboardLoad.js): --vvh + data-kb while it is up, loaded on a touch screen's FIRST TOUCH (the
+// splash tap) or first field focus, whichever comes first, so none of it is in the first paint. The boot height goes with it.
+// FIRST TOUCH (dec16 phone first-30s film): loaded on the field focus alone, the ~1.3 KB chunk was a Slow 4G round trip behind
+// the keyboard on a player's very first turn - the board painted squeezed under the keyboard, then snapped compact ~0.6 s later.
+// The watcher only acts while a field has focus, so installing it a little early changes nothing else.
 try {
   if (matchMedia('(pointer: coarse)').matches) {
     const vh = innerHeight
-    addEventListener('focusin', function kb(e) {
-      if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return
-      removeEventListener('focusin', kb)
+    let started = false
+    const load = () => {
+      if (started) return
+      started = true
+      removeEventListener('focusin', onFocus)
+      removeEventListener('pointerdown', load, true)
       import('./lib/viewportKeyboardLoad').then((m) => m.default(vh), () => {})
-    })
+    }
+    const onFocus = (e) => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) load() }
+    addEventListener('focusin', onFocus)
+    addEventListener('pointerdown', load, { capture: true, passive: true })
   }
 } catch { /* never block startup */ }
 // A service worker that just updated is still showing the previous deploy — reload onto the new one at once
 // (anywhere that is not a round in progress), and ask for a new worker whenever the tab comes back. See lib/swUpdate.js.
 try { installSwUpdateReload() } catch { /* never block startup */ }
+// dec16: the worker registers here (vite-plugin-pwa injects nothing) - a first visit waits for the app to settle
+if (import.meta.env.PROD) { try { registerSwWhenSettled() } catch { /* never block startup */ } }
 
 // Apply the persisted menu theme BEFORE React mounts, so the first paint is already in the
 // player's palette (no default-then-swap flash). Guarded internally; a blocked store → default.
@@ -253,6 +265,9 @@ if (__KIT_GALLERY__ && location.search.includes('kit=1')) {
   // off — AFTER the season install (its gem key mapping) and BEFORE the first render reads a gear. Never blocks startup.
   // nov2 (Andy: "dont want win fx or sound"): WIN FX + SOUND PACKS retired once per save — paid ones refunded in gems
   const boot = () => { try { migrateRollSave() } catch { /* never block startup */ } try { retireCosmetics() } catch { /* never block startup */ } renderApp() }
-  if (SEASON2) import('./progress/v3/installUi.jsx').then(boot, boot)
-  else boot()
+  // FIRST PAINT (dec16): the entry stylesheet loads without blocking the boot shell (vite.config.js asyncEntryCssPlugin); React
+  // waits for it so no screen mounts unstyled. Dev has no such promise and renders at once.
+  const cssReady = window.__cssReady || Promise.resolve()
+  if (SEASON2) Promise.all([import('./progress/v3/installUi.jsx'), cssReady]).then(boot, boot)
+  else cssReady.then(boot, boot)
 }
