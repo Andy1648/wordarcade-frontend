@@ -110,6 +110,9 @@
   padding-left: var(--hp-coin-pull);
 }
 .homepage-stage[data-paged] .hp-rail { align-self: start; }
+/* dec16 first-paint sweep: under 1200 the "N OPEN" rooms chip lands in this foot row after the first list reply — the row
+   is held at the chip's 44px from the first paint so the rail above never shrinks 22px when it arrives (1093x614) */
+.homepage-stage[data-paged] .hp-extras { min-height: 44px; }
 .homepage-stage[data-paged] .menu-xp-cluster .kx { max-width: none; }
 .homepage-stage.is-dimmed { transform: scale(0.965); }
 @media (prefers-reduced-motion: reduce) {
