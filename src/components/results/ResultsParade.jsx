@@ -289,12 +289,17 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
     } else if (inFlow) {
       // the card's own column: neither it nor the page may scroll (it scrolls only when it is the scroller, so both are read)
+      // read at the card's NATURAL size: useFitCard's laptop grow zoom (inline) re-fits to the rows after they land, so it
+      // must never be what crowds a quest row out (CHAIN at 1366x768 lost every row to it)
+      const z0 = card.style.zoom;
+      card.style.zoom = '';
       const de = document.scrollingElement || document.documentElement;
       let sc = card.parentElement; // the card may sit in a scrolling scrim (CHAIN / FUSE): that box must not scroll either
       while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
       over = card.scrollHeight - card.clientHeight > 1 || de.scrollHeight - window.innerHeight > 1
         || (!!sc && sc !== document.body && sc.scrollHeight - sc.clientHeight > 1)
         || (narrow && clearBottom > 0 && card.getBoundingClientRect().bottom > window.innerHeight - clearBottom);
+      card.style.zoom = z0;
     } else if (narrow) {
       over = card.scrollHeight - card.clientHeight > 0; // in flow: the one column must not scroll
     } else {
@@ -329,11 +334,14 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       let over;
       if (foldFit) over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8);
       else {
+        const z0 = card.style.zoom; // the natural size, as in the fit above
+        card.style.zoom = '';
         let sc = card.parentElement;
         while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
         const de = document.scrollingElement || document.documentElement;
         over = card.scrollHeight - card.clientHeight > 1 || de.scrollHeight - window.innerHeight > 1 || (!!sc && sc !== document.body && sc.scrollHeight - sc.clientHeight > 1)
           || (narrow && clearBottom > 0 && card.getBoundingClientRect().bottom > window.innerHeight - clearBottom);
+        card.style.zoom = z0;
       }
       if (!over) return;
       ro.disconnect();
