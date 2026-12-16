@@ -1116,6 +1116,29 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     [confirmSetup, persistLexicon, trackSR]
   );
 
+  // RUN IT BACK (dec16 second-game loop): the results' main button plays ANOTHER case with the SAME mode + CASE SETUP as the
+  // run just played - no mode picker, no setup. LINEUP deals a fresh case straight into the 3-2-1; BRIEFING deals a fresh
+  // study deck (its study screen is mandatory by design, see chooseMode) and the 3-2-1 follows it. The picker stays one
+  // tap away (results 'Change setup' -> startGame). With no run behind it (no spec yet) it falls back to the picker.
+  const runItBack = useCallback(() => {
+    const spec = specRef.current;
+    const mode = modeRef.current;
+    if (!spec || (mode !== 'lineup' && mode !== 'briefing')) { startGame(); return; }
+    juice.unlockAudio();
+    const lex = lexRef.current;
+    lex.session = (lex.session || 0) + 1; // one bump per run start, as startGame does
+    reEncodeRef.current = null;
+    replayRef.current = null;
+    coldRef.current = false; // a run the player starts gets the 3-2-1
+    trackSR('run_it_back', { mode, difficulty: spec.difficulty, length: spec.length });
+    if (mode === 'lineup') {
+      briefingRef.current = null;
+      startRun('lineup');
+    } else {
+      openBriefing();
+    }
+  }, [openBriefing, startGame, startRun, trackSR]);
+
   // From the results: play again on ONLY the words that did not settle clean last run (missed, or
   // captured only by leaning on the letters). Same mode + spec; BRIEFING re-studies them first.
   const replayMisses = useCallback(() => {
@@ -1314,6 +1337,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     typeKey,
     pickChoice,
     startGame,
+    runItBack,
     chooseMode,
     confirmSetup,
     replayMisses,
