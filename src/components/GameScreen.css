@@ -7769,3 +7769,45 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 701px) and (max-height: 700px) {
   .game-stage--wb .wb-rail .kill-feed-empty { display: none; }
 }
+
+/* NAMES NEVER UNDER 13px (dec16). On the ring, where a name has less room than its letters it WRAPS to a second line at
+   full size; FitText only shrinks text wider than its box, and wrapped text never is. (Plates never wrap - seat-names-fit,
+   nov9: a name is one line, never broken mid-word - so a plate gives its name more of its own width instead, below.)
+   - four seats on a ring under 250px with the 12 / 6 o'clock seat on the clock: the strip beside the bomb is ~35px
+     there (the 1.3x avatar fills it) and the side name drew at ~10px. In that state it leaves the strip and hangs off
+     its OWN avatar instead (the right seat's under it, the left seat's over it - the clear side, away from the seat on
+     the clock), up to 0.9 of the ring's radius wide, two lines at most. */
+/* --wb-band-short is 0px on a 250px+ ring and 1px under it: `x - (1px - band) * 1e5` is x on the short ring and far below
+   anything otherwise, so each max() below picks the short-ring value only there (902's step trick, the other way round) */
+.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text,
+.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+  --wb-off: calc((1px - var(--wb-band-short)) * 100000);
+  /* a wrapping absolute box shrinks to its containing block (the ~60px card): size it to the name, capped below */
+  width: max-content;
+  max-width: max(calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000), min(calc(var(--wb-r) * 0.9), 176px));
+}
+.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text .fit-in,
+.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text .fit-in {
+  display: block; white-space: normal; overflow-wrap: anywhere;
+}
+/* the right seat's name rides over its own head (the top-right quarter is clear while the 12 o'clock seat is on the clock) */
+.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text {
+  bottom: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-char-up) + 2px - var(--wb-off)));
+}
+/* the left seat's name hangs under its own feet (the bottom-left quarter is clear while the 6 o'clock seat is on the clock) */
+.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+  top: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-name-gap) - var(--wb-off)));
+}
+
+/* BIG-SCREEN TIER x FOUR SEATS (dec16): at 1800x1000+ the seat card (895's tier) stands ~5px past the seat box the 6 o'clock
+   name hangs from, so the name's 4px gap put it 1px into its own avatar (1920x1080, wb-text-overlap ring names) */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) { --nm-off: 9px; --st-off: calc(9.5px + var(--fs-label, 13px) * 1.1); }
+}
+
+/* PLATE NAMES (dec16): a 4-column plate on a short laptop board (1093x614) is ~141px and its 8px side padding left the name
+   117px - a 16-letter persona scaled to 12.2px. 3px a side gives it 127px: 16 letters print at 13px, on one line. */
+@media (min-width: 701px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card,
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char { padding-left: 3px; padding-right: 3px; }
+}

@@ -3516,7 +3516,7 @@ function GameScreen({
           className={[
             'wb-ring',
             players.length >= 5 ? 'wb-ring-crowd' : '',
-            players.length >= 6 || bareBoard ? 'wb-ring-6up' : '', // phones: the ring becomes the bomb over a grid of SEAT PLATES (GameScreen.css)
+            players.length >= 5 || bareBoard ? 'wb-ring-6up' : '', // the ring becomes the bomb over a grid of SEAT PLATES (GameScreen.css); 5 seats too since dec16 - a 5-seat ring drew names at 7-12px
             players.length === 2 && !bareBoard ? 'wb-ring--pair' : '',
             players.length <= 4 && !bareBoard ? 'wb-ring-few' : '', // dec14: 2-4 seats print every name at 13px (wbFewSeatClass)
           ].filter(Boolean).join(' ')}

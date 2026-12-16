@@ -236,7 +236,7 @@ for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { 
 // (1093), PC and phone sizes - and with each seat on the clock in turn (its THEIR TURN line is out), no text box overlaps
 // another and no name prints over an avatar or the bomb. Watchers get the same board (spectate-views.spec).
 const RN_SHOTS = process.env.SHOTS || ''; // contact sheet: SHOTS=dir
-const RING_NAMES = ['MAXIMILIAN_THE_GREAT', 'caffeinatedowl68', 'CaffeinatedCloud', 'scarletthistle28'];
+const RING_NAMES = ['MAXIMILIAN_THE_GREAT', 'caffeinatedowl68', 'CaffeinatedCloud', 'scarletthistle28', 'MAXIMUMOVERDRIVE', 'quintessential', 'BARTHOLOMEW_IX', 'fitzwilliam_d'];
 for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
   for (const n of [2, 3, 4]) {
     test(`WB ring names, ${n} players @ ${vp.width}x${vp.height}: every name >= 13px, nothing overlaps`, async ({ page }) => {
@@ -290,10 +290,9 @@ for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { 
         // on MY turn a top seat's YOUR TURN flag takes my name's place (one label, not two stacked)
         expect(names.length, `${where}: every seat named`).toBeGreaterThanOrEqual(p.id === ME ? n - 1 : n);
         for (const x of names) {
-          // the ONE short band: 4 seats on the 1093x614 ring, a 12 / 6 o'clock seat on the clock - its 1.3x avatar leaves the side
-          // seat's name ~80px beside it (main drew every name there at 6-7px, on the clock or not)
-          const tight = n === 4 && vp.width <= 1100 && x.side && (p.name === RING_NAMES[0] || p.name === RING_NAMES[2]);
-          expect(x.px, `${where}: "${x.text}" drawn at ${x.px}px`).toBeGreaterThanOrEqual(tight ? 9 : 13);
+          // no exceptions (dec16): on the 1093x614 four-seat ring, with a 12 / 6 o'clock seat on the clock, the side name
+          // hangs off its own avatar and wraps instead of shrinking to ~10px beside the bomb
+          expect(x.px, `${where}: "${x.text}" drawn at ${x.px}px`).toBeGreaterThanOrEqual(12.9);
           expect(x.onArt, `${where}: "${x.text}" clear of every avatar and the bomb`).toBe(false);
           expect(x.inView, `${where}: "${x.text}" on screen`).toBe(true);
         }
@@ -301,6 +300,51 @@ for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { 
           expect(x.overField, `${where}: "${x.text}" above the input ${JSON.stringify(x)}`).toBe(true);
           expect(x.offCards, `${where}: "${x.text}" off the rail cards`).toBe(true);
         }
+        expect(m.overlaps, `${where}: text-on-text ${JSON.stringify(m.overlaps, null, 1)}`).toEqual([]);
+      }
+    });
+  }
+}
+
+// FIVE+ SEATS SIT ON PLATES (dec16): a 5-seat ring drew its names at 7-12px, so 5 joins 6+ on the plate grid. A plate name
+// stays ONE line (seat-names-fit, nov9), so a persona (<= 16 letters) is >= 13px everywhere; the 20-letter cap with no space to
+// break at needs ~156px at 13px and a 4-column plate at 1093x614 gives it 127 - it alone may draw down to seat-names-fit's 11px
+// plate floor there. On screen, no text on text - with each seat on the clock in turn.
+for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const n of [5, 8]) {
+    test(`WB plate names, ${n} players @ ${vp.width}x${vp.height}: every name >= 13px, nothing overlaps`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      const mock = await installBackendMock(page);
+      await page.addInitScript(() => {
+        try { for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight']) localStorage.setItem(k, '1'); } catch { /* blocked */ }
+      });
+      await page.goto('/?portal=1');
+      await expect.poll(() => mock.connectionAttempts(), { timeout: 15000 }).toBeGreaterThan(0);
+      const players = RING_NAMES.slice(0, n).map((name, i) => ({ id: i === n - 1 ? ME : `p${i + 1}`, name, lives: 3, isHost: i === 0 }));
+      mock.pushToClient({ type: 'room_update', payload: { code: 'RING', gameType: 'word-bomb', hostId: 'p1', difficultyKey: 'chill', players } });
+      await page.waitForTimeout(60);
+      mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
+      const turn = (id) => mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: id, players, combo: 'str', timerSeconds: 22, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: [], usedAnswers: [] } });
+      turn('p1');
+      await page.locator('.wb-ring.wb-ring-6up').waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(4200); // past the 3-2-1
+      await page.evaluate(() => document.fonts.ready);
+      for (const p of players) {
+        turn(p.id);
+        await page.waitForTimeout(500);
+        const where = `${n}p @${vp.width} turn=${p.name}`;
+        const names = await page.evaluate(() => [...document.querySelectorAll('.wb-seat .game-player-name-text')].filter((t) => getComputedStyle(t).visibility !== 'hidden' && t.getBoundingClientRect().width).map((t) => {
+          const inner = t.querySelector('.fit-in') || t;
+          const k = /scale\(([\d.]+)\)/.exec(inner.style.transform || '');
+          const r = inner.getBoundingClientRect();
+          return { text: t.textContent, px: +(parseFloat(getComputedStyle(inner).fontSize) * (k ? +k[1] : 1)).toFixed(1), inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight };
+        }));
+        expect(names.length, `${where}: every seat named`).toBe(n);
+        for (const x of names) {
+          expect(x.px, `${where}: "${x.text}" drawn at ${x.px}px`).toBeGreaterThanOrEqual(x.text.length > 16 && vp.width < 1200 ? 11 : 12.9);
+          expect(x.inView, `${where}: "${x.text}" on screen`).toBe(true);
+        }
+        const m = await page.evaluate(textOverlaps);
         expect(m.overlaps, `${where}: text-on-text ${JSON.stringify(m.overlaps, null, 1)}`).toEqual([]);
       }
     });
