@@ -684,3 +684,22 @@
   color: #f4ecff;
 }
 .mode-dialog-gaveup .mode-dialog-actions { margin-top: 2px; }
+
+/* BIG 16:9 SCREENS (dec14, Andy: "space filled, bigger content" at 1920x1080 / 2560x1440). useFitScale grows each dialog
+   until it hits the screen's height, so a narrow dialog stayed narrow: WORD BOMB used 59% of a 1920 screen and 44% of a
+   2560 one, BLITZ 44%. Here they take a wider natural shape (the art column a size up, the words column wider, BLITZ the
+   wide-screen 6-across picker) and the same height-bound scale turns that into width. */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .mode-dialog-shell:not(.is-blitz):has(.mode-dialog-art) { width: 800px; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { width: 260px; }
+  /* the hero layer rides up 11% (scaled about 40%): in the 260px column its box poked 3px over the frame's top edge */
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art-hero { --md-hy: -9%; }
+  .mode-dialog-shell.is-blitz { width: min(60vw, 1000px); }
+  .mode-dialog-shell.is-blitz .ppp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
+}
+/* 2560x1440: type.css's huge tier holds BLITZ to a 1060px square (the pack window half empty); it goes wide, the stickers
+   take the window's height. :root-prefixed to beat that tier. */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  :root .mode-dialog-shell.is-blitz { width: min(60vw, 1440px); }
+  :root .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 9vh, 130px); }
+}
