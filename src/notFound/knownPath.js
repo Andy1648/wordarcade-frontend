@@ -20,6 +20,8 @@ const STATIC = ['/privacy', '/terms', '/daily/answers', '/index.html'];
 // id, never a URL — listed anyway, as Reddit posts name the mode that way.
 const LEGACY = ['/run', '/run/play', '/daily/play', '/daily-blitz', '/spring-sandbox'];
 
+const LANG_RUSH_PATHS = ['french', 'spanish', 'italian', 'latin', 'chinese'].map((l) => `/${l}-rush`);
+
 const KNOWN = new Set([
   '/', ...MENU_PATHS, ...PLAY_PATHS, ...APP_PATHS, ...MODE_PATHS, ...STATIC, ...LEGACY,
   ...LANDING_MODES.map((m) => `/${m}`),
@@ -37,7 +39,25 @@ export function isKnownAppPath(pathname) {
   const p = norm(pathname).toLowerCase();
   if (KNOWN.has(p)) return true;
   if (/^\/room\/[^/]+$/.test(p)) return true; // a room invite
-  if (/^\/(french|spanish|italian|latin|chinese)-rush$/.test(p)) return true; // the language rushes (main.jsx)
+  if (LANG_RUSH_PATHS.includes(p)) return true; // the language rushes (main.jsx)
   if (/^\/daily\/\d{1,5}$/.test(p)) return true; // server-rendered daily answers
   return false;
+}
+
+// THE SERVER SIDE (functions/[[path]].js): what status the host should send. Only a page request the asset server
+// answered with the SPA shell (200) is turned into a 404, and only when the client would draw NOT FOUND for it. A file
+// (anything with an extension), /api, a POST, or a response that already is not 200 passes through untouched.
+export function notFoundStatus(method, url, status) {
+  if (status !== 200) return status;
+  if (method !== 'GET' && method !== 'HEAD') return status;
+  const { pathname, search, hash } = url;
+  if (/\.[a-z0-9]{1,8}$/i.test(pathname)) return status; // a file: never ours to judge
+  if (/^\/api(\/|$)/i.test(pathname)) return status;
+  return shouldShowNotFound({ pathname, search, hash }) ? 404 : status;
+}
+
+// The exact addresses the app serves, for the host's routing table (vite.config.js → dist/_routes.json excludes them so
+// the 404 function never even runs on a real page). Lower-case, no trailing slash, '/' included.
+export function knownExactPaths() {
+  return [...KNOWN, ...LANG_RUSH_PATHS].filter((p) => p !== '/index.html');
 }
