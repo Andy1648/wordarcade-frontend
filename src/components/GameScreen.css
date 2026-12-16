@@ -5611,6 +5611,15 @@ html[data-beat='true'] .cb-category-display {
 .game-stage--wb .game-header-actions {
   min-width: 0;
   flex-shrink: 1;
+  /* dec15: a WATCHER's row carries SPECTATING + N WATCHING too; at 390 it ran LEAVE 18px off the window. The row
+     may wrap (right-aligned) instead; a player's row (cog + LEAVE) never needs to. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+.game-stage--wb .game-header-right {
+  min-width: 0;
+  max-width: 100%;
 }
 .game-stage--wb .game-title {
   min-width: 0;
