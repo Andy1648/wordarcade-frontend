@@ -8,7 +8,8 @@
 //   * SAT RUSH: the app's fixed bottom-right cog sat on the case file's corner at 1093x614 and on the case-file rows as a phone
 //     scrolled — a phone's results scroller keeps the cog's row free (no page content ever under it, top or bottom of the scroll),
 //     and from 1000px the two-column page gives the cog a lane beside it and fits the window with NO page scroll (dec14: at
-//     1093x614 it ran 7px past the window, 100px once the cog had its row);
+//     1093x614 it ran 7px past the window, 100px once the cog had its row); the case file (a scrolling list) ends on a whole
+//     line, never half a definition (dec15);
 //   * the LANGUAGE RUSHES (fr / es / it / la / zh) had no sound control on their results at all: the play strip's own sound
 //     switch now closes the exits cluster, beside the way out (dec14).
 // Season 2, as typeaword.com serves it.
@@ -120,6 +121,26 @@ for (const [w, h] of [[1093, 614], [1024, 768], [1280, 650], [1366, 625], [390, 
       expect(fit.scroll, `the results screen scrolls ${fit.scroll}px`).toBeLessThanOrEqual(1);
       expect(fit.below, `the page runs ${fit.below}px past the window`).toBeLessThanOrEqual(1);
     }
+    // the CASE FILE scrolls in its own panel, but its bottom edge never slices a line of text in half (dec15)
+    const sliced = await page.evaluate(() => {
+      const box = document.querySelector('.sr-casefile');
+      if (!box || box.scrollHeight <= box.clientHeight + 1) return [];
+      const r0 = box.getBoundingClientRect();
+      const cs = getComputedStyle(box);
+      const edge = r0.top + (parseFloat(cs.borderTopWidth) || 0) + box.clientHeight;
+      const out = [];
+      const range = document.createRange();
+      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const t = walk.currentNode;
+        if (!t.nodeValue.trim()) continue;
+        range.selectNodeContents(t);
+        for (const q of range.getClientRects()) if (q.top < edge - 2 && q.bottom > edge + 2) out.push(`"${t.nodeValue.trim().slice(0, 30)}" cut at ${Math.round(edge - q.top)}/${Math.round(q.height)}px`);
+      }
+      return out;
+    });
+    expect(sliced, 'a case-file line is cut in half by the panel edge').toEqual([]);
+    if (process.env.CSHOTS) await page.screenshot({ path: `${process.env.CSHOTS}/sat-${w}.png` });
     await page.locator('.sr-results').evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await page.waitForTimeout(300);
     expect(await under(), 'page content under the cog (bottom of the scroll)').toEqual([]);

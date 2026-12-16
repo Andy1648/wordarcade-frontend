@@ -4,7 +4,7 @@
 // count up on the shared JUICE.CELEBRATION timings (same staged sequence Category
 // Blitz solo results use), then the rest of the page staggers in. AVG ANTE stays
 // working untouched; only its container is styled to sit on the page.
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { recordBestStreak } from '../solo/bestStreak.js';
 import { contractEvent } from '../progress/contracts/bus.js';
 import { formatNum } from '../format';
@@ -28,6 +28,7 @@ import SayButton from './SayButton';
 import { rushLang } from './rushLang';
 import { copyText } from '../share/copyText.js';
 import { SoundToggle } from './Hud';
+import { capToWholeLines } from './wholeLineCap';
 
 const C = JUICE.CELEBRATION;
 
@@ -86,6 +87,22 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
   // a copy that FAILED (no clipboard, denied): the text shows, selected, for Ctrl+C — never a fake "Copied!" (dec12)
   const [copyBox, setCopyBox] = useState('');
   const pageRef = useRef(null); // the results page: the parade's tap-to-skip surface + its fit box
+  // THE CASE FILE ends on a WHOLE line (dec15): its scroll cap could slice a definition in half. Re-measured on resize and
+  // whenever its rows change size (an IN ENGLISH line opening), never per frame.
+  const fileRef = useRef(null);
+  useLayoutEffect(() => {
+    const box = fileRef.current;
+    if (!box) return undefined;
+    let raf = 0;
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => capToWholeLines(box)); };
+    again();
+    window.addEventListener('resize', again);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
+    const list = box.querySelector('.sr-casefile-list');
+    const ro = typeof ResizeObserver === 'function' && list ? new ResizeObserver(again) : null;
+    if (ro) ro.observe(list);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', again); if (ro) ro.disconnect(); };
+  }, []);
   const [pageNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
   // BEST STREAK vs the all-time record (nov12, the Word Bomb pass): recorded ONCE per results page (a ref guards a re-run)
   const [peak, setPeak] = useState(null);
@@ -320,7 +337,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
 
         {/* THE CASE FILE — every word of the run (a list, so it may scroll inside its own panel) */}
         {caseFile.length > 0 && (
-          <div className={`sr-panel sr-casefile${revealed ? ' in' : ''}`}>
+          <div className={`sr-panel sr-casefile${revealed ? ' in' : ''}`} ref={fileRef}>
             <span className="sr-panel-label">{RU ? RU.file : 'case file'}</span>
             <ul className="sr-casefile-list">
               {caseFile.map((c) => (
