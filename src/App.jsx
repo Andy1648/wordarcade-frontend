@@ -300,6 +300,8 @@ const SKIP_INTRO =
 const SOLO_DEEP_LAND = SOLO_LAUNCH.chain || SOLO_LAUNCH.fuse || LAUNCH_INTENT.satrush;
 
 // The view this page load starts on. Read at module load with the other launch facts.
+// views where the player is TYPING: the idle route warm-up waits (see the warm effect)
+const PLAYING_VIEWS = new Set(['game', 'vs-bot', CHAIN_VIEW, FUSE_VIEW, SAT_RUSH_VIEW, ODDBALL_VIEW]);
 const INITIAL_VIEW = (() => {
   if (CG_ENTRY) return 'cg-arm';
   if (VS_BOT_LAUNCH) return 'vs-bot';
@@ -2691,7 +2693,9 @@ function App() {
       // FIRST open of each renders directly instead of suspending (chunkReload.js PRELOADABLE). Named, never "all".
       const next = () => {
         // never parse a screen's code while a game is on screen (typing latency) — resume once back out
-        if (warmViewRef.current === 'game') { setTimeout(next, 2000); return; }
+        // dec16 (Chromebook feel): the SOLO modes too — CHAIN / FUSE / SAT RUSH / LONGSHOT are not view 'game', and a
+        // route chunk parsed at idle mid-run was a 134 ms frame between two keys at 6x CPU
+        if (PLAYING_VIEWS.has(warmViewRef.current)) { setTimeout(next, 2000); return; }
         const load = WARM.shift() || (slowLink ? null : (pre || (pre = preloadersFor(OVERLAYS))).shift());
         if (load) quiet(Promise.resolve().then(load)).finally(() => idle(next));
       };
