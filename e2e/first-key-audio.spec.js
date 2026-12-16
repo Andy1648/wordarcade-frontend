@@ -11,6 +11,7 @@
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuMark } from './support/menu.js';
+import { MODES, SEED } from './support/kbModes.js';
 
 // the music listener on the first key, at 6x CPU. Main measured 39–161 ms (median 66) over 8 runs, this branch 3–52 ms:
 // what is left is not audio (load + play are <= 4 ms) but a GC / scheduler slice now and then, so the bound is loose —
@@ -103,3 +104,37 @@ test('the first key of a repeat visit builds no audio: the menu primed it at idl
   await expect.poll(() => mp3.length, { timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => !window.__waAudios[0].paused), { timeout: 10_000 }).toBe(true);
 });
+
+// THE GAME SCREENS (dec16, the 1366 Chromebook profile at 4x): a visitor whose FIRST gesture is a key in a game — a room
+// game reached with no click (a /word-bomb/play deep link, a game started for them) or a cold /sat-rush/play — used to
+// build the AudioContext + <audio> + graph inside that keydown too (main: 9–17 ms of the music listener at 4x, up to
+// 12.5 ms of it the AudioContext). The idle prime lives in App's music hook, so it runs under every screen.
+const GAMES = [
+  ['word bomb', async (page, mock) => { await MODES['word bomb'].go(page, mock); await page.locator('.game-input').focus(); }],
+  ['blitz', async (page, mock) => { await MODES.blitz.go(page, mock); await page.locator('.game-input').focus(); }],
+  ['sat rush', async (page) => { await page.goto('/sat-rush/play'); await page.locator('.sr-app').waitFor({ timeout: 20_000 }); }],
+];
+for (const [name, go] of GAMES) {
+  test(`${name}: the first key in the game builds no audio either`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); localStorage.setItem('wa_last_seen', String(Date.now())); }, SEED);
+    await page.addInitScript(instrument);
+    const mock = await installBackendMock(page);
+    await go(page, mock);
+    await expect.poll(() => page.evaluate(() => window.__fk.source), { timeout: 15_000 }).toBe(1);
+    const primed = await page.evaluate(() => ({ ...window.__fk, music: undefined }));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.keyboard.press('s');
+    await page.waitForTimeout(400);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const after = await page.evaluate(() => window.__fk);
+    expect(after.music.length, 'the music listener ran on the first key').toBe(1);
+    expect(after.ctx, 'the first key built an AudioContext').toBe(primed.ctx);
+    expect(after.audio, 'the first key built an <audio>').toBe(primed.audio);
+    expect(after.source, 'the first key built the analyser graph').toBe(primed.source);
+    console.log(`[first-key-audio] ${name}: music listener ${after.music[0].toFixed(1)} ms at 4x CPU`);
+    await expect.poll(() => page.evaluate(() => !window.__waAudios[0].paused), { timeout: 10_000 }).toBe(true);
+  });
+}
