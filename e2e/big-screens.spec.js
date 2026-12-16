@@ -1,0 +1,136 @@
+// e2e/big-screens.spec.js — BIG SCREENS READ FILLED (dec14, Andy: "space filled, bigger content", at 1920x1080 and
+// 2560x1440, 100% zoom). Each key panel's INK (the box around every visible text / image it draws) must span at least 60% of
+// the window's width: the menu, the WORD BOMB and BLITZ mode dialogs, the room at 2 and 8 players, the shop, GEARS, the
+// profile, the leaderboard and the three results cards (WORD BOMB, BLITZ, CHAIN). Before this pass the BLITZ dialog used 44%
+// of a 1920 screen, the WORD BOMB dialog 44% of a 2560 one, the CHAIN run-over card 31%. Overlay cards also stay inside the
+// window, and the BLITZ results title never breaks inside GAME OVER (at 2560 it read GAME OV / ER).
+// ROUND 2 (dec14, "width % alone hides how empty some screens are"): the ink must also span at least 55% of the HEIGHT —
+// the room was a small cluster with ~40% of the height empty, the BLITZ results a short band (54%). An 8-player BLITZ card
+// (the tallest) must still sit inside the window with its title inside the card.
+import { expect, test } from '@playwright/test';
+import { installBackendMock } from './support/backendMock.js';
+import { menuReady, navControl } from './support/menu.js';
+import { bootRoom, ME, SCREENS } from './support/screens.js';
+
+const SIZES = [[1920, 1080], [2560, 1440]];
+const MIN_W = 0.6;
+const MIN_H = 0.55;
+const S = Object.fromEntries(SCREENS.map((s) => [s.name, s]));
+const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `p${i}` : 'e2e-player', name: i ? `FRIEND${i}` : 'WordWizard99', lives: 3 }));
+
+// a season-2 save past every first-visit moment (tutorials, patch notes) with a real balance
+const seed = (page) => page.addInitScript(() => {
+  if (sessionStorage.getItem('bigscr')) return;
+  sessionStorage.setItem('bigscr', '1');
+  for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight', 'taw.rollsOn', 'taw.marksRevealed']) localStorage.setItem(k, '1');
+  for (const k of ['init', 'gems', 'power', 'gears', 'markRolls', 'rebirth', 'board', 'keyTier', 'pv10']) localStorage.setItem(`taw.tut.${k}`, '1');
+  localStorage.setItem('taw.seen.patch', '2026-10-22');
+  localStorage.setItem('taw.s2.xp', JSON.stringify({ lv: 60, f: 0.1, rc: 0, v: 10 }));
+  localStorage.setItem('taw.s2.gems', JSON.stringify({ v: 1, bal: 12000, peak: 60, streak: 3, mig: 1 }));
+});
+const menu = async (page) => {
+  await seed(page);
+  const mock = await installBackendMock(page);
+  await page.goto('/?portal=1&season2=1');
+  await menuReady(page);
+  return mock;
+};
+const dialog = (id) => async (page) => {
+  await menu(page);
+  await page.locator(`.game-card-magnet[data-game="${id}"] .game-card`).first().click();
+  await page.locator('.mode-dialog-shell').waitFor();
+};
+const room = (n) => async (page) => {
+  const mock = await menu(page);
+  await page.locator('.game-card-magnet[data-game="word-bomb"] .game-card').first().click();
+  await page.locator('.mode-dialog-btn-create').click();
+  await page.locator('#player-name-input').fill('WordWizard99');
+  await page.locator('.lobby-continue-btn').click();
+  await mock.waitForSent('create_room');
+  mock.pushToClient({ type: 'room_update', payload: { code: 'ABCDE', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: roster(n) } });
+  await page.locator('.room-box').waitFor();
+};
+const blitz8 = async (page) => {
+  await seed(page);
+  const P = Array.from({ length: 8 }, (_, i) => ({ id: i ? `p${i}` : ME, name: i ? `PLAYERNUMBER${i}X` : 'YOU', isHost: !i }));
+  const m = await bootRoom(page, 'category-blitz', P);
+  await page.waitForTimeout(80);
+  m.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+  await page.waitForTimeout(80);
+  m.pushToClient({ type: 'round_start', payload: { round: 1, timerSeconds: 60, category: 'FRUITS', categoryId: 'fruits', rerollsRemaining: 1 } });
+  await page.waitForTimeout(60);
+  m.pushToClient({ type: 'game_over', payload: { winnerId: ME, finalScores: P.map((p, i) => ({ id: p.id, name: p.name, score: 90 - i * 10 })) } });
+  await page.locator('.cb-over-card').waitFor();
+};
+const fromScreens = (name) => async (page) => { await seed(page); await S[name].nav(page); };
+
+const PANELS = [
+  { name: 'menu', root: '.homepage-wrap', nav: menu },
+  { name: 'word-bomb dialog', root: '.mode-dialog-shell', overlay: true, nav: dialog('word-bomb') },
+  { name: 'blitz dialog', root: '.mode-dialog-shell', overlay: true, nav: dialog('category-blitz') },
+  { name: 'room, 2 players', root: '.room-box', nav: room(2) },
+  { name: 'room, 8 players', root: '.room-box', nav: room(8) },
+  { name: 'shop', root: '.sp2', nav: async (page) => { await menu(page); await navControl(page, 'shop').click(); await page.locator('.sp2').waitFor(); } },
+  { name: 'gears', root: '.rs-overlay', nav: async (page) => { await menu(page); await page.locator('[data-nav="gears"]:visible').first().click(); await page.locator('.rs-roll').waitFor({ timeout: 40000 }); } },
+  { name: 'profile', root: '[data-testid="profile-popup"]', nav: async (page) => { await menu(page); await page.locator('[data-nav="profile"]:visible').first().click(); await page.getByTestId('profile-popup').waitFor(); } },
+  { name: 'leaderboard', root: '.lb2', nav: async (page) => { await menu(page); await navControl(page, 'leaderboard').click(); await page.locator('.lb2').waitFor(); } },
+  { name: 'word-bomb results', root: S['gameover-word-bomb'].root, nav: fromScreens('gameover-word-bomb') },
+  { name: 'blitz results', root: '.cb-over-card', overlay: true, nav: fromScreens('gameover-category-blitz') },
+  { name: 'blitz results, 8 players', root: '.cb-over-card', overlay: true, nav: blitz8 },
+  { name: 'chain results', root: S['gameover-chain'].root, overlay: true, nav: fromScreens('gameover-chain') },
+];
+
+// the INK box: every visible leaf that draws text or an image inside the root (an empty frame doesn't count as filled)
+const ink = (root) => {
+  const R = document.querySelector(root);
+  if (!R) return null;
+  let l = Infinity; let r = -Infinity; let t = Infinity; let b2 = -Infinity;
+  for (const el of R.querySelectorAll('*')) {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) continue;
+    const leaf = el.tagName === 'IMG' || el.tagName === 'svg' || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!leaf) continue;
+    const q = el.getBoundingClientRect();
+    if (q.width < 2 || q.height < 2 || q.right < 0 || q.left > innerWidth) continue;
+    l = Math.min(l, Math.max(0, q.left));
+    r = Math.max(r, Math.min(innerWidth, q.right));
+    t = Math.min(t, Math.max(0, q.top));
+    b2 = Math.max(b2, Math.min(innerHeight, q.bottom));
+  }
+  const b = R.getBoundingClientRect();
+  return { frac: (r - l) / innerWidth, fracH: (b2 - t) / innerHeight, box: { l: b.left, t: b.top, r: b.right, b: b.bottom }, vw: innerWidth, vh: innerHeight };
+};
+
+for (const [w, h] of SIZES) {
+  test.describe(`${w}x${h}`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    for (const p of PANELS) {
+      test(`${p.name} fills at least 60% of the width and 55% of the height`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.route('**/umami.is/**', (r) => r.abort());
+        await p.nav(page);
+        await page.waitForTimeout(900); // the open fades + the fit hooks' rAF settle
+        const m = await page.evaluate(ink, p.root);
+        expect(m, `${p.root} on screen`).not.toBeNull();
+        expect(m.frac, `${p.name}: ink spans ${(m.frac * 100).toFixed(0)}% of ${w}px`).toBeGreaterThanOrEqual(MIN_W);
+        expect(m.fracH, `${p.name}: ink spans ${(m.fracH * 100).toFixed(0)}% of ${h}px`).toBeGreaterThanOrEqual(MIN_H);
+        if (p.overlay) {
+          expect(m.box.l, `${p.name} inside the left edge`).toBeGreaterThanOrEqual(-2);
+          expect(m.box.t, `${p.name} inside the top edge`).toBeGreaterThanOrEqual(-2);
+          expect(m.box.r, `${p.name} inside the right edge`).toBeLessThanOrEqual(m.vw + 2);
+          expect(m.box.b, `${p.name} inside the bottom edge`).toBeLessThanOrEqual(m.vh + 2);
+        }
+        if (p.name.startsWith('blitz results')) {
+          const inside = await page.locator('.cb-over-card').evaluate((card) => {
+            const c = card.getBoundingClientRect();
+            const t = card.querySelector('.cb-go-main .game-over-title').getBoundingClientRect();
+            return t.left >= c.left - 1 && t.right <= c.right + 1;
+          });
+          expect(inside, 'GAME OVER inside the card').toBe(true);
+          const lines = await page.locator('.cb-go-main .game-over-title').evaluate((t) => t.offsetHeight / parseFloat(getComputedStyle(t).fontSize)); // both in the card's own (unzoomed) px
+          expect(lines, 'GAME OVER reads on one line').toBeLessThan(1.6);
+        }
+      });
+    }
+  });
+}
