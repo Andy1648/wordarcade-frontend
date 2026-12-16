@@ -580,3 +580,11 @@
 @media (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
   .browser-box { max-width: min(86vw, 760px); }
 }
+
+/* KEYBOARD AUDIT (dec14): the code input is invisible on top of the slots, so a Tab onto it showed
+   NOTHING. The slots wear the house focus ring instead (flat yellow, same as :focus-visible). */
+.browser-code-slots:has(.browser-code-input:focus-visible) {
+  outline: 3px solid #FFE94A;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
