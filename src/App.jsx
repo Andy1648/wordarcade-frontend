@@ -50,7 +50,7 @@ const CgArmScreen = lazyWithReload(() => import('./components/CgArmScreen'), 'Cg
 // The room-mode deep-link boot screen (/word-bomb/play, /category-blitz/play). Lazy like CgArmScreen:
 // it is off the default first-paint path (splash -> menu) and only a deep link ever mounts it.
 const DeepLandScreen = lazyWithReload(() => import('./components/DeepLandScreen'), 'DeepLandScreen');
-import SplashScreen from './components/SplashScreen';
+import SplashScreen, { prefetchSplashArt } from './components/SplashScreen';
 import TransitionIntro from './components/TransitionIntro';
 // Eager (not lazy): KnifeSplit must cover the menu on the FIRST frame after the
 // intro unmounts. As a lazy chunk, the Suspense gap while it downloaded left the
@@ -297,6 +297,8 @@ const SKIP_INTRO =
 const SOLO_DEEP_LAND = SOLO_LAUNCH.chain || SOLO_LAUNCH.fuse || LAUNCH_INTENT.satrush;
 
 // The view this page load starts on. Read at module load with the other launch facts.
+// views where the player is TYPING: the idle route warm-up waits (see the warm effect)
+const PLAYING_VIEWS = new Set(['game', 'vs-bot', CHAIN_VIEW, FUSE_VIEW, SAT_RUSH_VIEW, ODDBALL_VIEW]);
 const INITIAL_VIEW = (() => {
   if (CG_ENTRY) return 'cg-arm';
   if (VS_BOT_LAUNCH) return 'vs-bot';
@@ -321,6 +323,8 @@ const SEEN_MENU_AT_BOOT = hasSeenMenu();
 // Read once at module load, alongside the flags above. The flag is written when
 // the intro finishes on a first visit (handleIntroComplete).
 const SEEN_INTRO = hasSeenIntro();
+// the splash's art downloads under the loading screen, so the splash opens whole (dec16 phone first-30s)
+if (!SKIP_INTRO && !SEEN_INTRO) prefetchSplashArt();
 // A fresh session (30+ min of absence, so the intro replays) is a new session for the permanent
 // record: count it and stamp firstPlayed once. Guarded internally; runs once per page load.
 if (!SEEN_INTRO) noteSession();
@@ -2603,6 +2607,8 @@ function App() {
     onRerollCategory: useStableEvent(handleRerollCategory),
     onSpectatorReaction: useStableEvent(handleSpectatorReaction),
     onShake: useStableEvent(triggerShake),
+    // FIRST-TURN READY (dec16): one send, no handler - the server holds Word Bomb turn 1's clock for it (capped at 8 s).
+    onClientReady: useStableEvent(() => send('client_ready', {})),
   };
   const toggleSfxStable = useStableEvent(() => setSfxMuted((m) => !m));
   const gameAudioSlot = useMemo(() => (
@@ -2673,7 +2679,9 @@ function App() {
       // FIRST open of each renders directly instead of suspending (chunkReload.js PRELOADABLE). Named, never "all".
       const next = () => {
         // never parse a screen's code while a game is on screen (typing latency) — resume once back out
-        if (warmViewRef.current === 'game') { setTimeout(next, 2000); return; }
+        // dec16 (Chromebook feel): the SOLO modes too — CHAIN / FUSE / SAT RUSH / LONGSHOT are not view 'game', and a
+        // route chunk parsed at idle mid-run was a 134 ms frame between two keys at 6x CPU
+        if (PLAYING_VIEWS.has(warmViewRef.current)) { setTimeout(next, 2000); return; }
         const load = WARM.shift() || (slowLink ? null : (pre || (pre = preloadersFor(OVERLAYS))).shift());
         if (load) quiet(Promise.resolve().then(load)).finally(() => idle(next));
       };
@@ -2803,6 +2811,7 @@ function App() {
         onSubmitAnswer={gs.onSubmitAnswer}
         onSkipTurn={gs.onSkipTurn}
         onTypingUpdate={gs.onTypingUpdate}
+        onClientReady={gs.onClientReady}
         onLeave={gs.onLeave}
         onRematch={gs.onRematch}
         onPlayAgain={gs.onPlayAgain}
