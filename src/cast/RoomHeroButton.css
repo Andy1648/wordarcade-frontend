@@ -76,6 +76,23 @@
     .room-wrap[data-skin="v2"] .room-player-chip > .rh-btn { width: 76px; height: 96px; }
   }
 }
+/* a SHORT PHONE (360x640 class, dec13 phone layout pass): two full seats must fit above START without scrolling — the 96px
+   seat with its 124px hero showed YOU and a sliver of the bot you had just added. Compact plates: the name and its tags
+   share ONE row, the hero stands in a 50px lane, and YOUR seat drops the YOU badge (EDIT is only ever on your own seat,
+   so it already says so). Static, nothing animates. */
+@media (max-width: 480px) and (max-height: 700px) {
+  /* The NAME keeps its whole width (house rule: whole names, one line, never cut or shrunk to fit the tags); the tags sit
+     beside it while they fit and drop to their own row only when they don't. dec17: a name sharing the row with EDIT was
+     either cut (ellipsis) or wrapped the seat to 84px; the two-row seat is kept short instead (tight line, tight tags). */
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) { min-height: 56px; padding-top: 4px; padding-bottom: 4px; padding-right: 50px; row-gap: 2px; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-player-name { flex: 0 0 auto; max-width: 100%; min-width: 0; line-height: 1.1; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-seat-tags { margin-top: 0; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .room-rename-btn) > .room-you-badge { display: none; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip > .rh-btn { width: 48px; height: 52px; right: 1px; bottom: 2px; }
+  /* START gives the list its slack: its two lines are ~57px and 13px of yellow sat above and below them. With 4px, a
+     two-row seat (a long name, EDIT or the bot's ✕ on a row of their own) still leaves two FULL seats above START. */
+  .room-wrap[data-skin="v2"] .room-foot > .room-start-btn { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+}
 /* A FULL ROOM ON A PC (dec12 waiting-states pass): five-plus seated players stack four 88–96px hero seats, and the lobby's fit-zoom
    shrank the whole box to 0.78 at 1366x625 (0.86 at 1920x743) — names printed at 12.5px, under the 13px floor. Once the fifth seat
    is TAKEN, a landscape PC's seats slim to one 64px row with a smaller stand, so the box keeps its full size. */
@@ -94,5 +111,18 @@
   /* one line, FitText scales it: the wider text column left a 20-letter name 1px short and it wrapped mid-word */
   .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name {
     white-space: nowrap;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) and (orientation: landscape) {
+  /* dec15 small laptops (891): at 1093x614 the full-room seat leaves the name ~113px and a 16-letter name scaled to 11.4px.
+     A name that does not fit now WRAPS onto a second line at its full size instead — FitText measures the wrapped inner as
+     fitting and never scales it, so no seat name draws under 13px. Names that fit stay one line. ONLY under 1200px: from 1280 the seat
+     keeps the nowrap + FitText line above (seat-names-fit: a 20-letter name never breaks mid-word there). */
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name,
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name > .fit-in {
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.1;
+  }
+  .room-wrap[data-skin="v2"] .room-players-list:has(> .room-player-slot:nth-child(5):not(.room-seat-open)) .room-player-chip:has(> .rh-btn) > .room-player-name > .fit-in {
+    max-width: 100%;
   }
 }

@@ -80,7 +80,7 @@ function CaseFileRow({ c, outcomes, mastery = null, speak }) {
   );
 }
 
-export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
+export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, onChangeSetup = null, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
   // a pack's own words for this page (FRENCH RUSH: TERMINÉ / correct / missed / your words …)
   const RU = (ui && ui.results) || null;
   // THE NEXT GAME LOADS WHILE THE CASE FILE IS READ (dec16 second-game film): MENU -> the title's PLAY is Word Bomb, whose
@@ -267,9 +267,23 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
               {RU ? RU.replay(unsettled) : `Replay the ${unsettled} that got away`}
             </button>
           )}
-          <button type="button" className={`sr-btn${finite && unsettled > 0 && onReplay ? ' sr-btn-ghost' : ''}`} data-parade-again onClick={onAgain}>
-            {RU ? RU.again : finite ? 'New case' : 'Run it back'}
-          </button>
+          {(() => {
+            const newCaseBtn = (
+              <button type="button" className={`sr-btn${finite && unsettled > 0 && onReplay ? ' sr-btn-ghost' : ''}`} data-parade-again onClick={onAgain}>
+                {RU ? RU.again : finite ? 'New case' : 'Run it back'}
+              </button>
+            );
+            // CHANGE SETUP (dec16): the main button replays this run's mode + setup; the picker is one quiet ink link away,
+            // on the SAME row (the results page must not grow a row - it fits without scrolling at 1093x614)
+            return onChangeSetup ? (
+              <div className="sr-again-row">
+                {newCaseBtn}
+                <button type="button" className="sr-linkbtn sr-change-setup" data-change-setup onClick={onChangeSetup}>
+                  {(RU && RU.changeSetup) || 'Change setup'}
+                </button>
+              </div>
+            ) : newCaseBtn;
+          })()}
           {/* COPY RESULTS (FRENCH RUSH): a plain-text summary to paste to a teacher */}
           {RU && caseFile.length > 0 && (
             <button

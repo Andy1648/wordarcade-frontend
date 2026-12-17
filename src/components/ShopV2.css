@@ -28,6 +28,7 @@
   max-height: 100vh;
   max-height: 100dvh;
   transform: scale(var(--sp2-k));
+  --kb-stage: var(--sp2-k); /* the back hull draws the house 56px at any stage scale (KitButton.css) */
 }
 .sp2-stage {
   position: relative;
@@ -1112,6 +1113,12 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
   .sp2-card.is-deal .sp2-band { padding-right: 44px; }
   .sp2-deal-t { font-size: var(--fs-k13); }
+}
+
+/* BIG-SCREENS PASS (dec16): on the big type tier the next-form tag ("P2") grows with the tokens and hung 3px past the
+   badge it labels — it tucks 3px higher there, still hanging off the badge's bottom edge */
+@media (min-width: 1700px) and (min-height: 700px) {
+  .sp2-next-at { bottom: -9px; }
 }
 
 /* dec15 prod audit: the GEMS pill's body (value + the buy-gems "+") draws 30px past the pill's own box (the gem icon

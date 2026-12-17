@@ -1445,6 +1445,8 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   box-shadow: 3px 3px 0 var(--ink);
   cursor: pointer;
 }
+/* a 44px target (dec15 back/close sweep 2: it was 55x33); still the paper chip */
+.sr-brief-exit { min-height: 44px; min-width: 64px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 .sr-brief-exit:active {
   transform: translate(3px, 3px);
   box-shadow: none;
@@ -3130,7 +3132,8 @@ body:has(.sr-app) .wpm-hud {
   .sr-setup .sr-modeselect-head { font-size: var(--fs-panel); }
   .sr-setup { gap: 8px; }
   .sr-setup-col { gap: 8px; }
-  .sr-setup-row.stack .sr-setup-opt { min-height: 40px; }
+  .sr-setup-row.stack .sr-setup-opt { min-height: 44px; } /* dec16: the 44px tap floor (was 40) */
+  .sr-setup-row:not(.stack):not(.grid):not(.duo) .sr-setup-opt { min-height: 44px; }
 }
 /* with themes the right column is half the page: difficulty stacks as rows at every width (three cards
    side by side clipped "STANDARD" at 1280) */
@@ -3227,6 +3230,11 @@ body:has(.sr-app) .wpm-hud {
 .sr-reencode.got { border-color: var(--ink); }
 .fr-app .sr-reencode-word { font-size: var(--fs-h2); text-transform: none; }
 
+
+/* RESULTS: New case (this run's setup again) + its quiet CHANGE SETUP link share one row (dec16) */
+.sr-again-row { display: flex; align-items: center; gap: 8px; }
+.sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: 0; }
+.sr-again-row > .sr-change-setup { flex: none; padding: 0 4px; }
 
 /* CASE SETUP's teacher link */
 .sr-linkbtn {
@@ -3648,7 +3656,8 @@ body:has(.sr-app) .wpm-hud {
 .sr-respage.sr-respage[data-parade-ready] .sr-results-actions > * { flex: 1 1 auto; } /* NOT :has(…) > * — a universal subject behind :has()
    restyled the whole document on every DOM change during play (dec12); the doubled class keeps the old (0,4,0) specificity */
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > [data-parade-again],
-.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn,
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .sr-again-row { flex-basis: 100%; }
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-dead { margin-bottom: 0; }
 /* on a phone (data-parade-collapsed) the per-source wins lines fold away — the total, XP and GEMS lines stay — like every other
    mode's tally under the parade */

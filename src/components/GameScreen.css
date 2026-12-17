@@ -659,6 +659,13 @@
   transform: skewX(-4deg) translate(2px, 2px);
   box-shadow: 1px 1px 0 #000;
 }
+/* a 44px target on a PC too (dec15 back/close sweep 2): the WB header chip was 32px tall at 1366 and 1093 (phones already
+   held 44). The label centres in the taller chip. */
+.game-leave-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+/* ...without growing the header: on a PC the chip's own box is 32px, so the extra 12px hangs 6px above and below it (negative
+   block margins) and the header row keeps its 32px line. Growing the row cost the Word Bomb board its ring size at 1280x720.
+   Phones (<=600) already laid out around a 44px chip; big screens (2200+) grow the chip past 44 on their own. */
+@media (min-width: 601px) and (max-width: 2199px) { .game-leave-btn { margin-block: -6px; } }
 
 /* Mute toggle + LEAVE sit side by side under the meta badges. */
 .game-header-actions {
@@ -5560,8 +5567,15 @@ html[data-beat='true'] .cb-category-display {
   /* the row's own width (the combo box's, below) — the whole word shrinks into it, every letter the SAME size
      (Andy oct15 "make the text the same size") */
   --wbl-room: clamp(240px, calc(100vw - 260px), 620px);
-  /* the prompt's letter-spacing, in px (it does not scale with the font, so it is taken off the room first) */
-  --wbl-ls: 4px;
+  /* the gap between the prompt's letters (taken off the room first). It is a MARGIN on each letter (.wbl .g below), not
+     letter-spacing: the prompt sits in a skewX(-3deg) .game-combo inside a rotate(1deg) box, so each letter's on-screen
+     box is ~0.05em wider than its advance, and letter-spacing sits INSIDE that box - neighbours always overlapped by the
+     skew (3-4px at the 1920 board's 1.2x size: pc-fit-social "I" x "N", CI's sans fallback). A margin is outside it, and
+     0.06em clears the skew at any size. In the font-size calc below the em resolves against the parent (never smaller). */
+  --wbl-ls: max(4px, 0.06em);
+  letter-spacing: 0;
+  /* every letter is its own span: no kern pair pulls across span edges. wordEm.js sums unkerned advances. */
+  font-kerning: none;
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
@@ -5575,6 +5589,7 @@ html[data-beat='true'] .cb-category-display {
 }
 .wbl-side { color: #2EFFE0; }
 .wbl-combo { display: inline-block; }
+.wbl .g { margin-right: var(--wbl-ls); }
 /* plain inline letters (their boxes never overlap a neighbour's); only the letter POPPING needs a transform box */
 .wbl .g.lit { color: #FFE94A; }
 .wbl .g.keystrike { display: inline-block; animation: keystrike 190ms cubic-bezier(0.2, 0.85, 0.25, 1) both; }
@@ -5614,6 +5629,15 @@ html[data-beat='true'] .cb-category-display {
 .game-stage--wb .game-header-actions {
   min-width: 0;
   flex-shrink: 1;
+  /* dec15: a WATCHER's row carries SPECTATING + N WATCHING too; at 390 it ran LEAVE 18px off the window. The row
+     may wrap (right-aligned) instead; a player's row (cog + LEAVE) never needs to. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+.game-stage--wb .game-header-right {
+  min-width: 0;
+  max-width: 100%;
 }
 .game-stage--wb .game-title {
   min-width: 0;
@@ -7429,6 +7453,13 @@ html[data-beat='true'] .wb-belly {
    left between the prompt and the input. Four columns take half the height of two; `bare` also drops the bomb and the side
    lists, which is all a landscape phone or an open keyboard has room for. */
 .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(var(--wb-cols, 4), minmax(0, 1fr)); }
+/* a 20-letter name (the cap, no space to break at) in Space Mono needs ~135px of plate at the 11px floor; the 582px ring of
+   the 1093x614 school laptop gave each of the four plates 127 (10.4px - CI's DejaVu fallback drew 10.5). The four-column
+   plate ring (sized between the two side lists, below) takes 2vw of each rail there: 626px, 138px a plate (11.3px). */
+@media (min-width: 701px) and (max-width: 1199px) {
+  /* ONLY with the plate ring: with 2-5 players the rails keep 16vw, the MATCH card's TURN name needs it (small-laptop-game wb2) */
+  .game-stage--wb[data-seats='wide']:has(.wb-ring-6up) { --wb-rail: clamp(104px, 14vw, 260px); }
+}
 .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(48px, calc((var(--wb-rowh) - 128px) / 1.15), 150px); }
 @media (max-width: 700px) {
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - 146px) / 1.15), 90px); }
