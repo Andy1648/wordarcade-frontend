@@ -5562,6 +5562,9 @@ html[data-beat='true'] .cb-category-display {
   --wbl-room: clamp(240px, calc(100vw - 260px), 620px);
   /* the prompt's letter-spacing, in px (it does not scale with the font, so it is taken off the room first) */
   --wbl-ls: 4px;
+  /* every letter is its own span, and a kern pair still pulls across span edges: at the 1920 board's 1.2x size the fallback
+     font's I-N pair overlapped 3px (pc-fit-social). wordEm.js sums unkerned advances, so this is what it measures anyway. */
+  font-kerning: none;
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
@@ -7438,6 +7441,12 @@ html[data-beat='true'] .wb-belly {
    left between the prompt and the input. Four columns take half the height of two; `bare` also drops the bomb and the side
    lists, which is all a landscape phone or an open keyboard has room for. */
 .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(var(--wb-cols, 4), minmax(0, 1fr)); }
+/* a 20-letter name (the cap, no space to break at) in Space Mono needs ~135px of plate at the 11px floor; the 582px ring of
+   the 1093x614 school laptop gave each of the four plates 127 (10.4px - CI's DejaVu fallback drew 10.5). The four-column
+   plate ring (sized between the two side lists, below) takes 2vw of each rail there: 626px, 138px a plate (11.3px). */
+@media (min-width: 701px) and (max-width: 1199px) {
+  .game-stage--wb[data-seats='wide'] { --wb-rail: clamp(104px, 14vw, 260px); }
+}
 .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(48px, calc((var(--wb-rowh) - 128px) / 1.15), 150px); }
 @media (max-width: 700px) {
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - 146px) / 1.15), 90px); }
