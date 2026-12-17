@@ -662,6 +662,10 @@
 /* a 44px target on a PC too (dec15 back/close sweep 2): the WB header chip was 32px tall at 1366 and 1093 (phones already
    held 44). The label centres in the taller chip. */
 .game-leave-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+/* ...without growing the header: on a PC the chip's own box is 32px, so the extra 12px hangs 6px above and below it (negative
+   block margins) and the header row keeps its 32px line. Growing the row cost the Word Bomb board its ring size at 1280x720.
+   Phones (<=600) already laid out around a 44px chip; big screens (2200+) grow the chip past 44 on their own. */
+@media (min-width: 601px) and (max-width: 2199px) { .game-leave-btn { margin-block: -6px; } }
 
 /* Mute toggle + LEAVE sit side by side under the meta badges. */
 .game-header-actions {

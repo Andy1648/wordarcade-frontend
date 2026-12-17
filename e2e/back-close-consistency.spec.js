@@ -93,6 +93,9 @@ for (const [w, h] of SIZES) {
       const ctl = page.locator(SEL[s.kind]).filter({ visible: true }).last();
       await expect(ctl, `${s.name} draws the house ${s.kind} control`).toBeVisible();
       await page.waitForTimeout(400); // entrance one-shots settle
+      // and under a loaded CI box the dialog's entrance scale can still be running: wait until no finite animation is
+      // (the ✕ measured 49.9 of 52 mid-scale at 1920x743 with 2 workers)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming?.().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
       if (process.env.BCC_SHOTS) await page.screenshot({ path: `${process.env.BCC_SHOTS}/${s.name.replace(/\W+/g, '-').toLowerCase()}-${w}x${h}.png` });
       const m = await ctl.evaluate((el) => {
         const r = el.getBoundingClientRect();
@@ -143,8 +146,10 @@ for (const s of SCREENS.filter((x) => x.kind !== 'leave' && x.name !== 'INDEX'))
     await s.open(page, mock);
     await page.waitForTimeout(1200);
     await page.locator('.ovsk-overlay').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+    // a lazy screen can still be loading on a busy box: wait for its control to draw, then read it
+    await expect.poll(() => visibleRoot(page), { message: `${s.name} is open`, timeout: 15000 }).not.toBe('');
+    await page.waitForTimeout(300);
     const before = await visibleRoot(page);
-    expect(before, `${s.name} is open`).not.toBe('');
     await page.keyboard.press('Escape');
     await expect.poll(() => visibleRoot(page), { message: `${s.name}: Esc closed it`, timeout: 4000 }).not.toBe(before);
   });
