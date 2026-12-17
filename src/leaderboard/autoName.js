@@ -11,14 +11,16 @@
 // it was: CHANGE on the leaderboard (an auto name's first rename is never on cooldown — 008's rule).
 import { LEADERBOARD_ENABLED, getMyProfile, claimName } from './client.js';
 import { getStoredName, randomPlayerName, rememberName } from '../playerName.js';
+import { isNameMash } from './nameMash.js';
 
 const SHAPE = /^[A-Za-z0-9_]{3,16}$/; // the board's ASCII rule (lb_claim); CJK names go through the CLAIM prompt
 let started = false;
 
-/** PURE: the name to try first — the multiplayer name if the board would take it, else a generated one. */
+/** PURE: the name to try first — the multiplayer name if the board would take it (and it is not a keyboard mash,
+ *  nameMash.js), else a generated one. */
 export function firstName(stored = getStoredName(), gen = randomPlayerName) {
   const s = String(stored || '').trim();
-  return SHAPE.test(s) ? s : gen().slice(0, 16);
+  return SHAPE.test(s) && !isNameMash(s) ? s : gen().slice(0, 16);
 }
 
 /** Claim a board name for a browser that has none. Once per page load; never throws. Resolves to the row or null. */
@@ -58,7 +60,7 @@ export function __resetAutoName() {
 export function syncBoardName(name, { claim = claimName, profile = getMyProfile, enabled = LEADERBOARD_ENABLED } = {}) {
   try {
     const n = String(name || '').trim();
-    if (!enabled || !SHAPE.test(n)) return false;
+    if (!enabled || !SHAPE.test(n) || isNameMash(n)) return false;
     const row = profile();
     if (!row || !row.username || row.username.toLowerCase() === n.toLowerCase()) return false;
     Promise.resolve(claim(n)).catch(() => {});
