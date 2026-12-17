@@ -587,8 +587,12 @@
   /* …but a size down keeps it ONE line where that is a small step (dec12): the column is the size container, the title fits
      its letter count (a Bungee capital ~0.69em, 0.76 keeps a gap off the ✕) into the column minus the ✕ gutter — never under 43px (1366x768 fits; 1920x1080 would need 41px and wraps) */
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-lower { container-type: inline-size; }
+  /* dec16: at the 43px floor the size no longer follows the column, and WORD BOMB at 1366x768 sat EXACTLY on its edge —
+     Bungee 268px in a 268px line, the cursive fallback (Google Fonts blocked, a school filter: Comic Sans on Windows) 276px
+     in 273px — so it wrapped WORD / BOMB. A slightly tighter track (-0.03em, ~7px over 9 letters) gives both a margin. */
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title {
     font-size: min(var(--fs-h1), 7.2vw, 54px, max(43px, calc((100cqw - 26px) / (var(--md-len, 9) * 0.76))));
+    letter-spacing: -0.03em;
   }
 }
 /* BLITZ keeps its single column (the pack picker needs the width): the art is a banner over the title — only on a
