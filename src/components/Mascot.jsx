@@ -15,6 +15,7 @@
 // win, or pose="panic" + emote="slump" on a loss). Emotes are pure transform /
 // filter (GPU-friendly, no layout) and never block input (the mascot is
 // pointer-events:none). All are gated under prefers-reduced-motion in the CSS.
+import { memo } from 'react';
 import './Mascot.css';
 
 // The five poses. Each ships as AVIF + WebP + PNG of the same 500x500 artwork; the
@@ -54,7 +55,7 @@ const EMOTES = new Set([
 // DOM + classes, so every .mascot-img size rule still holds. The src comes from the caller: this file rides first paint
 // and must not pull the cast table in.
 
-export default function Mascot({ pose = 'idle', emote = null, size = 120, className = '', style, heroSrc = null }) {
+export default memo(function Mascot({ pose = 'idle', emote = null, size = 120, className = '', style, heroSrc = null }) {
   const name = POSES.includes(pose) ? pose : 'idle';
   const emoteClass = emote && EMOTES.has(emote) ? ` emote-${emote}` : '';
   return (
@@ -91,4 +92,4 @@ export default function Mascot({ pose = 'idle', emote = null, size = 120, classN
       </div>
     </div>
   );
-}
+});

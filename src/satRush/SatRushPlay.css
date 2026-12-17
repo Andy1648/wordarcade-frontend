@@ -248,6 +248,17 @@
   }
   .sat-app .sr-respage .sr-results-actions > * { flex: 1 1 0; min-width: 0; margin: 0; }
   .sat-app .sr-respage .sr-results-actions > :first-child { flex-basis: 100%; }
+  /* NEW CASE + its CHANGE SETUP link (dec16): the row dissolves into the actions, so the button, the link, MENU and TRY share
+     main's ONE line - a row of their own pushed MASTERED off a 1093x614 page, and two-up the button's label ran under the link.
+     The link wraps its two words before anything overlaps. */
+  .sat-app .sr-respage .sr-results-actions > .sr-again-row { display: contents; }
+  /* the actions after it size to their CONTENT and wrap, with or without the quest parade (SatRush.css gives the parade flex
+     1 1 auto): NEW CASE keeps its label on one line, MENU and TRY take what their words need and TRY drops to its own row
+     when the line is full. At a 0 basis all four were forced onto one line - without the parade TRY was squeezed to 28px
+     and MENU ran into it (1024x768), with it NEW / CASE broke in two and the parade lost its quest rows (1366x768). */
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
+  .sat-app .sr-respage .sr-results-actions > .sr-again-row ~ * { flex: 1 1 auto; }
+  .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 auto; min-width: auto; padding: 0; line-height: 1.15; text-align: center; }
   .sat-app .sr-respage .sr-results-actions > .sr-btn { width: auto; }
   .sat-app .sr-respage .sr-results-actions .try-mode-row { margin: 0; }
   .sat-app .sr-respage .sr-results-actions .try-mode-btn { width: 100%; height: 100%; }
@@ -274,4 +285,43 @@
   .sat-app .sr-respage .sr-capt-value { font-size: var(--fs-h1); }
   .sat-app .sr-respage .sr-winsline,
   .sat-app .sr-respage .sr-gemsline { margin-bottom: 2px; }
+}
+
+/* ---- THE LAPTOP POSTER (dec16, mission control: "mostly empty paper" at 1093-1366). On the short-laptop spread (900+ wide,
+   <= 820 tall) the page stayed the 920px poster - 64% of a 1366 window - with the clue at 3.1vh and DESCRIPTION / ALIASES
+   and the suspects at the 16-19px field floor. On a 700+ tall laptop the page takes the width the corner controls leave it (90px a
+   side: the WINS pill and the settings cog keep their lanes), and the type grows with the window's height: the clue to ~32px at
+   1366x768, the reveals and suspects to ~20px. The FIT LADDER (WordCard) still steps a too-long clue back down, so the
+   longest clue never scrolls; 1280x551 (under 580px) keeps its own lane rule untouched. ---- */
+/* 700+ tall: the page widens and is as tall as the window leaves under the corner pills (it held 620px: 1366x768 left
+   ~150px of the window empty under a squeezed clue). Under 700 tall the page keeps its width - the WORDS TO EARN pill
+   sits level with the page's top strip there (1366x625 / 1280x650), so a wider page runs under it. */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 820px) {
+  .sat-app .sr-stage {
+    width: min(1180px, calc(100vw - 180px));
+    height: min(calc(100vh - 96px), 700px, 100%);
+  }
+}
+@media (min-width: 1000px) and (min-height: 580px) and (max-height: 820px) {
+  .sat-app .sr-sentence { font-size: clamp(var(--fs-body), min(4.2vh, 2.4vw), 34px); }
+  /* a clue too long for that steps back to the old spread size at fit-3, before fit-4's 16px floor */
+  .sat-app .sr-fields.fit-3 .sr-sentence { font-size: clamp(var(--fs-body), min(3.1vh, 1.9vw), 26px); }
+  .sat-app .sr-gloss,
+  .sat-app .sr-root { font-size: clamp(var(--fs-body), 2.6vh, 20px); }
+  .sat-app .sr-suspect-word { font-size: clamp(var(--fs-body), 2.7vh, 21px); }
+}
+/* SHORT PC RESULTS (dec14, 1093x614): the left column (stamp, tally, wins / XP / gems, the exits, the quest ribbon, the score
+   line) ran the page ~100px past its scroller once the corner cog kept its row (SatRush.css THE CORNER COG). The three
+   earnings print as ONE line (each its own inline block - a long wins figure wraps its neighbours under it, never clips)
+   and the exits print a step shorter; nothing is dropped. */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .sat-app .sr-respage > :is(.sr-winsline, .sr-xpline, .sr-gemsline) { display: inline-block; vertical-align: baseline; margin: 0 10px 6px; }
+  .sat-app .sr-respage .sr-results-actions { gap: 8px; }
+  .sat-app .sr-respage .sr-results-actions :is(.sr-btn, .try-mode-btn) { min-height: 44px; padding-block: 6px; }
+}
+/* ...and from 1000 to 1260px wide the page is a spread that reached the corner cog's column (16px in, 44px wide): it narrows
+   to keep the cog its own lane beside it (100vw - 150px: the cog, its 16px inset, the page's 10px shadow and a gap each side),
+   so the page keeps its full height (SatRush.css THE CORNER COG reserves a row under the page below 1000px only). */
+@media (min-width: 1000px) and (max-width: 1260px) {
+  .sat-app .sr-respage { width: min(1120px, calc(100vw - 150px)); }
 }

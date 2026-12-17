@@ -7,7 +7,7 @@
 // rarityOf() returns the COMMON/silent default — so a word accepted before the index lands
 // simply pays ×1 and shows no rarity pop, never crashes or blocks. This module owns the loading;
 // rarity.js stays pure (it only takes an already-built Map).
-import { buildRarityIndex, wordRarity } from './rarity.js';
+import { wordRarity } from './rarity.js';
 
 let index = null; // Map<word, rank> once loaded
 let loading = null; // in-flight promise (single-flight)
@@ -18,8 +18,7 @@ export function loadRarityIndex() {
   if (loading) return loading;
   loading = import('../solo/words.recall.txt?raw')
     .then((m) => {
-      index = buildRarityIndex((m.default || '').split(' '));
-      return index;
+      return buildSliced(m.default || '').then((built) => { index = built; return index; });
     })
     .catch(() => {
       // Asset/network failure → an empty index means every word reads COMMON (×1). The economy
@@ -28,6 +27,32 @@ export function loadRarityIndex() {
       return index;
     });
   return loading;
+}
+
+// dec16 (intro long tasks): the same Map buildRarityIndex(text.split(' ')) makes (rank = word position, first occurrence
+// wins), read straight off the raw text in ~8 ms slices that yield between them. Split + built in one go it was one task of
+// 150-600 ms at 4x CPU (a 40k-entry array, then its GC), landing just as Word Bomb's first turn went live.
+const SLICE_MS = 8;
+export function buildSliced(text) {
+  const idx = new Map();
+  let pos = 0;
+  let rank = 0;
+  return new Promise((resolve) => {
+    const step = () => {
+      const end = performance.now() + SLICE_MS;
+      while (pos <= text.length && text.length) {
+        let sp = text.indexOf(' ', pos);
+        if (sp < 0) sp = text.length;
+        const w = text.slice(pos, sp);
+        if (w && !idx.has(w)) idx.set(w, rank);
+        rank += 1;
+        pos = sp + 1;
+        if ((rank & 255) === 0 && performance.now() > end) { setTimeout(step, 0); return; }
+      }
+      resolve(idx);
+    };
+    step();
+  });
 }
 
 // Whether the index has finished loading (mainly for diagnostics/tests).

@@ -11,6 +11,11 @@
 // DAILY CONTRACTS: the stage is scaled to the window, so text is checked as DRAWN (font-size × the scale) — 1093 drew
 //   TODAY / the streak rule / NEW CONTRACTS IN / the tier tags at 11–12px.
 // (Wheel, profile, customize, leaderboard, rebirth and buy-gems were swept at both sizes too, and were clean.)
+// THE REST OF THE APP (outside games + shop), real fonts: the splash gate, the menu in every theme, the four mode
+//   dialogs, name entry, the room at 2 and 8 players, join by code, the menu's OPEN ROOMS + the public rooms list (15
+//   rooms, 20-char hosts), settings (+ its reset confirm), credits and the update log — no overlaps / spills / controls
+//   off the window, no page scroll, no text DRAWN under 13px (FitText's scale counted). The OPEN ROOMS host line was
+//   FitText-scaled to 11.7px for a 20-char host (also at 1366); it wraps now, as its CSS always said.
 // SHOTS=<dir> saves the pictures.
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -18,6 +23,9 @@ import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
 import { menuReady } from './support/menu.js';
 import { fitProblems } from './support/fitProblems.js';
+import { layoutDefects } from './support/overlap.js';
+import { smallAndClipped } from './support/fitScan.js';
+import { THEME_IDS } from './support/screens.js';
 
 const SECRET = 'a7'.repeat(24);
 const TID = '2b6f5a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b';
@@ -131,5 +139,137 @@ for (const [w, h] of [[1093, 614], [1280, 720]]) {
     expect(small, 'text drawn under 13px').toEqual([]);
     const sc = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
     expect(sc, 'the page does not scroll').toBeLessThanOrEqual(1);
+  });
+}
+
+// ---- THE REST OF THE APP ----
+const host = (i) => ['GLOWWORM', 'A VERY LONG HOSTNAME', 'ZED', 'caffeinatedowl68', 'MR SPELLING BEE CHMP', 'Q'][i % 6];
+const rooms15 = () => Array.from({ length: 15 }, (_, i) => {
+  const live = i % 3 === 0;
+  return { code: `R${String(i).padStart(4, '0')}`, gameType: ['word-bomb', 'category-blitz', 'word-race', 'word-bomb'][i % 4], playerCount: live ? 8 : 1 + (i % 7), maxPlayers: 8,
+    status: live ? 'playing' : 'waiting', hostName: host(i), spectators: live ? i % 4 : 0, ...(live ? { canSpectate: true, watch: 'open' } : {}) };
+});
+const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: i ? `p${i}` : 'e2e-player', name: i ? ['XX_NOSCOPE_420XX', 'BETTERTHANANDYXX', 'MIA', 'SUPERCALIFRAGILI', 'ZED', 'caffeinatedowl68', 'Q'][i - 1] : 'WordWizard99', lives: 3 }));
+
+async function bootApp(page, w, h, { lv = 40, theme = null, url = '/?portal=1&season2=1' } = {}) {
+  await page.setViewportSize({ width: w, height: h });
+  const mock = await installBackendMock(page);
+  await page.route('**/umami.is/**', (r) => r.abort());
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue()); // Bungee is wider than the fallback
+  await page.addInitScript(({ lv, theme }) => {
+    try {
+      for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight', 'taw.rollsOn', 'taw.marksRevealed']) localStorage.setItem(k, '1');
+      for (const k of ['init', 'gems', 'power', 'gears', 'markRolls', 'rebirth', 'board', 'keyTier', 'pv10']) localStorage.setItem(`taw.tut.${k}`, '1');
+      localStorage.setItem('taw.seen.patch', '2026-10-22'); // patchNotes/patchSeen.js PATCH_ID
+      localStorage.setItem('taw.s2.xp', JSON.stringify({ lv, f: 0.1, rc: 0, v: 10 }));
+      if (theme) localStorage.setItem('taw.theme', theme);
+    } catch { /* storage blocked */ }
+  }, { lv, theme });
+  await page.goto(url);
+  if (url.includes('portal')) await menuReady(page);
+  return mock;
+}
+
+async function fits(page, label, root, { list = null } = {}) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 6000 }).catch(() => {});
+  if (SH) await page.screenshot({ path: `${SH}/${label}.png` });
+  const d = await layoutDefects(page, { scope: root });
+  expect.soft({ overlaps: d.overlaps, spills: d.spills, offscreen: d.offscreen }, `${label}: layout`).toEqual({ overlaps: [], spills: [], offscreen: [] });
+  const m = await smallAndClipped(page, root, 13);
+  expect.soft(m.tiny, `${label}: text drawn under 13px`).toEqual([]);
+  // a row scrolled out of a LIST is "cut" by the list on purpose
+  expect.soft(m.clipped.filter((c) => !list || !c.includes(list)), `${label}: controls cut`).toEqual([]);
+  const sc = await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);
+  expect.soft(sc, `${label}: the page does not scroll`).toBeLessThanOrEqual(1);
+}
+
+for (const [w, h] of [[1093, 614], [1280, 720]]) {
+  const T = `${w}x${h}`;
+  test(`${T}: the splash gate and the menu in every theme fit`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await bootApp(page, w, h, { url: '/?season2=1' });
+    await page.locator('.splash-screen').waitFor({ state: 'visible' });
+    await fits(page, `${T}-splash`, '.splash-screen');
+    for (const theme of THEME_IDS) {
+      await page.evaluate((t) => localStorage.setItem('taw.theme', t), theme);
+      await page.goto('/?portal=1&season2=1');
+      await menuReady(page);
+      await fits(page, `${T}-menu-${theme}`, '.homepage-wrap');
+    }
+  });
+
+  test(`${T}: the four mode dialogs fit`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await bootApp(page, w, h, { lv: 60 });
+    for (const g of ['word-bomb', 'category-blitz', 'chain', 'fuse']) {
+      await page.locator(`.game-card-magnet[data-game="${g}"] .game-card`).first().click();
+      await page.locator('.mode-dialog-shell').waitFor({ state: 'visible' });
+      await fits(page, `${T}-dialog-${g}`, '.mode-dialog-shell');
+      await page.goto('/?portal=1&season2=1');
+      await menuReady(page);
+    }
+  });
+
+  test(`${T}: name entry, the room at 2 and 8 players, join by code`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const mock = await bootApp(page, w, h);
+    await page.locator('.game-card-magnet[data-game="word-bomb"] .game-card').first().click();
+    await page.locator('.mode-dialog-btn-create').click();
+    await page.locator('.lobby-box').waitFor({ state: 'visible' });
+    await fits(page, `${T}-name`, '.lobby-wrap');
+    await page.locator('#player-name-input').fill('WordWizard99');
+    await page.locator('.lobby-continue-btn').click();
+    await mock.waitForSent('create_room');
+    for (const n of [2, 8]) {
+      mock.pushToClient({ type: 'room_update', payload: { code: 'ABCDE', gameType: 'word-bomb', hostId: 'e2e-player', difficultyKey: 'chill', players: roster(n) } });
+      await page.locator('.room-box').waitFor({ state: 'visible' });
+      await fits(page, `${T}-room${n}`, '.room-wrap');
+    }
+    await page.goto('/?portal=1&season2=1');
+    await menuReady(page);
+    await page.locator('.game-card-magnet[data-game="word-bomb"] .game-card').first().click();
+    await page.locator('.mode-dialog-btn-join').click();
+    await page.locator('.browser-box').waitFor({ state: 'visible' });
+    await fits(page, `${T}-join`, '.browser-wrap');
+  });
+
+  test(`${T}: OPEN ROOMS on the menu + the public rooms list (15 rooms, 20-char hosts)`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => { try { localStorage.setItem('wa_playername', 'TESTER'); } catch { /* blocked */ } });
+    const mock = await bootApp(page, w, h);
+    await mock.waitForSent('list_public_rooms', 10000);
+    mock.pushToClient({ type: 'public_rooms', payload: { rooms: rooms15() } });
+    // the OPEN ROOMS panel owns the right column from 1200px; under it the menu shows an "N OPEN" chip
+    await page.getByTestId('menu-room-row').or(page.getByTestId('menu-rooms-chip')).first().waitFor();
+    await fits(page, `${T}-menu-rooms`, '.homepage-wrap');
+    const chip = page.getByTestId('menu-rooms-chip');
+    if (await chip.isVisible()) await chip.click(); else await page.getByTestId('menu-rooms-more').click();
+    mock.pushToClient({ type: 'public_rooms', payload: { rooms: rooms15() } });
+    await page.getByTestId('browser-room-row').first().waitFor();
+    await fits(page, `${T}-public-rooms`, '.browser-wrap', { list: 'browser-list' });
+  });
+
+  test(`${T}: settings (+ reset confirm), credits and the update log fit`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await bootApp(page, w, h);
+    await page.locator('[data-nav="settings"]:visible').first().click();
+    await page.locator('.sp-sheet').waitFor({ state: 'visible' });
+    await fits(page, `${T}-settings`, '.sp-sheet');
+    await page.getByTestId('sp-reset-open').click();
+    await page.getByTestId('sp-reset-yes').waitFor({ state: 'visible' });
+    await fits(page, `${T}-settings-reset`, '.sp-sheet');
+    await page.goto('/?portal=1&season2=1');
+    await menuReady(page);
+    await page.locator('[data-nav="settings"]:visible').first().click();
+    await page.locator('.sp-credits').click();
+    await page.locator('.credits-wrap').waitFor({ state: 'visible' });
+    await fits(page, `${T}-credits`, '.credits-wrap');
+    await page.goto('/?portal=1&season2=1');
+    await menuReady(page);
+    await page.locator('[data-nav="news"]').first().click();
+    await page.getByTestId('patch-notes').waitFor({ state: 'visible' });
+    await fits(page, `${T}-news`, '[data-testid="patch-notes"]');
   });
 }
