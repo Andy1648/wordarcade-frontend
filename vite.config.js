@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import reduceMotionScope from './scripts/postcss-reduce-motion.js'
 import { MODE_NAME, MODE_PATH } from './src/oddball/name.js'
@@ -88,7 +88,9 @@ function pwaPlugin() {
     registerType: 'autoUpdate',
     // 'script-defer' (dec12 cold load): the default put a SYNC <script src=registerSW.js> in <head>, which held the
     // boot shell in <body> until it came back — a 0.6 s revalidation round trip on a slow link, every return visit.
-    injectRegister: 'script-defer',
+    // false (dec16): no registerSW.js at all - src/lib/swRegister.js registers from the app, and on a FIRST visit only once
+    // the app has settled (the precache's ~250 KB of mascot art no longer races the Word Bomb chunks on a slow link).
+    injectRegister: false,
     manifest: false, // keep the existing hand-authored public/manifest.json
     workbox: {
       // avif/webp ARE the mascot now, so they must precache alongside the png. <picture>
@@ -227,6 +229,7 @@ export function withPageMeta(html, m) {
   set(/(<meta property="og:description" content=")[^"]*(")/, m.description)
   set(/(<meta property="og:url" content=")[^"]*(")/, url)
   set(/(<meta property="og:image" content=")[^"]*(")/, m.image)
+  set(/(<meta property="og:image:type" content=")[^"]*(")/, /\.jpe?g$/i.test(m.image) ? 'image/jpeg' : 'image/png')
   set(/(<meta property="og:image:alt" content=")[^"]*(")/, m.imageAlt)
   set(/(<meta name="twitter:title" content=")[^"]*(")/, m.ogTitle)
   set(/(<meta name="twitter:description" content=")[^"]*(")/, m.description)
@@ -242,6 +245,24 @@ function stripHtmlCommentsPlugin() {
     name: 'strip-html-comments',
     apply: 'build',
     transformIndexHtml: { order: 'post', handler: (html) => html.replace(/<!--[\s\S]*?-->\s*/g, '') },
+  }
+}
+
+// FIRST PAINT (dec16, perf/first-paint): the entry stylesheet no longer BLOCKS rendering. On a cold Fast 3G visit it held the
+// page white for ~1.9 s, though the only thing that paints before the JS is the boot shell, whose rules are inline in index.html.
+// The <link> keeps its place in <head> (so lazy chunks' sheets still come after it: the cascade is unchanged) and loads as
+// media=print, flipping to all on load, the same swap the Google Fonts link uses. main.jsx mounts React only once the sheet has
+// applied (window.__cssReady), so no screen ever renders unstyled. Build only: dev injects CSS through JS.
+export function asyncEntryCssPlugin() {
+  return {
+    name: 'async-entry-css',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => html.replace(/<link rel="stylesheet"( crossorigin)? href="(\/assets\/index-[^"]+\.css)">/, (_m, co, href) =>
+        '<script>__cssReady=new Promise(r=>{__cssDone=r;setTimeout(r,15e3)})</script>'
+        + `<link rel="stylesheet"${co || ''} href="${href}" media="print" onload="this.media='all';__cssDone()" onerror="__cssDone()">`),
+    },
   }
 }
 
@@ -264,6 +285,37 @@ export function pageMetaPlugin(defaultOutDir) {
   }
 }
 
+// THE REAL 404 (dec13): functions/[[path]].js turns an unknown address's SPA-fallback 200 into a 404. A catch-all
+// function would otherwise run on EVERY request (each one a paid Pages Function invocation), so the build writes
+// dist/_routes.json: the function runs on "/*" EXCEPT every file type the build ships (/*.js, /*.webp … at any depth)
+// and every address the app knows (knownPath.js). What is left is just the unknown pages — and /daily/<n> + /api/*,
+// whose own functions must keep running. Cloudflare allows 100 rules; the build fails loudly past that.
+function routesPlugin(outDir) {
+  return {
+    name: 'pages-routes',
+    apply: 'build',
+    closeBundle: {
+      order: 'post',
+      async handler() {
+        if (!existsSync(outDir)) return
+        const { knownExactPaths } = await import('./src/notFound/knownPath.js')
+        const { routesFor } = await import('./src/notFound/pagesRoutes.js')
+        const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(resolve(d, e.name)) : [e.name]))
+        const routes = routesFor(walk(outDir), knownExactPaths())
+        // THE ROLLBACK NET: every route ever shipped, through THIS table + the real handler. Any 404 fails the build
+        // (CI and the deploy build), so a bad routes table or a dropped path never reaches typeaword.com.
+        const { checkShippedRoutes } = await import('./src/notFound/everShipped.js')
+        const { onRequest } = await import('./functions/[[path]].js')
+        const sm = existsSync(resolve(outDir, 'sitemap.xml')) ? readFileSync(resolve(outDir, 'sitemap.xml'), 'utf8') : ''
+        const sitemapLocs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+        const bad = await checkShippedRoutes({ routes, onRequest, sitemapLocs })
+        if (bad.length) throw new Error(`real 404 would break shipped routes: ${bad.join(', ')}`)
+        writeFileSync(resolve(outDir, '_routes.json'), `${JSON.stringify(routes, null, 2)}\n`)
+      },
+    },
+  }
+}
+
 // `portal` mode produces an ISOLATED build for iframe embedding on game portals
 // (itch.io / Newgrounds / CrazyGames): relative asset paths (base './') so it
 // loads from any nested iframe URL, emitted to dist-portal/ so it never touches
@@ -279,12 +331,13 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       stripHtmlCommentsPlugin(),
+      asyncEntryCssPlugin(),
       react(),
       // Dev serves from public/, preview from the build output. `command` is 'serve' for BOTH
       // (vite preview resolves its config with command==='serve'), so it cannot tell them apart —
       // the middleware is handed both roots and takes whichever exists, build output first.
       ...(isPortal ? [] : [vercelStaticParity([outDir, 'public'])]),
-      ...(isPortal ? [] : [sitemapPlugin(outDir), pwaPlugin(), pageMetaPlugin(outDir)]),
+      ...(isPortal ? [] : [sitemapPlugin(outDir), pwaPlugin(), pageMetaPlugin(outDir), routesPlugin(outDir)]),
     ],
     base: isPortal ? './' : '/',
     // The v2 kit gallery (src/main.jsx, /?kit=1) — a DEV-ONLY page. ON for the dev server and for a
