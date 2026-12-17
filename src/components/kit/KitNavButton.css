@@ -81,6 +81,18 @@
 }
 .kb-ibar { position: absolute; left: 0; top: 0; width: 100%; height: 7px; background: var(--kb-face); border-bottom: var(--k-ink-s) solid var(--k-ink); }
 .kb-iface .kit-icon { position: relative; margin-top: 4px; }
+/* its icon art would not load (lib/artLoad.js — a school filter): the face prints what the button does instead */
+.kb-iface[data-art-alt] .kit-icon { display: none; }
+.kb-iface[data-art-alt]::after {
+  content: attr(data-art-alt);
+  position: relative;
+  /* top of the face, under its bar: a count badge (CONTRACTS 0/3) sits on the bottom edge */
+  align-self: flex-start;
+  margin-top: 13px;
+  font: 700 13px/1 'Space Mono', monospace;
+  letter-spacing: -0.06em; /* 5 letters of Space Mono = 37px in the 38px face */
+  color: #fff;
+}
 @media (hover: hover) {
   .kb--icon:hover .kb-iface { transform: translate(-2px, -2px); transition: transform var(--k-t-hover) var(--k-e-pop-hard); will-change: transform; }
 }

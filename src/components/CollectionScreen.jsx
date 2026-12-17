@@ -48,7 +48,8 @@ export function CollectionBody() {
                 <div className="coll-milestone-fill" style={{ width: `${(milestoneFrac * 100).toFixed(1)}%` }} />
               </div>
               <div className="coll-milestone-label">
-                {formatNum(next.n - sum.total)} TO {formatNum(next.n)} · +{formatNum(rebirthScaledWins(next.wins))} WINS
+                {/* dec14 fresh pass: "100 TO 100" read as a range at 0 — an empty collection names the way in, otherwise the count left */}
+                {sum.total > 0 ? `${formatNum(next.n - sum.total)} TO GO` : 'LAND A WORD IN ANY GAME'} · {formatNum(next.n)} = +{formatNum(rebirthScaledWins(next.wins))} WINS
               </div>
             </div>
           ) : (
