@@ -252,6 +252,11 @@ test('CHANGE NAME is inline on this board (Andy oct8: one leaderboard) — no ho
   await box.locator('#lb2-rename-input').fill('x');
   await expect(box.locator('.lb2-rename-msg')).toHaveText(/3–16 LETTERS/);
   await expect(box.locator('.lb2-rename-save')).toBeDisabled();
+  // a keyboard smash (board review dec12): a friendly no, refused on the client, never sent
+  await box.locator('#lb2-rename-input').fill('asdfghjkl');
+  await expect(box.locator('.lb2-rename-msg')).toHaveText('LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!');
+  await expect(box.locator('.lb2-rename-msg')).toHaveClass(/is-bad/);
+  await expect(box.locator('.lb2-rename-save')).toBeDisabled();
   await box.locator('.lb2-rename-x').click();
   await expect(box).toHaveCount(0);
   // a real rename: the free-name verdict, SAVE, and the YOU button wears the new name — still this board

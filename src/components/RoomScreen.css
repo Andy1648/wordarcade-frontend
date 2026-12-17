@@ -595,6 +595,12 @@ html[data-beat='true'] .room-leave-btn {
   align-items: center;
   margin: 4px 0 22px;
 }
+/* the join pop on a room that can already start, on a PHONE: out of the flow, over the box's top-right corner (LEAVE is
+   top-left there), so a join doesn't shove the roster down and back (dec13). A PC's setup column has the room. */
+@media (max-width: 600px) {
+  .room-box { position: relative; }
+  .room-waiting.room-waiting--pop { position: absolute; top: 8px; right: 12px; margin: 0; z-index: 3; pointer-events: none; }
+}
 
 /* The bored sway lives on this wrapper, NOT the Mascot itself, so it composes
    with the mascot's own idle squash-stretch + beat-pop instead of fighting for

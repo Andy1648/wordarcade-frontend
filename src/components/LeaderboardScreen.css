@@ -183,6 +183,7 @@
 
 .lb-verdict.is-ok { color: #2EFFE0; }
 .lb-verdict.is-blocked,
+.lb-verdict.is-mash,
 .lb-verdict.is-taken,
 .lb-verdict.is-shape { color: #FF6B3D; }
 
