@@ -143,6 +143,7 @@ import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
 import { preloadMode } from '../lib/modePreload';
+import { installNavPreload } from '../lib/screenPreload';
 
 // PHONE FIRST SCREEN (feat/mobile-first-screen). At or below this width the menu renders as
 // three full-width typographic rows instead of the card grid — see MobileMenu.jsx. This is a
@@ -427,6 +428,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const [showProfile, setShowProfile] = useState(false);
   const [mainId, setMainId] = useState(null); // null = read from storage (mainFaceSrc); the popup reports a change
   const openProfile = useCallback(() => setShowProfile(true), []);
+  // a side screen (BOARD / SHOP / GEARS / STATS / CONTRACTS / PROFILE …) starts loading when its button is hovered, pressed or
+  // focused (lib/screenPreload.js, dec16): one delegated listener set for the whole menu, removed with it
+  useEffect(() => installNavPreload(), []);
   // T: unlock tutorials mount once the menu has settled (the arrival wipe) and the mount-time moments — a
   // rank-up waits on the network — have announced themselves; from there the queue orders them (H5)
   const [tutReady, setTutReady] = useState(false);

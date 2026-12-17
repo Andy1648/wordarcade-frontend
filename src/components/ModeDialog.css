@@ -573,8 +573,10 @@
 @media (min-width: 641px) {
   .mode-dialog-shell:not(.is-blitz):has(.mode-dialog-art) { width: min(92vw, 640px); }
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) { flex-direction: row; align-items: stretch; gap: clamp(18px, 2.4vw, 28px); }
-  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { flex: 0 0 auto; width: clamp(170px, 30vh, 230px); aspect-ratio: 2 / 3; align-self: center; }
+  .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-art { flex: 0 0 auto; width: clamp(170px, 28vh, 230px); aspect-ratio: 2 / 3; align-self: center; }
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-lower { flex: 1 1 0; min-width: 0; justify-content: center; }
+  /* (28vh, was 30vh: at 1366x768 the column was 297px and WORD BOMB in the fallback font — what a player sees while Bungee
+     loads — wrapped at the 43px floor; 28vh gives the title 15px more and the art loses 6%) */
   /* beside the art the title gets a column of its own, so it sizes to that column */
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-title { font-size: min(var(--fs-h1), 7.2vw, 54px); }
   .mode-dialog-content.has-art:not(:has(.mode-dialog-lower--blitz)) .mode-dialog-actions:not(.has-choices) { flex-wrap: wrap; }
