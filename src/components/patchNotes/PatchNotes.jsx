@@ -6,7 +6,7 @@
 // the season-2 welcome's flight) → PLAY closes. Every motion is a finite transform/opacity one-shot; REDUCE MOTION:
 // no fan / rise, the gems land at once. Closing early (Esc / ✕) still credits the gift — it is never lost.
 import { useEffect, useRef, useState } from 'react';
-import { KitPill, KitIcon, KitButton, useCachedCenter } from '../kit/index.js';
+import { KitPill, KitIcon, KitButton, KitCloseButton, useCachedCenter } from '../kit/index.js';
 import GainLayer from '../gains/GainLayer.jsx';
 import { countMs } from '../gains/gainPlan.js';
 import MarkCard from '../markCard/MarkCard.jsx';
@@ -100,9 +100,7 @@ export default function PatchNotes({ onClose }) {
         <KitPill ref={pill} kind="gems" value={wallet} ariaLabel={`Gems: ${formatNum(wallet)}`} />
       </div>
       <div className="pn-panel">
-        <button type="button" className="pn-x" aria-label="Close" onClick={close} data-testid="patch-notes-close">
-          ✕
-        </button>
+        <KitCloseButton className="pn-x" onClick={close} data-testid="patch-notes-close" />
         <header className="pn-head">
           <span className="pn-ver pn-rise" style={{ '--pn-d': '0ms' }}>UPDATE · {PATCH_LABEL}</span>
           <h1 id="pn-title" className="pn-title pn-slam">PATCH NOTES</h1>
