@@ -66,7 +66,7 @@ function Stage({ h, pose, onTap }) {
   return (
     <button type="button" className="hpv-stage" onClick={onTap} aria-label={`${h.name}, ${pose} pose — tap for the next pose`}>
       <span className="hpv-floor" aria-hidden="true" />
-      <img className="hpv-pedestal" src="/showcase/pedestal.webp" width="1234" height="590" alt="" aria-hidden="true" draggable="false" />
+      <img className="hpv-pedestal" src="/showcase/pedestal.webp" srcSet="/showcase/pedestal-640.webp 640w, /showcase/pedestal.webp 1234w" sizes="auto, (max-width: 700px) 200px, 570px" loading="lazy" width="1234" height="590" alt="" aria-hidden="true" draggable="false" />
       <span className="hpv-hero">
         <CastArt artRef={artRef} key={`${h.id}-${pose}`} className="hpv-art" id={h.id} pose={pose} alt="" />
       </span>
