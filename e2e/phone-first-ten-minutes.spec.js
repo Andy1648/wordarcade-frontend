@@ -131,8 +131,10 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
         const top = document.elementFromPoint(f.left + f.width / 2, f.top + f.height / 2);
         const field = document.querySelector('.game-input');
         const shortKb = document.documentElement.getAttribute('data-kb') === 'short';
-        // a seat NAME printed while the plates are hidden (the short-phone keyboard hides the ring)
-        const strayNames = shortKb ? [...document.querySelectorAll('.wb-ring .game-player-name-text')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 0).map((e) => e.textContent) : [];
+        // a seat NAME printed while the plates are hidden (the short-phone keyboard hides the ring). The `none` plan's SEAT STRIP
+        // (dec17, #888) is the exception: each name there sits on its own chip, one line above the field, by design
+        const strip = document.querySelector('.game-stage--wb')?.dataset.seats === 'none';
+        const strayNames = shortKb && !strip ? [...document.querySelectorAll('.wb-ring .game-player-name-text')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 0).map((e) => e.textContent) : [];
         return {
           field: f.top >= -1 && f.bottom <= vis + 1,
           keep: ['.game-combo', '.wb-timer-value'].filter((s) => { const b = box(s); return !b || b.top < -1 || b.bottom > vis + 1; }),

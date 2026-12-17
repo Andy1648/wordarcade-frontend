@@ -2,7 +2,9 @@
 // seats on plates; when the row between the prompt and the field was short (a watcher on a 360x640 phone, any phone with the
 // keyboard up) the plates went to FOUR columns and an 8-player name drew at 6-10px. A phone now keeps TWO columns in every
 // plan (wbRingSize.js seatPlan: full / wide / bare), and when not even the plates fit — a 360x640 or 375x667 phone with the
-// keyboard up, where the four-column plates ran over the clock and the typing box — the seats step out (`none`).
+// keyboard up, where the four-column plates ran over the clock and the typing box — the seats become ONE line of chips above
+// the field (`none`, dec17): whole names at 13px, the strip scrolling sideways. A name never clips: under the fallback font a
+// plate's name wraps at its spaces instead.
 // For every phone x role x lobby: each shown name draws >= 13px, no seat touches another seat / the prompt / the clock / the
 // used words / the typing bar, the prompt + clock + field stay in the window, and a shown bomb is >= 40px wide.
 import { test, expect } from '@playwright/test';
@@ -11,7 +13,7 @@ import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
 
 // THE FALLBACK FONT (dec14: CI failed at 360 where the fonts fall back to DejaVu, ~15% wider than Space Mono): the 360 phone runs
-// again with every Google family mapped to Verdana / DejaVu Sans (as e2e/fallback-font.spec.js) - a name stops at 13px and clips.
+// again with every Google family mapped to Verdana / DejaVu Sans (as e2e/fallback-font.spec.js) - a long name wraps, never clips.
 const BOLD = "local('Verdana Bold'),local('Verdana-Bold'),local('DejaVu Sans Bold'),local('DejaVuSans-Bold')";
 const REG = "local('Verdana'),local('DejaVu Sans'),local('DejaVuSans')";
 const FALLBACK_CSS = ['Bungee', 'Bungee Inline', 'Bungee Outline', 'Bangers', 'Dela Gothic One'].map((f) => `@font-face{font-family:'${f}';src:${BOLD};}`).join('')
@@ -78,7 +80,7 @@ for (const [w, h, kb, font] of PHONES) {
         expect(r.small, `names under 13px (plan ${r.plan})`).toEqual([]);
         expect(r.hits, `overlaps (plan ${r.plan})`).toEqual([]);
         expect(r.inView, 'prompt / clock / field leave the window').toEqual([]);
-        if (r.plan !== 'none') expect(r.shownSeats, `every seat shows (plan ${r.plan})`).toBe(n);
+        expect(r.shownSeats, `every seat shows (plan ${r.plan})`).toBe(n); // `none` too: its one-line seat strip (dec17)
         if (r.bombW !== null) expect(r.bombW, 'the bomb stays readable').toBeGreaterThanOrEqual(40);
         await ctx.close();
       });

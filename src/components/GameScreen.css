@@ -7492,11 +7492,34 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { line-height: 13px; }
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
-  .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status, .wb-ring) { display: none; }
-  /* a name never draws under 13px (dec14): a wider FALLBACK font (CI's DejaVu, a school filter blocking Google Fonts) made the
-     longest names need ~180px and FitText shrank them to 10.7px - FitText now stops at 13px. The letters sit a touch tighter so a
-     20-letter name stays WHOLE at 13px in Space Mono (seat-names-fit.spec: never cut); only a much wider fallback clips the tail */
-  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { --fit-min-px: 13px; letter-spacing: -0.06em; overflow: hidden; }
+  .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
+  /* `none` (dec17): not even two columns of plates fit (a 360x640 / 375x667 phone with the keyboard up: the row is 0-5px), so the
+     seats become ONE strip of 22px chips just above the typing bar (the clock's box ends ~23px above it at 360x640) - every name whole at 13px with its hearts,
+     the strip scrolling sideways (a list) when the table is wider than the phone. The ring row keeps its 0 height; the strip
+     hangs from it, out of flow, so the plan's measurement never changes under it. */
+  .game-stage--wb[data-seats='none'] .wb-ring { position: relative; height: 0; min-height: 0; overflow: visible; }
+  .game-stage--wb[data-seats='none'] .wb-ring > :not(.wb-ring-seats) { display: none; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-ring-seats {
+    position: absolute; left: 0; right: 0; top: -3px; height: 22px; margin: 0; padding: 0;
+    display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-ring-seats::-webkit-scrollbar { display: none; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat { flex: none; position: relative; inset: auto; transform: none; width: auto; height: 22px; margin: 0; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.game-player-card, .game-player-card.has-char) {
+    height: 22px; min-height: 0; width: auto; padding: 0 6px; display: flex; flex-direction: row; align-items: center; gap: 5px;
+  }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.wb-seat-char, .player-status, .player-typing, .game-your-turn) { display: none; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 5px; margin: 0; flex: none; } /* name, then its hearts, on the one line */
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name-text { position: static; transform: none; width: auto; max-width: none; font-size: var(--fs-label); line-height: 13px; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts { flex: none; height: 10px; min-height: 0; margin: 0; line-height: 0; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
+  /* WHOLE NAMES at 13px (dec17 - never cut, never shrunk past the floor): the letters sit a touch tighter so a 20-letter name fits
+     a plate on one line in Space Mono (seat-names-fit.spec). Under a wider FALLBACK font (CI's DejaVu, a school filter blocking
+     Google Fonts) a name that no longer fits WRAPS at its spaces onto a second line and the plate grows for it - nothing clips. */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { letter-spacing: -0.06em; }
+  .game-stage--wb:not([data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name-text,
+  .game-stage--wb:not([data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name-text .fit-in { white-space: normal; }
+  .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: auto; min-height: 30px; }
 }
 
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need
