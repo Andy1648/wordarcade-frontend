@@ -68,3 +68,8 @@
   display: grid; place-items: center; width: 34px; height: 34px;
   background: #1a0b2e; border: 3px solid #000; border-radius: 8px; box-shadow: 2px 2px 0 #000;
 }
+
+/* dec12 cosmetics pass: under ~220px the plate can't hold a two-word name at 13px — the card shows the member's name */
+.hc-card { container-type: inline-size; }
+.hn-s { display: none; }
+@container (max-width: 220px) { .hc-name .hn-l { display: none; } .hc-name .hn-s { display: inline; } }

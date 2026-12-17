@@ -68,8 +68,9 @@ async function expectFits(page, scope) {
     const boxes = btns.map((b) => b.getBoundingClientRect());
     const texts = [...el.querySelectorAll('*')].filter((n) => n.getClientRects().length && !n.closest('[data-testid="gsi-official"]') && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()));
     return {
-      minH: Math.min(...btns.map((b) => b.offsetHeight)),
-      minW: Math.min(...btns.map((b) => b.offsetWidth)),
+      // the size at REST: layout × the panel's fit `scale` (on a PC the kit ✕ divides by it to draw 52px, #920)
+      minH: Math.min(...btns.map((b) => b.offsetHeight * (parseFloat(el.style.scale) || 1))),
+      minW: Math.min(...btns.map((b) => b.offsetWidth * (parseFloat(el.style.scale) || 1))),
       overlaps: boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => hit(a, b))).length,
       smallest: Math.min(...texts.map((n) => parseFloat(getComputedStyle(n).fontSize))),
       // (a shelf tab's NEW dot hangs past its corner on purpose: it widens scrollWidth without clipping any text)

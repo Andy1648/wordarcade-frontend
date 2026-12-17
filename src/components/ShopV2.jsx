@@ -109,12 +109,12 @@ function StockCard({ it, left, onBuy, floatRef, gems, now, bought = 0, shineRef 
       onClick={() => onBuy(it)}
       badge={(
         <>
-          {it.rarity === 'epic' ? <img className="sp2-gem" src="/shop/gem-epic-v1.webp" width="512" height="512" alt="" draggable="false" /> : null}
+          {it.rarity === 'epic' ? <img className="sp2-gem" src="/shop/gem-epic-v1-208.webp" width="208" height="208" alt="" draggable="false" /> : null}
           {/* the DEAL ribbon hangs off the card's top-right corner, outside the face (like the gem on the other corner):
               never on the art, never cut by the border */}
           {deal ? (
             <span className="sp2-deal" data-testid="deal-ribbon" aria-hidden="true">
-              <img className="sp2-deal-art" src="/shop/deal-ribbon-v1.webp" width="512" height="512" alt="" draggable="false" />
+              <img className="sp2-deal-art" src="/shop/deal-ribbon-v1-304.webp" width="304" height="304" alt="" draggable="false" />
               <span className="sp2-deal-t">−{Math.round(V3.stock.DEAL_OFF * 100)}%</span>
             </span>
           ) : null}
@@ -127,7 +127,7 @@ function StockCard({ it, left, onBuy, floatRef, gems, now, bought = 0, shineRef 
           <span className="sp2-name">{it.name || R.name}</span>
           <span className="sp2-left">×{formatNum(left)}<span className="sp2-left-w"> LEFT</span></span>
         </span>
-        {it.ticket ? <VesselArt tier={it.ticket} size={null} label={false} className="sp2-art sp2-vessel" /> : SHOP_ART[it.id] ? <img className="sp2-art" src={SHOP_ART[it.id]} width="256" height="256" alt="" draggable="false" /> : <KitIcon name={it.icon} size={60} shadow={3} className="sp2-ico" />}
+        {it.ticket ? <VesselArt tier={it.ticket} size={null} label={false} sm className="sp2-art sp2-vessel" /> : SHOP_ART[it.id] ? <img className="sp2-art" src={SHOP_ART[it.id]} width="256" height="256" alt="" draggable="false" /> : <KitIcon name={it.icon} size={60} shadow={3} className="sp2-ico" />}
         <span className="sp2-big">{it.big}</span>
         {it.what ? <span className="sp2-what">{it.what}</span> : null}
         {it.time ? <span className="sp2-time">{it.time}</span> : null}
@@ -223,6 +223,16 @@ export default function ShopV2({ onBack }) {
   const buying = useRef(false);
   const spinRef = useRef(spin);
   spinRef.current = spin;
+  // the wheel hands focus BACK on close (dec15, keyboard-nav flake): whatever held it when the wheel opened (the spin card)
+  // gets it again — the wheel's own focused button unmounts, and focus fell to <body>
+  const spinOpener = useRef(null);
+  useEffect(() => {
+    if (spin) { spinOpener.current = document.activeElement; return; }
+    const el = spinOpener.current;
+    spinOpener.current = null;
+    if (el && el !== document.body && el.isConnected && typeof el.focus === 'function') el.focus();
+    else if (el !== null || document.activeElement === document.body) rootRef.current?.focus(); // nothing to go back to: the shop itself
+  }, [spin]);
   const [ladder, setLadder] = useState(false); // THE POWER LADDER popup (a tap on the plate)
   const ladderRef = useRef(ladder);
   ladderRef.current = ladder;
