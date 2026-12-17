@@ -7452,8 +7452,9 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts svg,
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
   /* dec13 WORN IN-GAME: a PC plate 180px+ wide shows its hero's FACE. Measured with eight 20-character names: a 187px
-     plate (1280x720 / 1366x768 / 1920x743) keeps them at 11.4px beside a 32px face; a narrower plate (the short-window
-     'wide' grid: 166px at 1366x625, 141px at 1093x614) would push them under the 11px floor, so it stays face-free -
+     plate (1280x720 / 1366x768 / 1920x743) keeps them WHOLE at >= 13px beside a 28px face tucked into the padding with a 2px gap (dec17: a 32px
+     face + the card's 6px gap left the name 135px and drew a 20-letter name at 12.3px - wb-text-overlap's plate names);
+     a narrower plate (the short-window 'wide' grid: 166px at 1366x625, 141px at 1093x614) stays face-free -
      e2e/seat-names-fit.spec.js + small-laptop-game.spec.js. The plate's seat is the size container. */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat { container-type: inline-size; }
 }
@@ -7462,8 +7463,9 @@ html[data-beat='true'] .wb-belly {
     display: block;
     flex: none;
     position: relative;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
+    margin-inline: -3px -4px; /* into the card's 3px padding + a 2px gap (not the card's 6): the name keeps 13px (below) */
     overflow: hidden;
     border: 2px solid var(--pc-dark, #3d2a5c);
     border-radius: 6px;
