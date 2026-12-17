@@ -153,14 +153,30 @@ export default function SpotlightTutorial({ tutorial, onDone }) {
   // Escape / Enter finish it. Capture + stop so the panel underneath (MARKS / SHOP close on Escape) never sees it.
   useEffect(() => {
     const onKey = (e) => {
+      // KEYBOARD AUDIT (dec14): while the dim is up, Tab moves between the tip and the ONE lit target only. Left to the page,
+      // Tab walked onto every other control on the ROLL screen — all hidden under the dim, a ring nobody could see.
+      if (e.key === 'Tab') {
+        const target = findTarget(tutorial.target);
+        const root = rootRef.current;
+        if (!target || !root) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        (document.activeElement === target ? root : target).focus({ preventScroll: true });
+        return;
+      }
       if (e.key !== 'Escape' && e.key !== 'Enter') return;
+      // Enter ON the lit target is a real press of it (like a tap through the hole): the click handler above ends the tip.
+      if (e.key === 'Enter') {
+        const target = findTarget(tutorial.target);
+        if (target && target.contains(document.activeElement)) return;
+      }
       e.preventDefault();
       e.stopImmediatePropagation();
       finish();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [finish]);
+  }, [finish, tutorial.target]);
 
   const hole = layout && layout.hole;
   const cap = layout ? layout.caption : null;

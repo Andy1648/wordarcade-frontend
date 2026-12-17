@@ -974,21 +974,7 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 }
 
 /* ---------- wrong-key shake wiring (unchanged from part 1) ---------- */
-.sr-card.shake {
-  animation: sr-shake 0.19s;
-}
-@keyframes sr-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-9px);
-  }
-  75% {
-    transform: translateX(9px);
-  }
-}
+/* the card's wrong-key shake is a WAAPI one-shot in WordCard.jsx (dec14: the keyed remount it needed was the costliest key) */
 
 /* ---------- results — one retro-print PAGE (death dominates entry) ---------- */
 .sr-results {
@@ -1356,7 +1342,6 @@ html[data-beat='true'] .sr-mult.sr-print::before {
 
 /* ---------- reduced motion: kill decoration, keep the signal ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .sr-card.shake,
   .sr-slot.bad,
   .sr-slot.revealed,
   .sr-tch,
@@ -1460,6 +1445,8 @@ html[data-beat='true'] .sr-mult.sr-print::before {
   box-shadow: 3px 3px 0 var(--ink);
   cursor: pointer;
 }
+/* a 44px target (dec15 back/close sweep 2: it was 55x33); still the paper chip */
+.sr-brief-exit { min-height: 44px; min-width: 64px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 .sr-brief-exit:active {
   transform: translate(3px, 3px);
   box-shadow: none;
@@ -3145,7 +3132,8 @@ body:has(.sr-app) .wpm-hud {
   .sr-setup .sr-modeselect-head { font-size: var(--fs-panel); }
   .sr-setup { gap: 8px; }
   .sr-setup-col { gap: 8px; }
-  .sr-setup-row.stack .sr-setup-opt { min-height: 40px; }
+  .sr-setup-row.stack .sr-setup-opt { min-height: 44px; } /* dec16: the 44px tap floor (was 40) */
+  .sr-setup-row:not(.stack):not(.grid):not(.duo) .sr-setup-opt { min-height: 44px; }
 }
 /* with themes the right column is half the page: difficulty stacks as rows at every width (three cards
    side by side clipped "STANDARD" at 1280) */
@@ -3242,6 +3230,11 @@ body:has(.sr-app) .wpm-hud {
 .sr-reencode.got { border-color: var(--ink); }
 .fr-app .sr-reencode-word { font-size: var(--fs-h2); text-transform: none; }
 
+
+/* RESULTS: New case (this run's setup again) + its quiet CHANGE SETUP link share one row (dec16) */
+.sr-again-row { display: flex; align-items: center; gap: 8px; }
+.sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: 0; }
+.sr-again-row > .sr-change-setup { flex: none; padding: 0 4px; }
 
 /* CASE SETUP's teacher link */
 .sr-linkbtn {
@@ -3663,7 +3656,8 @@ body:has(.sr-app) .wpm-hud {
 .sr-respage.sr-respage[data-parade-ready] .sr-results-actions > * { flex: 1 1 auto; } /* NOT :has(…) > * — a universal subject behind :has()
    restyled the whole document on every DOM change during play (dec12); the doubled class keeps the old (0,4,0) specificity */
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > [data-parade-again],
-.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .rr-ready-btn,
+.sr-respage:has(.rp--flow:not(.is-loading)) .sr-results-actions > .sr-again-row { flex-basis: 100%; }
 .sr-respage:has(.rp--flow:not(.is-loading)) .sr-dead { margin-bottom: 0; }
 /* on a phone (data-parade-collapsed) the per-source wins lines fold away — the total, XP and GEMS lines stay — like every other
    mode's tally under the parade */
@@ -3702,3 +3696,27 @@ body:has(.sr-app) .wpm-hud {
   .sr-respage .sr-results-actions > .rr-ready-btn { flex-basis: 100%; }
   .sr-respage .sr-dead { margin-bottom: 0; }
 }
+
+/* NO SCROLL ON A PHONE (dec16): SAT LINEUP's six suspects stood 178px in the 184px the 390x844 poster leaves them (the
+   list scrolled by a few px). The chip's own block padding goes: the 44px button inside is still the thumb target. */
+@media (max-width: 480px) {
+  .sr-app:not(.fr-app) .sr-lineup-grid { gap: 5px; }
+  .sr-app:not(.fr-app) .sr-suspect { padding-block: 0; }
+}
+/* ...and on a LINEUP card the REWARD footer takes the short-phone form (label dropped, the multiplier at h2): its ~40px go
+   to the choices, which a long word's second slot row had already squeezed (8 language-rush CHOICES at 390x844) */
+@media (max-width: 520px) {
+  .sr-card.lineup .sr-reward { margin-top: 6px; padding-top: 6px; }
+  .sr-card.lineup .sr-reward-label { display: none; }
+  .sr-card.lineup .sr-mult { font-size: max(32px, var(--fs-h2)); }
+}
+
+/* THE CORNER COG ON THE RESULTS (dec14 corner-chrome sweep): the app's sound cog (AudioControls .audio-ctrl - fixed, 44px, 16px
+   in from the bottom-right) sat on the case file's corner at 1093x614 and on the case-file rows as a phone scrolled. Where the
+   page reaches the cog's column (a ~1112px spread + its shadow: under ~1260px wide) the results scroller keeps the cog's row as
+   a transparent BOTTOM BORDER (a one-column page, under 1000px) - a border is outside the scroll area, so nothing ever scrolls under the cog (the brief page's
+   --sr-cog-room, for a scroller). SAT only: the language rushes have no corner cog. */
+@media (max-width: 999px) {
+  .sat-app .sr-results { border-bottom: 76px solid transparent; }
+}
+/* from 1000px the page is a two-column spread and it gives the cog a LANE instead (SatRushPlay.css: 1000-1260px it narrows) */

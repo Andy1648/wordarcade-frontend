@@ -984,3 +984,10 @@ html[data-beat='true'] .room-leave-btn {
   .room-main > .room-col > .room-players-label { margin-top: 4px; margin-bottom: 6px; }
   .room-main > .room-col > .room-players-list { min-height: 84px; }
 }
+
+/* CHROMEBOOK FILL (dec15): at 1093x614 / 1024x768 the 76vw box left each roster seat under 200px, so every hero stood ON TOP of
+   its name (the narrow-seat stack), the box ran ~850px tall and the fit zoom shrank it to 0.64 (44% of the width). The
+   box takes 92vw from 1000 to 1279 so the seats keep the side-by-side mid layout and the zoom stays near 1. */
+@media (min-width: 1000px) and (max-width: 1279px) and (orientation: landscape) {
+  .room-box { max-width: 92vw; }
+}

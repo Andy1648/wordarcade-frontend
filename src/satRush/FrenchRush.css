@@ -766,6 +766,41 @@
   0% { opacity: 0; transform: rotate(-6deg) scale(1.4); }
   100% { opacity: 1; transform: rotate(-2deg) scale(1); }
 }
+
+/* THE SOUND ON THE RESULTS (dec14): the rush's sound switch sits in the exits cluster, a 48px square beside the way out - its
+   own column, so it never costs the page a row. A paper button in the page's ink, like the exits. */
+.fr-app .sr-results-actions .sr-res-sound {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.fr-app .sr-results-actions .sr-res-sound:is(:hover, :focus-visible) { background: var(--ink); }
+.fr-app .sr-results-actions .sr-res-sound .sr-hud-sound-inner { filter: grayscale(1) brightness(0.3); }
+.fr-app .sr-results-actions .sr-res-sound:is(:hover, :focus-visible) .sr-hud-sound-inner { filter: grayscale(1) brightness(2); }
+/* the cluster is a wrapping ROW whenever the sound is in it (any number of exits): the main action on its own line, the
+   copy box too; the sound ends the last line beside the way out. Phone: every exit full width but the way out, which
+   shares its line with the sound. PC: the secondary exits two-up, the way out + the sound end the last line. */
+.fr-app .sr-results-actions:has(> .sr-res-sound) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.fr-app .sr-results-actions:has(> .sr-res-sound) > :is(.sr-btn, .sr-copybox) { flex: 1 1 100%; min-width: 0; margin: 0; }
+.fr-app .sr-results-actions:has(> .sr-res-sound) > :nth-last-child(2) { flex: 1 1 0; }
+.fr-app .sr-results-actions:has(> .sr-res-sound) > .sr-res-sound { flex: 0 0 48px; }
+/* RUN IT BACK (dec16): again + its quiet CHANGE SETUP link are one row, as wide as the buttons around it */
+.fr-app .sr-results-actions > .sr-again-row { grid-column: 1 / -1; }
+.fr-app .sr-results-actions:has(> .sr-res-sound) > .sr-again-row { flex: 1 1 100%; min-width: 0; }
+.fr-app .sr-again-row { gap: 6px; }
+.fr-app .sr-again-row > [data-parade-again] { min-height: 46px; min-width: auto; padding-inline: 10px; }
+/* the language's CHANGE SETUP words run long ("Changer les réglages"): the link wraps its own words (never under its longest
+   one) and the button never shrinks under its label - one row, never one on the other (1280x720) */
+.fr-app .sr-again-row > .sr-change-setup { flex: 0 1 auto; min-width: auto; padding: 0; letter-spacing: 0.02em; line-height: 1.2; text-align: center; }
+@media (min-width: 1000px) {
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > :not(:first-child):not(.sr-copybox):not(.sr-res-sound) { flex: 1 1 calc(50% - 5px); }
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > :nth-last-child(2):not(:first-child):not(.sr-copybox):not(.sr-res-sound) { flex: 1 1 0; }
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-res-sound { flex: 0 0 48px; }
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-btn { width: auto; }
+}
 /* REDUCE MOTION (dec14 audit): the note fades in at its resting tilt */
 @media (prefers-reduced-motion: reduce) {
   .sr-say-hint { animation: fr-say-hint-still 200ms ease-out both; transform: rotate(-2deg); }

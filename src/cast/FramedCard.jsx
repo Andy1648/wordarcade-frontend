@@ -16,7 +16,7 @@ export default function FramedCard({ frame, hero, className = '', children }) {
       <div className="fc-art" style={box(f.art)}>{children}</div>
       <div className="fc-plate" style={box(f.plate)} aria-hidden="true" />
       <img className="fc-frame" src={`/cards/frame-${f.id}.webp`} alt="" aria-hidden="true" draggable="false" />
-      <FitText className="fc-name fit-center" style={box(f.plate)}>{hero.name}</FitText>
+      <FitText className="fc-name fit-center" style={box(f.plate)}>{hero.name.includes(' ') ? <><span className="hn-l">{hero.name}</span><span className="hn-s">{hero.name.split(' ').pop()}</span></> : hero.name}</FitText>
     </div>
   );
 }

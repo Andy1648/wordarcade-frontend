@@ -88,7 +88,7 @@ import { queueClaim, trimClaimInbox } from '../progress/claims.js';
 import { moments } from '../lib/moments';
 import { momentOpts, MENU_MOMENTS, CARD_MS, WALL_SETTLE_MS } from '../lib/menuMoments';
 import { useMomentHold } from '../lib/useMomentSlot';
-import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
+import { LEADERBOARD_ENABLED, getMyProfile, submitStats as submitBoardStats, checkRankUp, markBoardSeen, getBoardSeenEpoch, hasRankNews, setRankNews, getLastRank, rankStatus, onRankAnswer, restoreFromCloud, hasDevResetNotice, clearDevResetNotice } from '../leaderboard/client.js';
 // Rare one-shot moments ride their own lazy chunks: they render on a tiny fraction of menu visits,
 // so they stay out of the homepage's initial payload (e2e/payload-budget ratchet).
 const ProfilePopup = lazyWithReload(() => import('./profile/ProfilePopup.jsx'), 'ProfilePopup');
@@ -144,6 +144,7 @@ import './Homepage.css';
 import './MobileMenu.css';
 import { reduceMotion } from '../lib/reduceMotion';
 import { preloadMode } from '../lib/modePreload';
+import { installNavPreload } from '../lib/screenPreload';
 
 // PHONE FIRST SCREEN (feat/mobile-first-screen). At or below this width the menu renders as
 // three full-width typographic rows instead of the card grid — see MobileMenu.jsx. This is a
@@ -428,6 +429,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   const [showProfile, setShowProfile] = useState(false);
   const [mainId, setMainId] = useState(null); // null = read from storage (mainFaceSrc); the popup reports a change
   const openProfile = useCallback(() => setShowProfile(true), []);
+  // a side screen (BOARD / SHOP / GEARS / STATS / CONTRACTS / PROFILE …) starts loading when its button is hovered, pressed or
+  // focused (lib/screenPreload.js, dec16): one delegated listener set for the whole menu, removed with it
+  useEffect(() => installNavPreload(), []);
   // T: unlock tutorials mount once the menu has settled (the arrival wipe) and the mount-time moments — a
   // rank-up waits on the network — have announced themselves; from there the queue orders them (H5)
   const [tutReady, setTutReady] = useState(false);
@@ -1596,7 +1600,11 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // TITLE row opens ALL TITLES. (The dailies took the profile's old spots: the right column + the icon cluster.)
   // nov2 (Andy: titles out → RANK LEAGUES): the plate names your board league (leagues.js), UNRANKED with no board place
   const myLeague = leagueOf(boardRank);
-  const titleName = myLeague ? myLeague.name : 'UNRANKED';
+  // dec16 first-paint sweep: a claimed player whose first rank answer hasn't come reads '…', never a false UNRANKED
+  const rankPending = !myLeague && LEADERBOARD_ENABLED && rankStatus() === 'pending';
+  const [, setRankTick] = useState(0); // a rank answer re-renders the plate ('…' → its league / UNRANKED)
+  useEffect(() => onRankAnswer(() => setRankTick((n) => n + 1)), []);
+  const titleName = myLeague ? myLeague.name : rankPending ? '…' : 'UNRANKED';
   // nov12 (Andy "have the profile button on menu design correspond with league ranking"): the plate wears its league's trim,
   // and the first menu after a PROMOTION powers its badge up once (a finite transform/opacity one-shot; never on a first look
   // or a drop). The last rank the plate showed is the one storage key it reads.
@@ -1637,7 +1645,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   }, []);
   const face = <img className="hp-profplate-face" src={mainFaceSrc(mainId)} alt="" aria-hidden="true" draggable="false" />;
   const rankPlate = (
-    <button type="button" className="menu-xp-rank hp-rankplate hp-profplate" data-league={myLeague ? myLeague.key : 'unranked'} onClick={openProfile} disabled={navigating} aria-label={`Open your profile — ${titleName}${myLeague ? ' league' : ''}`} data-nav="profile" data-testid="profile-plate">
+    <button type="button" className="menu-xp-rank hp-rankplate hp-profplate" data-league={myLeague ? myLeague.key : 'unranked'} onClick={openProfile} disabled={navigating} aria-label={`Open your profile — ${rankPending ? 'rank loading' : titleName}${myLeague ? ' league' : ''}`} data-nav="profile" data-testid="profile-plate">
       {/* oct26 AVATAR FRAMES: the round frame you wear goes round your face (none worn = the plain tile, as before) */}
       {avFrame
         ? <Suspense fallback={face}><AvatarFrame src={mainFaceSrc(mainId)} className="hp-profplate-face">{face}</AvatarFrame></Suspense>
@@ -1646,7 +1654,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         <span className={`hp-rankplate-k${heroNews ? ' is-new' : ''}`}>{heroNews ? 'NEW HERO!' : 'PROFILE'}</span>
         <span className="hp-rankplate-n" data-league={myLeague ? myLeague.key : 'unranked'}>
           {myLeague ? <img ref={plateLeagueRef} className="hp-plate-league" src={LEAGUE_ART[myLeague.key]} width="320" height="320" alt="" aria-hidden="true" draggable="false" /> : null}
-          {titleName}
+          {/* '…' holds UNRANKED's width (an invisible copy under it), so the XP bar beside the plate doesn't move when it lands */}
+          {rankPending ? <span className="hp-plate-wait"><span className="hp-plate-ghost" aria-hidden="true">UNRANKED</span><span className="hp-plate-dots">…</span></span> : titleName}
         </span>
       </span>
     </button>
@@ -1779,8 +1788,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             never a fixed orphan. Under 1200 / on a phone the "N OPEN" chip joins the footer links / the LV row instead. */}
         {roomsPanel && (
           <div className="hp-rooms">
-            {/* the grid slot is eager; the panel chunk loads on the first list reply (until then the slot is empty) */}
-            {roomsHeard && <Suspense fallback={null}><MenuRooms
+            {/* the grid slot is eager; the panel mounts once the socket is open and the list is asked for — until the first
+                reply it is the panel's own dimmed LOOKING FOR ROOMS block (dec16 first-paint sweep: it used to pop into a blank cell) */}
+            {(roomsHeard || wsStatus === 'open') && <Suspense fallback={null}><MenuRooms
               variant="panel"
               rooms={rooms}
               heard={roomsHeard}
