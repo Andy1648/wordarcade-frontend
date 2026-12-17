@@ -51,8 +51,11 @@ const PROBE = () => {
         const el = els[i];
         if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
         if (el.offsetWidth < 8 || el.offsetHeight < 8) continue;
-        // a pooled effect node waits at opacity 0 and is placed before it plays: a move nobody can see is not a jump
-        if (getComputedStyle(el).opacity === '0' || (el.parentElement && getComputedStyle(el.parentElement).opacity === '0')) continue;
+        // a pooled effect node waits at opacity 0 and is placed before it plays: a move nobody can see is not a jump.
+        // Any ANCESTOR at opacity 0 hides it too (a results section waiting for its entrance settles its rows unseen).
+        let unseen = false;
+        for (let a = el; a && a.nodeType === 1; a = a.parentElement) if (getComputedStyle(a).opacity === '0') { unseen = true; break; }
+        if (unseen) continue;
         // …and one mid-effect (its own or its parent's one-shot running) is the effect, not the page's layout
         const fx = (n) => n && n.getAnimations && n.getAnimations().some((a) => a.playState === 'running');
         if (fx(el) || fx(el.parentElement)) continue;
