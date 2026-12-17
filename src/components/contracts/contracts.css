@@ -63,7 +63,7 @@
 body:has(.game-stage--wb) .cxt-host { scale: 0.75; transform-origin: 100% 0; }
 @media (min-width: 1240px) { body:has(.game-stage--wb) .cxt-host { top: 122px; } }
 /* PC (dec12): the scaled card's small line (CONTRACT DONE · +30 / DAY 1) at 18 × 0.75 = 13.5px drawn (dec15: was 16 → 12px, under the 13px floor) */
-@media (min-width: 481px) and (max-width: 1499px) { body:has(.game-stage--wb) .cxt-head { font-size: var(--fs-k18); } }
+@media (max-width: 1499px) { body:has(.game-stage--wb) .cxt-head { font-size: var(--fs-k18); } } /* dec17: phones too (13 × 0.75 = 9.8px there) */
 @media (min-width: 1500px) { body:has(.game-stage--wb) .cxt-host { scale: none; } }
 @media (max-width: 480px) {
   .cxt-host { top: 64px; }
