@@ -659,6 +659,13 @@
   transform: skewX(-4deg) translate(2px, 2px);
   box-shadow: 1px 1px 0 #000;
 }
+/* a 44px target on a PC too (dec15 back/close sweep 2): the WB header chip was 32px tall at 1366 and 1093 (phones already
+   held 44). The label centres in the taller chip. */
+.game-leave-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+/* ...without growing the header: on a PC the chip's own box is 32px, so the extra 12px hangs 6px above and below it (negative
+   block margins) and the header row keeps its 32px line. Growing the row cost the Word Bomb board its ring size at 1280x720.
+   Phones (<=600) already laid out around a 44px chip; big screens (2200+) grow the chip past 44 on their own. */
+@media (min-width: 601px) and (max-width: 2199px) { .game-leave-btn { margin-block: -6px; } }
 
 /* Mute toggle + LEAVE sit side by side under the meta badges. */
 .game-header-actions {
@@ -2132,6 +2139,9 @@
    The ellipsis is the belt: Blitz's placeholder interpolates a CATEGORY NAME and so has no bounded
    length at all, and an overflow that reads as "…" is a truncation rather than a defect. */
 .game-input { text-overflow: ellipsis; }
+/* KEYBOARD AUDIT (dec14): the answer field had outline:none and no focus state of its own — the one control a keyboard
+   player lives in showed nothing when it took focus. A flat cyan border (no glow) while it has focus; CHECKING keeps its yellow. */
+.game-input:focus-visible:not(.cb-checking) { border-color: #2EFFE0; }
 /* 1024, not 430. The original breakpoint assumed the field only ever gets tight on a phone; then
    the board started giving width back to the receipt's gutter and the field at a 900px viewport
    came out 155px of inner box — against 165px of "WAIT YOUR TURN…" at --fs-panel. At 1024 the same
@@ -3464,7 +3474,7 @@
 }
 
 .cb-score-row.winner .cb-score-rank {
-  color: #fff;
+  color: #0d0618; /* dec14 contrast: white on the yellow winner row read 1.3:1 — dark ink is 16:1 */
 }
 
 .cb-score-name {
@@ -5557,8 +5567,15 @@ html[data-beat='true'] .cb-category-display {
   /* the row's own width (the combo box's, below) — the whole word shrinks into it, every letter the SAME size
      (Andy oct15 "make the text the same size") */
   --wbl-room: clamp(240px, calc(100vw - 260px), 620px);
-  /* the prompt's letter-spacing, in px (it does not scale with the font, so it is taken off the room first) */
-  --wbl-ls: 4px;
+  /* the gap between the prompt's letters (taken off the room first). It is a MARGIN on each letter (.wbl .g below), not
+     letter-spacing: the prompt sits in a skewX(-3deg) .game-combo inside a rotate(1deg) box, so each letter's on-screen
+     box is ~0.05em wider than its advance, and letter-spacing sits INSIDE that box - neighbours always overlapped by the
+     skew (3-4px at the 1920 board's 1.2x size: pc-fit-social "I" x "N", CI's sans fallback). A margin is outside it, and
+     0.06em clears the skew at any size. In the font-size calc below the em resolves against the parent (never smaller). */
+  --wbl-ls: max(4px, 0.06em);
+  letter-spacing: 0;
+  /* every letter is its own span: no kern pair pulls across span edges. wordEm.js sums unkerned advances. */
+  font-kerning: none;
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
@@ -5572,6 +5589,7 @@ html[data-beat='true'] .cb-category-display {
 }
 .wbl-side { color: #2EFFE0; }
 .wbl-combo { display: inline-block; }
+.wbl .g { margin-right: var(--wbl-ls); }
 /* plain inline letters (their boxes never overlap a neighbour's); only the letter POPPING needs a transform box */
 .wbl .g.lit { color: #FFE94A; }
 .wbl .g.keystrike { display: inline-block; animation: keystrike 190ms cubic-bezier(0.2, 0.85, 0.25, 1) both; }
@@ -5611,6 +5629,15 @@ html[data-beat='true'] .cb-category-display {
 .game-stage--wb .game-header-actions {
   min-width: 0;
   flex-shrink: 1;
+  /* dec15: a WATCHER's row carries SPECTATING + N WATCHING too; at 390 it ran LEAVE 18px off the window. The row
+     may wrap (right-aligned) instead; a player's row (cog + LEAVE) never needs to. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+.game-stage--wb .game-header-right {
+  min-width: 0;
+  max-width: 100%;
 }
 .game-stage--wb .game-title {
   min-width: 0;
@@ -6102,6 +6129,13 @@ html[data-beat='true'] .cb-category-display {
   text-transform: uppercase;
   color: #000;
 }
+/* the fonts did not all arrive (lib/shadeCheck.js, school filters): the same steps LayeredWord takes — the extrude steps
+   aside when Bungee fell back, and without Bungee Outline the black "keyline" is a SOLID fallback over the fragment the
+   player has to type, so the fill draws flat with its own black keyline instead */
+html[data-shade-off] .wb-belly-shade { display: none; }
+html[data-lw-flat] .wb-belly-outline,
+html[data-lw-flat] .wb-belly-inline { display: none; }
+html[data-lw-flat] .wb-belly-fill { -webkit-text-stroke: 0.06em #000; paint-order: stroke fill; }
 
 /* =====================  WORD BOMB - POSTERISED VALUE BAND  ==================
    The solo vocabulary, carried over: one off-axis band cutting the board, a violet facet
@@ -6756,8 +6790,10 @@ html[data-beat='true'] .wb-belly {
    bigger type has to fit in (an earlier tokens-only try wrapped THEIR TURN out of its 150px box).
    The ring's diameter cap scales in wbRingSize.js off the same --wb-k, so the bomb, the seats and
    every ring-derived length grow with it. Nothing here exists below 2200x1250 — every smaller
-   screen renders exactly as before. No CSS zoom (e2e/game-fill forbids ancestor zoom). */
-@media (min-width: 2200px) and (min-height: 1250px) {
+   screen renders exactly as before. No CSS zoom (e2e/game-fill forbids ancestor zoom).
+   dec14 (big-screens in-game): the block starts at 1800x1000 now, where type.css sets --wb-k 1.2 (1.45 from 2200x1250),
+   so a 1920x1080 board grows too. Laptops (and the 1920x743 short window) are untouched. */
+@media (min-width: 1800px) and (min-height: 1000px) {
   /* the board: the 1760px cap was the 1920 design; here it goes nearly edge to edge */
   .game-panel { max-width: min(96vw, calc(1860px * var(--wb-k, 1))); }
   .game-stage { max-width: min(96vw, calc(1760px * var(--wb-k, 1))); }
@@ -6860,6 +6896,10 @@ html[data-beat='true'] .wb-belly {
     padding: calc(8px * var(--wb-k, 1));
     gap: calc(6px * var(--wb-k, 1));
   }
+  /* the empty USED WORDS card's placeholder ("NONE YET — BE THE FIRST") is a caption, not a used word: at the body size
+     it wrapped to a second line the one-line strip cut off (big-screens.spec in-game, 8 players) */
+  .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
+  .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
 
   /* THE INPUT ROW + THE RECEIPT. Same gutter maths as the >=900px rule, scaled. */
   .game-input-row {
@@ -7413,6 +7453,13 @@ html[data-beat='true'] .wb-belly {
    left between the prompt and the input. Four columns take half the height of two; `bare` also drops the bomb and the side
    lists, which is all a landscape phone or an open keyboard has room for. */
 .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(var(--wb-cols, 4), minmax(0, 1fr)); }
+/* a 20-letter name (the cap, no space to break at) in Space Mono needs ~135px of plate at the 11px floor; the 582px ring of
+   the 1093x614 school laptop gave each of the four plates 127 (10.4px - CI's DejaVu fallback drew 10.5). The four-column
+   plate ring (sized between the two side lists, below) takes 2vw of each rail there: 626px, 138px a plate (11.3px). */
+@media (min-width: 701px) and (max-width: 1199px) {
+  /* ONLY with the plate ring: with 2-5 players the rails keep 16vw, the MATCH card's TURN name needs it (small-laptop-game wb2) */
+  .game-stage--wb[data-seats='wide']:has(.wb-ring-6up) { --wb-rail: clamp(104px, 14vw, 260px); }
+}
 .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(48px, calc((var(--wb-rowh) - 128px) / 1.15), 150px); }
 @media (max-width: 700px) {
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - 146px) / 1.15), 90px); }
@@ -7527,6 +7574,25 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 1700px) and (min-height: 950px) {
   .game-over-card.cb-over-card { zoom: 1.25; max-width: min(1300px, calc((100vw - 160px) / 1.25)); }
 }
+/* dec14 round 2 (Andy: fill the HEIGHT too): at 1920x1080 the 1.25x card was a short band (54% of the height); from
+   1800x1000 it reads 1.5x (an 8-player card still fits inside the window, e2e/big-screens) */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .game-over-card.cb-over-card { zoom: 1.5; max-width: min(1240px, calc((100vw - 160px) / 1.5)); }
+}
+/* HUGE SCREENS (dec14, Andy: space filled, bigger content): at 2560x1440 the 1.25x card used 60% of the width and its
+   verdict column broke GAME OVER mid-word (GAME OV / ER). The 2200x1250 tier (type.css) reads it 2x and wider, and the
+   verdict never breaks inside its word. */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  .game-over-card.cb-over-card { zoom: 2; max-width: min(1240px, calc((100vw - 200px) / 2)); }
+}
+@media (min-width: 1160px) {
+  .cb-over-card .cb-go-main .game-over-title { white-space: nowrap; }
+  /* ...and it sizes to its column: beside an 8-player board the column narrows, and the one-line title ran off the card's
+     left edge (the column is the size container; GAME OVER is ~7 Bungee widths) */
+  .cb-over-card .cb-go-main { container-type: inline-size; }
+  .cb-over-card .cb-go-main .game-over-title,
+  .cb-over-card .cb-go-main .game-over-title.win { font-size: min(var(--fs-h1), 13cqi); }
+}
 /* The verdict column (dec12 nit): beside an 8-row scoreboard it was ~250px of empty card under YOU WIN!. It now fills
    its column: the column stretches to the row's height, centres its content, and the mascot grows into the room. The
    awards strip goes two-up with THINK ALIKE (a two-name award) on a full-width line, so it stops wrapping to 4 lines. */
@@ -7552,13 +7618,22 @@ html[data-beat='true'] .wb-belly {
    off the stage and onto SKIP (word-landing). */
 .wb-typing { display: contents; }
 @media (min-width: 900px) {
-  .game-stage--wb .wb-typing { display: block; position: relative; }
+  .game-stage--wb .wb-typing {
+    display: block; position: relative;
+    /* the typing row's own width (its max-width rule, against this same box) - the reject line finds the field's left edge from it */
+    --wb-row-w: min(calc(760px * var(--wb-k, 1)), calc(100% - 2 * (var(--wb-receipt-w) + var(--wb-receipt-gap))));
+  }
   .game-stage--wb .game-toast.rejected,
   .game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected {
-    position: absolute; left: 50%; right: auto; bottom: calc(100% + 10px); margin: 0; z-index: 4;
-    width: max-content; max-width: min(760px, 100%);
-    padding: 10px 28px;
-    transform: translateX(-50%) rotate(-1deg);
+    /* dec14 (main red: 8 seats at 1024-1366 leave ~11px between the last seat row and the field, so a line ABOVE the field sat
+       on two seat names; IN the field it sat on the typing box): the line sits in the row's LEFT GUTTER - the room the row's
+       max-width keeps each side for the payout receipt, which docks RIGHT - its right edge 10px off the field, centred on the row,
+       as wide as the gutter (it wraps to two lines). Off the seats, off the box, off SEND / SKIP. One absolutely placed element:
+       showing it changes no layout and restyles nothing else (wb-accept-restyle). */
+    position: absolute; left: auto; right: calc(50% + var(--wb-row-w) / 2 + 10px); top: 50%; bottom: auto; margin: 0; z-index: 4;
+    box-sizing: border-box; width: max-content; max-width: calc(50% - var(--wb-row-w) / 2 - 14px);
+    padding: 6px 10px; line-height: 1.15; text-align: center; text-wrap: balance; pointer-events: none;
+    transform: translateY(-50%) rotate(-1deg);
   }
 }
 
@@ -7619,9 +7694,237 @@ html[data-beat='true'] .wb-belly {
   .cb-over-card .cb-scoreboard { margin-bottom: 0; }
 }
 
+
+/* SEAT NAMES ON A 2-4 SEAT RING PRINT AT 13px (dec14). The caps above (112px, the arc, the radial room to the bomb) were
+   written for a crowded ring; on 2-4 seats they drew a 16-letter name at 6.6-10.6px and the 20-letter cap at 5.9-8.5px,
+   even on a 1920 board. A 2-4 seat ring has the room - it was in the wrong place. Each seat is told where (the JSX's
+   wbFewSeatClass, from its angle; four seats now sit on the diagonals): */
+/* no tracking (20 letters = 143px at 13px, not 172) and a line box that hugs the letters (1.1, not ~1.35): every band
+   below is measured in name lines */
+.wb-ring.wb-ring-few .wb-seat .game-player-name-text { letter-spacing: 0; line-height: 1.1; }
+.wb-ring.wb-ring-few .wb-seat :is(.player-status, .player-typing) { margin: 0; } /* its own 3px top margin was the 3px it ran into the input by */
+/* a seat on the vertical axis (12 / 6 o'clock): nothing beside its name but air */
+.wb-ring.wb-ring-few .wb-seat--axis .game-player-name-text { max-width: min(176px, var(--wb-size, 320px)); }
+/* THE PAIR (3 / 9 o'clock): the right seat lifts its name past the bomb's top, the left seat drops its past the bomb's
+   foot, each running INWARD from its own outer edge, over / under the bomb */
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-name-text {
+  transform: none;
+  max-width: min(176px, calc(var(--wb-r) * 2 - var(--wb-seat-w) * 0.5));
+}
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-name-text {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: calc(50% + var(--wb-bomb-w) * 0.72 + 2px);
+  text-align: right;
+}
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-name-text {
+  right: auto;
+  left: 0;
+  bottom: auto;
+  top: calc(50% + var(--wb-bomb-w) * 0.72 + 2px);
+}
+/* TWO SEATS SHARING A HALF (the lower pair of three; the upper and lower pairs of four): each name runs inward from its
+   seat's OUTER edge, across the whole span (outer edge to outer edge). When the two names together are wider than that
+   span (--pair-ch letters at ~0.62em each), the right seat's name drops ONE ROW further out - a step, not a slide: the
+   clamp() is 0 or the full row. A lower seat's live status line steps out past the names; an upper seat's keeps hugging
+   its avatar from below (the top-seat rule above: the prompt is right above the names). */
+.wb-ring.wb-ring-few .wb-seat {
+  --nm-off: var(--wb-name-gap);
+  --st-off: calc(var(--wb-name-gap) + var(--wb-name-h));
+}
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r) {
+  --wb-span: calc(2 * var(--wb-r) * var(--wb-dx, 0.8) + var(--wb-seat-w));
+  --wb-stack: clamp(0px, (var(--pair-ch, 0) * var(--fs-label, 13px) * 0.62 + 12px - var(--wb-span)) * 1000, calc(var(--wb-name-h) + var(--wb-seat-h) * 0.12));
+  --st-off: calc(var(--wb-name-gap) + var(--wb-name-h) + var(--wb-stack));
+}
+.wb-ring.wb-ring-few .wb-seat--row2 { --nm-off: calc(var(--wb-name-gap) + var(--wb-stack)); }
+/* on MY turn my upper seat's YOUR TURN flag takes my name's row, and the flag is taller than a name: the stacked name
+   above it steps up the difference (only when stacked: --wb-stack is 0 otherwise) */
+.wb-ring.wb-ring-few:has(.wb-seat--run-l.wb-seat--name-out-up > .game-your-turn) .wb-seat--row2.wb-seat--name-out-up { --nm-off: calc(var(--wb-name-gap) + var(--wb-stack) * 1.5); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r) .game-player-name-text {
+  transform: none;
+  max-width: min(176px, var(--wb-span));
+}
+.wb-ring.wb-ring-few .wb-seat--run-l .game-player-name-text { left: 0; right: auto; text-align: left; }
+.wb-ring.wb-ring-few .wb-seat--run-r .game-player-name-text { left: auto; right: 0; text-align: right; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis):not(.wb-seat--name-out-up) .game-player-name-text { top: calc(100% + var(--nm-off)); bottom: auto; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis).wb-seat--name-out-up .game-player-name-text { top: auto; bottom: calc(100% + var(--wb-char-up) + var(--nm-off)); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r):not(.wb-seat--name-out-up) :is(.player-status, .player-typing) { top: calc(100% + var(--st-off)); bottom: auto; }
+/* THE SEAT ON THE CLOCK is drawn at 1.3x round its centre (turn ownership; the pointer is fitted to exactly that), and its
+   labels used to grow and slide out with it: on a 2-4 seat ring that put its name on the next row and its THEIR TURN line
+   into the input. Its labels are drawn at 1x, the same distance out from its (bigger) avatar as everyone else's: the
+   offset divided back by 1.3, the label scaled back by 1/1.3 from the edge it hangs on. */
+.wb-ring.wb-ring-few .game-player-card.current :is(.game-player-name-text, .player-status, .player-typing) { scale: 0.7692; transform-origin: 0 0; }
+.wb-ring.wb-ring-few .wb-seat--name-out-up .game-player-card.current .game-player-name-text { transform-origin: 0 100%; }
+.wb-ring.wb-ring-few .wb-seat--run-r:not(.wb-seat--name-out-up) .game-player-card.current .game-player-name-text { transform-origin: 100% 0; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-r.wb-seat--name-out-up, .wb-seat--side-r) .game-player-card.current .game-player-name-text { transform-origin: 100% 100%; }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis):not(.wb-seat--name-out-up) .game-player-card.current .game-player-name-text { top: calc(100% + var(--nm-off) / 1.3); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r, .wb-seat--axis).wb-seat--name-out-up .game-player-card.current .game-player-name-text { bottom: calc(100% + var(--wb-char-up) + var(--nm-off) / 1.3); }
+.wb-ring.wb-ring-few :is(.wb-seat--run-l, .wb-seat--run-r):not(.wb-seat--name-out-up) .game-player-card.current :is(.player-status, .player-typing) { top: calc(100% + var(--st-off) / 1.3); }
+.wb-ring.wb-ring-few .wb-seat--side-r .game-player-card.current .game-player-name-text { bottom: calc(50% + (var(--wb-bomb-w) * 0.72 + 2px) / 1.3); }
+.wb-ring.wb-ring-few .wb-seat--side-l .game-player-card.current .game-player-name-text { top: calc(50% + (var(--wb-bomb-w) * 0.72 + 2px) / 1.3); }
+/* THE TOP SEAT sits right under the prompt: its name hangs on the art's reserved overhang with no extra gap (the overhang is
+   already generous - the art fills ~0.2 of a seat, the reserve is 0.36), and on the clock the 1.3x art's reserve is taken at
+   0.7 (still clear of the art) - so the bigger avatar does not lift its name into the fragment's line (1920x1080: 6px) */
+.wb-ring.wb-ring-few .wb-seat--axis.wb-seat--name-out-up { --nm-off: 0px; }
+.wb-ring.wb-ring-few .wb-seat--axis.wb-seat--name-out-up .game-player-card.current .game-player-name-text { bottom: calc(100% + var(--wb-char-up) * 0.7); }
+/* the 6 o'clock seat (4 seats) sits right over the input: its name hugs its foot and its live status line hugs the name,
+   both drawn at 1x on the clock - not 1.3x into the input (1280x720 / 1366x768: 3px) */
+.wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) { --nm-off: 4px; --st-off: calc(4.5px + var(--fs-label, 13px) * 1.1); }
+.wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) .game-player-card.current :is(.player-status, .player-typing) { top: calc(100% + var(--st-off) / 1.3); }
+/* FOUR SEATS ON A SMALL RING: the band between the bomb and the 12 / 6 o'clock seat is where a side seat's name runs, and
+   when that seat is ON THE CLOCK its 1.3x avatar fills the band (a 228px ring, 1093x614: 6px left). The side name then
+   stops short of that avatar instead of running over it (FitText takes it down to fit, ~9px for 16 letters) - a step that
+   only engages on a ring under 250px (the 0-or-1 clamp); every bigger ring keeps the full width. */
+.wb-ring.wb-ring-few {
+  --wb-band-short: clamp(0px, (250px - var(--wb-size, 320px)) * 1000, 1px);
+}
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
+  max-width: max(calc(var(--wb-r) - var(--wb-seat-w) * 0.15 - 4px), calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000));
+}
+
 /* the TURN name (dec14): a 20-letter name needs ~220px at full size and the value got 70-110px beside its key on a
    laptop rail (FitText drew it at 8-9px). The row is ALWAYS two lines, TURN over the name, so the name scales into
    the whole row (min 0.6 = the seat names' 11px floor) and the card is the same height at every width: wbRailFit
    measures it once, and a layout that stacked only on a narrow card clipped MODE when the rail narrowed later */
 .wb-status-row--turn { flex-wrap: wrap; row-gap: 0; padding-inline: 3px; } /* 1024x768: 20 letters need every px for 11px */
 .wb-status-row--turn > .wb-status-turn.fit-box { flex: 1 1 100%; text-align: right; text-overflow: clip; letter-spacing: -0.04em; }
+
+/* LAPTOP FILL (dec14): the BLITZ results were a short band across the window (50-51% of the height at 1366x768 /
+   1536x864); the card reads 1.3x there and keeps inside the window's width. */
+@media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
+  /* 1.3, not 1.35: since main's round-2 compact rows an 8-player card at 1.35 rose ~5px past the top of 1366x768 */
+  .game-over-card.cb-over-card { zoom: 1.3; max-width: min(1300px, calc((100vw - 96px) / 1.3)); }
+  /* with the PROGRESS PARADE on it (quest rows) the card is ~740px at 1x - 1.3x ran it off both edges of 1366x768
+     (results-parade), so a card carrying the parade stays 1x here */
+  .game-over-card.cb-over-card:has(.rp-row) { zoom: 1; }
+  /* the empty USED WORDS placeholder is a caption: at the body size it wrapped to a line its one-line strip cut off (the
+     same fix as the 1800+ --wb-k block) */
+  .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
+  .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
+}
+/* a taller laptop (1536x864): 1.3 left a 2-player card at ~59% of the height; 1.36 fills 60%+ and an 8-player card
+   (<= 590px at 1x, sized for 1366x768) still stands inside 864 */
+@media (min-width: 1340px) and (min-height: 840px) and (max-width: 1699px) {
+  .game-over-card.cb-over-card:not(:has(.rp-row)) { zoom: 1.36; max-width: min(1300px, calc((100vw - 96px) / 1.36)); }
+}
+
+/* CHROMEBOOK FILL (dec15): the laptop tier's caption-size placeholder for the empty USED WORDS card, down to 1000px wide -
+   at the body size "NONE YET — BE THE FIRST" wrapped and the 8-player rail cut its second line (1280x720 / 1093x614). */
+@media (min-width: 1000px) and (max-width: 1339px) {
+  .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
+  .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
+}
+
+/* CHROMEBOOK FILL (dec15): an EMPTY live feed in a short rail (8 players at 1093x614: ~75px) printed LIVE FEED and then lost
+   NO WORDS YET under its bottom edge and the fade mask. The empty line is the only row, so it is never faded; on a short
+   window (the rail is one plate row tall) it is dropped - an empty LIVE FEED card says the same thing. */
+.game-stage--wb .wb-rail .kill-feed-list:has(> .kill-feed-empty) { -webkit-mask-image: none; mask-image: none; }
+@media (min-width: 701px) and (max-height: 700px) {
+  .game-stage--wb .wb-rail .kill-feed-empty { display: none; }
+}
+
+/* NAMES NEVER UNDER 13px (dec16). On the ring, where a name has less room than its letters it WRAPS to a second line at
+   full size; FitText only shrinks text wider than its box, and wrapped text never is. (Plates never wrap - seat-names-fit,
+   nov9: a name is one line, never broken mid-word - so a plate gives its name more of its own width instead, below.)
+   - four seats on a ring under 250px with the 12 / 6 o'clock seat on the clock: the strip beside the bomb is ~35px
+     there (the 1.3x avatar fills it) and the side name drew at ~10px. In that state it leaves the strip and hangs off
+     its OWN avatar instead (the right seat's under it, the left seat's over it - the clear side, away from the seat on
+     the clock), up to 0.9 of the ring's radius wide, two lines at most. */
+/* --wb-band-short is 0px on a 250px+ ring and 1px under it: `x - (1px - band) * 1e5` is x on the short ring and far below
+   anything otherwise, so each max() below picks the short-ring value only there (902's step trick, the other way round) */
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
+  --wb-off: calc((1px - var(--wb-band-short)) * 100000);
+  /* a wrapping absolute box shrinks to its containing block (the ~60px card): size it to the name, capped below */
+  width: max-content;
+  max-width: max(calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000), min(calc(var(--wb-r) * 0.9), 176px));
+}
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text .fit-in,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text .fit-in {
+  display: block; white-space: normal; overflow-wrap: anywhere;
+}
+/* the right seat's name rides over its own head (the top-right quarter is clear while the 12 o'clock seat is on the clock) */
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text {
+  bottom: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-char-up) + 2px - var(--wb-off)));
+}
+/* the left seat's name hangs under its own feet (the bottom-left quarter is clear while the 6 o'clock seat is on the clock) */
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
+  top: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-name-gap) - var(--wb-off)));
+}
+
+/* BIG-SCREEN TIER x FOUR SEATS (dec16): at 1800x1000+ the seat card (895's tier) stands ~5px past the seat box the 6 o'clock
+   name hangs from, so the name's 4px gap put it 1px into its own avatar (1920x1080, wb-text-overlap ring names) */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .wb-ring.wb-ring-few .wb-seat--axis:not(.wb-seat--name-out-up) { --nm-off: 9px; --st-off: calc(9.5px + var(--fs-label, 13px) * 1.1); }
+}
+
+/* PLATE NAMES (dec16): a 4-column plate on a short laptop board (1093x614) is ~141px and its 8px side padding left the name
+   117px - a 16-letter persona scaled to 12.2px. 3px a side gives it 127px: 16 letters print at 13px, on one line. */
+@media (min-width: 701px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card,
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char { padding-left: 3px; padding-right: 3px; }
+}
+
+/* HUGE SCREENS + THE IN-GAME TYPE TIER (dec16): from 2200x1250 the in-game boards' type tier (--wb-k 1.45, big-screens in-game)
+   already enlarges the BLITZ results card's text, so main's 2x zoom on top ran an 8-player card ~62px past the top of
+   2560x1440. 1.75 keeps it inside the window and still spans ~85% of the width. */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  .game-over-card.cb-over-card { zoom: 1.8; max-width: min(1240px, calc((100vw - 200px) / 1.8)); }
+}
+
+/* ===== CATEGORY BLITZ FILLS THE PC WINDOW (dec16: "answer chips and race list are tiny … big empty space") =====
+   At 1093–1366 the round sat in a ~580px frame with ~95px of nothing above and below, so the rail was short and the chip
+   shrink ladder dropped to 13px by 25 answers. The stage now takes the window's height (the rail with it: its height is
+   the main column's), the main column spreads its blocks over that height, and the chips step down in finer sizes
+   (GameScreen data-fit 0..5) so they stop at the biggest size that fits. Static layout; nothing animates. */
+@media (min-width: 900px) {
+  .game-wrap:has(> .game-stage--blitz .cb-round) {
+    --wrap-pad-y: clamp(8px, 1.8vh, 22px);
+    padding-top: 62px; /* the fixed +N WINS pill (top right, ~50px tall) stays clear of ROUND / LEAVE */
+    height: var(--vvh, 100dvh); min-height: 0; box-sizing: border-box; display: flex; flex-direction: column;
+  }
+  .game-wrap:has(> .game-stage--blitz .cb-round) > .game-stage--blitz { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; box-sizing: border-box; }
+  .game-stage--blitz:has(.cb-round) .cb-round { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .game-stage--blitz .cb-round .cb-round-main { justify-content: space-evenly; }
+  /* finer chip steps between body size and the 13px floor */
+  .cb-round .cb-answers-list[data-fit='2'] { gap: 5px; }
+  .cb-round .cb-answers-list[data-fit='2'] .cb-answer-chip { font-size: calc(var(--fs-label) * 1.23); /* 16px */ padding: 2px 7px; box-shadow: 2px 2px 0 #000; border-width: 2px; }
+  .cb-round .cb-answers-list[data-fit='3'] { gap: 5px; overflow: hidden; }
+  .cb-round .cb-answers-list[data-fit='3'] .cb-answer-chip { font-size: calc(var(--fs-label) * 1.154); /* 15px */ padding: 2px 6px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.03em; }
+  .cb-round .cb-answers-list[data-fit='4'] { gap: 4px; }
+  .cb-round .cb-answers-list[data-fit='4'] .cb-answer-chip { font-size: calc(var(--fs-label) * 1.077); /* 14px */ padding: 1px 6px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
+  .cb-round .cb-answers-list[data-fit='5'] { gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .cb-round .cb-answers-list[data-fit='5']::-webkit-scrollbar { display: none; }
+  .cb-round .cb-answers-list[data-fit='5'] .cb-answer-chip { font-size: var(--fs-label); padding: 1px 5px; box-shadow: 2px 2px 0 #000; border-width: 2px; letter-spacing: 0.02em; }
+  /* a wider rail (was 1.7fr : 1fr): the category card keeps its size, the chips get more per row */
+  .game-stage--blitz .cb-round { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); }
+  /* the running count scales with the window's height (it was a fixed h1 that cost short screens a chip row) */
+  .cb-round .cb-answers-count { font-size: min(var(--fs-h1), 7vh); }
+  .cb-round .cb-answers-head { margin-bottom: min(10px, 1.2vh); }
+  /* THE RACE: 15px+ names, taller rows (a full lobby too) */
+  .cb-round-side .rj-list { --rh: 36px; --rg: 6px; }
+  .cb-round-side .rj-list.is-full { --rh: clamp(26px, 4vh, 32px); --rg: clamp(3px, 0.6vh, 6px); }
+  .cb-round-side .rj-name, .cb-round-side .rj-rank { font-size: calc(var(--fs-label) * 1.154); /* 15px */ }
+  .cb-round-side .rj-count { font-size: var(--fs-body); }
+  .cb-round-side .rj-row { grid-template-columns: 24px minmax(0, 10em) minmax(36px, 1fr) 2.6em; }
+}
+
+/* dec16 (#932 follow-up): space-evenly also opened a gap BETWEEN the reject and the field (1920x1080: the refused line sat
+   ~100px above it — e2e/reject-place-pc). The spread is auto margins instead: free space goes ABOVE each block, never between
+   the reject and the field it belongs to. The field keeps its slot (44px, 32px short) with or without a reject, so it never
+   jumps when one lands. */
+@media (min-width: 900px) {
+  .game-stage--blitz .cb-round .cb-round-main { justify-content: flex-start; }
+  .game-stage--blitz .cb-round .cb-round-main > * { margin-top: auto; }
+  .game-stage--blitz .cb-round .cb-round-main > .game-input-row { margin-top: 44px; margin-bottom: auto; }
+  .game-stage--blitz .cb-round .cb-round-main > .game-toast { margin-top: auto; }
+  .game-stage--blitz .cb-round .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}
+@media (min-width: 900px) and (max-height: 650px) {
+  .game-stage--blitz .cb-round .cb-round-main > .game-input-row { margin-top: 32px; }
+  .game-stage--blitz .cb-round .cb-round-main:has(> .game-toast) > .game-input-row { margin-top: 0; }
+}

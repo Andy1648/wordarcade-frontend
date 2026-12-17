@@ -297,3 +297,9 @@
   .lobby-connection-status { grid-area: status; }
   .lobby-continue-btn { grid-area: cont; }
 }
+
+/* LAPTOP FILL (dec14): the name / join box was a 600px column (44-46% of a 1366 / 1536 window); useFitZoom then grows it
+   to the height. A wider box keeps the same rows, so it reads as one panel across the screen, not a strip. */
+@media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
+  .lobby-box { max-width: min(62vw, 860px); }
+}

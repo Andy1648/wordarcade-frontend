@@ -131,7 +131,7 @@ function N({ to, at, ms = T.count, prefix = '', className = '' }) {
  * @param {React.ReactNode} p.extras  rebirth-ready, claim prompt, near miss, try-a-mode
  * @param {boolean} p.parade        the PROGRESS PARADE after the tally (quests / contract / league + the nudge)
  */
-export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, seatHeroes = null, parade = true }) {
+export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, seatHeroes = null, parade = true, cornerSlot = null }) {
   const local = useRef(null);
   const root = cardRef || local;
   // ONE drawing (the mockup's 1366×657 sheet) scaled by --rs-k to the window; a phone gets its own stack.
@@ -350,6 +350,9 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
             <GemIcon size={44} className="rs2-wallet-gem" />
             <span className="rs2-wallet-n">{formatShort(gemsBal)}</span>
           </div>
+          {/* THE CORNER CLUSTER (dec14): the card covers the whole board, so the board header's sound cog sat UNDER the gems
+              wallet - unreachable, a cog-shaped edge peeking out. The game hands it here: it is the cluster's last item. */}
+          {cornerSlot ? <div className="rs2-corner">{cornerSlot}</div> : null}
         </div>
       </div>
       <GainLayer ref={gainRef} icon="wins" className="rs2-gains" target={() => winsWalletRef.current && winsWalletRef.current.querySelector('.rs2-wallet-gem')} />

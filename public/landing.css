@@ -117,7 +117,7 @@ body {
 .lp-badge {
   display: inline-block;
   font-family: 'Bungee', cursive;
-  font-size: 12px;
+  font-size: 13px; /* dec16: the 13px floor (was 12) */
   letter-spacing: 2px;
   color: var(--acc, #FF2EC4);
   background: #000;
