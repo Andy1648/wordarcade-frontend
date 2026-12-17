@@ -3,6 +3,8 @@
 // box until the file lands; one capture-phase listener then marks them, and art that really had to travel fades in.
 //   - data-art="in"   the art is here: the plate is gone
 //   - data-art="fail" it would not load: the plate stays, no broken-image icon
+//   - data-art="gone" any OTHER image that would not load (dec16 school-filter sweep: a blocked art host left the
+//     browser's broken-image glyph on every icon, gem and coin): it steps aside, and comes back if its src later loads
 // Nothing is wrapped and no component changes. No timers run, no layout is read, and a cached file (under
 // FADE_MIN_MS on the network) simply appears: no flash, no fade. The fade is one finite opacity one-shot.
 import { reduceMotion } from './reduceMotion.js';
@@ -21,6 +23,7 @@ export function networkMs(entries) {
 
 function onLoad(ev) {
   const el = ev.target;
+  if (el && el.getAttribute && el.getAttribute('data-art') === 'gone') el.removeAttribute('data-art');
   if (!el || el.tagName !== 'IMG') return;
   if (!el.matches(ART_SLOTS) && !el.matches(FADE_ONLY)) return;
   el.setAttribute('data-art', 'in');
@@ -31,8 +34,11 @@ function onLoad(ev) {
 
 function onError(ev) {
   const el = ev.target;
-  if (!el || el.tagName !== 'IMG' || !el.matches(ART_SLOTS)) return;
-  el.setAttribute('data-art', 'fail');
+  if (!el) return;
+  // the menu's kit icons, gems and coins are SVG <image>s (lowercase tagName): they go the same way
+  if (el.tagName === 'image') { el.setAttribute('data-art', 'gone'); return; }
+  if (el.tagName !== 'IMG') return;
+  el.setAttribute('data-art', el.matches(ART_SLOTS) ? 'fail' : 'gone');
 }
 
 export function installArtLoad() {
