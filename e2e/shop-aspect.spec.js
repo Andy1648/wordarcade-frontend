@@ -57,6 +57,14 @@ const measure = (page) => page.evaluate(async () => {
       if (m) viewBox[src] = Number(m[1]) / Number(m[2]);
     } catch { /* measured by its natural size */ }
   }
+  // a SRCSET image's naturalWidth / Height are density-corrected to the size it is drawn at, then rounded to whole pixels
+  // (a 640w candidate drawn 39px wide reports 39x18 = 2.167 for 2.09 art): its real ratio is the chosen FILE's pixel size
+  const fileRatio = {};
+  for (const src of new Set([...document.querySelectorAll('.sp2 img[srcset], .pf img[srcset]')].map((i) => i.currentSrc).filter(Boolean))) {
+    const probe = new Image();
+    probe.src = src;
+    try { await probe.decode(); fileRatio[src] = probe.naturalWidth / probe.naturalHeight; } catch { /* measured by its natural size */ }
+  }
   return [...document.querySelectorAll('.sp2 img, .pf img')].flatMap((img) => {
     const cs = getComputedStyle(img);
     const w = parseFloat(cs.width);
@@ -64,7 +72,7 @@ const measure = (page) => page.evaluate(async () => {
     if (!(w >= 2 && h >= 2) || cs.display === 'none' || !img.naturalWidth) return [];
     if (img.classList.contains('mc-sheen-band')) return []; // a gear card's light SWEEP: a shapeless glare strip, drawn to the card on purpose
     const src = img.getAttribute('src');
-    const natural = viewBox[src] || img.naturalWidth / img.naturalHeight;
+    const natural = viewBox[src] || fileRatio[img.currentSrc] || img.naturalWidth / img.naturalHeight;
     const drawn = cs.objectFit === 'fill' ? w / h : natural;
     return [{ src, cls: img.className, fit: cs.objectFit, w: +w.toFixed(1), h: +h.toFixed(1), natural: +natural.toFixed(3), drawn: +drawn.toFixed(3) }];
   });

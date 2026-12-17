@@ -14,7 +14,7 @@
 // tag are pooled (one node each, replayed — never a node per event); will-change is set only while
 // an animation plays and cleared on finish; nothing reads layout. Reduced motion: the slam is an
 // opacity-only label and there is no flash; the CSS one-shots resolve instantly.
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { screenFlash, tierStinger, levelChime } from '../juice';
 import { reduced } from '../juice/settings';
 import { LADDER, SLAM_MS, SLAM_TOTAL_MS, tierCrossed, slamLabel } from '../juice/ladder';
@@ -99,7 +99,7 @@ const TAG_FRAMES = [
  * @param {boolean} outranked  a higher-priority effect owns this word -> say the tier as a tag
  * @param {boolean} flash      fire the tier-up screen flash (default true)
  */
-export function TierSlam({ count = 0, outranked = false, flash = true }) {
+export const TierSlam = memo(function TierSlam({ count = 0, outranked = false, flash = true }) {
   const slamRef = useRef(null);
   const tagRef = useRef(null);
   const prevRef = useRef(count);
@@ -154,7 +154,7 @@ export function TierSlam({ count = 0, outranked = false, flash = true }) {
       <div ref={tagRef} className="fx-tags tier-slam-tag" aria-hidden="true" />
     </>
   );
-}
+});
 
 /** Word Bomb / Blitz LUCKY ×N: a finite gold ring + stamp. Re-key per lucky word to replay. `mult` is the
  *  lucky factor bankWordWins paid (a BOOST sub-factor in WB + Blitz). */
@@ -187,7 +187,7 @@ export function SlotTags({ labels }) {
  * crossed a level) and punches a small "LV n" chip — LIGHT, the full celebration waits for the
  * menu. Renders nothing until a level is crossed while it is mounted; unmounts after its one-shot.
  */
-export function LevelUpChip({ variant = '' }) {
+export const LevelUpChip = memo(function LevelUpChip({ variant = '' }) {
   const [lv, setLv] = useState(null); // { level, key }
   // The numeral TICKS through every level a multi-level word crossed (lib/barPlan: ~100 ms a level,
   // compressed to ≤ ~1 s, chunked past 30) — not a jump to the final number. A word mid-tick re-plans
@@ -226,4 +226,4 @@ export function LevelUpChip({ variant = '' }) {
       LV {formatNum(Number.isFinite(shown) ? shown : lv.level)} ↑
     </span>
   );
-}
+});
