@@ -47,7 +47,9 @@ import {
   revealCardW, REEL_LEN, LAND_AT, BURST_POOL, DIM_CELLS, RAYS_MS, spinMs, easePow, spinFrom, reelPos, timeAt, tickTimes,
   tierIndex, revealKind, dimFor, hasLight, burstCount, shakePx, shakeFrames, burstVectors, NEAR_MISS_TICKS, FLASH_TIERS, WASH_TIERS,
   KEEP_HOLD_MS, CHARGE_MS, CHARGE_SHAKE_AT, OVERHOLD_MS, CHARGE_RATTLE, tellFor, tellFrames,
+  HOLD_FROM, HOLD_LOOP, HOLD_CAP_MS, loopStrip, artOrder, launchSpeed,
 } from './reelPlan.js';
+import { gearArtIsReady, gearArtReady, gearArtWarm, onGearArt } from '../MarkBadge';
 
 const CELLS = Array.from({ length: REEL_LEN }, (_, i) => i);
 const PARTS = Array.from({ length: BURST_POOL }, (_, i) => i);
@@ -123,7 +125,7 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   const nodes = useRef({});
   const anims = useRef([]);
   const timers = useRef([]);
-  const phase = useRef('idle'); // idle | spin (rAF) | landed (land effects) | cut (a DIM / FULL reveal is up) | done
+  const phase = useRef('idle'); // idle | hold (art on the wire) | spin | landed (land effects) | cut (a DIM / FULL reveal is up) | done
   const cbs = useRef({});
   cbs.current = { onLand, onDone, auto };
   const [cut, setCut] = useState(null); // { res, kind: 'dim' | 'full', seq } — the reveal that is up
@@ -154,6 +156,25 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   const poolFull = poolR >= REEL_LEN;
   const fullPool = poolFull || spin != null;
   const inPool = (i) => fullPool || Math.abs(i - LAND_AT) <= poolR;
+  // ART ON DEMAND (dec16): at rest only the cells in the window draw their painted glyph. Spinning, a cell draws its art
+  // only once that art is DECODED (a flat token stands in until then), so a glyph never pops in half-loaded and the
+  // fetch order is the reel's own (artOrder: the cells it slows over first), not the DOM's
+  const artOn = (i) => {
+    if (spin == null) return Math.abs(i - LAND_AT) <= VISIBLE_CELLS;
+    const id = strip ? strip[i] : null;
+    return !id || gearArtIsReady([id]);
+  };
+  // a decode during a spin swaps that cell's token for its art: one re-render a frame at most (MarkCard is memo'd, so
+  // only the cells whose art arrived redraw)
+  const [, setArtGen] = useState(0);
+  const spinning = spin != null;
+  useEffect(() => {
+    if (!spinning) return undefined;
+    let raf = 0;
+    const off = onGearArt(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; setArtGen((g) => g + 1); }); });
+    return () => { off(); if (raf) cancelAnimationFrame(raf); };
+  }, [spinning]);
+  const holdSkip = useRef(false); // a tap during the hold: land as soon as the landing art is in
   const reg = (name) => (el) => { if (el) nodes.current[name] = el; };
 
   const anim = (el, frames, opts) => {
@@ -368,7 +389,9 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     setAtRest(false);
     setCut((c) => (c ? { ...c, res: null } : c));
     shade(0);
-    const { result: res, mode, strip } = spin;
+    const { result: res, mode } = spin;
+    const strip = loopStrip(spin.strip);
+    holdSkip.current = false;
     const rest = mode === 'none' ? 0 : spin.rest || 0;
     const n = nodes.current;
     if (n.dim) n.dim.style.opacity = '0';
@@ -379,9 +402,10 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     }
     const dur = spinMs(res.tier, mode);
     const pow = easePow(res.tier, mode);
-    const from = spinFrom(mode);
     const goal = LAND_AT + rest;
     const ranks = strip.map((id) => tierIndex(markOf(id).tier));
+    const seq = spin.seq;
+    const play = (from) => {
     phase.current = 'spin';
     // THE SPIN IS A COMPOSITOR ANIMATION: the easing curve (reelPos) sampled into SPIN_KEYS linear keyframes on the
     // track's transform — no per-frame main-thread work at all (an rAF loop restyled the track every frame, which on
@@ -417,7 +441,6 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
       // the last few crossings are the "will it tip over" crawl: the pointer kicks on each one
       if (i >= ticks.length - NEAR_MISS_TICKS) anim(n.ptr, KICK, { duration: 110, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'none' });
     }, t));
-    const seq = spin.seq;
     const run = anim(n.track, keys, { duration: dur, easing: 'linear', fill: 'none' });
     const done = () => {
       if (phase.current !== 'spin' || !spin || spin.seq !== seq) return;
@@ -425,6 +448,36 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     };
     if (run) run.finished.then(done, () => { /* cancelled: a tap / leaving already landed it */ });
     else later(done, dur);
+    };
+    // THE HOLD (reelPlan): the art the reel slows over is decoded → the spin plays as always. Not yet → it starts NOW
+    // anyway, looping at its launch speed (the blur shows tokens for any art still on the wire), fetching that art
+    // first; the ease-out begins only once it is all decoded (or HOLD_CAP_MS on a stalled line)
+    const order = artOrder(strip);
+    if (gearArtIsReady(order.need)) { play(spinFrom(mode)); return undefined; }
+    let artIn = false;
+    gearArtReady(order.need).then(() => { artIn = true; });
+    gearArtWarm(order.rest, { front: true }); // queued now, started once the slow-down art is in (MarkBadge warmHeld)
+    phase.current = 'hold';
+    place(goal);
+    const v = launchSpeed({ dur, pow, from: HOLD_FROM, land: goal });
+    const loopMs = HOLD_LOOP / v;
+    const t0 = performance.now();
+    const holds = []; // each loop holds its end frame (fill both) until the next starts; all dropped at the hand-off
+    const loop = () => {
+      if (phase.current !== 'hold' || !spin || spin.seq !== seq) return;
+      if (artIn || performance.now() - t0 >= HOLD_CAP_MS) {
+        if (holdSkip.current) { stopAll(); land(res, mode, { jump: true }); return; }
+        play(HOLD_FROM); // its first frame is the hold's (HOLD_FROM ≡ HOLD_FROM + HOLD_LOOP), so dropping the loops is seamless
+        for (const h of holds) { try { h.cancel(); } catch { /* gone */ } }
+        return;
+      }
+      const a = anim(n.track, [{ transform: reelTransform(HOLD_FROM) }, { transform: reelTransform(HOLD_FROM + HOLD_LOOP) }], { duration: loopMs });
+      for (let c = 1; c <= HOLD_LOOP; c += 1) later(() => { sndReelTick(ranks[HOLD_FROM + c] || 0); }, (c - 0.5) / v);
+      if (a) holds.push(a);
+      if (a) a.finished.then(loop, () => { /* cancelled: a new spin / leaving */ });
+      else later(loop, loopMs);
+    };
+    loop();
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spin && spin.seq]);
@@ -610,7 +663,8 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   // hard = skip everything at once (leaving for the INDEX, starting AUTO ROLL) ----
   const finish = (hard = false) => {
     if (!spin || phase.current === 'idle' || phase.current === 'done') return false;
-    const wasSpin = phase.current === 'spin';
+    if (phase.current === 'hold' && !hard) { holdSkip.current = true; return true; } // lands the moment its art is in
+    const wasSpin = phase.current === 'spin' || phase.current === 'hold';
     stopAll();
     const n = nodes.current;
     if (n.dim) n.dim.style.opacity = '0';
@@ -618,12 +672,12 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     else finishCut();
     return true;
   };
-  const busy = () => phase.current === 'spin' || phase.current === 'landed' || phase.current === 'cut';
+  const busy = () => phase.current === 'hold' || phase.current === 'spin' || phase.current === 'landed' || phase.current === 'cut';
   if (ctl) ctl.current = { finish, busy, charge };
 
   useEffect(() => () => { stopAll(); if (sizeOff.current) sizeOff.current(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const strip = spin ? spin.strip : idle;
+  const strip = spin ? loopStrip(spin.strip) : idle;
   const tier = spin ? spin.result.tier : 'rare';
   const cr = cutRes;
   const crm = cr ? markOf(cr.markId) : null;
@@ -724,7 +778,7 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
                   >
                     {/* EPIC+ cells wear the rare-gear glow (GearFx): the passing cells a still aura, the landing cell breathes */}
                     {m && !inPool(i) ? null : m && GLOW_TIERS.has(m.tier) ? <GearFx tier={m.tier} scale={0.6} live={i === LAND_AT} /> : null}
-                    {m && inPool(i) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} /> : null}
+                    {m && inPool(i) ? <MarkCard id={id} tier={m.tier} name={m.name} state={view} locked={i !== LAND_AT && !ownsIn(view, id)} still={!(atRest && Math.abs(i - LAND_AT) <= LIVE_CELLS)} sheen={atRest && i === LAND_AT} art={artOn(i)} /> : null}
                   </div>
                 </div>
               );

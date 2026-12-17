@@ -54,7 +54,7 @@ const Lock = () => (
 
 function MarkCard({
   id, kind = 'roll', tier, name, locked = false, state = null, rank = 1, shiny = false, fx = false, w = null,
-  parts = NONE, className = '', still = false, sheen,
+  parts = NONE, className = '', still = false, sheen, art = true,
 }) {
   const c = cardModel({ id, kind, tier, name, locked, state });
   // THE CARD SHINE (Andy oct11): every live card carries its tier's shine band unless told otherwise (`sheen={false}`);
@@ -154,7 +154,7 @@ function MarkCard({
               </svg>
             </span></span>
           </span>
-          <MarkBadge mark={entry} rank={rank} size={132} permanent={kind === 'perm'} cog={false} className="mc-badge" />
+          <MarkBadge mark={entry} rank={rank} size={132} permanent={kind === 'perm'} cog={false} art={art} className="mc-badge" />
           {shiny && !locked ? <ShinyBadge className="mc-shiny" /> : null}
           {c.copies > 1 && !locked ? <span className="mc-dupes" aria-label={`${c.copies} copies`}>×{c.copies}</span> : null}
         </div>
