@@ -351,3 +351,12 @@
   .splash-hero { height: min(380px, 32vh); }
   .pp.splash-play { width: min(600px, 34vw, 64vh); }
 }
+
+/* REDUCE MOTION (dec14 audit): leaving the splash is a fade, not a shrink */
+@media (prefers-reduced-motion: reduce) {
+  .splash-screen.leaving .splash-logo,
+  .splash-screen.leaving .splash-taglines,
+  .splash-screen.leaving .splash-main,
+  .splash-screen.leaving .splash-embers { animation: splash-content-fade 200ms ease-in forwards; }
+}
+@keyframes splash-content-fade { from { opacity: 1; } to { opacity: 0; } }
