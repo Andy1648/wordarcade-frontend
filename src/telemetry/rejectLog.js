@@ -8,9 +8,10 @@
 // Word Bomb / Blitz (nov6, 087): the server's dictionary or list refused it. Blitz also says WHICH category (ctx): a word
 // means nothing without it, and answers there can be up to 3 words.
 export const REJECT_MODES = ['fuse', 'chain', 'word-bomb', 'blitz'];
-export const BATCH_MS = 60 * 1000;
+// dec16 read budget: 5 min (was 1): each call counts the day's rows on the server; most words now ride one call a session
+export const BATCH_MS = 5 * 60 * 1000;
 export const BATCH_MAX = 20;
-export const MAX_FLUSHES = 8; // was 5: each Blitz category is its own batch
+export const MAX_FLUSHES = 6; // was 8 (dec16 read budget), 5 before that: each Blitz category is its own batch
 const WORD_RE = /^[a-z]{2,15}$/;
 const PHRASE_RE = /^[a-z]{2,15}( [a-z]{1,15}){0,2}$/;
 const CTX_MAX = 80;

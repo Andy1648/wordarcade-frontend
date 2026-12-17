@@ -155,7 +155,7 @@ for (const vp of SIZES) {
       const used = new Set();
       for (let i = 0; i < 5; i++) {
         if (await page.locator('.solo-deathcard').isVisible()) break;
-        const letter = await page.evaluate(() => { const m = document.body.innerText.match(/\n([A-Z])\n\1\n\1\n/); return m ? m[1].toLowerCase() : null; });
+        const letter = await page.evaluate(() => { const t = (document.querySelector('.solo-center .lw-fill')?.textContent || '').trim(); return /^[A-Z]$/.test(t) ? t.toLowerCase() : null; /* the hero's fill face, not innerText (a flat LayeredWord hides two faces) */ });
         if (!letter) break;
         const word = used.has(WORDS[letter]) ? ALT[letter] : WORDS[letter];
         used.add(word);

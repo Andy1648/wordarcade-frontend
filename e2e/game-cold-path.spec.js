@@ -1,8 +1,10 @@
 // e2e/game-cold-path.spec.js — dec13, the in-game cold path (menu click → first typeable frame at 4x CPU + Fast 3G).
 //  1. A mode's code + first-round data start loading when its MODE DIALOG opens (lib/modePreload.js), not after the
 //     press: the solo word list (wordsData, 221 KB) used to begin downloading only once CHAIN / FUSE's PLAY was hit.
-//  2. Word Bomb's PAUSE TO LEARN list (the same solo words + the glossary, ~280 KB and a 50k-word Set build) loads
-//     AFTER the 3-2-1, never under it: the countdown's steps are timers that waited behind that work.
+//  2. Word Bomb's PAUSE TO LEARN list loads AFTER the 3-2-1, never under it: the countdown's steps are timers that
+//     waited behind that work. dec14 (typing feel): it is now only the RECALL split (the rarity index's chunk) + the
+//     glossary — a Word Bomb game never pulls the solo word data (wordsData) or builds its 50k-word Set, which landed
+//     mid-typing as one ~0.7 s task at 4x CPU.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, revealMode } from './support/menu.js';
@@ -71,11 +73,15 @@ test('WORD BOMB: the PAUSE TO LEARN list loads after the 3-2-1, not under it', a
   mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
   mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: ME, players, combo: 'at', usedWords: [], timerSeconds: 30 } });
   await page.waitForFunction(() => window.__inputLive > 0, null, { timeout: 30000 }); // the 3-2-1 is over: GO
+  // the list's glossary half (data/satRush/words.json → a words-*.js chunk) is the request the list makes on its own
   const listAt = () => page.evaluate(() => {
-    const e = performance.getEntriesByType('resource').find((r) => /\/wordsData-[^/]+\.js$/.test(r.name));
+    const e = performance.getEntriesByType('resource').find((r) => /\/words-[^/.]+\.js$/.test(r.name));
     return e ? e.startTime : 0;
   });
   await expect.poll(listAt, { timeout: 10000, message: 'the list still loads, after the countdown' }).toBeGreaterThan(0);
   const live = await page.evaluate(() => window.__inputLive);
   expect(await listAt(), 'the word list was requested while the countdown ran').toBeGreaterThanOrEqual(live - 20);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /\/wordsData-[^/]+\.js$/.test(r.name))),
+    'a Word Bomb game never pulls the solo word data (the PAUSE TO LEARN list is the recall split)').toBe(false);
 });

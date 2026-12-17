@@ -5,6 +5,7 @@
 // one press. Both rows are radio groups (arrow keys move, Enter starts).
 import { useState, useRef, useEffect } from 'react';
 import PrintPicker from './PrintPicker';
+import useEscBack from '../hooks/useEscBack';
 import { DIFFICULTY_ORDER, LENGTHS, normalizeSpec, difficultiesFor } from './runSpec';
 
 const isBriefPreview = (mode) => mode === 'briefing';
@@ -78,6 +79,7 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
   const hasPace = !!U.pace;
   const [pace, setPace] = useState(p.pace === 'timed' || p.pace === 'self' ? p.pace : U.pace || 'timed');
   const [copied, setCopied] = useState(false);
+  useEscBack(onBack || onExit, !!(onBack || onExit)); // Esc = the first way back (← MODES), like every other screen's (dec15)
   // STUDY FIRST (FRENCH RUSH): leave out words already studied — on unless the player turned it off
   const [skipStudied, setSkipStudied] = useState(p.skipStudied !== false);
   const offerSkip = hasPace && isBriefPreview(mode);
@@ -100,6 +102,19 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
   const goRef = useRef(null);
   useEffect(() => {
     if (goRef.current) goRef.current.focus();
+  }, []);
+  // KEYBOARD AUDIT (dec14): Escape backs out to the mode pick, like every other screen's BACK. An open theme
+  // picker (PrintPicker) claims its own Escape first (preventDefault), so this only fires with it closed.
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !backRef.current) return;
+      e.preventDefault();
+      backRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const isBrief = mode === 'briefing';
