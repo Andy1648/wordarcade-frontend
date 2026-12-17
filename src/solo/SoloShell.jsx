@@ -34,6 +34,7 @@ import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
 import { XpEarnedLine, useGameXpRunMark } from '../components/xp/XpEarned';
 import { usePlayClock } from '../progress/playClock.js';
 import useFitCard from '../hooks/useFitCard.js';
+import { questsMayTick } from '../progress/questsMayTick.js';
 
 // THE HERO RING. The countdown and the letter are ONE object, not a ring plus a separate
 // tile elsewhere on the card. Progress is driven by React state every frame (not a CSS
@@ -47,6 +48,11 @@ const NO_BREAK = Object.freeze({ key: 0, count: 0 });
 
 // THE PROGRESS PARADE on the run-over card (nov14: every mode's end screen; results/ResultsParade.jsx) — its own lazy chunk
 const ResultsParade = lazy(() => import('../components/results/ResultsParade.jsx').catch(() => ({ default: () => null }))); // optional: no parade when the chunk cannot load (offline)
+// the natural px a grown run-over card holds for what lands after its first frame (useFitCard lock), measured dec16 at
+// 1366: quest rows + the gem / XP lines grew a FUSE card +254 (CHAIN +187); with no quest the late lines alone grew CHAIN
+// +70 and FUSE +128 (its run-end word hold lands a frame late). A 1366 card with quests then stays ~1x, like the Blitz card.
+const QUEST_ROOM_PX = 290;
+const LATE_ROOM_PX = { chain: 75, fuse: 135 };
 const NARROW = () => typeof window !== 'undefined' && window.innerWidth < 700;
 
 function HeroRing({ remaining, tMax, redZone, armed }) {
@@ -140,7 +146,12 @@ export default function SoloShell({
 }) {
   usePlayClock(); // TIME PLAYED on the profile (visible time on a game screen only)
   const deathCardRef = useRef(null);
-  useFitCard(deathCardRef, phase === 'over'); // oct22: the run-over card never runs off a short phone
+  // SIZE ONCE (dec16): read the quest board as each run STARTS (before the run moves it). A quest this mode can tick means
+  // parade rows will land ~1 s after the run-over card: a grown PC card holds room for them from its first frame and never
+  // re-sizes (useFitCard lock); no quest -> only a small margin for the late lines (gems / XP), so it grows bigger.
+  const [questRoom, setQuestRoom] = useState(() => questsMayTick(mode));
+  useEffect(() => { if (phase === 'playing') setQuestRoom(questsMayTick(mode)); }, [phase, mode]);
+  useFitCard(deathCardRef, phase === 'over', { lock: true, reserve: questRoom ? QUEST_ROOM_PX : (LATE_ROOM_PX[mode] || 135) }); // oct22: the run-over card never runs off a short phone
   const inputRef = useRef(null);
 
   // LONG WORDS WRAP (fix/famous-long-words). The input shrinks its type to fit a long word on one
