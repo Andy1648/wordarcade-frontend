@@ -9,6 +9,8 @@
 //   * "CATEGORY BLITZ" ran under the dialog's ✕ — the title is a FitText box that stops short of it;
 //   * "GAME OVER" broke inside a word ("GAME OVE / R") — the letters of a word share one no-wrap box;
 //   * a 16-letter name ran over the profile's rank plate — FitText's floor + a clip at the box.
+// Two more that showed with the real fonts too are fixed and held (dec14 follow-up): the GAME OVER letters touching at
+// a wobble extreme (a per-letter margin) and CHAIN's "/ WORD" out of its pay plate at 390 (tighter phone gaps + wrap).
 // The real-font look is unchanged (the sweep diffed both: the title never scales in Bungee, Shade stays on).
 import { test, expect } from '@playwright/test';
 import { SCREENS } from './support/screens.js';
@@ -22,10 +24,8 @@ const REG = "local('Verdana'),local('DejaVu Sans'),local('DejaVuSans')";
 const FALLBACK_CSS = ['Bungee', 'Bungee Inline', 'Bungee Outline', 'Bangers', 'Dela Gothic One'].map((f) => `@font-face{font-family:'${f}';src:${BOLD};}`).join('')
   + `@font-face{font-family:'Space Mono';font-weight:400;src:${REG};}@font-face{font-family:'Space Mono';font-weight:700;src:${BOLD};}`;
 
-// defects that are there WITH the real fonts too (not this spec's subject — named, not hidden):
-//   * the wobbling GAME OVER letters touch their neighbours by design (each one rotates ±3°);
-//   * CHAIN's "BASE 62.5K / WORD" plate is 5px too narrow at 390 in Bungee as well (a phone keeps the pay row on one line).
-const KNOWN = [/wobble-letter .* × span\.wobble-letter/, /mode-dialog-pay-k "\/ WORD" spills out of div\.mode-dialog-payrow/];
+// (dec14 follow-up: the two defects this used to skip because the real fonts had them too — the wobbling GAME OVER
+// letters touching, CHAIN's "/ WORD" spilling 5px out of its pay plate at 390 — are fixed; nothing is skipped.)
 
 const FUTURE = Date.now() + 3_600_000;
 const LONG = 'WWMMWWMMWWMMWWMM';
@@ -73,9 +73,8 @@ for (const vp of [{ width: 1366, height: 625 }, { width: 390, height: 844 }]) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500);
       const d = await layoutDefects(page, { scope: s.root });
-      const bad = (list) => list.filter((x) => !KNOWN.some((k) => k.test(x)));
-      expect.soft(bad(d.overlaps), `${s.name}: overlapping text / controls`).toEqual([]);
-      expect.soft(bad(d.spills), `${s.name}: text spilling out of its card`).toEqual([]);
+            expect.soft(d.overlaps, `${s.name}: overlapping text / controls`).toEqual([]);
+      expect.soft(d.spills, `${s.name}: text spilling out of its card`).toEqual([]);
       expect.soft(d.offscreen, `${s.name}: text past the viewport`).toEqual([]);
       expect(d.hscroll, `${s.name}: the page scrolls sideways`).toBe(false);
 
@@ -99,6 +98,26 @@ for (const vp of [{ width: 1366, height: 625 }, { width: 390, height: 844 }]) {
           return Math.max(...c) - Math.min(...c) > r[0].height / 2;
         }).map((w) => w.textContent));
         expect(split, 'a GAME OVER word broke across lines').toEqual([]);
+        // and its letters never touch at ANY wobble frame: pose every neighbour pair at the extremes (±3°, leaning in
+        // and leaning apart) and measure the gap
+        const touch = await page.evaluate(() => {
+          const out = [];
+          for (const w of document.querySelectorAll('.wobble-word')) {
+            const ls = [...w.querySelectorAll('.wobble-letter')];
+            for (const l of ls) l.style.animation = 'none';
+            for (let i = 1; i < ls.length; i++) {
+              for (const [ra, rb] of [[3, -3], [-3, 3], [3, 3], [-3, -3]]) {
+                ls[i - 1].style.transform = `rotate(${ra}deg)`; ls[i].style.transform = `rotate(${rb}deg)`;
+                const gap = ls[i].getBoundingClientRect().left - ls[i - 1].getBoundingClientRect().right;
+                if (gap < 0) out.push(`${ls[i - 1].textContent}${ls[i].textContent} at ${ra}/${rb}: ${gap.toFixed(1)}px`);
+              }
+              ls[i - 1].style.transform = ''; ls[i].style.transform = '';
+            }
+            for (const l of ls) l.style.animation = '';
+          }
+          return out;
+        });
+        expect(touch, 'GAME OVER letters touch at a wobble extreme').toEqual([]);
       }
       if (s.name === 'profile') {
         const m = await page.evaluate(() => {
