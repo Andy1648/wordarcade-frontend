@@ -346,3 +346,38 @@ export function nextAutoTarget(cur) {
   const i = AUTO_CYCLE.indexOf(cur == null ? null : cur);
   return AUTO_CYCLE[i < 0 ? 1 : (i + 1) % AUTO_CYCLE.length];
 }
+
+// ---- THE HOLD (dec16, mission control: "start the spin after at most ~1 s … the deceleration must only begin once
+// the landing cell + those last cells are decoded"): a spin starts at once. If the art of the cells the reel slows over
+// is still on the wire, the reel first runs at its full launch speed over a LOOPING stretch of the strip (cells
+// HOLD_FROM … HOLD_FROM + HOLD_LOOP, which loopStrip makes repeat, so the wrap is seamless) and eases out only once
+// they are decoded — or after HOLD_CAP_MS on a stalled line. The blur may show placeholders; the slowdown never does.
+export const HOLD_FROM = 5;
+export const HOLD_LOOP = 12;
+export const HOLD_CAP_MS = 12000;
+/** The cells that must be decoded before the reel slows: the landing cell, NEED_BEFORE before it, NEED_AFTER after. */
+export const NEED_BEFORE = 7;
+export const NEED_AFTER = 4;
+/** The strip with cells HOLD_LOOP… repeating cells 0… across the hold's visible span (the wrap point is invisible). */
+export function loopStrip(strip, { from = HOLD_FROM, loop = HOLD_LOOP, span = 5 } = {}) {
+  if (!strip) return strip;
+  const out = strip.slice();
+  for (let k = 0; k <= from + span && k + loop < out.length; k += 1) out[k + loop] = out[k];
+  return out;
+}
+/** The fetch order: the landing cell, the cells before it nearest-first, the cells after it — then the rest in the
+ *  order they reach the window. */
+export function artOrder(strip, land = LAND_AT) {
+  const need = [land];
+  for (let i = 1; i <= NEED_BEFORE; i += 1) need.push(land - i);
+  for (let i = 1; i <= NEED_AFTER; i += 1) need.push(land + i);
+  const inNeed = new Set(need);
+  const rest = [];
+  for (let i = 0; i < strip.length; i += 1) if (!inNeed.has(i)) rest.push(i);
+  const ids = (ix) => [...new Set(ix.filter((i) => i >= 0 && i < strip.length).map((i) => strip[i]).filter(Boolean))];
+  return { need: ids(need), rest: ids(rest) };
+}
+/** The reel's launch speed (cells per ms) — the hold runs at exactly this, so the hand-off to the ease-out is seamless. */
+export function launchSpeed({ dur, land = LAND_AT, from = 0, pow = 3 }) {
+  return dur > 0 ? ((land - from) * pow) / dur : 0;
+}
