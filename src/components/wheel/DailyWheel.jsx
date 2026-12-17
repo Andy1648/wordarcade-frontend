@@ -23,7 +23,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './DailyWheel.css';
 import '../kit/tokens.css';
-import { KitButton } from '../kit/KitButton.jsx';
+import { KitButton, KitCloseButton } from '../kit/KitButton.jsx';
 import { reduceMotion } from '../../lib/reduceMotion.js';
 import { ready as sfxReady } from '../../audio/gameSounds';
 import { tone, pentFreq, NOTE } from '../../audio/audioCore.js';
@@ -403,7 +403,7 @@ export default function DailyWheel({ onClose, onPaid, onPlay }) {
   return createPortal(
     <div className="dw-scrim" role="dialog" aria-modal="true" aria-label="Daily wheel" data-testid="daily-wheel" onClick={(e) => { if (e.target === e.currentTarget) tryClose(); }} onPointerMove={stopMenuPointer} onMouseMove={stopMenuPointer}>
       <div className="dw">
-        <button type="button" className="dw-close" onClick={tryClose} disabled={st.phase === 'spinning'} aria-label="Close the daily wheel" data-testid="wheel-close">✕</button>
+        <KitCloseButton className="dw-close" onClick={tryClose} disabled={st.phase === 'spinning'} ariaLabel="Close the daily wheel" data-testid="wheel-close" />
         <div className="dw-stage">
           <div ref={wheelRef} className="dw-wheel">
             <div ref={rotorRef} className="dw-rotor">
