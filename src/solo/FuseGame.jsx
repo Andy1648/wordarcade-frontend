@@ -1,7 +1,7 @@
 // FuseGame.jsx — FUSE mode screen. Loads the (lazy) word data + the fragment pools,
 // builds the pure engine, and drives it through the shared clock hook + shell. Rules
 // live in fuse.js; this file is glue + presentation.
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { memo, useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { contractEvent } from '../progress/contracts/bus.js';
 import '../frenzy/MechanicScale.css';
 import { createFuseEngine, FUSE_MAX_LIVES } from './fuse.js';
@@ -60,7 +60,7 @@ const FUSE_MOTIF = (
 // cord is a braided yellow line with an orange flame at the tip; a SPENT one is a charred
 // grey stub. Real vector art (SVG), static — the lit/spent flip is a STATE change on a
 // life loss, never an idle loop.
-function FuseCord({ lit }) {
+const FuseCord = memo(function FuseCord({ lit }) {
   return (
     <svg className={`solo-cord${lit ? ' is-lit' : ''}`} viewBox="0 0 210 40" fill="none" aria-hidden="true">
       <path
@@ -80,7 +80,7 @@ function FuseCord({ lit }) {
       )}
     </svg>
   );
-}
+});
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
 const POOLS = {

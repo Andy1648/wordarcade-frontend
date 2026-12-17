@@ -119,12 +119,12 @@ test.describe('SAT Rush', () => {
     const runItBack = page.getByRole('button', { name: 'New case' });
     await expect(runItBack).toBeVisible();
 
-    // New case returns to the MODE PICKER (always shown, preselected to the last
-    // choice), not straight into a run.
+    // New case (dec16) runs the SAME mode + setup again: this was a BRIEFING run, so a fresh study deck, never the
+    // mode picker or CASE SETUP (Change setup is the way back to those - e2e/sat-run-it-back.spec.js).
+    await expect(page.locator('[data-change-setup]')).toBeVisible();
     await runItBack.click();
-    await expect(page.locator('.sr-modeselect')).toBeVisible();
-    await page.getByRole('button', { name: /BRIEFING/ }).click(); await satSetupGo(page);
     await expect(page.locator('.sr-brief-page')).toBeVisible();
+    await expect(page.locator('.sr-modeselect')).toHaveCount(0);
     await page.getByRole('button', { name: 'Start the run' }).click();
     await expect(page.locator('.sr-slots')).toBeVisible();
   });

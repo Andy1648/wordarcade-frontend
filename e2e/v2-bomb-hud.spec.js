@@ -16,10 +16,11 @@ import { installBackendMock } from './support/backendMock.js';
 const ME = 'e2e-player';
 const NAMES = ['ANDY', 'NOVA', 'KAIJU', 'PIXEL', 'MOTH', 'ZED'];
 
-async function board(page, { season2 = false, reduce = false, vp = { width: 1366, height: 657 }, n = 6 } = {}) {
+async function board(page, { season2 = false, reduce = false, vp = { width: 1366, height: 657 }, n = 6, learnReady = true, hold = null } = {}) {
   await page.setViewportSize(vp);
   await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
   const mock = await installBackendMock(page);
+  if (hold) await page.route(/\/assets\/words[^/]*\.js/, async (r) => { await hold; await r.continue(); }); // after the mock: the last route wins
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue());
   await page.addInitScript((reduce) => {
     if (sessionStorage.getItem('wb.seeded')) return;
@@ -40,6 +41,9 @@ async function board(page, { season2 = false, reduce = false, vp = { width: 1366
   mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: ME, players, combo: 'ing', timerSeconds: 10, maxLives: 3, round: 2, usedWords: used } });
   await page.locator('.game-stage--wb').waitFor();
   await page.waitForTimeout(4600); // the 3-2-1-GO! overlay
+  // the learn list loads AFTER the 3-2-1 (#873): on a slow runner it can land after a blow-up 0.1 s later, which the
+  // hold-timing case below is not about (the race has its own case)
+  if (learnReady) await page.locator('.game-stage--wb[data-learn="ready"]').waitFor({ state: 'attached', timeout: 20000 });
   return { mock, players, used };
 }
 
@@ -97,6 +101,26 @@ test('PAUSE TO LEARN: the CURRENT server (no learnPauseMs) still teaches for ~2 
   await blowUp(mock, players, ME, { pause: 0 });
   await expect(page.locator('.wb-learn')).toBeVisible({ timeout: 3000 });
   await expect(page.locator('.wb-learn')).toHaveCount(0, { timeout: 3500 });
+});
+
+test('PAUSE TO LEARN when the blow-up beats the word list (slow device): the card still shows, inside the hold', async ({ page }) => {
+  test.setTimeout(60_000);
+  // the list's chunks (the solo words + the SAT glossary) are HELD until 1 s after the blow-up, as on a slow Chromebook
+  // (the menu prefetches them, so a fixed delay would land before the game starts)
+  let release;
+  const gate = new Promise((res) => { release = res; });
+  const { mock, players } = await board(page, { learnReady: false, hold: gate });
+  expect(await page.locator('.game-stage--wb[data-learn="ready"]').count(), 'the list is still on its way').toBe(0);
+  const t0 = Date.now();
+  await blowUp(mock, players, ME, { pause: 4000 });
+  await page.waitForTimeout(1000);
+  expect(await page.locator('.wb-learn').count(), 'no list yet, no card yet').toBe(0);
+  release();
+  const card = page.locator('.wb-learn');
+  await expect(card).toBeVisible({ timeout: 4000 });
+  expect(await card.getAttribute('data-word')).toContain('ING');
+  await expect(card).toHaveCount(0, { timeout: 5000 });
+  expect(Date.now() - t0, 'gone by the end of the hold (+ slack)').toBeLessThan(4000 + 1200);
 });
 
 test('PAUSE TO LEARN under REDUCE MOTION: shown, nothing animates', async ({ page }) => {
