@@ -289,6 +289,9 @@ html[data-reduce-motion] .sp-sheet { animation: none; }
   font-size: var(--fs-k16);
   resize: none;
 }
+/* the shown save code: exactly TWO whole lines in its 64px box (was a line and two-thirds — a half-cut third line), the
+   long code breaking anywhere so both lines fill; the rest scrolls inside, as a code field should */
+.sp-code { height: 64px; min-height: 64px; line-height: 20px; word-break: break-all; overflow-y: auto; }
 .sp-input::placeholder { color: #8a7aa8; }
 .sp-input:focus,
 .sp-code:focus { outline: none; border-color: var(--g, #FF4FA3); }
