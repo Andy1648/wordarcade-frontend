@@ -7,7 +7,7 @@
 //
 // Kept small on purpose: this file rides the menu's index chunk (the worn-mark chip). Payload ratchet.
 import { earnedArt } from './earnedArt.js';
-import { memo, useEffect, useId, useState } from 'react';
+import { cloneElement, memo, useEffect, useId, useState } from 'react';
 import { CARD_RAR, RAINBOW_TEETH, LOCKED, cardTier } from './markCard/palette.js';
 import './MarkBadge.css';
 
@@ -89,6 +89,89 @@ export function warmGearArt(ids = []) {
     }
   });
 }
+// THE GEARS REEL'S ART ON DEMAND (dec16 side-screen art pass): the reel's ~37 off-screen cells used to fetch their painted
+// glyph on open (~600K on Fast 3G, only 7 on screen). They now draw without it (`art={false}`) until a spin, and the
+// ROLL button warms the whole rollable set on hover / focus / press; a spin waits for its own strip (gearArtReady).
+const artSrcOf = (id) => {
+  const p = earnedArt(id);
+  if (p) return p;
+  const el = EXTRA[id];
+  return el && el.props && el.props.href ? el.props.href : null;
+};
+const artDecoded = new Set();
+const artLoads = new Map();
+const artHeld = new Set(); // the in-flight Image()s: an unreferenced one can be collected mid-load and its decode rejected
+const artSubs = new Set();
+const decoded = (src) => {
+  if (artDecoded.has(src)) return;
+  artDecoded.add(src);
+  for (const fn of artSubs) fn(src);
+};
+/** Subscribe to 'a painted glyph just finished decoding' (the reel swaps that cell's placeholder for its art). */
+export function onGearArt(fn) {
+  artSubs.add(fn);
+  return () => { artSubs.delete(fn); };
+}
+// priority: 'low' = a warm-up (whatever the screen paints goes first), 'high' = the art a spin is about to slow over
+const decodeOnce = (src, priority) => {
+  if (!artLoads.has(src)) {
+    const im = new Image();
+    artHeld.add(im);
+    im.decoding = 'async';
+    if (priority) im.fetchPriority = priority;
+    im.src = src;
+    const p = (typeof im.decode === 'function' ? im.decode() : new Promise((ok, no) => { im.onload = ok; im.onerror = no; }))
+      .then(() => { decoded(src); }, () => { artLoads.delete(src); }) // failed: NOT ready (a spin's hold cap still bounds the wait); retried on the next ask
+      .then(() => { artHeld.delete(im); });
+    artLoads.set(src, p);
+  }
+  return artLoads.get(src);
+};
+const srcsOf = (ids) => [...new Set(ids.map(artSrcOf).filter(Boolean))];
+/** URGENT: every painted glyph of these gears fetched (high priority, now, in this order) + decoded. Resolves true once
+ *  all are decoded; failures settle too (false), so it always resolves. A spin's slow-down cells ask this way, so they
+ *  jump the warm-up queue below. */
+export function gearArtReady(ids = []) {
+  warmHeld += 1;
+  const done = (v) => { warmHeld -= 1; pump(); return v; };
+  return loadExtraGlyphs()
+    .then(() => Promise.all(srcsOf(ids).map((s) => decodeOnce(s, 'high'))))
+    .then(() => srcsOf(ids).every((s) => artDecoded.has(s)))
+    .then(done, () => done(false));
+}
+// THE WARM-UP QUEUE: the whole rollable set (~1.5 MB) is fetched WARM_PAR at a time at low priority - never all at once,
+// so a spin's urgent strip (gearArtReady) is never stuck behind 60 queued warm-ups on a slow line.
+const WARM_PAR = 6; // a browser's connections per host on HTTP/1.1: the line stays full, and a spin's strip still jumps the queue
+const warmQ = [];
+let warmLive = 0;
+let warmHeld = 0; // urgent asks in flight: no NEW warm-up starts until they land (a slow line is all theirs)
+const pump = () => {
+  while (!warmHeld && warmLive < WARM_PAR && warmQ.length) {
+    const s = warmQ.shift();
+    if (artDecoded.has(s) || artLoads.has(s)) continue;
+    warmLive += 1;
+    decodeOnce(s, 'low').then(() => { warmLive -= 1; pump(); });
+  }
+};
+/** Background: queue these gears' painted glyphs (a no-op for any already fetched or in flight). front = in this order
+ *  ahead of everything already queued (a spin's blur cells, in the order they reach the window). */
+export function gearArtWarm(ids = [], { front = false } = {}) {
+  loadExtraGlyphs().then(() => {
+    const add = srcsOf(ids).filter((s) => !artDecoded.has(s) && !artLoads.has(s));
+    for (const s of add) { const i = warmQ.indexOf(s); if (i >= 0) warmQ.splice(i, 1); }
+    if (front) warmQ.unshift(...add); else warmQ.push(...add);
+    pump();
+  });
+}
+// a drawn glyph's own load event marks its art ready too - so waiting for the reel's on-screen cells never adds a request:
+// an off-DOM Image() is a LOW-priority fetch, and an on-screen glyph sharing it waits with it (measured: the reel's first
+// art 2.9 s -> 5 s on Fast 3G when the wait fetched)
+const onGlyphLoad = (e) => { const s = e.currentTarget && e.currentTarget.getAttribute('href'); if (s) decoded(s); };
+/** Synchronous: is every painted glyph of these gears already decoded? (false until the glyph table has loaded) */
+export function gearArtIsReady(ids = []) {
+  if (!FINISH) return false; // the glyph table is not in yet (RollScreen registers it itself, so not extraLoad)
+  return ids.every((id) => { const s = artSrcOf(id); return !s || artDecoded.has(s); });
+}
 const LOCK = (
   <g stroke="#6b5a86" strokeWidth="4" strokeLinejoin="round" fill="none">
     <path d="M38 48 L38 40 C38 30 62 30 62 40 L62 48" />
@@ -124,7 +207,7 @@ export function CogRing({ line, rainbow = false }) {
  *                    HTML layers, so the slot's idle cog turn + glyph bob are compositor transforms. Rotating an SVG
  *                    <g> repaints the whole badge on the main thread every frame (measured: the menu's last idle cost).
  */
-function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 56, className = '', permanent = false, cog = true, layered = false }) {
+function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 56, className = '', permanent = false, cog = true, layered = false, art = true }) {
   const uid = useId().replace(/[^\w-]/g, '');
   const r = Math.max(1, Math.min(5, rank || 1));
   const dead = locked || !mark;
@@ -143,21 +226,31 @@ function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 
   // the EARNED gears are painted now (Andy oct17 "the other legendaries with achievements need to do better"): the
   // sticker in place of the code-drawn glyph, the same box the rolled gears' painted art uses (no finish layer)
   const paintedSrc = !dead && mark ? earnedArt(mark.id) : null;
-  const glyph = dead ? LOCK : paintedSrc ? <image href={paintedSrc} x="6" y="6" width="88" height="88" /> : GLYPHS[mark.id] || EXTRA[mark.id] || null;
-  const glyphG = glyph ? (
+  const glyph0 = dead ? LOCK : paintedSrc ? <image href={paintedSrc} x="6" y="6" width="88" height="88" /> : GLYPHS[mark.id] || EXTRA[mark.id] || null;
+  const glyph = glyph0 && glyph0.type === 'image' ? cloneElement(glyph0, { onLoad: onGlyphLoad }) : glyph0;
+  // art={false}: a painted glyph (an <image>) is not drawn - and so not fetched - yet. The cog + face keep the badge's
+  // box, and a flat TOKEN (two plain circles in the tier's colours) stands in for the art, so a passing cell is never a hole
+  const holder = !!glyph && art === false && glyph.type === 'image';
+  const glyphG = glyph && !holder ? (
     <g className={silhouette ? 'mx-sil' : undefined} transform="translate(60 60) scale(1.32) translate(-50 -50)">
       {glyph}
       {!dead && !silhouette && FINISH && !paintedSrc ? FINISH(mark.id, uid) : null}
     </g>
   ) : null;
   const face = <circle cx="60" cy="60" r="35" fill={dead ? '#1a0b2e' : silhouette ? LOCKED.inner : pal.inner} stroke="#000" strokeWidth="4" />;
+  const token = holder ? (
+    <g className="mb-token">
+      <circle cx="60" cy="60" r="21" fill={line} stroke="#000" strokeWidth="4" />
+      <circle cx="60" cy="60" r="8" fill={pal.inner} stroke="#000" strokeWidth="3" />
+    </g>
+  ) : null;
   const crown = !dead && r >= 5 ? <path d="M44 -2 L49 -14 L55 -5 L60 -17 L65 -5 L71 -14 L76 -2 Z" fill="#FFE94A" stroke="#000" strokeWidth="3" strokeLinejoin="round" /> : null;
   if (layered) {
     const box = { viewBox: '0 0 120 120', width: '100%', height: '100%', style: { overflow: 'visible', display: 'block' } };
     return (
       <span className={`mark-badge mb-layered${dead ? ' is-locked' : ''}${silhouette ? ' is-sil' : ''} ${className}`} aria-hidden="true">
         {cog ? <span className="mb-l mb-l-cog"><span className="mb-l mb-l-fast"><svg {...box}><CogRing line={line} rainbow={rainbow} /></svg></span></span> : null}
-        <span className="mb-l"><svg {...box}>{face}{crown}</svg></span>
+        <span className="mb-l"><svg {...box}>{face}{token}{crown}</svg></span>
         {glyphG ? <span className="mb-l mb-l-glyph"><svg {...box}><g style={SHADOW}>{glyphG}</g></svg></span> : null}
       </span>
     );
@@ -173,6 +266,7 @@ function MarkBadge({ mark, rank = 1, locked = false, silhouette = false, size = 
     >
       {cog ? <CogRing line={line} rainbow={rainbow} /> : null}
       {face}
+      {token}
       {glyphG ? <g className="mb-glyph" style={SHADOW}>{glyphG}</g> : null}
       {crown}
     </svg>
