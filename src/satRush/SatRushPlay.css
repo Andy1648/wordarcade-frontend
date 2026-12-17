@@ -252,7 +252,9 @@
      main's ONE line - a row of their own pushed MASTERED off a 1093x614 page, and two-up the button's label ran under the link.
      The link wraps its two words before anything overlaps. */
   .sat-app .sr-respage .sr-results-actions > .sr-again-row { display: contents; }
-  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 0; min-width: auto; padding-inline: 12px; }
+  /* the label never wraps: squeezed to 130px beside a wide MENU (the quest parade's flex: 1 1 auto) NEW / CASE printed on two
+     lines, the action block grew to 140px and the parade dropped its quest rows at 1366x768 / 1093x614 */
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
   .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 auto; min-width: auto; padding: 0; line-height: 1.15; text-align: center; }
   .sat-app .sr-respage .sr-results-actions > .sr-btn { width: auto; }
   .sat-app .sr-respage .sr-results-actions .try-mode-row { margin: 0; }
