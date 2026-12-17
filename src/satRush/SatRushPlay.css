@@ -248,6 +248,8 @@
   }
   .sat-app .sr-respage .sr-results-actions > * { flex: 1 1 0; min-width: 0; margin: 0; }
   .sat-app .sr-respage .sr-results-actions > :first-child { flex-basis: 100%; }
+  /* NEW CASE + its CHANGE SETUP link (dec16) need the whole row: two-up, the button's label ran under the link */
+  .sat-app .sr-respage .sr-results-actions > .sr-again-row { flex-basis: 100%; }
   .sat-app .sr-respage .sr-results-actions > .sr-btn { width: auto; }
   .sat-app .sr-respage .sr-results-actions .try-mode-row { margin: 0; }
   .sat-app .sr-respage .sr-results-actions .try-mode-btn { width: 100%; height: 100%; }
