@@ -279,7 +279,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
               <div className="sr-again-row">
                 {newCaseBtn}
                 <button type="button" className="sr-linkbtn sr-change-setup" data-change-setup onClick={onChangeSetup}>
-                  Change setup
+                  {(RU && RU.changeSetup) || 'Change setup'}
                 </button>
               </div>
             ) : newCaseBtn;

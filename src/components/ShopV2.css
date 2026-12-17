@@ -28,6 +28,7 @@
   max-height: 100vh;
   max-height: 100dvh;
   transform: scale(var(--sp2-k));
+  --kb-stage: var(--sp2-k); /* the back hull draws the house 56px at any stage scale (KitButton.css) */
 }
 .sp2-stage {
   position: relative;

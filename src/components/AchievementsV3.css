@@ -29,6 +29,7 @@
   max-height: 100vh;
   max-height: 100dvh;
   transform: scale(var(--av3-k));
+  --kb-stage: var(--av3-k); /* the back hull draws the house 56px at any stage scale (KitButton.css) */
 }
 .av3-screen {
   box-sizing: border-box;
