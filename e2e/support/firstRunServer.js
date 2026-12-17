@@ -40,3 +40,20 @@ export async function fakeServer(page) {
   return g;
 }
 
+
+// THE DAY'S CONTRACTS, PINNED (dec17 red main). The daily pick is seeded by the LOCAL date (contracts/pool.js pickDay), so
+// what a first bot win pays depended on the calendar: 2026-12-17 dealt a task the first game finishes
+// ("1 of 3 done": +50 over the win's 30 = 80 gems, past season 2's 75-gem roll), GEARS opened before the specs' gem-gate
+// checks, and every CI run went red that day with no code change. Today's board is three tasks no Word Bomb bot game can
+// finish (SAT captures / a RARE Blitz answer / a WORD RACE win), so the first-run gem curve is the game's own, every day.
+export async function pinContracts(page) {
+  await page.addInitScript(() => {
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+      const cur = JSON.parse(localStorage.getItem('taw.contracts') || 'null');
+      if (cur && cur.day === day) return; // a reload keeps the day's progress
+      localStorage.setItem('taw.contracts', JSON.stringify({ v: 1, day, picks: ['sat-words', 'bl-rare', 'ra-win'], prog: {}, seen: {}, done: [], rerolled: false, sweep: false, kept: false }));
+    } catch { /* blocked storage: the game deals its own */ }
+  });
+}
