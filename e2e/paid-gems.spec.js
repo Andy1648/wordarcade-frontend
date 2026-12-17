@@ -78,7 +78,7 @@ async function expectPanelFits(panel) {
     return {
       inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
       scrolls: el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1,
-      minH: Math.min(...[...el.querySelectorAll('button:not([data-testid="gsi-official"])')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height)), // DRAWN height (on a PC the panel holds a `scale` and the kit ✕ divides by it to draw 52px, #920); Google's own button is its ~40 px
+      minH: Math.min(...[...el.querySelectorAll('button:not([data-testid="gsi-official"])')].filter((b) => b.getClientRects().length).map((b) => b.offsetHeight * (parseFloat(el.style.scale) || 1))), // the size at REST: layout × the panel's fit `scale` (on a PC the kit ✕ divides by it to draw 52px, #920) - not the live rect, which a running entrance transform shrinks; Google's own button is its ~40 px
       overlaps: ctl.flatMap((a, i) => ctl.slice(i + 1).filter((b) => hit(a, b))).length,
       smallest: Math.min(...texts.map((n) => parseFloat(getComputedStyle(n).fontSize))),
       clipped: texts.filter((n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline').map((n) => n.textContent.slice(0, 20)),
