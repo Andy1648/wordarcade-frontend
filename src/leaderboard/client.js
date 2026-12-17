@@ -27,6 +27,7 @@ import { queueClaim } from '../progress/claims.js';
 import { flagOn, flagDefaultOn } from '../lib/featureFlags.js';
 import { rankChange, ownDropSince, rivalPing, nextRivalLog, RIVAL_MAX_RANK } from './rival.js';
 import { OVERDRIVE_MULT } from '../progress/overdrive.js';
+import { installClimbPush } from './climbPush.js';
 
 const RAW_URL = (import.meta.env && import.meta.env.VITE_SUPABASE_URL) || '';
 const KEY = (import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) || '';
@@ -56,8 +57,9 @@ function headers() {
   return { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' };
 }
 
-export async function rpc(fn, body) {
-  const r = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+export async function rpc(fn, body, { keepalive = false } = {}) {
+  // keepalive (climbPush.js): the request outlives the page (a push sent from pagehide / a hidden tab)
+  const r = await fetch(`${BASE}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(), body: JSON.stringify(body), ...(keepalive ? { keepalive: true } : {}) });
   const text = await r.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
@@ -231,13 +233,14 @@ export const pushMeta = { last: null };
  *  flow's own pre-rebirth push. */
 let submitting = null; // the push in flight: a second caller (the end screen's climb + its league line) shares it
 export function submitStats(force = false, opts = {}) {
-  if (opts.internal) return submitStatsNow(force, opts);
+  // keepalive = climbPush's pagehide push: its own request must outlive the page, so it never shares one in flight
+  if (opts.internal || opts.keepalive) return submitStatsNow(force, opts);
   if (submitting) return submitting;
   const p = submitStatsNow(force, opts).finally(() => { if (submitting === p) submitting = null; });
   submitting = p;
   return p;
 }
-async function submitStatsNow(force = false, { internal = false } = {}) {
+async function submitStatsNow(force = false, { internal = false, keepalive = false } = {}) {
   if (!LEADERBOARD_ENABLED || !getMyProfile()) return false;
   // 023 (SEASON2): the season-2 reset's boot check (v3/season2Boot.js) settles first — a push must never carry a
   // pre-wipe save; false = it is wiping and reloading (V3.boot is unset with the flag OFF).
@@ -286,7 +289,7 @@ async function submitStatsNow(force = false, { internal = false } = {}) {
         p_lifetime_letters: s.lifetimeLetters,
         p_wins_per_word: s.winsPerWord,
         p_econ: caps.econ,
-      });
+      }, { keepalive });
     } else if (caps.letters) {
       await rpc('lb_submit2', {
         p_secret: getSecret(),
@@ -319,6 +322,22 @@ async function submitStatsNow(force = false, { internal = false } = {}) {
   } catch {
     return false;
   }
+}
+
+/**
+ * THE CLIMB PUSH (climbPush.js, dec12): keep the board row's level / rebirths current while this tab plays: at most one
+ * push per 120 s (15 s for the first after a rebirth) and only on a change, visible tab only, plus one keepalive push when the page is hidden. Every push is
+ * a plain submitStats (its B3 guards + the server's rules decide). Installed once, after the menu's own mount push.
+ */
+export function startClimbPush() {
+  if (!LEADERBOARD_ENABLED || !getMyProfile() || typeof window === 'undefined') return;
+  installClimbPush({
+    read: () => ({ level: readLevel(), rebirths: getRebirths() || 0 }),
+    // forced: climbPush throttles itself (120 s / 15 s after a rebirth); submitStats' own 30 s client throttle would hold
+    // the post-rebirth push back. The B3 guards and the pending-rebirth settle still run (force skips neither).
+    push: ({ keepalive }) => submitStats(true, { keepalive: !!keepalive }),
+    meta: pushMeta,
+  });
 }
 
 // ---- 021: SERVER-CHECKED REBIRTH lives in the LAZY ./serverRebirth.js (performRebirth / requestRebirth /
