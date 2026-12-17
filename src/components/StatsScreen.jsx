@@ -557,7 +557,7 @@ function PlayerCard({ card }) {
         ))}
       </dl>
       <div className="pc-foot">
-        {card.since ? <span>PLAYING SINCE {card.since}</span> : <span>FIRST GAME: TODAY</span>}
+        {card.since ? <span>PLAYING SINCE {card.since}</span> : <span>FIRST GAME: UP NEXT</span>}
         {card.streak > 0 && <span>{fmt(card.streak)}-DAY STREAK</span>}
         <span className="pc-site">TYPEAWORD.COM</span>
       </div>
