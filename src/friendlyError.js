@@ -6,7 +6,7 @@
 // hide a real problem behind a generic line, we just make the known ones friendlier.
 
 const RULES = [
-  { match: /not found|no such room|invalid code|bad code/i, msg: 'THAT ROOM GHOSTED YOU — DOUBLE-CHECK THE CODE.' },
+  { match: /not found|no room found|no such room|invalid code|bad code/i, msg: 'THAT ROOM GHOSTED YOU — DOUBLE-CHECK THE CODE.' },
   { match: /full|capacity|max players/i, msg: "ROOM'S PACKED — TRY ANOTHER OR START YOUR OWN." },
   { match: /already started|in progress|underway/i, msg: 'TOO LATE — THAT GAME ALREADY KICKED OFF.' },
   { match: /name.*(taken|in use)|(taken|in use).*name|duplicate name/i, msg: 'SOMEONE GRABBED THAT NAME — PICK ANOTHER.' },
