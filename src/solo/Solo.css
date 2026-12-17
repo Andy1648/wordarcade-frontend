@@ -1904,6 +1904,18 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-streak { left: calc(100% + 4px); }
 }
 
+/* LAPTOP FILL (dec14): the first-try run-over card was a 500px column at 29-34% of the width. It widens here, and
+   useFitCard grows it toward the window's height from 1340x740 too. */
+@media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
+  :root .solo-deathcard.is-bare { max-width: 740px; }
+}
+
+/* CHROMEBOOK FILL (dec15): at 1280x720 / 1093x614 the run-over card was the same 500px column (35-42% of the width);
+   it widens like the laptop tier and useFitCard grows it from 1000x580. */
+@media (min-width: 1000px) and (min-height: 580px) and (max-width: 1339px) {
+  :root .solo-deathcard.is-bare { max-width: 680px; }
+}
+
 /* KEYBOARD AUDIT (dec14): the typing field had outline:none and no focus style of its own. A flat
    accent border (no glow) says "you're typing here" when focus arrives by keyboard. */
 .solo-input:focus-visible {

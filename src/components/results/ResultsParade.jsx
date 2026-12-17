@@ -284,6 +284,9 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     const el = rootRef.current;
     const card = cardRef && cardRef.current;
     if (!el || !card) { setPhase('run'); return; }
+    // a card useFitCard GREW to fill a PC window (laptop fill) is judged at its natural size: the grow left no room for rows
+    // that were not there yet, and the fit would drop them all. useFitCard re-fits (the parade included) on its next resize.
+    if (card.dataset.fitGrow === '1') { card.style.zoom = ''; card.dataset.fitGrow = ''; }
     let over;
     if (inFlow && foldFit) {
       over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
