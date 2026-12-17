@@ -52,7 +52,7 @@ function LookCard({ it, type, owned, equipped, gems, onBuy, onEquip, onTry, tryi
   const onCard = onTry ? (e) => { if (!(e.target instanceof Element) || !e.target.closest('button')) onTry(it.id); } : undefined;
   return (
     <div className={`sp2-look is-${state}${type === 'popStyle' ? ' has-art' : ''}${it.id === 'legend' ? ' is-legend' : ''}${trying ? ' is-trying' : ''}${tier ? ` is-t-${tier}` : ''}`} data-look={it.id} data-tier={tier || 'common'} onClick={onCard}>
-      {tier === 'epic' || tier === 'legendary' || tier === 'legend' ? <img className="sp2-look-gem" src="/shop/gem-epic-v1.webp" width="512" height="512" alt="" aria-hidden="true" draggable="false" /> : null}
+      {tier === 'epic' || tier === 'legendary' || tier === 'legend' ? <img className="sp2-look-gem" src="/shop/gem-epic-v1-208.webp" width="208" height="208" alt="" aria-hidden="true" draggable="false" /> : null}
       {/* POP STYLE ART (Andy oct16 "make cosmetics the best they can be" — the pop styles were text-only cards): a painted
           swatch of the burst, one per style (ChatGPT, one consistent letterform across the set; public/shop/pop/). The
           stage is the card's keyboard TRY button (oct26). */}

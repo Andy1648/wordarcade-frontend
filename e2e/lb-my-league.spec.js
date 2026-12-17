@@ -119,6 +119,31 @@ for (const vp of SIZES) {
   }
 }
 
+// THE SETTLE RACE (dec14, CI only): the list opened on your row from ONE measurement taken when the data landed. On a slow
+// box the rows were still settling, so they shrank afterwards, the list stayed ~330px past you and your pinned row sat
+// over #151. Forced here: the rows are taller when the league lands and drop to their real height a beat later.
+for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 768 }]) {
+  test(`${vp.width}x${vp.height} #150: rows that settle AFTER the league lands still leave the list on your row`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const lb = await boot(page, vp, 150);
+    await expect(lb.locator('.lb2-tab[data-tab="league"]')).toContainText('CRYSTAL', { timeout: 20_000 });
+    await page.addStyleTag({ content: '.lb2-row:not(.is-me) { height: 54px !important; }' });
+    await lb.locator('.lb2-tab[data-tab="league"]').click();
+    await expect(lb.locator('.lb2-row.is-me')).toBeVisible();
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.querySelectorAll('style').forEach((st) => { if (st.textContent.includes('54px !important')) st.remove(); }));
+    await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const L = document.querySelector('.lb2-scroll').getBoundingClientRect();
+      const me = document.querySelector('.lb2-row.is-me').getBoundingClientRect();
+      const next = document.querySelector('.lb2-row[data-rank="151"]').getBoundingClientRect();
+      return { under: next.top - me.bottom, meMid: (me.top + me.bottom) / 2 - L.top, h: L.height };
+    });
+    expect(g.under, 'the next row clears yours').toBeGreaterThanOrEqual(-16);
+    expect(g.meMid, 'your row sits in the list, not pinned to its top edge').toBeGreaterThan(g.h * 0.2);
+  });
+}
+
 test('no place on the board: no MY LEAGUE tab', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await installBackendMock(page);

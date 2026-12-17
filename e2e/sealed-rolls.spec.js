@@ -73,8 +73,8 @@ for (const vp of [{ w: 1366, h: 768, tag: 'desktop', serverPrice: 150 }, { w: 39
     const { shop, calls } = await boot(page, { serverPrice: vp.serverPrice });
     const leg = card(shop, 'epicroll');
     await leg.scrollIntoViewIfNeeded();
-    await expect(leg.locator('.sp2-vessel img.va-base')).toHaveAttribute('src', /vessel-epic-base\.webp/); // the painted purple canister
-    await expect(leg.locator('.sp2-vessel img.va-cog')).toHaveAttribute('src', /vessel-epic-cog\.webp/);
+    await expect(leg.locator('.sp2-vessel img.va-base')).toHaveAttribute('src', /vessel-epic-base-sm\.webp/); // the painted purple canister (the shop thumbnail set, dec16)
+    await expect(leg.locator('.sp2-vessel img.va-cog')).toHaveAttribute('src', /vessel-epic-cog-sm\.webp/);
     await expect(leg.locator('.sp2-big')).toHaveText('EPIC+'); // the card word names the tier (the tiny badge stays blank in the shop)
     await expect(leg.locator('.sp2-price')).toHaveText('500');
     await expect(card(shop, 'legroll')).toHaveCount(0); // 069: LEGENDARY+ is not sold

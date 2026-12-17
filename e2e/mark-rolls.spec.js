@@ -54,9 +54,12 @@ const card = (page) => page.locator('[data-testid="mark-roll-result"]');
 //   * THE RARE-GEAR GLOW (GearFx): an EPIC+ landed card's aura breath on the same kind of shared scheduler.
 // RUNNING only: a finished one-shot (the rarity sweep's fill-mode both) stays in getAnimations() but moves nothing.
 const REST_MOTION = '.mc-sheen, .gfx';
+// A CSS TRANSITION is not motion at rest: it is the pointer's own hover / press feedback (dec14 flake: closing the INDEX
+// leaves the pointer on the roll screen's BACK, whose :hover lift is a 200 ms transition — on a slow CI box still running
+// 200 ms later). A replayed reveal is an ANIMATION (WAAPI / keyframes); a transition can't loop.
 const rollUiAnims = (page) => page.evaluate((rest) => document.getAnimations().filter((a) => {
   const el = a.effect && a.effect.target;
-  return el && el.closest && el.closest('.rs-overlay') && a.playState === 'running'
+  return el && el.closest && el.closest('.rs-overlay') && a.playState === 'running' && !(a instanceof CSSTransition)
     && !(/^(mc-spin|mc-bob|mc-rock)$/.test(a.animationName || '') && a.effect.getTiming().iterations === Infinity)
     && !el.closest(rest);
 }).length, REST_MOTION);
@@ -147,7 +150,11 @@ test('MARKS opens the ROLL screen: tutorial, one big ROLL (no ×10), pity ladder
     return t && t.iterations === Infinity && !/^(mc-spin|mc-bob|mc-rock|hp-gear-)/.test(a.animationName || '');
   }).length);
   expect(infinite).toBeLessThanOrEqual(1); // the menu's single pre-existing loop, nothing new
-  const wc = await page.evaluate(() => [...document.querySelectorAll('.rs-overlay, .rs-overlay *')].filter((n) => n.style && n.style.willChange).length);
+  // will-change is off on the roll UI. The cards' REST motion (the shine band, the gear aura + motes) sets will-change for
+  // the life of its own one-shot and clears it on finish — it may be mid-sweep at any moment by design (dec16 flake:
+  // 2 runs in 10 caught .mc-sheen-band with will-change: transform), so it is excluded here exactly as in rollUiAnims.
+  const wc = await page.evaluate((rest) => [...document.querySelectorAll('.rs-overlay, .rs-overlay *')]
+    .filter((n) => n.style && n.style.willChange && !n.closest(rest)).length, REST_MOTION);
   expect(wc).toBe(0);
 });
 
