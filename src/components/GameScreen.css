@@ -2235,6 +2235,10 @@
 
 /* not your turn: the slot stays (SEND never slides), the button is not there to see or press */
 .game-skip-btn.is-off { visibility: hidden; }
+/* ...and it does not MOVE while it goes off or comes back: off is disabled too, and :disabled's pressed-in translate
+   ran the 100ms transform transition at every turn change and at game end (a motion under REDUCE MOTION, e2e/reduced-motion) */
+.game-skip-btn.is-off,
+.game-skip-btn.is-off:disabled { transform: skewX(2deg); transition: none; }
 
 .game-skip-btn:active {
   transform: skewX(2deg) translate(3px, 3px);
