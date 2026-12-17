@@ -1,0 +1,22 @@
+/* SoloStartCover — an opaque menu-dark cover over the room screen during the one-tap solo start (see the .jsx).
+   Static: no animation of its own (the spinner inside is ConnectingContent's, already reduced-motion aware). */
+.ssc {
+  position: fixed;
+  inset: 0;
+  z-index: 9000; /* over the screen; under the RECONNECTING / CONNECTION LOST overlays (10000) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #0d0618;
+}
+.pp.ssc-plate { width: min(88vw, 520px); cursor: default; }
+.pp.ssc-plate:disabled { opacity: 1; }
+.ssc-s {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: max(var(--fs-label), 4.4cqw);
+  letter-spacing: 1px;
+  color: #0d0618;
+  white-space: nowrap;
+}

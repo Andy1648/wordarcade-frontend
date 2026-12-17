@@ -26,7 +26,7 @@ import { formatNum, formatRank } from '../../format';
 import { gemsLedgerSince } from '../../progress/gemsCore.js';
 import { peekToday } from '../../progress/contracts/bus.js';
 import { getStreak } from '../../progress/streak.js';
-import { LEADERBOARD_ENABLED, fetchMyRank, getLastRank, getMyProfile, getRankFrom } from '../../leaderboard/client.js';
+import { LEADERBOARD_ENABLED, fetchMyRank, getLastRank, getMyProfile, getRankFrom, submitStats } from '../../leaderboard/client.js';
 import { leagueMove } from '../../leaderboard/leagues.js';
 import LeagueBadge from '../../leaderboard/LeagueBadge.jsx';
 import { BY_ID, WEEK, nudge as nudgeOf } from '../../progress/quests.js';
@@ -181,6 +181,9 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
   const [rows, setRows] = useState(null);
   const [phase, setPhase] = useState('load'); // load → fit → run → done
   const [shown, setShown] = useState(0); // rows revealed (the nudge is index rows.length)
+  // rows a Tab can stop on: one whose RISE has LANDED (dec14 flake: a row was a tab stop from the first frame of its 300 ms
+  // fade-in, so a Tab that arrived then focused a row still at opacity 0)
+  const [landed, setLanded] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [signSheet, setSignSheet] = useState(false);
   const rootRef = useRef(null);
@@ -248,7 +251,8 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     const from = me && me.id ? getRankFrom() || getLastRank() : null;
     if (!from) leagueDone = true;
     else {
-      fetchMyRank().then((to) => {
+      // after this run's push (shared with BoardClimb's, never a second one), then the rank memo: one read a game (dec16)
+      submitStats(true).then(() => fetchMyRank()).then((to) => {
         if (to && to < from) league = { from, to, move: leagueMove(from, to) };
       }, () => {}).finally(() => { leagueDone = true; finish(); });
     }
@@ -280,6 +284,9 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     const el = rootRef.current;
     const card = cardRef && cardRef.current;
     if (!el || !card) { setPhase('run'); return; }
+    // a card useFitCard GREW to fill a PC window (laptop fill) is judged at its natural size: the grow left no room for rows
+    // that were not there yet, and the fit would drop them all. useFitCard re-fits (the parade included) on its next resize.
+    if (card.dataset.fitGrow === '1') { card.style.zoom = ''; card.dataset.fitGrow = ''; }
     let over;
     if (inFlow && foldFit) {
       over = foldBottom(el, card) > window.innerHeight - (narrow ? 76 : 8); // a phone keeps the corner cog's row clear
@@ -354,6 +361,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
     const nodes = () => [...el.querySelectorAll('.rp-row, .rp-nudge')];
     const settle = () => {
       setShown(total);
+      setLanded(total);
       for (const n of nodes()) {
         n.classList.remove('rp-wait');
         for (const a of [n, ...n.querySelectorAll('.rp-fill, .rp-done, .rp-n, .rp-reward')]) {
@@ -374,7 +382,9 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
       if (!n || finished) return;
       n.classList.remove('rp-wait');
       setShown(i + 1);
-      kitPlay(n, RISE, { duration: 300, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
+      const rise = kitPlay(n, RISE, { duration: 300, easing: 'cubic-bezier(.2,1.2,.4,1)', fill: 'backwards' });
+      const land = () => setLanded((was) => Math.max(was, i + 1));
+      if (rise) rise.finished.then(land, land); else land(); // a re-trigger / unmount cancels it: tabbable either way
       scoreTick(total > 1 ? i / (total - 1) : 1);
       if (n.classList.contains('rp-nudge')) {
         const again = card && card.querySelector('.game-over-rematch, [data-parade-again]');
@@ -468,7 +478,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
             className={`rp-row rp-row--${r.kind}${r.kind === 'quest' && QUEST_ART.card ? ' has-plate' : ''}${r.done ? ' is-done' : ''}${phase === 'done' || i < shown ? '' : ' rp-wait'}`}
             data-kind={r.kind}
             data-quest={r.id || undefined}
-            {...(tap ? { role: 'button', tabIndex: 0, onClick: openList, onKeyDown: onKey, 'aria-label': `${r.q.text}: ${formatNum(r.to)} of ${formatNum(r.target)}${r.done ? ', done' : ''}. Open the quest list` } : {})}
+            {...(tap ? { role: 'button', tabIndex: phase === 'done' || i < landed ? 0 : -1, onClick: openList, onKeyDown: onKey, 'aria-label': `${r.q.text}: ${formatNum(r.to)} of ${formatNum(r.target)}${r.done ? ', done' : ''}. Open the quest list` } : {})}
           >
             {r.kind === 'quest' ? <QuestRow row={r} /> : r.kind === 'xp' ? <XpRow row={r} /> : r.kind === 'contract' ? <ContractRow row={r} /> : <LeagueRow row={r} />}
           </div>
@@ -478,7 +488,7 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
         <div
           className={`rp-nudge${QUEST_ART.nudgeBanner ? ' has-art' : ''}${nudge.signin ? ' is-signin' : ''}${phase === 'done' || shown > list.length ? '' : ' rp-wait'}`}
           role="button"
-          tabIndex={0}
+          tabIndex={phase === 'done' || landed > list.length ? 0 : -1} /* keyboard audit: not a tab stop until its rise has landed */
           onClick={nudge.signin ? openSign : openList}
           onKeyDown={nudge.signin ? onSignKey : onKey}
           aria-label={nudge.signin ? `${nudge.text}. Save your progress` : `${nudge.text}. Open the quest list`}

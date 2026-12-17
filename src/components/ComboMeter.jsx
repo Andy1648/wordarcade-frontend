@@ -3,7 +3,7 @@
 // PURELY a readout of the local `useCombo` state - it renders nothing about
 // score, points or who's winning. Absolutely positioned + pointer-events:none so
 // it floats over the input area without blocking it or reflowing on every key.
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { heatTier } from '../juice/ladder';
 import { LevelUpChip } from './FeelLadder';
 import './ComboMeter.css';
@@ -32,7 +32,7 @@ export function ComboShatter({ count }) {
   );
 }
 
-export default function ComboMeter({ count, brk, className = '' }) {
+export default memo(function ComboMeter({ count, brk, className = '' }) {
   const tier = tierOf(count);
   return (
     <div className={`combo-meter${className ? ` ${className}` : ''}`} aria-hidden="true">
@@ -65,4 +65,4 @@ export default function ComboMeter({ count, brk, className = '' }) {
       {brk.key > 0 && <ComboShatter key={brk.key} count={brk.count} />}
     </div>
   );
-}
+});

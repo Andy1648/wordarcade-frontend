@@ -12,7 +12,7 @@
 // WANTED header; Revenant = a broken rule + the ESCAPED overprint; final
 // stage = the frame tightens + tone rises; clear/miss = a stamp across the poster. (SatRushPlay.css draws the
 // SAT frames; the LANGUAGE rushes keep the clipped shapes in SatRush.css.) Every state still carries a text label. The root .sr-card class is load-bearing (juice
-// centres bursts on it and the wrong-key shake keys off .sr-card.shake).
+// centres bursts on it and the wrong-key shake runs on it).
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
 import { useEffect, useRef } from 'react';
 import Slots from './Slots';
@@ -21,6 +21,7 @@ import { speakFr, hasFrVoice, withArticle, autoSpeakOn } from './speak';
 import { rushLang } from './rushLang';
 import SayButton from './SayButton';
 import { rushSoundOn } from './rushMute';
+import { prefersReducedMotion } from '../juice/settings.js';
 import EnglishLine from './EnglishLine';
 
 // The re-encode BEAT (a miss, or a clear that leaned on the spell-along). The old
@@ -233,6 +234,14 @@ function FieldRow({ type, visible, view }) {
   return null;
 }
 
+// the old .sr-card.shake keyframes (sr-shake, 0.19s, the CSS default `ease` per step)
+const SHAKE_FRAMES = [
+  { transform: 'translateX(0)', easing: 'ease' },
+  { transform: 'translateX(-9px)', offset: 0.25, easing: 'ease' },
+  { transform: 'translateX(9px)', offset: 0.75, easing: 'ease' },
+  { transform: 'translateX(0)' },
+];
+
 export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rarity = '' }) {
   const { fx, msg, stamp, atFinal, deepCut, revenant, missCount, reEncode, mode, suspects, choices } = view;
   const isLineup = mode === 'lineup';
@@ -282,19 +291,34 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rar
     if (over > 0) box.scrollTop += Math.ceil(over) + 2;
   }, [shown, stage, atFinal]);
 
+  // WRONG-KEY SHAKE (dec14, perf): one finite WAAPI transform shake per wrong letter on the SAME node. The card used to be
+  // keyed on the shake counter so the CSS animation restarted — every wrong letter REMOUNTED the whole poster (all its
+  // DOM, both fit effects' scrollHeight reads). At 4x CPU that made a wrong key in a rush the slowest key in the game.
+  const cardRef = useRef(null);
+  const shakeCount = fx.shake;
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !shakeCount || typeof el.animate !== 'function' || prefersReducedMotion()) return;
+    el.style.willChange = 'transform';
+    const a = el.animate(SHAKE_FRAMES, { duration: 190 });
+    const off = () => { el.style.willChange = ''; };
+    a.onfinish = off;
+    a.oncancel = off;
+  }, [shakeCount]);
+
   return (
     // The OUTER .sr-card is an unclipped positioning shell: the SFX burst is its
     // child so it can break PAST the panel edge (see .sr-stamp), while the visible
     // panel is the inner .sr-cardframe — that's what carries the state SHAPE
     // (deep = starburst, revenant = wavy/broken, atfinal = tightened) via clip-path,
     // so clipping the frame never clips the overflowing SFX. .sr-card stays load-
-    // bearing (juice centres bursts on it; the wrong-key shake keys off .sr-card.shake).
-    // key on the shake counter so the shake animation restarts on each wrong key.
+    // bearing (juice centres bursts on it; the wrong-key shake runs on it).
+    // the wrong-key shake is a WAAPI one-shot on this node (above) — never a remount.
     <div
+      ref={cardRef}
       className={`sr-card sr-poster${isLineup ? ' lineup' : ' briefing'}${tap ? ' tap' : ''}${deepCut ? ' deep' : ''}${revenant ? ' revenant' : ''}${
         atFinal ? ' atfinal' : ''
-      }${fx.shake ? ' shake' : ''}`}
-      key={`card-${fx.shake}`}
+      }`}
     >
       {/* The SFX BURST (clear / miss only). It's a child of the UNCLIPPED outer card
           so it overflows/breaks past the panel edge, rotated, with a heavy ink
