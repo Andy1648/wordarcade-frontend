@@ -256,7 +256,8 @@
      1 1 auto): NEW CASE keeps its label on one line, MENU and TRY take what their words need and TRY drops to its own row
      when the line is full. At a 0 basis all four were forced onto one line - without the parade TRY was squeezed to 28px
      and MENU ran into it (1024x768), with it NEW / CASE broke in two and the parade lost its quest rows (1366x768). */
-  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 3 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
+  /* PLAY AGAIN leads (dec17, #835): NEW CASE takes the larger share of the line's free room, so it is never narrower than MENU */
   .sat-app .sr-respage .sr-results-actions > .sr-again-row ~ * { flex: 1 1 auto; }
   .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 auto; min-width: auto; padding: 0; line-height: 1.15; text-align: center; }
   .sat-app .sr-respage .sr-results-actions > .sr-btn { width: auto; }

@@ -44,7 +44,9 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1920, 1080], [390, 844]]) {
         expect.soft(again, 'PLAY AGAIN is there').not.toBeNull();
         expect.soft(menu, 'MENU is there').not.toBeNull();
         if (again && menu) {
-          expect.soft(again.height, 'PLAY AGAIN is a full-size bar').toBeGreaterThanOrEqual(54);
+          // SAT's print results compact every action to a 44px bar on a short laptop (SatRushPlay.css, min-width 1000 + max-height 700) so the
+          // page fits: PLAY AGAIN still leads by width there, at the tap floor
+          expect.soft(again.height, 'PLAY AGAIN is a full-size bar').toBeGreaterThanOrEqual(name === 'sat' && w >= 1000 && h <= 700 ? 44 : 54);
           expect.soft(again.width, 'PLAY AGAIN is at least as wide as MENU').toBeGreaterThanOrEqual(menu.width - 1);
           expect.soft(menu.height, 'MENU is >= 44px tall').toBeGreaterThanOrEqual(44);
           if (!b.scrolls) {
