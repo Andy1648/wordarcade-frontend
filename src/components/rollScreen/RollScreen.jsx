@@ -22,7 +22,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { KitBackButton } from '../kit/KitButton.jsx';
 import '../kit/tokens.css';
-import { registerMarkGlyphs } from '../MarkBadge';
+import { registerMarkGlyphs, gearArtIsReady, gearArtWarm } from '../MarkBadge';
 import { ROLLED_GLYPHS, GLYPH_FINISH } from '../markGlyphsRolled.jsx';
 import Reel from './Reel';
 import ShinyBadge from './ShinyBadge';
@@ -58,7 +58,7 @@ import { CARD_RAR, cardTier } from '../markCard/palette.js';
 import { splitTag } from '../markCard/cardModel.js';
 import { substatParts } from '../../progress/critText';
 import {
-  drawShowcaseStrip, revealMode, restOffset, autoShouldStop, needMoreText, nextAutoTarget, AUTO_GAP_MS,
+  LAND_AT, drawShowcaseStrip, revealMode, restOffset, autoShouldStop, needMoreText, nextAutoTarget, AUTO_GAP_MS,
 } from './reelPlan.js';
 import '../kit/tokens.css';
 import './RollScreen.css';
@@ -75,6 +75,8 @@ const MarksIndex = lazyWithReload(() => import('../MarksIndex'), 'MarksIndex');
 // 065: an EPIC+ / LEGENDARY+ ticket opens as a SEALED CAPSULE (its own big reveal), not the reel
 const SealedRollReveal = lazyWithReload(() => import('./SealedRollReveal'), 'SealedRollReveal');
 const SEALED_TIERS = ['epic', 'legendary'];
+// the whole rollable set, warmed by the ROLL button (dec16: the reel fetches a spin's own art itself — Reel's HOLD)
+const ROLL_IDS = ROLL_MARKS.map((m) => m.id);
 const tierName = (t) => (MARK_TIERS[t] ? MARK_TIERS[t].name : String(t || '').toUpperCase());
 
 // REDUCE MOTION: the in-game toggle (PR #207, src/lib/reduceMotion.js) — live, never the OS media query.
@@ -197,6 +199,26 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
   const col = collection(view);
   const tutDef = TUTORIALS.find((t) => t.id === 'markRolls');
   const rolling = !!(spin && pending.current);
+  // ART ON DEMAND (dec16): the reel's off-screen cells no longer fetch their glyph on open. The ROLL button warms every
+  // rollable gear's art on hover / focus (not on the press: a spin fetches its own art first). A spin starts at once and
+  // the reel holds its full speed until the art it slows over is in (Reel.jsx, THE HOLD)
+  const warmAll = () => { gearArtWarm(ROLL_IDS); };
+  // the set also warms on its own once the cells on screen have their art (never competing with the screen's first paint):
+  // a player on GEARS is about to roll, and on a slow line the ~1.5 MB set needs that head start
+  // (watched, never fetched: a check every 400 ms of the cells' own load events; after ~10 s it warms regardless)
+  useEffect(() => {
+    const near = idle ? idle.slice(Math.max(0, LAND_AT - 5), LAND_AT + 6) : [];
+    let tries = 0;
+    let ric = 0;
+    const t = setInterval(() => {
+      tries += 1;
+      if (!gearArtIsReady(near) && tries < 25) return;
+      clearInterval(t);
+      if (typeof window.requestIdleCallback === 'function') ric = window.requestIdleCallback(warmAll, { timeout: 1500 });
+      else warmAll();
+    }, 400);
+    return () => { clearInterval(t); if (ric) window.cancelIdleCallback(ric); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // the worn mark's stat for the EQUIPPED chip (read on render; the line updates when a reel lands / an equip lands)
   const wornE = equippedId ? markEntry(equippedId) : null;
   const worn = wornE ? { name: wornE.name, tier: wornE.tier, tag: mainTag(equippedId, view) } : null;
@@ -546,6 +568,8 @@ export default function RollScreen({ unlockedIds = [], equippedId = null, achiev
             ref={btn}
             className={`rs-roll rs-hold${canAfford ? '' : ' is-short'}${cost.free ? ' is-free' : ''}${rolling ? ' is-rolling' : ''}`}
             onPointerDown={(e) => { if (e.button === 0) pressStart(); }}
+            onPointerEnter={warmAll}
+            onFocus={warmAll}
             onClick={tap}
             onContextMenu={(e) => e.preventDefault()}
             aria-label={cost.free ? 'ROLL · FREE ROLL' : `ROLL · ${formatNum(cost.gems)} GEMS`}
