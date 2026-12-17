@@ -901,7 +901,7 @@ html[data-beat='true'] .game-card.featured {
   .game-card-bonus-word { display: none; }
 }
 /* SAT RUSH's payout on its cream foot: the NUMBER in the mode's red ink (the dark cards' yellow is unreadable on paper) */
-.game-card-foot .game-card-payout-num { color: #c8321e; }
+.game-card-foot .game-card-payout-num { color: #a8281a; } /* dec14 contrast: a deeper red ink — #c8321e read 4.5:1 on the cream at 18px, this is 5.9:1 */
 
 /* ---- Andy oct10: the WINS line reads big, with its icon; the GEM-FRIENDLY badge (1–3 mini gems) top-right ---- */
 .game-card-payout { display: inline-flex; align-items: center; flex-wrap: wrap; column-gap: 0.25em; }

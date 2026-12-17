@@ -125,6 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px; /* dec15: a narrow chip ran its label into the clock ("RESTOCK44:47" on the 390 shop) */
   padding: 0 12px;
   transform: skewX(12deg);
   font-family: var(--k-display);

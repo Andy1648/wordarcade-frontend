@@ -19,7 +19,7 @@ import { SEASON2, V3 } from '../progress/season.js';
 import { GAME_WORD_MODES, masteryWords } from '../progress/mastery.js';
 import { perWordRateNow } from '../progress/wins.js';
 import { getLetters } from '../progress/letters.js';
-import { backupNow, restoreIfAhead, parseRecoveryCode, wipeProgressKeys, localScore, DEV_RESET_NOTICE_KEY, ECON_RPC_VERSION_V10, econRpcArg, resetOutcome } from '../save/cloudSave.js';
+import { backupNow, restoreIfAhead, parseRecoveryCode, wipeProgressKeys, localScore, DEV_RESET_NOTICE_KEY, ECON_RPC_VERSION_V10, econRpcArg, resetOutcome, isMissingRpc } from '../save/cloudSave.js';
 import { exportSave } from '../save/saveBackup.js';
 // lazy: keeps the gzip codec out of the initial bundle (payload ratchet)
 const packBlob = async (code) => (await import('../save/cloudCodec.js')).packBlob(code);
@@ -46,6 +46,10 @@ export function rankBand(rank) {
   return BOARD_BANDS.find((b) => r >= 1 && r <= b.top) || null;
 }
 const SUBMIT_EVERY_MS = 30 * 1000;
+// THE READ BUDGET (dec16, readBudget.js): my rank is remembered per push, an unchanged push is not re-sent, lb_caps is kept
+import { statsSig, samePush, memoRank, memoCaps, readJson, writeJson, RANK_MEMO_KEY, CAPS_KEY } from './readBudget.js';
+// the last landed push, THIS page load only: a reload always pushes once (it may be the first after a reset elsewhere)
+let lastPushed = null;
 // The board view this client reads: the season-2 board (022 — ★ → R → level, econ-13 rows) with the SEASON2 flag.
 const BOARD_VIEW = SEASON2 ? 'leaderboard_s2' : 'leaderboard';
 
@@ -178,7 +182,8 @@ let capsPromise = null;
 export function boardCaps() {
   if (!LEADERBOARD_ENABLED) return Promise.resolve({ letters: false, cjk: false });
   if (!capsPromise) {
-    capsPromise = rpc('lb_caps', {})
+    const held = memoCaps(readJson(CAPS_KEY), Date.now());
+    capsPromise = (held ? Promise.resolve(held) : rpc('lb_caps', {}).then((c) => { if (c && typeof c === 'object') writeJson(CAPS_KEY, { at: Date.now(), c }); return c; }))
       // econ: the p_econ to send (cloudSave econRpcArg) — 12 once 018_rebirth_rush.sql runs, 10 with only 016/017
       // (the version-gated lb_submit3 / lb_save2 / lb_load2 exist), 0 = neither (old RPCs)
       // boardEcon: 017_board_reality.sql — the board views carry `econ` (which economy a row last submitted on)
@@ -226,7 +231,16 @@ export const pushMeta = { last: null };
  *  021: while a server rebirth is in flight (or one is still unanswered) the push waits for it — a push carrying
  *  the old, lower rebirth count would be read as a RESET and undo the server's rebirth. `internal` = the rebirth
  *  flow's own pre-rebirth push. */
-export async function submitStats(force = false, { internal = false, keepalive = false } = {}) {
+let submitting = null; // the push in flight: a second caller (the end screen's climb + its league line) shares it
+export function submitStats(force = false, opts = {}) {
+  // keepalive = climbPush's pagehide push: its own request must outlive the page, so it never shares one in flight
+  if (opts.internal || opts.keepalive) return submitStatsNow(force, opts);
+  if (submitting) return submitting;
+  const p = submitStatsNow(force, opts).finally(() => { if (submitting === p) submitting = null; });
+  submitting = p;
+  return p;
+}
+async function submitStatsNow(force = false, { internal = false, keepalive = false } = {}) {
   if (!LEADERBOARD_ENABLED || !getMyProfile()) return false;
   // 023 (SEASON2): the season-2 reset's boot check (v3/season2Boot.js) settles first — a push must never carry a
   // pre-wipe save; false = it is wiping and reloading (V3.boot is unset with the flag OFF).
@@ -241,8 +255,14 @@ export async function submitStats(force = false, { internal = false, keepalive =
   }
   const now = Date.now();
   if (!force && now - lastSubmit < SUBMIT_EVERY_MS) return false;
-  lastSubmit = now;
   let s = myStats();
+  // the exact numbers the last landed push carried, minutes ago: nothing new to send (dec16 read budget). The rebirth
+  // flow's own push (internal) always goes.
+  if (!internal && samePush(lastPushed, statsSig((getMyProfile() || {}).id, s, (await boardCaps()).econ), now)) {
+    if (SEASON2) import('./showcase.js').then((m) => m.pushShowcase({ rpc, secret: getSecret() })).catch(() => {}); // only sends on a change
+    return true;
+  }
+  lastSubmit = now;
   // SECOND DEVICE (Andy oct17): the name is a device secret every device that holds it shares, so a browser whose save
   // is BEHIND the board row (a fresh device, a wiped one with no cloud copy yet) must not push — the server took a lower
   // push as a RESET and the account looked wiped everywhere. Checked once a page load (boardGuard.js is lazy — off the
@@ -292,6 +312,8 @@ export async function submitStats(force = false, { internal = false, keepalive =
     // `at` = when the push was ANSWERED (≥ the DB's own now()): stamping the moment it was SENT let a slow first push
     // land < 5 s before the rebirth's own push, which the DB then throttled (e2e season2 @390: "LV 99 / 100").
     pushMeta.last = { at: Date.now(), level: s.level, rebirths: s.rebirths, words: s.lifetimeWords, likely: !p || now - p.at > 5000 };
+    // remembered only when the DB's 5 s throttle cannot have swallowed it (a swallowed push must be sent again)
+    lastPushed = pushMeta.last.likely ? { sig: statsSig((getMyProfile() || {}).id, s, caps.econ), at: Date.now() } : null;
     // STEP 52: the cloud save rides the same push (throttled to once a minute; never lowers).
     if (caps.cloud) backupNow({ rpc, secret: getSecret(), econ: caps.econ });
     // 031 PROFILES: the card's gear / BASE / POWER ride the push (lazy; only when changed)
@@ -498,7 +520,28 @@ export async function fetchBoard(limit = BOARD_SIZE) {
     const r2 = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=${cols}&id=eq.${encodeURIComponent(mine.id)}`, { headers: headers() });
     if (r2.ok) me = (await r2.json())[0] || null;
   }
+  const meRow = mine && mine.id ? me || rows.find((x) => x.id === mine.id) : null;
+  if (meRow) noteMyRank(meRow.rank);
   return { rows, me, near };
+}
+
+// THE OPEN READ (dec16, lib/screenPreload.js): a press on the menu's board button starts the board's first load — the same
+// submit-then-read the screen runs — while its code is still downloading (on Fast 3G the read used to wait 3-4 s behind
+// two chunks). The board's first load TAKES that promise (takeBoardOpen), once, so a press is still exactly one read; a
+// press that never opened the board expires unused.
+const OPEN_READ_MS = 15000;
+let openRead = null;
+export function prefetchBoardOpen() {
+  if (!LEADERBOARD_ENABLED) return;
+  if (openRead && Date.now() - openRead.at < OPEN_READ_MS) return;
+  const p = submitStats().then(() => fetchBoard());
+  p.catch(() => {}); // the screen sees the error when it takes it
+  openRead = { at: Date.now(), p };
+}
+export function takeBoardOpen() {
+  const r = openRead;
+  openRead = null;
+  return r && Date.now() - r.at < OPEN_READ_MS ? r.p : null;
 }
 
 /** How many players the all-time board holds (a HEAD count, no rows) — for YOUR row's "TOP n%" (Andy oct17). null when
@@ -689,18 +732,67 @@ export async function rankIfClaimed() {
   }
 }
 
-/** My current rank on the live board (claimed players only), or null. */
-export async function fetchMyRank() {
+/** My current rank on the live board (claimed players only), or null. READ BUDGET (dec16): waits for a push in flight,
+ *  then answers from the memo when it was read after that same push and is under RANK_FRESH_MS; two callers at once
+ *  share one read. `fresh` forces the read (a remembered rank is never wrong by more than a few minutes of others). */
+let rankReading = null;
+export async function fetchMyRank({ fresh = false } = {}) {
   const mine = getMyProfile();
   if (!LEADERBOARD_ENABLED || !mine || !mine.id) return null;
-  try {
-    const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=rank&id=eq.${encodeURIComponent(mine.id)}`, { headers: headers() });
-    if (!r.ok) return null;
-    const row = (await r.json())[0];
-    return row ? Number(row.rank) : null;
-  } catch {
-    return null;
+  if (submitting) await submitting.catch(() => {});
+  const pushed = lastPushed;
+  const sig = (pushed && pushed.sig) || '';
+  if (!fresh) {
+    const held = memoRank(readJson(RANK_MEMO_KEY), { id: mine.id, sig, now: Date.now() });
+    if (held) return held;
   }
+  if (rankReading) return rankReading;
+  rankReading = (async () => {
+    try {
+      let rank = await myRankRpc(mine.id);
+      if (rank === undefined) {
+        const r = await fetch(`${BASE}/rest/v1/${BOARD_VIEW}?select=rank&id=eq.${encodeURIComponent(mine.id)}`, { headers: headers() });
+        if (!r.ok) return null;
+        const row = (await r.json())[0];
+        rank = row ? Number(row.rank) : null;
+      }
+      if (rank) writeJson(RANK_MEMO_KEY, { id: mine.id, sig, rank, at: Date.now() });
+      noteRankAnswer(mine.id, rank); // a real answer (a rank, or 'not on the board') - not a failed read
+      return rank;
+    } catch {
+      return null;
+    } finally {
+      rankReading = null;
+    }
+  })();
+  return rankReading;
+}
+// 099 (rank cache): public.lb_my_rank counts my LIVE row against the cached board - fresh right after my own push, with
+// no whole-board window. undefined = not there (099 not run, or a missing-function answer in the last 30 min): read the
+// view instead.
+const NO_MY_RANK_KEY = 'taw.lb.noMyRank';
+async function myRankRpc(id) {
+  if (!SEASON2) return undefined;
+  const no = readJson(NO_MY_RANK_KEY);
+  if (no && Date.now() - Number(no.at) < 30 * 60 * 1000) return undefined;
+  try {
+    const v = await rpc('lb_my_rank', { p_id: id });
+    if (v === null) return null; // hidden / not on the board
+    const n = typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v)) ? Number(v) : NaN;
+    return n > 0 ? n : undefined; // anything but a rank: not the 099 function, read the view
+  } catch (e) {
+    if (isMissingRpc(e)) writeJson(NO_MY_RANK_KEY, { at: Date.now() });
+    return undefined;
+  }
+}
+/** The board read itself saw my row: that is a rank read too (the memo takes it, no extra read). */
+function noteMyRank(rank) {
+  const mine = getMyProfile();
+  const r = Number(rank);
+  if (!mine || !mine.id || !(r > 0)) return;
+  noteRankAnswer(mine.id, r);
+  const pushed = lastPushed;
+  writeJson(RANK_MEMO_KEY, { id: mine.id, sig: (pushed && pushed.sig) || '', rank: r, at: Date.now() });
 }
 
 const LAST_RANK_KEY = 'taw.lb.lastRank';
@@ -737,7 +829,38 @@ export function getLastRank() {
   try { const n = Number(localStorage.getItem(LAST_RANK_KEY)); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; }
 }
 export function setLastRank(n) {
-  try { if (Number.isFinite(n) && n > 0) localStorage.setItem(LAST_RANK_KEY, String(n)); } catch { /* ignore */ }
+  try { if (Number.isFinite(n) && n > 0) { localStorage.setItem(LAST_RANK_KEY, String(n)); localStorage.removeItem(UNRANKED_KEY); emitRank(); } } catch { /* ignore */ }
+}
+
+// RANK STATUS (dec16 first-paint sweep): the menu plate and the profile showed UNRANKED on a first visit until the first rank
+// read landed - a claimed player who is ranked read as unranked for a moment. Now they show a neutral '…' while PENDING:
+//   'known'   - a rank is cached (lastRank) or answered;
+//   'none'    - no claimed name / no board, or the board ANSWERED 'not on it' (cached per profile across reloads);
+//   'pending' - a claimed player whose first answer has not come (a failed read stays pending: it is not an answer).
+// No read of its own: fetchMyRank's read (the read budget above) and the board read (noteMyRank) answer it.
+const UNRANKED_KEY = 'taw.lb.unranked';
+// the plate / profile re-render on it (they read rankStatus / getLastRank at render; nothing else re-renders an idle menu)
+function emitRank() { try { window.dispatchEvent(new Event('taw:rank')); } catch { /* no window */ } }
+/** Re-render hook for anything that shows rankStatus / getLastRank: calls fn when a rank answer lands. */
+export function onRankAnswer(fn) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('taw:rank', fn);
+  return () => window.removeEventListener('taw:rank', fn);
+}
+function noteRankAnswer(id, rank) {
+  const r = Number(rank);
+  // a rank: lastRank is stored by its own callers (checkRankUp measures a rise FROM the old one first), so only the
+  // unranked memo is dropped here
+  if (r > 0) { try { localStorage.removeItem(UNRANKED_KEY); } catch { /* blocked */ } emitRank(); return; }
+  try { localStorage.setItem(UNRANKED_KEY, String(id)); } catch { /* blocked */ }
+  emitRank();
+}
+export function rankStatus() {
+  const mine = getMyProfile();
+  if (!LEADERBOARD_ENABLED || !mine || !mine.id) return 'none';
+  if (getLastRank()) return 'known';
+  try { if (localStorage.getItem(UNRANKED_KEY) === String(mine.id)) return 'none'; } catch { /* blocked */ }
+  return 'pending';
 }
 export function hasRankNews() {
   try { return localStorage.getItem(RANK_NEWS_KEY) === '1'; } catch { return false; }
