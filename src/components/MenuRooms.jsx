@@ -26,7 +26,6 @@ import { useSound } from '../contexts/SoundContext';
 import { isLive, sortRooms, rowAction } from '../lib/roomList.js';
 import useRoomsClock from '../hooks/useRoomsClock.js';
 import './MenuRooms.css';
-import FitText from './kit/FitText.jsx';
 
 // the order + what a row says live in lib/roomList.js (shared with the JOIN ROOM list); re-exported for older imports
 export { isLive, sortRooms };
@@ -62,7 +61,8 @@ function RoomRow({ room, joining, onJoin, delay, clock }) {
             ? <img src={mode.art} alt="" loading="lazy" decoding="async" draggable="false" />
             : <span className="mr-face-tag">{mode.label.slice(0, 2)}</span>}
       </span>
-      <FitText className="mr-host" data-col="name" translate="no">{who}</FitText>
+      {/* dec14: a plain line that WRAPS (MenuRooms.css .mr-host) — FitText scaled a 20-char host to 11.7px */}
+      <span className="mr-host" data-col="name" translate="no">{who}</span>
       {/* line 2 (nov9): the mode (its art when the face is a hero) + the x/max, wrapping under each other in the space the
           fixed-width button leaves - never squeezed into a chip that can't hold its name */}
       <span className="mr-meta">
@@ -169,7 +169,7 @@ export default function MenuRooms({
       </header>
       {list.length === 0 ? (
         <p className={`mr-empty${heard ? '' : ' is-loading'}`} data-testid="menu-rooms-empty">
-          <span>no open rooms</span>
+          <span>{heard ? 'no open rooms' : 'looking for rooms…'}</span>
           <button type="button" className="mr-create" onClick={handleCreate} disabled={navigating || !heard}>CREATE ONE</button>
         </p>
       ) : (

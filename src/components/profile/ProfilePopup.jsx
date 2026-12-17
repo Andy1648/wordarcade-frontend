@@ -23,7 +23,7 @@ import '../kit/kitIconData.js';
 import { kitPlay } from '../kit/motion.js';
 import { Bio, BadgeRow } from '../ProfileCard.jsx';
 import { myBio, myShowcase } from '../../leaderboard/showcase.js';
-import { getMyProfile, myStats, pushShowcaseNow, getLastRank } from '../../leaderboard/client.js';
+import { getMyProfile, myStats, pushShowcaseNow, getLastRank, rankStatus, onRankAnswer } from '../../leaderboard/client.js';
 import LeagueBadge from '../../leaderboard/LeagueBadge.jsx';
 import { readPlaySec, formatPlayTime } from '../../progress/playClock.js';
 import { formatNum } from '../../format';
@@ -40,10 +40,11 @@ const POP = [{ transform: 'scale(.9) translateY(12px)', opacity: 0 }, { transfor
  *  counts), the number in Bungee on its glossy centre disc (`cy` = that disc's centre, % of the art), the label under it. */
 const MEDAL_CY = { time: 58, level: 58, rebirths: 54 };
 function Medal({ tone, value, label, id }) {
+  const art = `/profile/medal-${id === 'rebirths' ? 'rebirth' : id}-v1`; // + -288: the phone-sized file (dec16 art pass)
   return (
     <div className="pf-medal" style={{ '--pf-t': tone, '--mcy': `${MEDAL_CY[id] || 50}%` }} data-testid={`profile-medal-${id}`}>
       <span className="pf-medal-disc">
-        <img className="pf-medal-art" src={`/profile/medal-${id === 'rebirths' ? 'rebirth' : id}-v1.webp`} width="512" height="512" alt="" aria-hidden="true" draggable="false" />
+        <img className="pf-medal-art" src={`${art}.webp`} srcSet={`${art}-288.webp 288w, ${art}.webp 512w`} sizes="auto, (max-width: 700px) 92px, 184px" loading="lazy" width="512" height="512" alt="" aria-hidden="true" draggable="false" />
         <FitText className="pf-medal-v fit-center">{value}</FitText>
       </span>
       <span className="pf-medal-k">{label}</span>
@@ -77,6 +78,8 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
   // no found-count on your profile (Andy oct19 "i still see how many unlisted ive found in profile - i dont want that")
   useState(() => unlistedIndex());
 
+  const [, setRankTick] = useState(0); // the league plate leaves '…' when the first rank answer lands
+  useEffect(() => onRankAnswer(() => setRankTick((n) => n + 1)), []);
   useEffect(() => { kitPlay(cardRef.current, POP, { duration: 300, easing: 'cubic-bezier(.2,1.2,.4,1)' }); }, []);
   useEffect(() => {
     const onKey = (e) => {
@@ -129,7 +132,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
                       stands alone and the hint under it says how to get one */}
                   {me ? <FitText className="pf-name" min={0.26}>{me.username}</FitText> : null}
                   {/* LEAGUE (nov2, Andy: titles out — "top x amount are a certain rank"): your board band + place (leagues.js) */}
-                  {me ? <LeagueBadge rank={getLastRank()} place className="pf-league" data-testid="profile-league" /> : null}
+                  {me ? <LeagueBadge rank={getLastRank()} pending={rankStatus() === 'pending'} place className="pf-league" data-testid="profile-league" /> : null}
                 </div>
                 {!me ? <span className="pf-hint">CLAIM A NAME ON THE LEADERBOARD</span> : null}
                 {me ? <Suspense fallback={null}><SaveCodeChip /></Suspense> : null}
@@ -139,7 +142,7 @@ export default function ProfilePopup({ onClose, onMainChange, view0 = 'profile',
               {/* THE BANNER (nov2 design audit #14, research 5.1): three trackers, not a six-tile dashboard — the rest lives
                   in STATS — and up to three badges, your best */}
               <div className="pf-medals">
-                <Medal id="time" tone="#2EFFE0" value={formatPlayTime(play)} label="TIME PLAYED" />
+                <Medal id="time" tone="#2EFFE0" value={play > 0 ? formatPlayTime(play) : 'NEW'} label="TIME PLAYED" />
                 <Medal id="level" tone="#B04BFF" value={formatNum(st.level)} label="LEVEL" />
                 <Medal id="rebirths" tone="#FF6B3D" value={formatNum(st.rebirths)} label="REBIRTHS" />
               </div>

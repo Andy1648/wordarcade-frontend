@@ -355,6 +355,11 @@
   color: #fff;
   overflow-wrap: anywhere;
 }
+/* dec13 social-screens pass: FitText scaled a 20-character host name to ~9.7px in the 1920 two-column list and on a 360
+   phone. The name WRAPS instead (at word gaps first, mid-word only when one word is too long) and keeps its full size. */
+.browser-row-host.fit-box,
+.browser-row-host .fit-in { white-space: normal; }
+.browser-row-host .fit-in { display: block; overflow-wrap: anywhere; }
 .browser-row-sub {
   display: flex;
   flex-wrap: wrap;
@@ -453,6 +458,7 @@
   .browser-title { font-size: var(--fs-panel); }
   .browser-list-area { flex: 1 1 auto; height: auto; min-height: 120px; }
   .browser-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .browser-row-host { font-size: var(--fs-label); } /* the ~120px name column: two lines at 13px, not three at 16 (dec13) */
   .browser-row { grid-template-columns: 40px minmax(0, 1fr) 96px; grid-template-areas: 'face main act' 'face count act'; row-gap: 2px; padding: 8px; column-gap: 8px; }
   .browser-row-face { grid-area: face; width: 40px; height: 40px; align-self: start; }
   .browser-row-main { grid-area: main; }
@@ -573,10 +579,25 @@
     gap: 14px;
     align-items: stretch;
   }
+  /* dec15: a half-width row gave the host name ~150px, so a 14-20 letter name shrank to 11.7px. The player count
+     drops under the name (the phone row's arrangement) and the name gets the count's column back. */
+  .browser-group-list .browser-row { grid-template-columns: 48px minmax(0, 1fr) 128px; grid-template-areas: 'face main act' 'face count act'; row-gap: 2px; }
+  .browser-group-list .browser-row-face { grid-area: face; align-self: start; }
+  .browser-group-list .browser-row-main { grid-area: main; }
+  .browser-group-list .browser-row-count { grid-area: count; text-align: left; font-size: var(--fs-label); }
+  .browser-group-list .browser-row-act { grid-area: act; }
 }
 
 /* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a
    768x1024 tablet. It takes the tablet's width instead (useFitZoom still scales it to the window). */
 @media (min-width: 700px) and (orientation: portrait) and (min-height: 900px) {
   .browser-box { max-width: min(86vw, 760px); }
+}
+
+/* KEYBOARD AUDIT (dec14): the code input is invisible on top of the slots, so a Tab onto it showed
+   NOTHING. The slots wear the house focus ring instead (flat yellow, same as :focus-visible). */
+.browser-code-slots:has(.browser-code-input:focus-visible) {
+  outline: 3px solid #FFE94A;
+  outline-offset: 4px;
+  border-radius: 8px;
 }

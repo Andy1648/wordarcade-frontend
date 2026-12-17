@@ -133,9 +133,10 @@
   .hpv { gap: 6px; }
   .hpv-body { gap: 8px; }
   .hpv-right { gap: 8px; }
-  .hpv-stage { aspect-ratio: 1 / 0.72; }
-  /* the hero + pedestal shrink with the stage, so a tall pose (WIN, K.O.) is never cut by its top edge */
-  .hpv-hero { width: 57%; }
-  .hpv-pedestal { width: 64%; }
+  .hpv-stage { aspect-ratio: 1 / 0.76; }
+  /* the hero + pedestal shrink with the stage, so a tall pose (WIN, K.O.) is never cut by its top edge — but the art
+     keeps new-heroes-fit's phone floor (24% of the height, ~203px at 390x844; 57% in a 1/0.72 stage read 174px) */
+  .hpv-hero { width: 67%; bottom: 11%; }
+  .hpv-pedestal { width: 72%; }
   .hpv-name { font-size: var(--fs-k38); }
 }

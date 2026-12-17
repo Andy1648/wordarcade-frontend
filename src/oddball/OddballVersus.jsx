@@ -145,6 +145,16 @@ export default function OddballVersus({ game, myId, watchOnly = false, watchers 
     setAsking(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s && s.key]);
+  // FIRST-PROMPT READY (dec16): this player's screen is up for this game (key) - the server holds prompt 1 for it
+  // (capped at 8 s). Once per game; a watcher never sends.
+  const readyKeyRef = useRef(null);
+  const amPlayer = !!(s && s.players.some((p) => p.id === myId));
+  useEffect(() => {
+    if (!s || watchOnly || !amPlayer || status !== 'start' || readyKeyRef.current === s.key) return;
+    readyKeyRef.current = s.key;
+    onSend('client_ready', {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s && s.key, status, watchOnly, amPlayer]);
 
   useEffect(() => {
     if (!s || !s.round) return;
@@ -432,7 +442,10 @@ export default function OddballVersus({ game, myId, watchOnly = false, watchers 
 
       {phase === 'wait' && (
         <div className="ob-prompt">
-          <span className="ob-name-k">Say what nobody else in here will</span>
+          {/* prompt 1 is held until everybody's screen is up (capped): past the count, say so instead of a frozen 1 */}
+          {s && now > s.goAt + 400
+            ? <span className="ob-name-k" data-testid="oddball-waiting">Waiting for players…</span>
+            : <span className="ob-name-k">Say what nobody else in here will</span>}
           <h1 className="ob-ask">{count}</h1>
         </div>
       )}

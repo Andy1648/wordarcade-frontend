@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { fitProblems } from './support/fitProblems.js';
+import { PATCH_ID, PATCH_SEEN_KEY } from '../src/components/patchNotes/patchSeen.js';
 
 const OUT = process.env.SHOTS || '';
 if (OUT) mkdirSync(OUT, { recursive: true });
@@ -28,14 +29,17 @@ for (const [w, h, google] of [[1920, 743, true], [1366, 625, true], [1920, 743, 
     test.setTimeout(90_000);
     await page.setViewportSize({ width: w, height: h });
     await installBackendMock(page, { patchNotes: true });
-    await page.addInitScript(() => {
+    await page.addInitScript(([seenKey, patchId, google]) => {
       if (sessionStorage.getItem('sf.seeded')) return;
       sessionStorage.setItem('sf.seeded', '1');
       localStorage.setItem('taw.reveal', 'all');
       localStorage.setItem('taw.seenMenu', '1');
       localStorage.setItem('taw.seenMenuSpotlight', '1');
+      // the PATCH NOTES are measured by the no-Google runs; here they are already seen (dec14: opened late, they sat
+      // over SETTINGS when its tap landed — a 2.5 s wait is not a promise the popup has had its turn)
+      if (google) localStorage.setItem(seenKey, patchId);
       window.__TAW_NO_CONTRACTS = true;
-    });
+    }, [PATCH_SEEN_KEY, PATCH_ID, google]);
     await page.goto(`/?portal=1&season2=1${google ? '&google=1' : ''}`);
 
     // THE PATCH NOTES (a returning player meets them once; with Google on, the sign-in nudge may take the menu's moment first)
@@ -48,7 +52,7 @@ for (const [w, h, google] of [[1920, 743, true], [1366, 625, true], [1920, 743, 
     } else {
       await page.locator('[data-nav="settings"]:visible').first().waitFor({ timeout: 20_000 });
       await page.waitForTimeout(2500);
-      if (await pn.isVisible()) { await page.getByTestId('patch-notes-close').click(); await expect(pn).toHaveCount(0); }
+      await expect(pn, 'seen patch notes never open').toHaveCount(0);
       await page.keyboard.press('Escape');
     }
 

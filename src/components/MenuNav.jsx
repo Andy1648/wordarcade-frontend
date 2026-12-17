@@ -14,7 +14,7 @@ import { KitIconButton, KitRailButton } from './kit/KitNavButton.jsx';
 import FitText from './kit/FitText.jsx';
 import KitIcon from './kit/KitIcon.jsx';
 import { KitPill } from './kit/KitPill.jsx';
-import { formatNum } from '../format';
+import { formatNum, formatRank, formatRankTag } from '../format';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CARD_RAR } from './markCard/palette.js';
 import { mainTag, substatsOf, substatText } from '../progress/markRollsCore';
@@ -43,11 +43,11 @@ export function MenuIcons({ board, ach, achSlot = null, settingsSlot = null, new
           tone="yellow"
           className="homepage-nav-btn hp-m-navbtn is-board"
           data-nav="leaderboard"
-          tag={board.rank ? `#${formatNum(board.rank)}` : undefined}
+          tag={board.rank ? formatRankTag(board.rank) : undefined} /* 4 characters max: a wider sticker covers the next tile */
           /* nov3 HONEST DOTS (design move 16): no dot for "your rank went up" — news, not a reward; the label still says it */
           disabled={navigating}
           onClick={board.onClick}
-          ariaLabel={`Open leaderboard${board.myRank ? ` — you're #${formatNum(board.myRank)}` : ''}${board.news ? ' — your rank went up' : ''}`}
+          ariaLabel={`Open leaderboard${board.myRank ? ` — you're ${formatRank(board.myRank)}` : ''}${board.news ? ' — your rank went up' : ''}`}
           title="Leaderboard"
         />
       )}

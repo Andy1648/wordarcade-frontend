@@ -1,7 +1,7 @@
 // WordRaceLobby.jsx — the waiting room for a WORD RACE room. Two shapes of the same screen:
 //   QUICK MATCH  the server launches it (full, or 10s after it opened). Shows who's in and the
 //                bot-fill countdown; nobody has to press START.
-//   PRIVATE      share the code; the host adds bots (up to 5 racers) and starts. Under 2 humans at
+//   ROOM         share the code (PUBLIC: listed, and the server's auto-start clock runs; PRIVATE: code only); the host adds bots (up to 5 racers) and starts. Under 2 humans at
 //                the start, the server tops the grid up to 3 with bots.
 import { useEffect, useState } from 'react';
 import LayeredWord from '../components/LayeredWord';
@@ -47,7 +47,8 @@ export default function WordRaceLobby({
     <div className="wr-root wr-lobby wall-surface">
       <header className="wr-head">
         <span className="wr-chip">WORD RACE</span>
-        <span className="wr-clock">{queue ? 'QUICK MATCH' : 'PRIVATE ROOM'}</span>
+        {/* dec14: a PUBLIC room (listed, the server's STARTS IN clock) printed PRIVATE ROOM: room_update carries isPublic */}
+        <span className="wr-clock" data-testid="race-lobby-kind">{queue ? 'QUICK MATCH' : room.isPublic ? 'PUBLIC ROOM' : 'PRIVATE ROOM'}</span>
         <div className="wr-head-actions">
           {audioSlot}
           <button type="button" className="wr-btn wr-btn-ghost" onClick={onLeave}>

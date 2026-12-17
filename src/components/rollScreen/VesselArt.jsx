@@ -43,6 +43,11 @@ export const SHARD_ART = Object.freeze(['/rolls/vessel-shard-1.webp', '/rolls/ve
 const RANK = { rare: 0, epic: 1, legendary: 2, mythic: 3, secret: 4 };
 export const vesselArt = (tier) => VESSEL_ART[tier] || ((RANK[tier] ?? 1) >= 2 ? VESSEL_ART.legendary : VESSEL_ART.epic);
 
+// THUMBNAIL ART (dec16 side-screen art pass): the SHOP card, the roll screen's ticket and the paid packs draw the canister at
+// <= ~300 CSS px, but the parts are 1024 masters for the reveal's ~520 px hero. `sm` draws the -sm set (0.625 scale, every
+// part alike so the % boxes above still line up) - ~40% fewer bytes where the vessel is a thumbnail. The reveal keeps the masters.
+const smSrc = (src) => src.replace(/\.webp$/, '-sm.webp');
+
 const boxStyle = (p) => ({ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, height: 'auto', transformOrigin: '50% 50%' });
 const FULL_BOX = Object.freeze({ left: 0, top: 0, width: '100%', height: '100%' });
 
@@ -50,17 +55,18 @@ const FULL_BOX = Object.freeze({ left: 0, top: 0, width: '100%', height: '100%' 
  * The vessel for `tier`, closed, `size` px square (null: the host CSS sizes it). `refs` (optional) = { lid, cog, badge, base } ref objects the reveal
  * animates; `label={false}` drops the badge text (tiny icons).
  */
-export default function VesselArt({ tier = 'epic', size = 256, label = true, refs = {}, className = '' }) {
+export default function VesselArt({ tier = 'epic', size = 256, label = true, refs = {}, className = '', sm = false }) {
   const a = vesselArt(tier);
+  const src = (k) => (sm ? smSrc(a[k].src) : a[k].src);
   const L = a.label;
   const img = (k) => (
-    <img ref={refs[k]} className={`va-part va-${k}`} src={a[k].src} alt="" draggable="false" style={boxStyle(a[k])} />
+    <img ref={refs[k]} className={`va-part va-${k}`} src={src(k)} alt="" draggable="false" style={boxStyle(a[k])} />
   );
   return (
     <span className={`va${className ? ` ${className}` : ''}`} style={size ? { width: size, height: size } : undefined} data-tier={tier} aria-hidden="true">
       {img('base')}
       <span ref={refs.badgeWrap} className="va-part va-badge-wrap" style={FULL_BOX}>
-        <img className="va-part va-badge" src={a.badge.src} alt="" draggable="false" style={boxStyle(a.badge)} />
+        <img className="va-part va-badge" src={src('badge')} alt="" draggable="false" style={boxStyle(a.badge)} />
         {label ? (
           <svg className="va-part va-label" viewBox="0 0 512 512" focusable="false">
             <text x={L.x} y={L.y} textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize={L.size}
