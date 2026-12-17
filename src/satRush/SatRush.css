@@ -3720,6 +3720,3 @@ body:has(.sr-app) .wpm-hud {
   .sat-app .sr-results { border-bottom: 76px solid transparent; }
 }
 /* from 1000px the page is a two-column spread and it gives the cog a LANE instead (SatRushPlay.css: 1000-1260px it narrows) */
-
-/* dec16 360x640 pass: EXIT drew 33px tall. Its 44px hit area sits in an out-of-flow ::after, so the chip keeps its look. */
-.sr-brief-exit::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
