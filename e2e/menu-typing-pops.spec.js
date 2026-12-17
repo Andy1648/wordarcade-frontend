@@ -168,10 +168,11 @@ test('a plain key pop: the typed letter slams in from small; its +N never scales
   await page.goto('/?portal=1');
   await menuReady(page);
   await page.locator('.menu-xp-fx').waitFor({ state: 'attached' });
-  await page.keyboard.press('k');
-  await page.waitForTimeout(40);
-  const r = await page.evaluate(() => {
-    const pop = [...document.querySelectorAll('.menu-xp-pop.is-key')].find((e) => e.getAnimations().some((a) => a.playState === 'running'));
+  // wait for the key's own slam to be in flight (a fixed 40 ms sleep raced a busy CI runner). A key that rolls a CRIT
+  // takes critPop (no .is-key, ~1 key in 7), so a crit is not a failure: let it fade and type the next key. The read
+  // happens in the same frame that finds the slam (a second round trip could land after its 260 ms).
+  const measure = () => {
+    const pop = [...document.querySelectorAll('.menu-xp-pop.is-key')].find((e) => { const k = e.querySelector('.menu-xp-pop-letter'); return k && k.getAnimations().some((a) => a.playState === 'running'); });
     if (!pop) return null;
     const key = pop.querySelector('.menu-xp-pop-letter');
     const ka = key.getAnimations()[0];
@@ -187,7 +188,14 @@ test('a plain key pop: the typed letter slams in from small; its +N never scales
       keyPx: parseFloat(getComputedStyle(key).fontSize),
       critPx: (() => { pop.classList.add('is-crit'); const v = parseFloat(getComputedStyle(key).fontSize); pop.classList.remove('is-crit'); return v; })(),
     };
-  });
+  };
+  let r = null;
+  for (let tries = 0; !r; tries++) {
+    expect(tries, 'a plain (non-crit) key pop within 6 keys').toBeLessThan(6);
+    await page.keyboard.press('k');
+    r = await page.waitForFunction(measure, null, { timeout: 600, polling: 'raf' }).then((h) => h.jsonValue(), () => null);
+    if (!r) await page.waitForTimeout(1200);
+  }
   expect(r).not.toBeNull();
   expect(r.key.toLowerCase()).toBe('k');
   expect(r.first, 'the key starts small').toBeLessThanOrEqual(0.4);

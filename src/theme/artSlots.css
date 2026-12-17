@@ -10,3 +10,6 @@ img[data-art='fail'] {
   background: rgba(92, 15, 163, 0.28);
   border-radius: 8px;
 }
+/* any other art that would not load: no broken-image glyph (lib/artLoad.js) — the box keeps its size */
+img[data-art='gone'],
+image[data-art='gone'] { visibility: hidden; }

@@ -132,8 +132,10 @@ export function lazyWithReload(factory, what = 'screen') {
   let pending = null;
   const load = () => {
     if (!pending) {
+      const before = loadingSheets();
       pending = Promise.resolve()
         .then(factory)
+        .then((m) => { const css = cssSettled(before); return css ? css.then(() => m) : m; })
         .then((m) => {
           if (!m || m.default === undefined) throw new StaleChunkError(what);
           Loaded = m.default;
@@ -161,6 +163,30 @@ export function lazyWithReload(factory, what = 'screen') {
 // every lazyWithReload component's preload, by name — App's idle warm runs the NAMED overlay ones so the first open
 // of a menu screen skips Suspense. Never "all": that would parse the game modes' word lists mid-typing.
 const PRELOADERS = new Map();
+
+// NEVER A SCREEN WITHOUT ITS STYLESHEET (dec14 fix/css-race). Vite's preload helper waits for a chunk's CSS only on the
+// import() that inserts the <link>; a second import() of the same module (App's idle warm + the parent's lazy() here)
+// resolves as soon as the JS is in. Opened mid-warm, the leaderboard mounted UNSTYLED for ~3.6 s on a slow sheet
+// (browser-default buttons, a full-size mascot, the page scrolling). So before a lazy screen renders, any stylesheet
+// still loading is waited for: capped (CSS_WAIT_CAP_MS), and a sheet that fails releases it at once (its `error`).
+// Nothing loading (the usual case) = no wait at all: one synchronous query per screen load, never per frame/key.
+// Only sheets ALREADY in flight when the load starts count (see cssSettled), so the warm's later CSS never slows a screen.
+const CSS_WAIT_CAP_MS = 3000;
+// a sheet that already FAILED keeps `sheet === null` for good and will never fire again: remember it (resource errors
+// don't bubble, so a capture listener on the document), or every later screen would sit out the whole cap
+const failedSheets = new WeakSet();
+if (typeof document !== 'undefined') {
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'LINK') failedSheets.add(t); }, true);
+}
+const loadingSheets = () => (typeof document === 'undefined' ? [] : [...document.querySelectorAll('link[rel="stylesheet"]')].filter((l) => !l.sheet && !failedSheets.has(l)));
+// `before`: the sheets already in flight when this screen's load STARTED. A sheet of this screen that another import()
+// inserted is one of them; a sheet the warm adds while this one loads is not, and is never waited for.
+function cssSettled(before) {
+  const pending = before.filter((l) => !l.sheet && !failedSheets.has(l));
+  if (!pending.length) return null;
+  const settle = (l) => new Promise((r) => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); });
+  return Promise.race([Promise.all(pending.map(settle)), new Promise((r) => setTimeout(r, CSS_WAIT_CAP_MS))]);
+}
 /** The registered preloads for these screen names (only those whose parent module has evaluated). */
 export function preloadersFor(names) {
   return names.map((n) => PRELOADERS.get(n)).filter(Boolean);

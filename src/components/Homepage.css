@@ -110,6 +110,9 @@
   padding-left: var(--hp-coin-pull);
 }
 .homepage-stage[data-paged] .hp-rail { align-self: start; }
+/* dec16 first-paint sweep: under 1200 the "N OPEN" rooms chip lands in this foot row after the first list reply — the row
+   is held at the chip's 44px from the first paint so the rail above never shrinks 22px when it arrives (1093x614) */
+.homepage-stage[data-paged] .hp-extras { min-height: 44px; }
 .homepage-stage[data-paged] .menu-xp-cluster .kx { max-width: none; }
 .homepage-stage.is-dimmed { transform: scale(0.965); }
 @media (prefers-reduced-motion: reduce) {
@@ -348,6 +351,10 @@ html[data-beat='true'] .homepage-logo {
 .hp-rankplate-n[data-league='titan'] { color: #FF6B3D; }
 .hp-rankplate-n[data-league='champion'] { color: #FF4FA3; }
 .hp-rankplate-n[data-league='unranked'] { color: #c9b8e8; }
+/* dec16: the rank not answered yet - '…' over an invisible UNRANKED (Homepage.jsx rankPending) */
+.hp-plate-wait { position: relative; display: inline-block; }
+.hp-plate-ghost { visibility: hidden; }
+.hp-plate-dots { position: absolute; left: 0; top: 0; }
 .menu-xp-cluster .kx-read-n { font-size: var(--fs-hp18); }
 .menu-xp-cluster .kx-read-s,
 .menu-xp-cluster .kx-read-u { font-size: var(--fs-hp13); }
@@ -699,6 +706,9 @@ body:has(.claim-pop:not(.claim-pop--inline)) .homepage-cards-region { margin-bot
   letter-spacing: 0;
 }
 .homepage-stage[data-paged] .hp-rail .kb-rwrap.is-locked .kb-rlabel { color: var(--k-dim, #9c90b4); }
+/* dec14 contrast: black on REBIRTH's violet tab read 3.8:1, and the corner cluster's 0.86 value-grouping dim (arcane.css)
+   leaves plain white at 4.1:1 — white with the violet's own dark outline (drawn behind the fill) reads at any dim */
+.homepage-stage[data-paged] .hp-rail .kb-rwrap.is-rebirth:not(.is-locked) .kb-rlabel { color: #fff; -webkit-text-stroke: 3px var(--k-purple-d, #7A1FC4); paint-order: stroke fill; }
 .homepage-stage[data-paged] .hp-rail .kb-rval { margin: 0; overflow: visible; white-space: nowrap; min-width: 0; align-self: stretch; max-width: 100%; } /* bounded, so a long value FITS (FitText) instead of leaving the tile */
 .homepage-stage[data-paged] .hp-rail .kb-rval-full,
 .homepage-stage[data-paged] .hp-rail .kb-rval-short { display: none; }
@@ -1063,6 +1073,9 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .hp-daily-flame { position: relative; flex: 0 0 auto; display: block; width: calc(var(--hp-nav-h) - 8px); height: calc(var(--hp-nav-h) - 8px); }
 .hp-daily-flame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hp-daily-flame.is-cold img { opacity: 0.4; }
+/* the art would not load (lib/artLoad.js stand-in): the DAILY word is a label, not a lit/unlit flame — full strength, in the
+   CONTRACTS header ink (#FF6B3D, .hp-daily-k), never dimmed to dark red on the brown tile */
+.hp-daily-flame.is-cold img[data-art='alt'] { opacity: 1; }
 .hp-daily-n {
   position: absolute;
   right: -4px;

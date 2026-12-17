@@ -25,6 +25,12 @@ import { useLayoutEffect } from 'react';
 
 const FILL_H = 0.8;
 const FILL_W = 0.9;
+// BIG SCREENS (dec14, Andy: space filled, bigger content): on a 1800x1000+ window 80% of the height left the room a small
+// cluster with a wide empty band; there it fills 92% (the hard EDGE bound below still holds it inside the window).
+const BIG_W = 1800;
+const BIG_H = 1000;
+const BIG_FILL_H = 0.92;
+const BIG_FILL_W = 0.94;
 const MAX = 1.9;
 const MIN_ZOOM = 0.6;
 // The wrapper's padding (24px a side) + the box's 7px hard shadow + ~4px for its tilt.
@@ -49,6 +55,7 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
           z = 1;
           el.style.removeProperty('zoom');
           el.style.removeProperty('--fit-zoom');
+          el.style.removeProperty('--kb-stage');
         }
         return;
       }
@@ -56,7 +63,10 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
       if (!r.width || !r.height) return;
       const natW = r.width / z;
       const natH = r.height / z;
-      const grow = Math.max(1, Math.min(MAX, (window.innerWidth * FILL_W) / natW, (window.innerHeight * FILL_H) / natH));
+      const big = window.innerWidth >= BIG_W && window.innerHeight >= BIG_H;
+      const fillW = big ? BIG_FILL_W : FILL_W;
+      const fillH = big ? BIG_FILL_H : FILL_H;
+      const grow = Math.max(1, Math.min(MAX, (window.innerWidth * fillW) / natW, (window.innerHeight * fillH) / natH));
       const hard = Math.min((window.innerWidth - EDGE) / natW, (window.innerHeight - EDGE) / natH);
       const next = Math.max(MIN_ZOOM, Math.min(grow, hard));
       if (Math.abs(next - z) > 0.01) {
@@ -64,6 +74,8 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
         el.style.zoom = next.toFixed(3);
         // the zoom as a CSS var too, so a caption can hold the 13px floor under a shrink (RoomScreenV2.css .room-code-copied)
         el.style.setProperty('--fit-zoom', next.toFixed(3));
+        // the kit back hull inside divides by it: it DRAWS the house 56px at any zoom (KitButton.css --kb-stage)
+        el.style.setProperty('--kb-stage', next.toFixed(3));
       }
     };
     const schedule = () => {
