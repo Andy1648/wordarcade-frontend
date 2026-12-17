@@ -536,6 +536,18 @@ function wbFewSeatClass(i, n) {
   if (Math.abs(dx) < 0.01) return ' wb-seat--axis';
   return dx > 0 ? ' wb-seat--run-r wb-seat--row2' : ' wb-seat--run-l';
 }
+// NAME HANGS OFF ITS OWN AVATAR (dec16, wb-names-floor): with the 12 o'clock seat on the clock the RIGHT side seat's name
+// leaves the strip beside the bomb, with the 6 o'clock seat the LEFT one's. A class on that one seat (not a ring-wide :has(),
+// which restyled the whole ring on every turn change - wb-accept-restyle). Pure arithmetic, no measurement.
+function wbHangClass(players, i, currentId) {
+  const n = players.length;
+  const ci = players.findIndex((p) => p.id === currentId);
+  const cp = players[ci];
+  if (ci < 0 || cp.eliminated || cp.lives <= 0 || wbFewSeatClass(ci, n) !== ' wb-seat--axis') return '';
+  const up = Math.cos(((wbStartDeg(n) + (ci / n) * 360) * Math.PI) / 180) >= 0;
+  const side = wbFewSeatClass(i, n);
+  return (up && side === ' wb-seat--side-r') || (!up && side === ' wb-seat--side-l') ? ' wb-seat--name-hang' : '';
+}
 // letters in this seat's name + its MIRROR seat's (the one sharing its half of the ring): the CSS stacks the two names on
 // two rows only when they would not fit side by side on one
 function wbPairChars(players, i) {
@@ -3626,7 +3638,7 @@ function GameScreen({
                   ) >= 0
                     ? ' wb-seat--name-out-up'
                     : ''
-                }${players.length <= 4 && !bareBoard ? wbFewSeatClass(seatIndex, players.length) : ''}`}
+                }${players.length <= 4 && !bareBoard ? wbFewSeatClass(seatIndex, players.length) + wbHangClass(players, seatIndex, gameState.currentPlayerId) : ''}`}
                 style={{ '--i': seatIndex, '--n': players.length, '--wb-dx': wbSeatDx(seatIndex, players.length), '--pair-ch': wbPairChars(players, seatIndex) }}
               >
                 {isCurrent && isMe && !gameOver && (

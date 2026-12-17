@@ -38,6 +38,8 @@ export default function useFitCard(ref, active = true) {
       }
       z = next;
       el.style.zoom = z !== 1 ? String(Math.floor(z * 1000) / 1000) : '';
+      // a GROWN card says so: the progress parade (ResultsParade) un-grows it before deciding which rows fit
+      el.dataset.fitGrow = z > 1 ? '1' : '';
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(fit); };
     fit();
@@ -49,6 +51,7 @@ export default function useFitCard(ref, active = true) {
       if (ro) ro.disconnect();
       if (raf) cancelAnimationFrame(raf);
       el.style.zoom = '';
+      el.dataset.fitGrow = '';
     };
   }, [ref, active]);
 }

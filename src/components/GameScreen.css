@@ -7743,8 +7743,8 @@ html[data-beat='true'] .wb-belly {
 .wb-ring.wb-ring-few {
   --wb-band-short: clamp(0px, (250px - var(--wb-size, 320px)) * 1000, 1px);
 }
-.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text,
-.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
   max-width: max(calc(var(--wb-r) - var(--wb-seat-w) * 0.15 - 4px), calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000));
 }
 
@@ -7760,10 +7760,18 @@ html[data-beat='true'] .wb-belly {
 @media (min-width: 1340px) and (min-height: 740px) and (max-width: 1699px) {
   /* 1.3, not 1.35: since main's round-2 compact rows an 8-player card at 1.35 rose ~5px past the top of 1366x768 */
   .game-over-card.cb-over-card { zoom: 1.3; max-width: min(1300px, calc((100vw - 96px) / 1.3)); }
+  /* with the PROGRESS PARADE on it (quest rows) the card is ~740px at 1x - 1.3x ran it off both edges of 1366x768
+     (results-parade), so a card carrying the parade stays 1x here */
+  .game-over-card.cb-over-card:has(.rp-row) { zoom: 1; }
   /* the empty USED WORDS placeholder is a caption: at the body size it wrapped to a line its one-line strip cut off (the
      same fix as the 1800+ --wb-k block) */
   .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
   .game-stage--wb .game-used:has(.game-used-empty) { gap: 2px; }
+}
+/* a taller laptop (1536x864): 1.3 left a 2-player card at ~59% of the height; 1.36 fills 60%+ and an 8-player card
+   (<= 590px at 1x, sized for 1366x768) still stands inside 864 */
+@media (min-width: 1340px) and (min-height: 840px) and (max-width: 1699px) {
+  .game-over-card.cb-over-card:not(:has(.rp-row)) { zoom: 1.36; max-width: min(1300px, calc((100vw - 96px) / 1.36)); }
 }
 
 /* CHROMEBOOK FILL (dec15): the laptop tier's caption-size placeholder for the empty USED WORDS card, down to 1000px wide -
@@ -7790,23 +7798,23 @@ html[data-beat='true'] .wb-belly {
      the clock), up to 0.9 of the ring's radius wide, two lines at most. */
 /* --wb-band-short is 0px on a 250px+ ring and 1px under it: `x - (1px - band) * 1e5` is x on the short ring and far below
    anything otherwise, so each max() below picks the short-ring value only there (902's step trick, the other way round) */
-.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text,
-.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
   --wb-off: calc((1px - var(--wb-band-short)) * 100000);
   /* a wrapping absolute box shrinks to its containing block (the ~60px card): size it to the name, capped below */
   width: max-content;
   max-width: max(calc(min(176px, var(--wb-r) * 2 - var(--wb-seat-w) * 0.5) - var(--wb-band-short) * 100000), min(calc(var(--wb-r) * 0.9), 176px));
 }
-.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text .fit-in,
-.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text .fit-in {
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text .fit-in,
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text .fit-in {
   display: block; white-space: normal; overflow-wrap: anywhere;
 }
 /* the right seat's name rides over its own head (the top-right quarter is clear while the 12 o'clock seat is on the clock) */
-.wb-ring.wb-ring-few:has(.wb-seat--axis.wb-seat--name-out-up > .game-player-card.current) .wb-seat--side-r .game-player-name-text {
+.wb-ring.wb-ring-few .wb-seat--side-r.wb-seat--name-hang .game-player-name-text {
   bottom: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-char-up) + 2px - var(--wb-off)));
 }
 /* the left seat's name hangs under its own feet (the bottom-left quarter is clear while the 6 o'clock seat is on the clock) */
-.wb-ring.wb-ring-few:has(.wb-seat--axis:not(.wb-seat--name-out-up) > .game-player-card.current) .wb-seat--side-l .game-player-name-text {
+.wb-ring.wb-ring-few .wb-seat--side-l.wb-seat--name-hang .game-player-name-text {
   top: max(calc(50% + var(--wb-bomb-w) * 0.72 + 2px), calc(100% + var(--wb-name-gap) - var(--wb-off)));
 }
 
@@ -7827,7 +7835,7 @@ html[data-beat='true'] .wb-belly {
    already enlarges the BLITZ results card's text, so main's 2x zoom on top ran an 8-player card ~62px past the top of
    2560x1440. 1.75 keeps it inside the window and still spans ~85% of the width. */
 @media (min-width: 2200px) and (min-height: 1250px) {
-  .game-over-card.cb-over-card { zoom: 1.75; max-width: min(1240px, calc((100vw - 200px) / 1.75)); }
+  .game-over-card.cb-over-card { zoom: 1.8; max-width: min(1240px, calc((100vw - 200px) / 1.8)); }
 }
 
 /* ===== CATEGORY BLITZ FILLS THE PC WINDOW (dec16: "answer chips and race list are tiny … big empty space") =====
