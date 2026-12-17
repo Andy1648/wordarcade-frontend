@@ -573,6 +573,13 @@
     gap: 14px;
     align-items: stretch;
   }
+  /* dec15: a half-width row gave the host name ~150px, so a 14-20 letter name shrank to 11.7px. The player count
+     drops under the name (the phone row's arrangement) and the name gets the count's column back. */
+  .browser-group-list .browser-row { grid-template-columns: 48px minmax(0, 1fr) 128px; grid-template-areas: 'face main act' 'face count act'; row-gap: 2px; }
+  .browser-group-list .browser-row-face { grid-area: face; align-self: start; }
+  .browser-group-list .browser-row-main { grid-area: main; }
+  .browser-group-list .browser-row-count { grid-area: count; text-align: left; font-size: var(--fs-label); }
+  .browser-group-list .browser-row-act { grid-area: act; }
 }
 
 /* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a
