@@ -35,7 +35,8 @@ export default function useFitCard(ref, active = true, { lock = false, reserve =
     let lockedAt = ''; // the window size a grown card was locked at
     const fit = () => {
       raf = 0;
-      if (lockedAt && lockedAt === `${window.innerWidth}x${window.innerHeight}`) return; // sized once for this window
+      // sized once for this window — unless what landed outgrew the reservation: spilling off-screen is worse than one re-size
+      if (lockedAt && lockedAt === `${window.innerWidth}x${window.innerHeight}` && el.offsetHeight * z <= window.innerHeight - EDGE) return;
       lockedAt = '';
       el.style.zoom = '';
       const h = el.offsetHeight; // natural height at zoom 1

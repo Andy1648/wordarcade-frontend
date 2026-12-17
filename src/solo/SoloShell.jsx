@@ -9,7 +9,7 @@
 // one-shot pops in Solo.css, fired by html[data-beat] from useBeatSync).
 import BestPass from '../juice/BestPass.jsx';
 import UnlistedSlot from '../unlisted/UnlistedSlot.jsx';
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import '../components/wall-system.css'; // .solo-root adopts .wall-surface (token overrides in Solo.css)
 import './Solo.css';
 import { WinsHudPill, WinsEarnedTotal } from '../components/WinsHud';
@@ -27,7 +27,7 @@ import { MORE_MODES } from '../gameData';
 import { heatTier } from '../juice/ladder';
 import { TierSlam, SlotTags } from '../components/FeelLadder';
 import ComboMeter, { ComboShatter } from '../components/ComboMeter';
-import { recordBestStreak } from './bestStreak.js';
+import { peekBestStreak, recordBestStreak } from './bestStreak.js';
 import { noteTypedLetters } from '../progress/letterXp.js';
 import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems';
 import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
@@ -225,8 +225,10 @@ export default function SoloShell({
   const peakRef = useRef(0);
   if (phase === 'playing' && comboStreak > peakRef.current) peakRef.current = comboStreak;
   useEffect(() => { if (phase === 'playing') peakRef.current = comboStreak; }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [peak, setPeak] = useState(null);
-  useEffect(() => { setPeak(phase === 'over' ? recordBestStreak(mode, peakRef.current) : null); }, [phase, mode]);
+  // read in RENDER (a pure peek, memoised for the run-over) so the line is on the card's first frame — set from an effect it
+  // landed a frame late and grew a size-once card (dec17); the record itself is written in the effect.
+  const peak = useMemo(() => (phase === 'over' ? peekBestStreak(mode, peakRef.current) : null), [phase, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (peak && peak.isNew) recordBestStreak(mode, peak.run); }, [peak, mode]);
   const lastStreakRef = useRef(comboStreak);
   const lastBreaksRef = useRef(comboBreaks);
   const [shatter, setShatter] = useState(null); // { key, count }
@@ -475,7 +477,8 @@ export default function SoloShell({
               onClick={over.restart}
             >
               {over.restartLabel || 'RESTART'}
-              {over.restartArmed ? <span className="solo-restart-key"> · ENTER</span> : null}
+              {/* always laid out, shown once armed: the label growing late re-wrapped TRY under it (dec17 size-once) */}
+              <span className={`solo-restart-key${over.restartArmed ? '' : ' is-off'}`} aria-hidden={over.restartArmed ? undefined : 'true'}> · ENTER</span>
             </button>
             {/* SECOND ROW — one of two, never both, because they answer the same question
                 ("what now?") for different people.

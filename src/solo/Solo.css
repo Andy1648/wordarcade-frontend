@@ -1760,6 +1760,7 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   gap: 10px;
 }
 .solo-death-actions > .solo-restart { flex: 1 1 auto; padding: 0 14px; }
+.solo-restart-key.is-off { visibility: hidden; }
 .solo-death-actions > .try-mode-row { order: 1; margin: 0; flex: 0 0 auto; }
 .solo-death-actions > .try-mode-row .try-mode-btn { height: 100%; }
 /* the claim / near-miss rows and the deep-link offer keep full lines of their own, under the pair */
