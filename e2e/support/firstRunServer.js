@@ -10,6 +10,7 @@ export async function fakeServer(page) {
   const g = { players: [], words: 0, sent: [] };
   await page.routeWebSocket(/onrender\.com/, (ws) => {
     const send = (type, payload) => ws.send(JSON.stringify({ type, payload }));
+    g.push = send; // a test can push its own frames (e.g. more players into the room)
     const room = () => send('room_update', { code: 'FRST', gameType: 'word-bomb', hostId: ME, difficultyKey: 'chill', players: g.players });
     const turn = (id) => send('turn_update', { currentPlayerId: id, players: g.players, combo: COMBOS[g.words], timerSeconds: 20, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: [] });
     send('connected', { id: ME });
