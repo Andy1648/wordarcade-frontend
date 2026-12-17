@@ -48,7 +48,7 @@ function PackArt({ pack }) {
   return (
     <span className="pk-art-stand" style={{ '--pk-fill': CARD_RAR[pack.tier].fill }} aria-hidden="true">
       <span className="pk-art-win" />
-      <VesselArt tier="legendary" size={null} label={false} className="pk-vessel" />
+      <VesselArt tier="legendary" size={null} label={false} sm className="pk-vessel" />
       <img className="pk-art-frame" src={`/fx/frame-${pack.tier}-v2.webp`} width="512" height="800" alt="" draggable="false" />
     </span>
   );

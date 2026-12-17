@@ -11,11 +11,13 @@
 // Positioning stays with .solo-exit in Solo.css: absolute at z-60, so it outranks the .solo-over
 // run-over scrim (z-50) and is still reachable on the death card.
 
-export default function SoloExit({ onExit }) {
+import { memo } from 'react';
+
+export default memo(function SoloExit({ onExit }) {
   return (
     <button type="button" className="solo-exit" onClick={onExit}>
       <span className="solo-exit-arrow" aria-hidden="true">←</span>
       <span className="solo-exit-label">MENU</span>
     </button>
   );
-}
+});
