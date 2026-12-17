@@ -483,6 +483,7 @@
    a plain fade-out. */
 @media (prefers-reduced-motion: reduce) {
   .intro-stage.shaking,
+  .intro-stage.shaking--slow,
   .intro-breathe,
   .intro-overlay.punch-fast,
   .intro-overlay.punch-slow,

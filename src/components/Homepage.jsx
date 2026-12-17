@@ -150,6 +150,7 @@ import { whenArrivalClosed } from './linkArrival/arrivalHold.js'; // PAID GEMS (
 import './wall-system.css';
 import './Homepage.css';
 import './MobileMenu.css';
+import { reduceMotion } from '../lib/reduceMotion';
 import { preloadMode } from '../lib/modePreload';
 import { installNavPreload } from '../lib/screenPreload';
 
@@ -1623,7 +1624,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     const m = leagueMove(prev, boardRank);
     const el = plateLeagueRef.current;
     if (!m || m.dir !== 'up' || !el || typeof el.animate !== 'function') return;
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduceMotion()) return; // the in-game toggle, never the OS query (dec14 audit)
     el.style.willChange = 'transform, opacity';
     const a = el.animate([
       { transform: 'scale(.35) rotate(-14deg)', opacity: 0 },

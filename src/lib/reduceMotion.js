@@ -41,6 +41,7 @@ function update(on) {
   const prev = reduceMotion();
   cached = on;
   applyAttr(on);
+  if (on) loadStill().catch(() => {});
   if (prev === on) return;
   for (const cb of [...subs]) {
     try {
@@ -81,6 +82,7 @@ let inited = false;
  *  changes made in another tab (the `storage` event never fires in the tab that wrote it). */
 export function initReduceMotion() {
   applyAttr(reduceMotion());
+  if (reduceMotion()) loadStill().catch(() => {});
   if (inited) return;
   inited = true;
   try {
@@ -90,4 +92,25 @@ export function initReduceMotion() {
   } catch {
     /* no window */
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// POOLED WAAPI UNDER REDUCE MOTION (dec14 audit): playMotion(anim) is the one door for a pooled effect (the menu key pops, the
+// LEVEL N card, the wins stamp). With REDUCE MOTION on, it pins every moving property to the resting pose and keeps the fade
+// (reduceMotionStill.js — a lazy chunk, loaded as soon as the toggle is on); off, a never-pinned effect just plays.
+let still = null;
+let stillP = null;
+function loadStill() {
+  if (!stillP) stillP = import('./reduceMotionStill.js').then((m) => { still = m; return m; }, (e) => { stillP = null; throw e; });
+  return stillP;
+}
+/** resolves once the pinning half is loaded (tests; a pop played before then is pinned when it lands) */
+export function reduceMotionReady() { return loadStill(); }
+
+/** anim.play(), with its motion pinned while REDUCE MOTION is on (and restored when it is off) */
+export function playMotion(anim) {
+  if (!anim) return;
+  if (still) { still.pinPlay(anim, reduceMotion()); return; }
+  if (!reduceMotion()) { anim.play(); return; } // the pinning half never loaded = nothing was ever pinned
+  loadStill().then((m) => m.pinPlay(anim, reduceMotion()), () => anim.play());
 }
