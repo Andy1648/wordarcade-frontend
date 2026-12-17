@@ -52,6 +52,8 @@ for (const [lang, vp] of [['fr', { width: 1366, height: 768 }], ['fr', { width: 
     await expect(again).toHaveText(M.results.again);
     const change = page.locator('.sr-respage [data-change-setup]');
     await expect(change).toHaveText(RUSH_LANGS[lang].menu.results.changeSetup);
+    // the results rows rise in (finite transforms): a mid-flight frame put the two centres ~4.1px apart - measure the layout
+    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {});
     const [a, c] = [await again.boundingBox(), await change.boundingBox()];
     expect(Math.abs(a.y + a.height / 2 - (c.y + c.height / 2)), 'one row').toBeLessThan(4);
     expect(c.height, '44px touch target').toBeGreaterThanOrEqual(44);
