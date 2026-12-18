@@ -114,11 +114,10 @@ for (const [w, h] of SIZES) {
     const panel = await box(page, '.pn-panel');
     expect(panel.h / h, 'the notes take most of the window height').toBeGreaterThan(big ? 0.75 : 0.85);
     await allInside(page, '[data-testid="patch-notes"]', 'patch notes');
-    await page.getByTestId('patch-notes-collect').click();
-    await expect(pn).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-    await settle(page);
-    await allInside(page, '[data-testid="patch-notes"]', 'patch notes done');
     await expectNoLayoutDefects(expect, page, `patch notes ${w}x${h}`, { scope: '.pn-panel' });
+    // dec18: COLLECT pays and the popup then closes itself (the PLAY state is a beat, not a screen to measure)
+    await page.getByTestId('patch-notes-collect').click();
+    await expect(pn).toHaveCount(0, { timeout: 10_000 });
   });
 
   test(`@${w}x${h} REBIRTH fills the window, before and after the hold`, async ({ page }) => {
