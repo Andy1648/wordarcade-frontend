@@ -982,10 +982,14 @@ html[data-beat='true'] .room-leave-btn {
     padding: 2px 6px 6px 2px; margin-right: -6px;
   }
 }
+/* dec18 (CI flake, phone-first-ten-minutes 360x640): the settings rows and labels give the roster ~10px. The board name is generated
+   (randomPlayerName, up to 15 letters) and from ~13 letters EDIT drops to its own row (YOUR seat 58 -> 69px) while the bot's
+   seat is always two rows (its ✕ wraps, 90px): 165px of seats in a 162px list cut the bot's bottom edge for some names only. */
 @media (max-width: 480px) and (max-height: 760px) {
-  .room-difficulty-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; }
+  .room-difficulty-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; }
   .room-difficulty-row > .room-difficulty-btn { flex: 1 1 0; padding: 7px 2px; }
-  .room-gametype-row { margin-bottom: 14px; }
+  .room-gametype-row { margin-bottom: 10px; }
+  .room-main > .room-col > .room-section-label { margin-bottom: 6px; }
   .room-main { padding-top: 6px; }
   .room-main > .room-col > .room-players-label { margin-top: 4px; margin-bottom: 6px; }
   .room-main > .room-col > .room-players-list { min-height: 84px; }
