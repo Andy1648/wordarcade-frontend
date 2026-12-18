@@ -7465,7 +7465,13 @@ html[data-beat='true'] .wb-belly {
      e2e/seat-names-fit.spec.js + small-laptop-game.spec.js. The plate's seat is the size container. */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat { container-type: inline-size; }
 }
-@container (min-width: 180px) {
+/* dec17: a 20-letter name in a WIDER fallback font (CI's; Arial forced reproduces it) drew at 11.7-12.1px on a 187px plate
+   beside the face - so from 1200px the plate ring is 430 wide (212px plates: the name keeps >= 13px beside the face), and
+   the face needs a 200px plate (a 187px plate below 1200px stays face-free and gives the name the whole row). */
+@media (min-width: 1200px) {
+  .game-stage--wb:not([data-seats='wide']):not([data-seats='bare']) .wb-ring.wb-ring-6up { width: max(var(--wb-size), 430px); }
+}
+@container (min-width: 200px) {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face {
     display: block;
     flex: none;
