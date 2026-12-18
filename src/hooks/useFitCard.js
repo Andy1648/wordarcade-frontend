@@ -19,27 +19,38 @@ const GROW_MIN_W = 1000;
 const GROW_MIN_H = 580;
 const GROW_FILL = 0.88;
 const GROW_MAX = 2;
+// SIZE ONCE (dec16, follow-up to the Blitz card): the progress parade's rows land up to ~1 s after the card, and re-fitting on
+// them shrank a grown card under the player's eyes (CHAIN @1366: 1.47 -> 1 -> 1.17). With { lock: true } a GROWN card is
+// sized ONCE: it fills as before, but never so far that the card plus `reserve` natural px (what lands later — the caller
+// knows whether a quest row can come) would leave the window, and that
+// zoom stays for this window size: content changes never re-size it, only a window resize does. The parade then judges its
+// rows at the grown size (no fitGrow un-grow) and drops a row rather than spill. Phones / short windows keep the re-fit.
 
-export default function useFitCard(ref, active = true) {
+export default function useFitCard(ref, active = true, { lock = false, reserve = 0 } = {}) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el || typeof window === 'undefined') return undefined;
     let raf = 0;
     let z = 1;
+    let lockedAt = ''; // the window size a grown card was locked at
     const fit = () => {
       raf = 0;
+      // sized once for this window — unless what landed outgrew the reservation: spilling off-screen is worse than one re-size
+      if (lockedAt && lockedAt === `${window.innerWidth}x${window.innerHeight}` && el.offsetHeight * z <= window.innerHeight - EDGE) return;
+      lockedAt = '';
       el.style.zoom = '';
       const h = el.offsetHeight; // natural height at zoom 1
       const avail = window.innerHeight - EDGE;
       let next = h > avail ? Math.max(MIN, avail / h) : 1;
       if (next === 1 && window.innerWidth >= GROW_MIN_W && window.innerHeight >= GROW_MIN_H && h) {
         const w = el.offsetWidth;
-        next = Math.max(1, Math.min(GROW_MAX, (window.innerHeight * GROW_FILL) / h, w ? (window.innerWidth * GROW_FILL) / w : GROW_MAX));
+        next = Math.max(1, Math.min(GROW_MAX, (window.innerHeight * GROW_FILL) / h, lock ? avail / (h + reserve) : GROW_MAX, w ? (window.innerWidth * GROW_FILL) / w : GROW_MAX));
       }
       z = next;
       el.style.zoom = z !== 1 ? String(Math.floor(z * 1000) / 1000) : '';
       // a GROWN card says so: the progress parade (ResultsParade) un-grows it before deciding which rows fit
-      el.dataset.fitGrow = z > 1 ? '1' : '';
+      el.dataset.fitGrow = z > 1 && !lock ? '1' : '';
+      if (lock && z > 1) lockedAt = `${window.innerWidth}x${window.innerHeight}`;
     };
     const queue = () => { if (!raf) raf = requestAnimationFrame(fit); };
     fit();
@@ -53,5 +64,5 @@ export default function useFitCard(ref, active = true) {
       el.style.zoom = '';
       el.dataset.fitGrow = '';
     };
-  }, [ref, active]);
+  }, [ref, active, lock, reserve]);
 }
