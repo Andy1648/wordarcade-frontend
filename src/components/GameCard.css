@@ -801,7 +801,7 @@ html[data-beat='true'] .game-card.featured {
 /* The "YOU'RE LV n · N TO GO" path line — smaller, Space Mono — under the gate. */
 .game-card-lock-sub {
   font-family: 'Space Mono', monospace;
-  font-size: clamp(14px, 3cqw, 15px); /* dec18 sweep: was clamp(13px, …) — "TO GO" sat on the floor */
+  font-size: clamp(13px, 3cqw, 14px);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: #e9dcff;
@@ -887,7 +887,7 @@ html[data-beat='true'] .game-card.featured {
     .game-card-foot { font-size: clamp(13px, 3.4cqw, calc(14px * var(--card-k, 1))); }
     .game-card-foot .game-card-xp,
     .game-card-foot .game-card-payout {
-      font-size: clamp(14px, min(4.4cqw, calc(var(--foot-room) / var(--foot-em, 14))), calc(16px * var(--card-k, 1))); /* dec18: 13 -> 14 floor */
+      font-size: clamp(13px, min(4.4cqw, calc(var(--foot-room) / var(--foot-em, 14))), calc(16px * var(--card-k, 1)));
     }
     .game-card-limited-tag { font-size: clamp(13px, 3cqw, calc(14px * var(--card-k, 1))); }
   }
@@ -1025,8 +1025,7 @@ html[data-beat='true'] .game-card.featured {
 }
 /* a card under ~230px wide: the pay line steps down a size and stays on ONE line ("BASE 10 / WORD"); a long number drops "/ WORD" whole */
 @container (min-width: 121px) and (max-width: 230px) {
-  /* dec18 sweep: "BASE" / "/ WORD" sat exactly ON the 13px floor (the live sweep read 11.9–12.5 at 1093): a 14px floor gives headroom */
-  .game-card .game-card-payout { font-size: max(14px, var(--fs-label)); flex-wrap: wrap; column-gap: 0.15em; }
+  .game-card .game-card-payout { font-size: var(--fs-label); flex-wrap: wrap; column-gap: 0.15em; }
   .game-card .game-card-payout-num { font-size: var(--fs-k18); }
   .game-card .game-card-payout-per { white-space: nowrap; }
 }
