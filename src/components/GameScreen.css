@@ -7371,6 +7371,7 @@ html[data-beat='true'] .wb-belly {
   }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card.eliminated { opacity: 0.45; }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat-char { display: none; }
+  .wb-plate-face { display: none; } /* only a PC plate shows the face (below) */
   /* name over hearts, beside the face */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name {
     flex: 1 1 auto;
@@ -7457,6 +7458,37 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat--name-out-up .game-player-name-text { font-size: var(--fs-body); }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts svg,
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
+  /* dec13 WORN IN-GAME: a PC plate 180px+ wide shows its hero's FACE. Measured with eight 20-character names: a 187px
+     plate (1280x720 / 1366x768 / 1920x743) keeps them WHOLE at >= 13px beside a 28px face tucked into the padding with a 2px gap (dec17: a 32px
+     face + the card's 6px gap left the name 135px and drew a 20-letter name at 12.3px - wb-text-overlap's plate names);
+     a narrower plate (the short-window 'wide' grid: 166px at 1366x625, 141px at 1093x614) stays face-free -
+     e2e/seat-names-fit.spec.js + small-laptop-game.spec.js. The plate's seat is the size container. */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat { container-type: inline-size; }
+}
+/* dec17: a 20-letter name in a WIDER fallback font (CI's; Arial forced reproduces it) drew at 11.7-12.1px on a 187px plate
+   beside the face - so from 1200px the plate ring is 430 wide (212px plates: the name keeps >= 13px beside the face), and
+   the face needs a 200px plate (a 187px plate below 1200px stays face-free and gives the name the whole row). */
+@media (min-width: 1200px) {
+  .game-stage--wb:not([data-seats='wide']):not([data-seats='bare']) .wb-ring.wb-ring-6up { width: max(var(--wb-size), 430px); }
+}
+@container (min-width: 200px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face {
+    display: block;
+    flex: none;
+    position: relative;
+    width: 28px;
+    height: 28px;
+    margin-inline: -3px -4px; /* into the card's 3px padding + a 2px gap (not the card's 6): the name keeps 13px (below) */
+    overflow: hidden;
+    border: 2px solid var(--pc-dark, #3d2a5c);
+    border-radius: 6px;
+    background: #2a1647;
+    box-sizing: border-box;
+  }
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face > img { position: absolute; max-width: none; object-fit: contain; }
+}
+@media (max-width: 700px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; } /* a phone plate never shows it (any width) */
 }
 
 /* SHORT BOARDS (dec9: the plates ran over the typing box) - wbRingSize.js seatPlan() writes data-seats from the height really
@@ -7480,6 +7512,11 @@ html[data-beat='true'] .wb-belly {
 .game-stage--wb[data-seats='bare'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up { width: 100%; max-width: calc(190px * var(--wb-cols, 4)); justify-self: center; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-core { display: none; }
+/* the BARE board's ring is as wide as its plates (shrink-to-fit), so the seat cannot be a size container there - with
+   inline-size containment it measured 0 and every plate collapsed to 24px (viewport-integrity 1163x501). Its 30px plates
+   have no room for the 32px face anyway. */
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat { container-type: normal; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-ring-seats { gap: 4px; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { font-size: var(--fs-label); line-height: 13px; }
