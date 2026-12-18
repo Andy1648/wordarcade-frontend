@@ -7371,6 +7371,7 @@ html[data-beat='true'] .wb-belly {
   }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-card.eliminated { opacity: 0.45; }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat-char { display: none; }
+  .wb-plate-face { display: none; } /* only a PC plate shows the face (below) */
   /* name over hearts, beside the face */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name {
     flex: 1 1 auto;
@@ -7457,6 +7458,37 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat--name-out-up .game-player-name-text { font-size: var(--fs-body); }
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts svg,
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 12px; height: 12px; }
+  /* dec13 WORN IN-GAME: a PC plate 180px+ wide shows its hero's FACE. Measured with eight 20-character names: a 187px
+     plate (1280x720 / 1366x768 / 1920x743) keeps them WHOLE at >= 13px beside a 28px face tucked into the padding with a 2px gap (dec17: a 32px
+     face + the card's 6px gap left the name 135px and drew a 20-letter name at 12.3px - wb-text-overlap's plate names);
+     a narrower plate (the short-window 'wide' grid: 166px at 1366x625, 141px at 1093x614) stays face-free -
+     e2e/seat-names-fit.spec.js + small-laptop-game.spec.js. The plate's seat is the size container. */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat { container-type: inline-size; }
+}
+/* dec17: a 20-letter name in a WIDER fallback font (CI's; Arial forced reproduces it) drew at 11.7-12.1px on a 187px plate
+   beside the face - so from 1200px the plate ring is 430 wide (212px plates: the name keeps >= 13px beside the face), and
+   the face needs a 200px plate (a 187px plate below 1200px stays face-free and gives the name the whole row). */
+@media (min-width: 1200px) {
+  .game-stage--wb:not([data-seats='wide']):not([data-seats='bare']) .wb-ring.wb-ring-6up { width: max(var(--wb-size), 430px); }
+}
+@container (min-width: 200px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face {
+    display: block;
+    flex: none;
+    position: relative;
+    width: 28px;
+    height: 28px;
+    margin-inline: -3px -4px; /* into the card's 3px padding + a 2px gap (not the card's 6): the name keeps 13px (below) */
+    overflow: hidden;
+    border: 2px solid var(--pc-dark, #3d2a5c);
+    border-radius: 6px;
+    background: #2a1647;
+    box-sizing: border-box;
+  }
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face > img { position: absolute; max-width: none; object-fit: contain; }
+}
+@media (max-width: 700px) {
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; } /* a phone plate never shows it (any width) */
 }
 
 /* SHORT BOARDS (dec9: the plates ran over the typing box) - wbRingSize.js seatPlan() writes data-seats from the height really
@@ -7480,6 +7512,11 @@ html[data-beat='true'] .wb-belly {
 .game-stage--wb[data-seats='bare'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up { width: 100%; max-width: calc(190px * var(--wb-cols, 4)); justify-self: center; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-core { display: none; }
+/* the BARE board's ring is as wide as its plates (shrink-to-fit), so the seat cannot be a size container there - with
+   inline-size containment it measured 0 and every plate collapsed to 24px (viewport-integrity 1163x501). Its 30px plates
+   have no room for the 32px face anyway. */
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat { container-type: normal; }
+.game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .wb-plate-face { display: none; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-ring-seats { gap: 4px; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { font-size: var(--fs-label); line-height: 13px; }
@@ -7487,8 +7524,49 @@ html[data-beat='true'] .wb-belly {
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
 .game-stage--wb[data-seats='bare'] .wb-ring.wb-ring-6up .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
 /* the reject line has no row of its own here: it shows over the seats for its moment, never over the typing box */
-.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .wb-bottombar { position: relative; }
-.game-stage--wb:is([data-seats='bare'], [data-seats='wide']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide'], [data-seats='none']) .wb-bottombar { position: relative; }
+.game-stage--wb:is([data-seats='bare'], [data-seats='wide'], [data-seats='none']) .game-toast.rejected { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; z-index: 4; }
+
+/* PHONE PLATES ARE TWO COLUMNS (dec14, "nothing under 13px"): four columns left an 8-player name ~80px, so names drew at
+   6-10px at 360/390/412 (a watcher's 360 board, and every phone with the keyboard up). On a phone `wide` and `bare` keep the
+   two-column grid at 30px plates (a name ~165px = 13px); wbRingSize.js seatPlan only picks them when the rows fit, and the
+   bomb takes what the plates leave (--wb-plates). `none` = not even the plates fit (a 360x640 phone with the keyboard up,
+   where they ran over the clock and the field): the seats step out like the side lists; the prompt, clock and field stay. */
+@media (max-width: 700px) {
+  .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 3px; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - var(--wb-plates, 132px) - 64px) / 1.4), 110px); } /* the bomb + fuse stand ~1.4x their width; 64 = the 6px gap + the used-words strip (WB_USED_ALLOW) + slack */
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { line-height: 13px; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
+  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
+  .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
+  /* `none` (dec17): not even two columns of plates fit (a 360x640 / 375x667 phone with the keyboard up: the row is 0-5px), so the
+     seats become ONE strip of 22px chips just above the typing bar (the clock's box ends ~23px above it at 360x640) - every name whole at 13px with its hearts,
+     the strip scrolling sideways (a list) when the table is wider than the phone. The ring row keeps its 0 height; the strip
+     hangs from it, out of flow, so the plan's measurement never changes under it. */
+  .game-stage--wb[data-seats='none'] .wb-ring { position: relative; height: 0; min-height: 0; overflow: visible; }
+  .game-stage--wb[data-seats='none'] .wb-ring > :not(.wb-ring-seats) { display: none; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-ring-seats {
+    position: absolute; left: 0; right: 0; top: -3px; height: 22px; margin: 0; padding: 0;
+    display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-ring-seats::-webkit-scrollbar { display: none; }
+  .game-stage--wb[data-seats='none'][data-strip='off'] .wb-ring { visibility: hidden; } /* no room even for the strip (wbRingSize.js) */
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat { flex: none; position: relative; inset: auto; transform: none; width: auto; height: 22px; margin: 0; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.game-player-card, .game-player-card.has-char) {
+    height: 22px; min-height: 0; width: auto; padding: 0 6px; display: flex; flex-direction: row; align-items: center; gap: 5px;
+  }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.wb-seat-char, .player-status, .player-typing, .game-your-turn) { display: none; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 5px; margin: 0; flex: none; } /* name, then its hearts, on the one line */
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name-text { position: static; transform: none; width: auto; max-width: none; font-size: var(--fs-label); line-height: 13px; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name-text .fit-in { transform: none !important; margin-inline: 0 !important; } /* a chip is as wide as its name: the strip scrolls, it never shrinks one (FitText's scale is from the plate it was) */
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts { flex: none; height: 10px; min-height: 0; margin: 0; line-height: 0; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
+  /* WHOLE NAMES, ONE LINE (dec17): the letters sit a touch tighter so a 20-letter name fits a plate at 13px in Space Mono
+     (seat-names-fit.spec). Under a wider FALLBACK font (CI's DejaVu / Arial, a school filter blocking Google Fonts) a name that
+     no longer fits is scaled down whole by FitText - never cut, never wrapped over its hearts. */
+  .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { letter-spacing: -0.06em; }
+}
 
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need
    to feel benefits of playing)") =====

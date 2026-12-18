@@ -12,6 +12,9 @@ import SprayReveal from './SprayReveal';
 import { resolvePlayerColor } from '../playerColors';
 import { castSrc, readMain, heroById } from '../cast/cast.js';
 import CastArt, { rarityOf } from '../cast/CastArt.jsx';
+import { headSrc, headFallback } from '../cast/headSrc.js';
+import { headImgStyle } from '../cast/faceBox.js';
+import { wornMascotSrc } from '../cast/wornMascot.js';
 import { MORE_MODES } from '../gameData';
 import { soloHeadlineScore } from '../soloScore';
 import { exampleFor } from '../categoryExamples';
@@ -1840,7 +1843,7 @@ function GameScreen({
         const rails =
           getComputedStyle(stage).getPropertyValue('--wb-layout').trim() === 'rails';
         setTinyBoard(!rails && stage.clientWidth < 300);
-        setBareBoard(stage.dataset.seats === 'bare');
+        setBareBoard(stage.dataset.seats === 'bare' || stage.dataset.seats === 'none'); // 'none': a phone with no room for even the plates
         // The stacked board's used-words strip sits between the field and the ring, and the
         // reaction slot has to clear it (see .wb-react in GameScreen.css). Its height is written
         // as a custom property from this same pass; the slot is absolutely positioned, so writing
@@ -3681,6 +3684,12 @@ function GameScreen({
                         {sh
                           ? <CastArt className="wb-seat-char" id={sh} live={isCurrent && !eliminated} sizes={SEAT_HERO_SIZES} />
                           : <img className="wb-seat-char" src={castSrc('bomb', 'hero')} srcSet={`/cast/sm/bomb-hero.webp 160w, ${castSrc('bomb', 'hero')} 512w`} sizes={SEAT_HERO_SIZES} alt="" aria-hidden="true" draggable="false" />}
+                        {/* dec13 WORN IN-GAME: a 6+ seat board is PLATES (no room for the standing hero) - on a PC plate the
+                            hero still shows as a FACE (the leaderboard rows' head crop); hidden on the phone (CSS), lazy so a
+                            hidden one never loads */}
+                        <span className="wb-plate-face" aria-hidden="true" data-hero={sh || 'bomb'}>
+                          <img src={headSrc(sh || 'bomb')} onError={headFallback} style={headImgStyle(sh || 'bomb')} alt="" draggable="false" decoding="async" loading="lazy" />
+                        </span>
                       </>
                     );
                   })()}
@@ -5114,6 +5123,7 @@ function CategoryBlitzScreen({
               emote={iWon ? 'celebrate' : 'slump'}
               size={150}
               className="game-over-mascot"
+              heroSrc={wornMascotSrc(iWon)}
             />
             <div className={`game-over-title${iWon ? ' win winner-bounce' : ''}`}>
               {iWon ? 'YOU WIN!' : <WobbleText text="GAME OVER" />}
