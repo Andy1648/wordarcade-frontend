@@ -342,7 +342,7 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
           {s.lettersUsed.size}<span className="solo-strip-count-of">/{ALPHABET.length}</span>
         </b>
         <div className={`solo-frenzy-goal${frenzy.active ? ' is-live' : ''}${frenzy.active && frenzy.ms <= 10000 ? ' is-ending' : ''}`}>
-          {frenzy.active ? `FRENZY ${frenzyShort()} · ${formatFrenzy(frenzy.ms)}` : `LIGHT ALL LETTERS → FRENZY ${frenzyShort()} FOR ${frenzyMinutes()} MIN`}
+          {frenzy.active ? `FRENZY ${frenzyShort()} · ${formatFrenzy(frenzy.ms)}` : `LIGHT ALL LETTERS → FRENZY ${frenzyShort()} FOR\u00a0${frenzyMinutes()}\u00a0MIN`}
         </div>
       </div>
       <div className="solo-strip-big">

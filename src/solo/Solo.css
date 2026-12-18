@@ -1938,3 +1938,25 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 .solo-input:focus-visible {
   border-color: var(--solo-accent, #FFE94A);
 }
+
+/* PC FILL (dec18 live sweep, Andy's PC direction "fill the space, bigger content"): CHAIN / FUSE play sat in a band across
+   59-66% of the window at 1093x614 / 1366x768 / 1920x1080, with empty bands above and below. On a two-column PC window
+   the dial (it sets the board's height) takes 62% of the HEIGHT, bounded by 40% of the width so the deck column keeps
+   its room; the deck steps up with it. Phones (single column) are untouched. Static sizes only - nothing animates. */
+@media (min-width: 900px) and (min-aspect-ratio: 13/10) and (min-height: 580px) {
+  :root .solo-root { --solo-hero: clamp(232px, min(62vh, 40vw), 720px); }
+}
+/* the FRENZY goal line wraps into two even lines, never "MIN" alone on the second (dec18 sweep); "FOR 5 MIN" is one unit */
+.solo-frenzy-goal { text-wrap: balance; text-align: center; }
+
+/* RUN-OVER CARD ON A PC (dec18 sweep: the card read small with a small, dim mascot). Where useFitCard grows the card (from
+   1000x580), the mascot stands bigger and stays on the 614-720px tall windows that hid it, and its defeat slump drops the
+   desaturate: the same droop, transform only, so the character reads at full colour. Phones keep the 104px, slumped grey. */
+@media (min-width: 1000px) and (min-height: 580px) {
+  :root .solo-deathcard .solo-death-mascot { display: block; --mascot-size: 150px !important; }
+  .solo-deathcard .solo-death-mascot .mascot-emote.emote-slump { animation-name: solo-death-slump; }
+}
+@keyframes solo-death-slump {
+  0% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  100% { transform: translateY(7px) rotate(-3deg) scale(1.03, 0.93); }
+}
