@@ -7748,6 +7748,10 @@ html[data-beat='true'] .wb-belly {
    YOUR TURN and the bot's THINKING… already say whose turn it is. */
 .game-stage--wb.wb-duo .wb-ring { --wb-seat-w: calc(var(--wb-size) * 0.2); }
 .game-stage--wb.wb-duo .wb-pointer { display: none; }
+/* …and the bigger seat pulls the pair's radius in (--wb-r = … - 0.62 x seat): the side names' width, 2r - 0.5 x seat, lost 16px
+   and MAXIMILIAN_THE_GREAT shrank to 11.6px at 1093x614 (wb-text-overlap 2p). A duo's name keeps main's reach - it ends where
+   it did, still clear of the far seat (its inner edge is ~7px further in). */
+.game-stage--wb.wb-duo .wb-ring.wb-ring-few :is(.wb-seat--side-r, .wb-seat--side-l) .game-player-name-text { max-width: min(176px, calc(var(--wb-r) * 2 - var(--wb-seat-w) * 0.15)); }
 
 /* the MATCH card's TURN value is a FitText (the name scales to the row, never "MAINFRAME-MA…"): it takes the row's free width */
 .wb-status-row > .wb-status-v.fit-box { flex: 1 1 0; text-overflow: clip; }

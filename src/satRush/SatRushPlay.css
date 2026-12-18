@@ -264,12 +264,13 @@
   .sat-app .sr-respage .sr-results-actions .try-mode-row { margin: 0; }
   .sat-app .sr-respage .sr-results-actions .try-mode-btn { width: 100%; height: 100%; }
 }
-/* a phone (dec17, #835): NEW CASE leads - at least 60% of the row, never narrower than MENU under it; when CHANGE SETUP has no
-   room beside it (a wider fallback font) the link drops under the button and NEW CASE takes the whole row */
+/* a phone (dec18, #835 + #850): NEW CASE leads without growing the page a row (962's one-row rule, the parade's quest rows need
+   the height): the button keeps its two words on one line with CHANGE SETUP beside it (the link breaks its own two words
+   first), and MENU sizes to its word so TRY shares its row - NEW CASE stays the widest bar, 54px tall in any font */
 @media (max-width: 999px) {
-  .sat-app .sr-respage .sr-again-row { flex-wrap: wrap; row-gap: 4px; }
-  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 60%; white-space: nowrap; }
-  .sat-app .sr-respage .sr-again-row > .sr-change-setup { margin-inline: auto; }
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; white-space: nowrap; min-height: 54px; padding-inline: 16px; }
+  .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 min-content; min-width: 0; line-height: 1.15; text-align: center; }
+  .sat-app .sr-respage .sr-results-actions > .sr-btn-ghost { padding-inline: 16px; }
 }
 @media (min-width: 1000px) and (max-height: 820px) {
   .sat-app .sr-respage { padding-block: 18px; }
