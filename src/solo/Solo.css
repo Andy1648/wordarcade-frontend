@@ -1944,7 +1944,19 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
    the dial (it sets the board's height) takes 62% of the HEIGHT, bounded by 40% of the width so the deck column keeps
    its room; the deck steps up with it. Phones (single column) are untouched. Static sizes only - nothing animates. */
 @media (min-width: 900px) and (min-aspect-ratio: 13/10) and (min-height: 580px) {
-  :root .solo-root { --solo-hero: clamp(232px, min(62vh, 40vw), 720px); }
+  /* ...but never so big that the STREAK beside it (left: 100% + 10px) reaches the typing field in the next column
+     (e2e/streak-solo). The dial sits at its column's start, so all the column's slack is on the streak's side, and it is
+     bounded by the column (100cqi of .solo-primary, where every --solo-hero use lives) + the column gap - the streak's room. */
+  :root .solo-root {
+    --solo-streak-room: calc(14px + 5 * var(--fs-body));
+    --solo-hero: clamp(232px, min(62vh, 40vw, calc(100cqi + clamp(24px, 3vw, 64px) - var(--solo-streak-room))), 720px);
+  }
+  .solo-primary { align-items: flex-start; container-type: inline-size; }
+  /* the streak stands narrow here (the count over HITS, the flame on top), so its room stays small at every tier: in one row
+     the max-tier badge ran 213px wide and reached the field on main too */
+  .solo-streak .combo-pop { flex-direction: column; gap: 2px; }
+  .solo-streak .combo-badge { padding: 6px 8px; }
+  .solo-streak .combo-max .combo-count { font-size: var(--fs-h2); } /* the max tier still climbs by colour + its 1.26 scale */
 }
 /* the FRENZY goal line wraps into two even lines, never "MIN" alone on the second (dec18 sweep); "FOR 5 MIN" is one unit */
 .solo-frenzy-goal { text-wrap: balance; text-align: center; }
