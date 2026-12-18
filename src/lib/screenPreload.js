@@ -11,6 +11,7 @@
 // are swallowed (the press then loads it the normal way, with its own error handling). App's gesture warm-up still runs;
 // this only puts the screen the player is reaching for at the FRONT of it.
 import { preloadersFor } from './chunkReload.js';
+import { preloadScreenArt } from './screenArt.js';
 
 // data-nav -> the lazyWithReload names to warm (their preloaders, so the FIRST open renders without a Suspense round-trip)
 // + the inner body's module, imported directly so it downloads WITH the shell instead of after it evaluated.
@@ -44,6 +45,8 @@ export function preloadScreen(nav) {
     for (const p of preloadersFor(names)) jobs.push(quiet(p()));
     if (names.length > 1) jobs.push(Promise.all(jobs).then(() => Promise.all(preloadersFor(names.slice(1)).map((p) => quiet(p())))));
   } catch { /* a preload is only ever a head start */ }
+  // ART ON INTENT (dec18, lib/screenArt.js): GEARS' fixed art starts beside its code, not after the code has rendered
+  try { preloadScreenArt(nav); } catch { /* a head start only */ }
   return jobs;
 }
 
