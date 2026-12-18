@@ -34,7 +34,8 @@ import CastArt from '../../cast/CastArt.jsx';
 import FitText from '../kit/FitText.jsx';
 
 // THE PROGRESS PARADE (progression phase 1): XP · quests · contract · league, then the nudge — its own lazy chunk
-const ResultsParade = lazy(() => import('./ResultsParade.jsx'));
+export const loadResultsParade = () => import('./ResultsParade.jsx');
+const ResultsParade = lazy(loadResultsParade);
 
 const mx = (m) => `×${formatMultExact(m)}`;
 const CHIP_TONES = ['#D88BFF', '#FFC23D', '#2EFFE0', '#FF3D7F', '#FFE94A', '#B04BFF'];
@@ -98,6 +99,23 @@ function Skull() {
     </svg>
   );
 }
+/**
+ * THE CARD'S ART, for the near-the-end preload (dec18 perf/results-preload, Andy "load what's necessary first"): every image
+ * the card paints in its first second, for BOTH outcomes (the end is near, not decided), biggest-on-screen first — your
+ * character's WIN + K.O. poses and HERO, the impact bursts (+ the game screen's loss burst), the WINS icon, then the
+ * confetti / dizzy stars, the trophy and the XP hex, then every other seat's head. Same rules as the render below (castFor / seatHeroes / castSrc), so the
+ * preload asks for exactly the URLs the card will.
+ */
+export function resultsCardArt(myId, otherIds = [], seatHeroes = null) {
+  const mine = castFor(myId, true);
+  const urls = [castSrc(mine.id, 'win'), castSrc(mine.id, 'ko'), castSrc(mine.id, 'hero'), '/fx/burst-win.webp', '/fx/burst-ko.webp', '/icons/wins.webp', '/fx/burst-loss.webp'];
+  for (const c of CHAR_CONFETTI) urls.push(`/stage/fx/confetti-${c.art}.webp`);
+  for (let i = 0; i < 3; i++) urls.push(`/stage/fx/dizzy-${i}.webp`);
+  urls.push('/results/trophy.webp', '/results/xp-hex.webp');
+  for (const id of otherIds) urls.push(castSrc(((seatHeroes && heroById(seatHeroes.get(id))) || castFor(id)).id, 'hero'));
+  return [...new Set(urls)];
+}
+
 function XpHex() {
   return <img src="/results/xp-hex.webp" className="rs2-xphex" alt="" aria-hidden="true" draggable="false" />;
 }

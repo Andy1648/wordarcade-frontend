@@ -3,7 +3,7 @@ import { usePlayAnnouncer } from '../a11y/usePlayAnnouncer.js';
 import { flushSync } from 'react-dom';
 import { preloadMode } from '../lib/modePreload';
 import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, lazy } from 'react';
-import { lazyWithReload } from '../lib/chunkReload';
+import { lazyWithReload, preloadersFor } from '../lib/chunkReload';
 import { useSound } from '../contexts/SoundContext';
 import Mascot from './Mascot';
 import PlayerDot from './PlayerDot';
@@ -24,7 +24,8 @@ import { wordEm, advancesFor, clearAdvances, BUNGEE_ADV } from './wbTyped/wordEm
 import { useCombo } from '../hooks/useCombo';
 import { WinsHudPill, WinsEarnedTotal } from './WinsHud';
 import MissedWordHold from './MissedWordHold.jsx';
-import ResultsCard from './results/ResultsCard.jsx';
+import ResultsCard, { loadResultsParade, resultsCardArt } from './results/ResultsCard.jsx';
+import { preloadResults, wbEndNear } from './results/resultsPreload.js';
 import { recordBestStreak } from '../solo/bestStreak.js';
 import { placementOrder, xpBetween } from './results/resultsModel.js';
 import { SEASON2, V3 } from '../progress/season';
@@ -1786,6 +1787,18 @@ function GameScreen({
   // screens start loading the moment the game ends (modePreload: idempotent, once per page; a no-op if the title or a mode
   // dialog already did it).
   useEffect(() => { if (gameOver) preloadMode(gameType === 'category-blitz' ? 'category-blitz' : 'word-bomb'); }, [gameOver, gameType]);
+  // THE END CARD LOADS DURING THE LAST TURNS (dec18 perf/results-preload): once Word Bomb's end is near (two left, one on a
+  // last life), the card's lazy code (the parade, the winner popup) and its art (both outcomes) start loading, so game_over
+  // paints a finished card. A read of the turn state only, once per game (components/results/resultsPreload.js).
+  const wbPlayers = gameType === 'word-bomb' && !gameOver ? gs.players : null;
+  useEffect(() => {
+    if (!wbEndNear(wbPlayers)) return;
+    preloadResults(`wb-${gameNonce}`, {
+      // the parade's quest art (nudge banner, quest card, DONE stamp) lives in its own small chunk: the job hands back its URLs
+      jobs: [loadResultsParade, ...preloadersFor(['WinnerPopup']), () => import('./results/questArt.js').then((m) => [m.QUEST_ART.nudgeBanner, m.QUEST_ART.card, m.QUEST_ART.doneStamp])],
+      art: resultsCardArt(myId, wbPlayers.filter((p) => p && p.id !== myId).map((p) => p.id), seatHeroes),
+    });
+  }, [wbPlayers, gameNonce, myId, seatHeroes]);
   const railSample =
     (((gs.usedWords || []).length + (gs.usedAnswers || []).length) > 0 ? 1 : 0) +
     ((feedEvents || []).length > 0 ? 2 : 0);
