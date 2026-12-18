@@ -256,12 +256,21 @@
      1 1 auto): NEW CASE keeps its label on one line, MENU and TRY take what their words need and TRY drops to its own row
      when the line is full. At a 0 basis all four were forced onto one line - without the parade TRY was squeezed to 28px
      and MENU ran into it (1024x768), with it NEW / CASE broke in two and the parade lost its quest rows (1366x768). */
-  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 3 1 auto; min-width: auto; padding-inline: 12px; white-space: nowrap; }
+  /* PLAY AGAIN leads (dec17, #835): NEW CASE takes the larger share of the line's free room, so it is never narrower than MENU */
   .sat-app .sr-respage .sr-results-actions > .sr-again-row ~ * { flex: 1 1 auto; }
   .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 auto; min-width: auto; padding: 0; line-height: 1.15; text-align: center; }
   .sat-app .sr-respage .sr-results-actions > .sr-btn { width: auto; }
   .sat-app .sr-respage .sr-results-actions .try-mode-row { margin: 0; }
   .sat-app .sr-respage .sr-results-actions .try-mode-btn { width: 100%; height: 100%; }
+}
+/* a phone (dec18, #835 + #850): NEW CASE leads without growing the page a row (962's one-row rule, the parade's quest rows need
+   the height): the button keeps its two words on one line with CHANGE SETUP beside it (the link breaks its own two words
+   first), and MENU sizes to its word so TRY shares its row - NEW CASE stays the widest bar, 54px tall in any font */
+@media (max-width: 999px) {
+  .sat-app .sr-respage .sr-again-row > [data-parade-again] { flex: 1 1 auto; white-space: nowrap; min-height: 54px; padding-inline: 16px; }
+  .sat-app .sr-respage .sr-again-row > .sr-change-setup { flex: 0 1 min-content; min-width: 0; line-height: 1.15; text-align: center; }
+  .sat-app .sr-respage .sr-results-actions > .sr-btn-ghost { padding-inline: 16px; }
 }
 @media (min-width: 1000px) and (max-height: 820px) {
   .sat-app .sr-respage { padding-block: 18px; }
