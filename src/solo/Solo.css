@@ -1938,3 +1938,37 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 .solo-input:focus-visible {
   border-color: var(--solo-accent, #FFE94A);
 }
+
+/* PC FILL (dec18 live sweep, Andy's PC direction "fill the space, bigger content"): CHAIN / FUSE play sat in a band across
+   59-66% of the window at 1093x614 / 1366x768 / 1920x1080, with empty bands above and below. On a two-column PC window
+   the dial (it sets the board's height) takes 62% of the HEIGHT, bounded by 40% of the width so the deck column keeps
+   its room; the deck steps up with it. Phones (single column) are untouched. Static sizes only - nothing animates. */
+@media (min-width: 900px) and (min-aspect-ratio: 13/10) and (min-height: 580px) {
+  /* ...but never so big that the STREAK beside it (left: 100% + 10px) reaches the typing field in the next column
+     (e2e/streak-solo). The dial sits at its column's start, so all the column's slack is on the streak's side, and it is
+     bounded by the column (100cqi of .solo-primary, where every --solo-hero use lives) + the column gap - the streak's room. */
+  :root .solo-root {
+    --solo-streak-room: calc(14px + 5 * var(--fs-body));
+    --solo-hero: clamp(232px, min(62vh, 40vw, calc(100cqi + clamp(24px, 3vw, 64px) - var(--solo-streak-room))), 720px);
+  }
+  .solo-primary { align-items: flex-start; container-type: inline-size; }
+  /* the streak stands narrow here (the count over HITS, the flame on top), so its room stays small at every tier: in one row
+     the max-tier badge ran 213px wide and reached the field on main too */
+  .solo-streak .combo-pop { flex-direction: column; gap: 2px; }
+  .solo-streak .combo-badge { padding: 6px 8px; }
+  .solo-streak .combo-max .combo-count { font-size: var(--fs-h2); } /* the max tier still climbs by colour + its 1.26 scale */
+}
+/* the FRENZY goal line wraps into two even lines, never "MIN" alone on the second (dec18 sweep); "FOR 5 MIN" is one unit */
+.solo-frenzy-goal { text-wrap: balance; text-align: center; }
+
+/* RUN-OVER CARD ON A PC (dec18 sweep: the card read small with a small, dim mascot). Where useFitCard grows the card (from
+   1000x580), the mascot stands bigger and stays on the 614-720px tall windows that hid it, and its defeat slump drops the
+   desaturate: the same droop, transform only, so the character reads at full colour. Phones keep the 104px, slumped grey. */
+@media (min-width: 1000px) and (min-height: 580px) {
+  :root .solo-deathcard .solo-death-mascot { display: block; --mascot-size: 150px !important; }
+  .solo-deathcard .solo-death-mascot .mascot-emote.emote-slump { animation-name: solo-death-slump; }
+}
+@keyframes solo-death-slump {
+  0% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+  100% { transform: translateY(7px) rotate(-3deg) scale(1.03, 0.93); }
+}
