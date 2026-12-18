@@ -958,6 +958,10 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
    nothing shifts, and is back the moment the tip is tapped away */
 .rs-overlay.is-tut .rsx-coll,
 .rs-overlay.is-tut .rsx-chase { visibility: hidden; }
+/* dec18 sweep: the tip's lit ring (ROLL + its 14px pad) ran over the top of the EPIC+ IN ≤ N read-out under ROLL at every
+   size, so the read-out sat half behind the ring. It steps out with the showcase while the tip is up (the first roll is
+   free; the pity count is not what that moment is about) and is back with it. */
+.rs-overlay.is-tut .rs-pity-big { visibility: hidden; }
 
 /* oct15 afternoon (Andy "cover is not covering the cards"): while the reveal cut-scene is up, the landed card's result
    line under the reel (stats, NEW chip) sits ABOVE the dim and showed through beside the reveal card — hide it then */

@@ -1,5 +1,5 @@
 // e2e/patch-notes.spec.js — THE PATCH NOTES popup (Andy oct11): a RETURNING player meets it once per release, after the
-// knife-split; COLLECT pays exactly the "= N FREE ROLLS" it shows (N × the live roll price) into the wallet; PLAY closes;
+// knife-split; COLLECT pays exactly the "= N FREE ROLLS" it shows (N × the live roll price) into the wallet; the popup then closes itself (dec18);
 // a reload never shows it again. A first-time visitor sees it too, once the menu spotlight is done (Andy oct12). Nothing overflows at 1280×600 or 360×740.
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
@@ -40,10 +40,9 @@ for (const [w, h] of [[1280, 600], [360, 740]]) {
     expect(btn.y + btn.height, 'COLLECT is on screen').toBeLessThanOrEqual(h);
     const before = await wallet(page);
     await page.getByTestId('patch-notes-collect').click();
-    await expect(pn).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
+    // dec18: once the gems land the popup closes itself — no second tap (PLAY) on the way to the menu
+    await expect(pn).toHaveCount(0, { timeout: 10_000 });
     expect(await wallet(page)).toBe(before + gift);
-    await page.getByTestId('patch-notes-collect').click();
-    await expect(pn).toHaveCount(0);
     await page.reload();
     await page.waitForTimeout(4000);
     await expect(pn).toHaveCount(0);

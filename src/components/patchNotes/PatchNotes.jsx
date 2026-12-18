@@ -3,7 +3,8 @@
 // (its own chunk) — PatchNotesHost mounts it once per release (patchNotesData PATCH_ID), on its turn in the menu moments
 // queue. House style: one panel, flat fills, coloured outline + hard black shadow; the two showcase cards fan in with
 // their rarity glow (hover one: the SECRET ring laps). COLLECT → the gems burst from the gift into the pill (GainLayer,
-// the season-2 welcome's flight) → PLAY closes. Every motion is a finite transform/opacity one-shot; REDUCE MOTION:
+// the season-2 welcome's flight) → the popup closes ITSELF a beat after the last gem lands (dec18 sweep: COLLECT turned into PLAY
+// and the popup waited for a second tap before the menu; PLAY still closes it at once during that beat). Every motion is a finite transform/opacity one-shot; REDUCE MOTION:
 // no fan / rise, the gems land at once. Closing early (Esc / ✕) still credits the gift — it is never lost.
 import { useEffect, useRef, useState } from 'react';
 import { KitPill, KitIcon, KitButton, KitCloseButton, useCachedCenter } from '../kit/index.js';
@@ -17,6 +18,7 @@ import { PATCH_ITEMS, PATCH_CARDS, PATCH_STRIP, PATCH_GIFT_ROLLS, PATCH_LABEL, P
 import { markPatchSeen, patchSeen } from './patchSeen.js';
 import './PatchNotes.css';
 
+const DONE_HOLD_MS = 900;
 const TAG_TONE = { NEW: 'cyan', BUFF: 'yellow', TWEAK: 'orange', GIFT: 'pink' };
 
 export default function PatchNotes({ onClose }) {
@@ -90,6 +92,13 @@ export default function PatchNotes({ onClose }) {
       },
     });
   };
+
+  // the gems have landed: hold one beat so the count is seen, then the popup gets out of the way (no second tap)
+  useEffect(() => {
+    if (phase !== 'done' || already) return undefined;
+    const t = setTimeout(() => closeRef.current(), DONE_HOLD_MS);
+    return () => clearTimeout(t);
+  }, [phase, already]);
 
   const rolls = PATCH_GIFT_ROLLS;
   const label = already ? 'CLOSE' : phase === 'done' ? 'PLAY' : phase === 'flying' ? 'COLLECTING' : 'COLLECT';

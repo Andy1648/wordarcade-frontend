@@ -55,19 +55,20 @@ test.describe('phone menu', () => {
     expect(chains.x + chains.width, 'the chains stay left of the gate number').toBeLessThanOrEqual(val.x + 1);
   });
 
-  test('patch notes after COLLECT: the list ends above the button', async ({ page }) => {
+  test('patch notes: the list ends above the button', async ({ page }) => {
     test.setTimeout(90000);
     await boot(page, 390, 844, { patchNotes: true });
     await page.goto('/?portal=1');
     await menuReady(page);
     const pn = page.getByTestId('patch-notes');
     await pn.waitFor({ timeout: 20000 }).catch(async () => { await page.locator('[data-nav="news"]:visible').first().click(); await pn.waitFor(); });
+    // dec18: after COLLECT the popup closes itself, so the list is held against the button as it opens (same box, same size)
     const btn = page.getByTestId('patch-notes-collect');
-    if (/COLLECT/.test(await btn.innerText())) await btn.click();
-    await expect(btn).toHaveText(/PLAY/, { timeout: 15000 });
+    await expect(btn).toBeVisible();
+    await page.waitForTimeout(600);
     const list = await box(page, '.pn-scroll');
     const b = await box(page, '[data-testid="patch-notes-collect"]');
-    expect(list.b, 'the scrolling list stops above PLAY').toBeLessThanOrEqual(b.t);
+    expect(list.b, 'the scrolling list stops above the button').toBeLessThanOrEqual(b.t);
     expect(b.b).toBeLessThanOrEqual(844);
   });
 });
