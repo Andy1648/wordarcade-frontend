@@ -47,6 +47,14 @@ export async function fakeServer(page) {
 // ("1 of 3 done": +50 over the win's 30 = 80 gems, past season 2's 75-gem roll), GEARS opened before the specs' gem-gate
 // checks, and every CI run went red that day with no code change. Today's board is three tasks no Word Bomb bot game can
 // finish (SAT captures / a RARE Blitz answer / a WORD RACE win), so the first-run gem curve is the game's own, every day.
+// NO GEM DROPS (dec18 board-names flake): an accepted game word drops 3–12 gems 1 time in 15 (season 2), and three drops in
+// the first-run's six words (5 + 12 + 12) carried two bot wins (30 + 15 + 4 = 49) past the 75-gem roll — GEARS opened
+// before the "still padlocked" check about 1 run in 20. The e2e reward seam (src/e2e/rewardSeam.js, e2e builds only)
+// reads this flag at boot and makes every drop roll miss, so the first-run gem curve is the game's fixed payouts.
+export async function pinGemDrops(page) {
+  await page.addInitScript(() => { window.__TAW_NO_DROPS = true; });
+}
+
 export async function pinContracts(page) {
   await page.addInitScript(() => {
     const d = new Date();
