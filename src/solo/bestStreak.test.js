@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordBestStreak } from './bestStreak.js';
+import { peekBestStreak, recordBestStreak } from './bestStreak.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 
@@ -22,4 +22,13 @@ test('a blocked or broken store never throws', () => {
   const bad = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
   assert.deepEqual(recordBestStreak('chain', 6, bad), { run: 6, best: 0, isNew: true });
   assert.deepEqual(recordBestStreak('chain', 6, null), { run: 6, best: 0, isNew: false });
+});
+
+test('peek answers what record would, and never writes (the run-over card reads it in render)', () => {
+  const s = mem();
+  recordBestStreak('chain', 5, s);
+  assert.deepEqual(peekBestStreak('chain', 8, s), { run: 8, best: 5, isNew: true });
+  assert.deepEqual(peekBestStreak('chain', 8, s), { run: 8, best: 5, isNew: true }); // nothing was written
+  assert.deepEqual(recordBestStreak('chain', 8, s), { run: 8, best: 5, isNew: true });
+  assert.deepEqual(peekBestStreak('chain', 8, s), { run: 8, best: 8, isNew: false });
 });
