@@ -185,12 +185,16 @@ export function applyRingSize(stage, { head, top, bottomBar, bottom } = {}) {
     ringMax: WB_RING_MAX * k,
   });
   const heights = [head, top, bottomBar].map((el) => (el ? el.offsetHeight : 0));
-  const rowH = Math.max(0, Math.floor(contentH - heights[0] - heights[1] - heights[2] - (heights[0] ? 3 : 2) * rowGap));
+  const rawRow = Math.floor(contentH - heights[0] - heights[1] - heights[2] - (heights[0] ? 3 : 2) * rowGap);
+  const rowH = Math.max(0, rawRow);
   // seat count off the ring's own seats (this runs on resize / re-measure, never per frame or per key)
   const seats = stage.querySelectorAll('.wb-seat').length || 8;
   stage.dataset.seats = seatPlan(rowH, stack ? 'phone' : 'rails', seats);
   stage.style.setProperty('--wb-plates', `${platesHeight(seats)}px`);
   stage.style.setProperty('--wb-rowh', `${rowH}px`);
+  // the `none` plan's one-line seat strip (GameScreen.css) hangs in the gaps around the empty row: it needs ~25px there (a
+  // 360x640 phone with the keyboard up leaves 27). Shorter (360 seen as 330/345), it steps out like main's keyboard-up board.
+  stage.dataset.strip = rawRow >= -15 ? 'fits' : 'off';
   stage.style.setProperty('--wb-contentw', `${Math.floor(contentW)}px`);
   stage.style.setProperty('--wb-size', `${d}px`);
   stage.style.setProperty('--wb-sizen', String(Math.round(d))); // unitless twin: lets CSS scale by ring size

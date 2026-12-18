@@ -7514,6 +7514,7 @@ html[data-beat='true'] .wb-belly {
     display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   }
   .game-stage--wb[data-seats='none'] .wb-ring .wb-ring-seats::-webkit-scrollbar { display: none; }
+  .game-stage--wb[data-seats='none'][data-strip='off'] .wb-ring { visibility: hidden; } /* no room even for the strip (wbRingSize.js) */
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat { flex: none; position: relative; inset: auto; transform: none; width: auto; height: 22px; margin: 0; }
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.game-player-card, .game-player-card.has-char) {
     height: 22px; min-height: 0; width: auto; padding: 0 6px; display: flex; flex-direction: row; align-items: center; gap: 5px;
@@ -7521,15 +7522,13 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat :is(.wb-seat-char, .player-status, .player-typing, .game-your-turn) { display: none; }
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 5px; margin: 0; flex: none; } /* name, then its hearts, on the one line */
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name-text { position: static; transform: none; width: auto; max-width: none; font-size: var(--fs-label); line-height: 13px; }
+  .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-name-text .fit-in { transform: none !important; margin-inline: 0 !important; } /* a chip is as wide as its name: the strip scrolls, it never shrinks one (FitText's scale is from the plate it was) */
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts { flex: none; height: 10px; min-height: 0; margin: 0; line-height: 0; }
   .game-stage--wb[data-seats='none'] .wb-ring .wb-seat .game-player-hearts > * { width: 10px; height: 10px; }
-  /* WHOLE NAMES at 13px (dec17 - never cut, never shrunk past the floor): the letters sit a touch tighter so a 20-letter name fits
-     a plate on one line in Space Mono (seat-names-fit.spec). Under a wider FALLBACK font (CI's DejaVu, a school filter blocking
-     Google Fonts) a name that no longer fits WRAPS at its spaces onto a second line and the plate grows for it - nothing clips. */
+  /* WHOLE NAMES, ONE LINE (dec17): the letters sit a touch tighter so a 20-letter name fits a plate at 13px in Space Mono
+     (seat-names-fit.spec). Under a wider FALLBACK font (CI's DejaVu / Arial, a school filter blocking Google Fonts) a name that
+     no longer fits is scaled down whole by FitText - never cut, never wrapped over its hearts. */
   .game-stage--wb .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { letter-spacing: -0.06em; }
-  .game-stage--wb:not([data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name-text,
-  .game-stage--wb:not([data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name-text .fit-in { white-space: normal; }
-  .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: auto; min-height: 30px; }
 }
 
 /* ===== BLITZ: THE STREAK, LOUDER PER TIER (nov12, the Word Bomb pass — Andy: "addiction corresponding to aggression (they need

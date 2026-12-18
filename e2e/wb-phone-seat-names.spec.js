@@ -3,9 +3,9 @@
 // keyboard up) the plates went to FOUR columns and an 8-player name drew at 6-10px. A phone now keeps TWO columns in every
 // plan (wbRingSize.js seatPlan: full / wide / bare), and when not even the plates fit — a 360x640 or 375x667 phone with the
 // keyboard up, where the four-column plates ran over the clock and the typing box — the seats become ONE line of chips above
-// the field (`none`, dec17): whole names at 13px, the strip scrolling sideways. A name never clips: under the fallback font a
-// plate's name wraps at its spaces instead.
-// For every phone x role x lobby: each shown name draws >= 13px, no seat touches another seat / the prompt / the clock / the
+// the field (`none`, dec17): whole names at 13px, the strip scrolling sideways. A name never clips or wraps: under the fallback
+// font a too-long plate name is scaled down WHOLE (FitText), to no less than 11px (seat-names-fit's "nothing tiny").
+// For every phone x role x lobby: each shown name draws >= 13px (a fallback-font plate >= 11px), no seat touches another seat / the prompt / the clock / the
 // used words / the typing bar, the prompt + clock + field stay in the window, and a shown bomb is >= 40px wide.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
 
 // THE FALLBACK FONT (dec14: CI failed at 360 where the fonts fall back to DejaVu, ~15% wider than Space Mono): the 360 phone runs
-// again with every Google family mapped to Verdana / DejaVu Sans (as e2e/fallback-font.spec.js) - a long name wraps, never clips.
+// again with every Google family mapped to Verdana / DejaVu Sans (as e2e/fallback-font.spec.js) - a long plate name shrinks whole, never clips or wraps.
 const BOLD = "local('Verdana Bold'),local('Verdana-Bold'),local('DejaVu Sans Bold'),local('DejaVuSans-Bold')";
 const REG = "local('Verdana'),local('DejaVu Sans'),local('DejaVuSans')";
 const FALLBACK_CSS = ['Bungee', 'Bungee Inline', 'Bungee Outline', 'Bangers', 'Dela Gothic One'].map((f) => `@font-face{font-family:'${f}';src:${BOLD};}`).join('')
@@ -52,7 +52,8 @@ for (const [w, h, kb, font] of PHONES) {
           await expect(page.locator('html')).toHaveAttribute('data-kb', /.*/);
           await page.waitForTimeout(800);
         }
-        const r = await page.evaluate(() => {
+        const r = await page.evaluate((fb) => {
+          const plan = document.querySelector('.game-stage--wb').dataset.seats;
           const shown = (e) => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden'; };
           const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
           const meet = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
@@ -62,7 +63,7 @@ for (const [w, h, kb, font] of PHONES) {
             const fi = t && t.querySelector('.fit-in');
             const k = fi && fi.style.transform ? parseFloat(fi.style.transform.replace('scale(', '')) : 1;
             return t ? { name: t.textContent, px: parseFloat(getComputedStyle(t).fontSize) * k } : null;
-          }).filter((x) => x && x.px < 12.95).map((x) => `${x.name} ${x.px.toFixed(1)}px`);
+          }).filter((x) => x && x.px < (fb && plan !== 'none' ? 10.95 : 12.95)).map((x) => `${x.name} ${x.px.toFixed(1)}px`);
           const others = [['prompt', '.game-combo'], ['clock', '.wb-timer-value'], ['used', '.game-used'], ['bar', '.wb-bottombar']]
             .map(([k, s]) => [k, document.querySelector(s)]).filter(([, e]) => e && shown(e)).map(([k, e]) => [k, box(e)]);
           const hits = [];
@@ -75,7 +76,7 @@ for (const [w, h, kb, font] of PHONES) {
             .filter((e) => { const b = e.getBoundingClientRect(); return b.top < -1 || b.bottom > innerHeight + 1; }).map((e) => e.className);
           const bomb = document.querySelector('.wb-core');
           return { plan: document.querySelector('.game-stage--wb').dataset.seats, shownSeats: seats.length, small, hits, inView, bombW: bomb && shown(bomb) ? bomb.getBoundingClientRect().width : null };
-        });
+        }, !!font);
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${w}${font ? '-fb' : ''}-${n}-${role.split(' ')[0]}.png` }); }
         expect(r.small, `names under 13px (plan ${r.plan})`).toEqual([]);
         expect(r.hits, `overlaps (plan ${r.plan})`).toEqual([]);
