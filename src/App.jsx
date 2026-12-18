@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useReducer, Suspense } from 'react';
 import useStableEvent from './hooks/useStableEvent';
 import { lazyWithReload, preloadersFor } from './lib/chunkReload';
+import { preloadMode } from './lib/modePreload';
+import { readLastMenuPick } from './progress/menuModes.js';
 import Homepage from './components/Homepage';
 import SoloStartCover from './components/soloStartCover/SoloStartCover.jsx';
 // Deferred screens: none are on the first-paint path (splash -> menu). Lazy-loading
@@ -2711,6 +2713,12 @@ function App() {
       () => import('./components/PublicRoomsScreen'),
     ];
     if (slowLink) WARM.length = 5;
+    // LAST MODE FIRST (dec18 perf/warm-last-mode, Andy "load what's necessary first"): a returning player's likeliest next
+    // press is the mode they opened last (progress/menuModes.js), so its first-round code + data (lib/modePreload.js — the
+    // same job the mode dialog starts; idempotent, and it holds the music behind it) go before every menu screen. On a slow
+    // link the five above still follow. A first visit has no last mode: the order is unchanged.
+    const lastMode = readLastMenuPick();
+    if (lastMode) WARM.unshift(() => Promise.all(preloadMode(lastMode)));
     const OVERLAYS = ['RollScreen', 'MarksIndex', 'EquipScreen', 'ShopScreen', 'ShopV2', 'RebirthV2', 'StatsScreen', 'StatsV2', 'LeaderboardScreen', 'LeaderboardV2', 'AchievementsV3', 'AudioPanel', 'ProfileCard'];
     const idle = (fn) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60));
     const warm = () => {

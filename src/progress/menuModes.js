@@ -47,12 +47,27 @@ export function readMenuPicks() {
   }
 }
 
+// THE LAST MODE OPENED (dec18 perf/warm-last-mode, Andy "load what's necessary first"): App's first-gesture warm-up loads
+// this mode's first-round code before any menu screen, so a returning player's likeliest next press is the warm one.
+export const MENU_LAST_KEY = 'taw.menu.last';
+
+/** The id of the mode this browser last opened from the menu, or null. */
+export function readLastMenuPick() {
+  try {
+    const id = localStorage.getItem(MENU_LAST_KEY);
+    return id && /^[a-z0-9-]{1,32}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 export function bumpMenuPick(id) {
   if (!id) return;
   try {
     const all = readMenuPicks();
     all[id] = n0(all[id]) + 1;
     localStorage.setItem(MENU_PICKS_KEY, JSON.stringify(all));
+    localStorage.setItem(MENU_LAST_KEY, String(id));
   } catch {
     /* storage blocked — the menu just keeps the default six */
   }
