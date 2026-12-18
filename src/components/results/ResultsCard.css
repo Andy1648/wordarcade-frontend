@@ -286,9 +286,12 @@
 .rs2--narrow .rs2-wallets { gap: 10px; flex: none; }
 .rs2--narrow .rs2-corner .audio-btn { width: 44px; height: 44px; } /* a phone tap target stays 44px, a touch taller than the 40px wallets */
 /* a rich phone (a 9-digit wins total, 6-digit gems) needs ~350px for mode + wallets + cog and a 360 phone's row has 278: the
-   wallet cluster then takes its own line, right-aligned, instead of pushing the cog off the card. Normal balances never wrap. */
+   wallet cluster then takes its own line, right-aligned, instead of pushing the cog off the card.
+   (dec17 fix/layout-shift) It ALWAYS takes its own line on a phone: with the cog in the cluster a 390 row (308px) sat right
+   at the wrap line, so whether it wrapped hung on a balance landing or the cog arriving a frame late — the row went 1 → 2
+   lines after first paint and dropped the hero, tally, players and foot 42px (CI e2e/layout-shift @390 results). */
 .rs2--narrow .rs2-top { flex-wrap: wrap; row-gap: 8px; }
-.rs2--narrow .rs2-wallets { margin-left: auto; }
+.rs2--narrow .rs2-wallets { margin-left: auto; flex-basis: 100%; justify-content: flex-end; }
 .rs2--narrow .rs2-wallet { min-width: 0; height: 40px; padding-left: 28px; padding-right: 8px; border-width: 4px; border-bottom-width: 6px; box-shadow: 4px 4px 0 #000; }
 .rs2--narrow .rs2-wallet-gem { width: 36px; left: -12px; top: -2px; }
 .rs2--narrow .rs2-wallet-n { font-size: var(--fs-k18); -webkit-text-stroke-width: 3px; }

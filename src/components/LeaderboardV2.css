@@ -138,6 +138,10 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
   border: 4px solid #000;
   box-shadow: 5px 5px 0 #000;
 }
+/* waiting for the caps + your row (LeaderboardV2 capsKnown): laid out, unseen, untouchable; then one fade, never a slide */
+.lb2-tabs { transition: opacity 160ms ease-out; }
+.lb2-tabs.is-pending { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lb2-tabs { transition: none; } }
 .lb2-tab {
   height: max(44px, calc(50px * var(--lb2-k)));
   padding: 0 calc(16px * var(--lb2-k));

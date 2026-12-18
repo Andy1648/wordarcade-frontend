@@ -2233,6 +2233,13 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
+/* not your turn: the slot stays (SEND never slides), the button is not there to see or press */
+.game-skip-btn.is-off { visibility: hidden; }
+/* ...and it does not MOVE while it goes off or comes back: off is disabled too, and :disabled's pressed-in translate
+   ran the 100ms transform transition at every turn change and at game end (a motion under REDUCE MOTION, e2e/reduced-motion) */
+.game-skip-btn.is-off,
+.game-skip-btn.is-off:disabled { transform: skewX(2deg); transition: none; }
+
 .game-skip-btn:active {
   transform: skewX(2deg) translate(3px, 3px);
   box-shadow: 1px 1px 0 #000;
@@ -7506,6 +7513,7 @@ html[data-beat='true'] .wb-belly {
 .game-stage--blitz[data-heat='3'] .cb-category-display::after { background: #FF6B3D; opacity: 0.18; }
 .game-stage--blitz[data-heat='4'] .cb-category-display::after { background: #FF4FA3; opacity: 0.26; }
 @media (prefers-reduced-motion: reduce) { .game-stage--blitz .cb-category-display::after { transition: none; } }
+.cb-parade-slot { display: contents; } /* the parade's wrapper: a box only where it holds the rows' room (laptop tier) */
 .cb-peak {
   text-align: center;
   font-family: 'Bungee', cursive;
@@ -7879,8 +7887,13 @@ html[data-beat='true'] .wb-belly {
   /* 1.3, not 1.35: since main's round-2 compact rows an 8-player card at 1.35 rose ~5px past the top of 1366x768 */
   .game-over-card.cb-over-card { zoom: 1.3; max-width: min(1300px, calc((100vw - 96px) / 1.3)); }
   /* with the PROGRESS PARADE on it (quest rows) the card is ~740px at 1x - 1.3x ran it off both edges of 1366x768
-     (results-parade), so a card carrying the parade stays 1x here */
-  .game-over-card.cb-over-card:has(.rp-row) { zoom: 1; }
+     (results-parade), so a card that may carry the parade stays 1x here. SIZE ONCE (dec16): decided from the quest board when
+     the game starts (GameScreen cbQuestRoom), never from rows that land ~1 s after the card - it was a 1.3x -> 1x shrink under
+     the player's eyes */
+  .game-over-card.cb-over-card.cb-quest-room { zoom: 1; }
+  /* …and the rows' room is held from the first frame (xp + a quest + the nudge, the usual parade), so the card does not grow
+     ~230px when they land; a longer parade adds only its extra rows, and the parade's fit drops rows that don't fit */
+  .cb-over-card.cb-quest-room .cb-parade-slot { display: block; min-height: 168px; }
   /* the empty USED WORDS placeholder is a caption: at the body size it wrapped to a line its one-line strip cut off (the
      same fix as the 1800+ --wb-k block) */
   .game-stage--wb .game-used-empty { font-size: var(--fs-label); line-height: 1.1; }
@@ -7889,7 +7902,7 @@ html[data-beat='true'] .wb-belly {
 /* a taller laptop (1536x864): 1.3 left a 2-player card at ~59% of the height; 1.36 fills 60%+ and an 8-player card
    (<= 590px at 1x, sized for 1366x768) still stands inside 864 */
 @media (min-width: 1340px) and (min-height: 840px) and (max-width: 1699px) {
-  .game-over-card.cb-over-card:not(:has(.rp-row)) { zoom: 1.36; max-width: min(1300px, calc((100vw - 96px) / 1.36)); }
+  .game-over-card.cb-over-card:not(.cb-quest-room) { zoom: 1.36; max-width: min(1300px, calc((100vw - 96px) / 1.36)); }
 }
 
 /* CHROMEBOOK FILL (dec15): the laptop tier's caption-size placeholder for the empty USED WORDS card, down to 1000px wide -

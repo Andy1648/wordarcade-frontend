@@ -28,6 +28,7 @@ import { SEASON2, V3 } from '../progress/season';
 import { progressOf, loadProgress, need as levelNeed, getRebirths } from '../progress/xp';
 import { LearnCard } from './wb/BombHudV2.jsx'; // PAUSE TO LEARN (every season); the v2 HUD skin is off (NIGHT oct8 #6)
 import { loadGlossary, glossFor } from '../progress/glossary.js';
+import { questsMayTick } from '../progress/questsMayTick.js';
 import { exampleContaining } from '../progress/teachExample.js';
 import { WordPayout } from './PayoutBreakdown';
 // THE STANDING STACK. The per-word receipt only exists after a word lands, so the rail was empty
@@ -2925,12 +2926,14 @@ function GameScreen({
       return null;
     }
   }, [gameOver]);
-  useEffect(() => {
+  useLayoutEffect(() => { // a layout effect so it still runs BEFORE the (layout-effect) pay below, as it did when both were passive
     for (const p of (gameState && gameState.players) || []) {
       if ((p.eliminated || p.lives <= 0) && !gemElimRef.current.includes(p.id)) gemElimRef.current.push(p.id);
     }
   }, [gameState]);
-  useEffect(() => {
+  // paid in a LAYOUT effect (dec14 fix/layout-shift): the results card mounts in this same commit, and its GEMS box is
+  // hidden at +0 — paid after paint, it popped in a frame late and pushed the card down 44px.
+  useLayoutEffect(() => {
     if (!gameOver || gameType === 'category-blitz' || !gameState) return;
     const order = gemElimRef.current;
     const mine = order.indexOf(myId);
@@ -4105,22 +4108,24 @@ function GameScreen({
             >
               SEND
             </button>
-            {inputEnabled && (
-              <button
-                className="game-skip-btn"
-                onClick={() => {
-                  if (skipPending) return; // swallow the rapid second tap only
-                  setSkipPending(true);
-                  sound.click();
-                  sound.skip(); // descending "whomp" before the turn deflates
-                  onSkipTurn();
-                }}
-                disabled={skipPending}
-              >
-                SKIP
-                <span className="game-skip-cost">-1 LIFE</span>
-              </button>
-            )}
+            {/* SKIP keeps its slot when it is not your turn (dec14 fix/layout-shift): it used to unmount, and on a phone
+                SEND slid 68px every time the turn (or the 3-2-1) changed hands. Off = hidden, disabled, out of the tab order. */}
+            <button
+              className={`game-skip-btn${inputEnabled ? '' : ' is-off'}`}
+              onClick={() => {
+                if (!inputEnabled || skipPending) return; // swallow the rapid second tap only
+                setSkipPending(true);
+                sound.click();
+                sound.skip(); // descending "whomp" before the turn deflates
+                onSkipTurn();
+              }}
+              disabled={!inputEnabled || skipPending}
+              aria-hidden={inputEnabled ? undefined : true}
+              tabIndex={inputEnabled ? undefined : -1}
+            >
+              SKIP
+              <span className="game-skip-cost">-1 LIFE</span>
+            </button>
             {/* Stable wrapper so the keyed "+1" mounts once per accept instead of
                 re-mounting on every re-render amid the conditional siblings here
                 (same fix as the hype popup above). */}
@@ -4657,7 +4662,7 @@ function CategoryBlitzScreen({
   const gemsSince = useGemsRound();
   const xpSince = useGameXpRound(); // GAME XP (oct21): this screen remounts per game, so the mount mark is "this game"
   const [gemGameKey] = useState(() => `cb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`); // one per mount = one per game
-  useEffect(() => {
+  useLayoutEffect(() => { // a layout effect for the same reason as Word Bomb's pay above (no GEMS box popping in late)
     if (!gameOver) return;
     const scores = categoryScores || gameOver.finalScores || [];
     const me = scores.find((s) => s.id === myId);
@@ -4772,6 +4777,10 @@ function CategoryBlitzScreen({
   // and whether it beat the Blitz record.
   const cbCardRef = useRef(null); // the end card: the parade's tap-to-skip surface + its fit box
   const [cbNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
+  // SIZE ONCE (dec16): whether a quest could tick in this game is read when the screen mounts (it remounts per game, so it is
+  // the board BEFORE this game moved it) — the end card takes its PC size from it on its first frame and never resizes when
+  // the parade's rows land ~1 s later (GameScreen.css .cb-quest-room).
+  const [cbQuestRoom] = useState(() => questsMayTick('blitz'));
   const cbPeakRef = useRef(0);
   if (!gameOver && streak.count > cbPeakRef.current) cbPeakRef.current = streak.count;
   const [cbPeak, setCbPeak] = useState(null);
@@ -5095,7 +5104,7 @@ function CategoryBlitzScreen({
               <WinnerPopup pay={winnerPay} />
             </Suspense>
           )}
-          <div className="game-over-card has-parade cb-over-card" ref={cbCardRef}>
+          <div className={`game-over-card has-parade cb-over-card${cbQuestRoom ? ' cb-quest-room' : ''}`} ref={cbCardRef}>
             {/* PC COLUMNS (dec12): the verdict, the money + awards and the scoreboard sit side by side with the exits
                 across the bottom. Each .go-col is display:contents below 900px, so the phone card is the same stack. */}
             <div className="go-col cb-go-main">
@@ -5142,7 +5151,7 @@ function CategoryBlitzScreen({
               </div>
             ) : null}
             {/* THE PROGRESS PARADE (nov14): the quests / contract / league rows this game moved, in the card's own column */}
-            <Suspense fallback={null}><ResultsParade cardRef={cbCardRef} inFlow narrow={cbNarrow} gemsSince={gemsSince} /></Suspense>
+            <div className="cb-parade-slot"><Suspense fallback={null}><ResultsParade cardRef={cbCardRef} inFlow narrow={cbNarrow} gemsSince={gemsSince} /></Suspense></div>
             {/* Aggregate row (your/top/players) only earns its space at 3+; in a
                 1v1 the scoreboard below already shows both scores. */}
             {scores.length > 2 && (
