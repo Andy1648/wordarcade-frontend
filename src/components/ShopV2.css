@@ -28,6 +28,7 @@
   max-height: 100vh;
   max-height: 100dvh;
   transform: scale(var(--sp2-k));
+  --kb-stage: var(--sp2-k); /* the back hull draws the house 56px at any stage scale (KitButton.css) */
 }
 .sp2-stage {
   position: relative;
@@ -207,7 +208,9 @@
      DROP tile sits above the tabs, so a row is never allowed under its content (--sp2-row-min): on a very short window
      the grid scrolls instead of clipping the gem price off a card. */
   --sp2-row-min: 198px;
-  grid-auto-rows: max(var(--sp2-row-min), calc((100% - 18px) / 2));
+  /* (dec12 shop pass 3) − 8px more: a tilted card overhangs its cell ~7px, and at 1920x743 that made the two rows 4px
+     taller than the panel — a stray scrollbar on a shelf that fits */
+  grid-auto-rows: max(var(--sp2-row-min), calc((100% - 26px) / 2));
   gap: 18px;
   padding: 0 9px 9px 0;
   overflow-y: auto;
@@ -394,14 +397,14 @@
   .sp2-stock-title { flex-direction: column; gap: 0; }
   .sp2-stock-name { font-size: var(--fs-k28); }
   .sp2-stock-sub { font-size: var(--fs-k14); }
-  .sp2-timer .ktc { width: 150px; }
+  .sp2-timer .ktc { width: 164px; } /* dec15: 150 left no room between RESTOCK and its clock */
   /* 196 -> 224: the WHAT + TIME lines added by the "boost what?" pass wrap on a 110px-wide card, and the
      tallest card (EVERYTHING BOOST's three-line WHAT) needs the most — at 196
      its gem price was pushed clean out of the card (measured: 225 by 21px, 150 and SOON by 10px). Numbers never
      leave their boxes. The phone shop already scrolls, so the taller row costs nothing. */
   .sp2-grid { grid-template-rows: none; grid-auto-rows: 224px; gap: 12px; padding: 0 7px 7px 0; }
   .sp2-card .kstc-card { box-shadow: 5px 5px 0 var(--k-ink); border-width: var(--k-ink-m); }
-  .sp2-card .kstc-anchor { transform: scale(.5); }
+  .sp2-card .kstc-anchor { transform: scale(.56); } /* the SOLD OUT stamp: 25px × .5 drew at 12.5px; × .56 = 14px (dec12 shop pass 3) */
   .sp2-band { height: 36px; padding: 0 4px; flex-direction: column; justify-content: center; align-items: center; font-size: var(--fs-k14); line-height: 1.05; }
   .sp2-ico { width: 40px; height: 40px; margin-top: 4px; }
   .sp2-big { font-size: var(--fs-k22); -webkit-text-stroke-width: var(--k-stroke-m); }
@@ -493,6 +496,7 @@
 /* the painted chest (oct29, boostArt CHEST_ART): it hops + tilts on hover, sits back dimmer once claimed */
 .sp2-chest-paint { transform-origin: 50% 85%; transition: transform 200ms cubic-bezier(.3, 1.6, .5, 1); }
 @media (hover: hover) { .sp2-chest.is-ready:hover .sp2-chest-paint { transform: translateY(-6%) rotate(-6deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .sp2-chest-paint { transition: none; } .sp2-chest.is-ready:hover .sp2-chest-paint { transform: none; } } /* dec14 reduce-motion audit: no hop */
 .sp2-chest.is-claimed .sp2-chest-paint { transform: scale(.9); opacity: .55; }
 .sp2-chest .sp2-price { background: var(--k-yellow, #FFE94A); color: #000; }
 .sp2-dot { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: #FF3D7F; border: 3px solid #000; pointer-events: none; z-index: 4; }
@@ -1112,4 +1116,17 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
   .sp2-card.is-deal .sp2-band { padding-right: 44px; }
   .sp2-deal-t { font-size: var(--fs-k13); }
+}
+
+/* BIG-SCREENS PASS (dec16): on the big type tier the next-form tag ("P2") grows with the tokens and hung 3px past the
+   badge it labels — it tucks 3px higher there, still hanging off the badge's bottom edge */
+@media (min-width: 1700px) and (min-height: 700px) {
+  .sp2-next-at { bottom: -9px; }
+}
+
+/* dec15 prod audit: the GEMS pill's body (value + the buy-gems "+") draws 30px past the pill's own box (the gem icon
+   hangs off its left), and the shop head is only padded 20px — so at 1093x614 the "+" ran off the window and .sp2 clipped
+   it. Reserve that overhang at the end of the pills row (phones keep their own scaled-pill rule). */
+@media (min-width: 700px) {
+  .sp2-pills { margin-right: 30px; }
 }

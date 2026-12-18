@@ -17,6 +17,8 @@ import { formatRate } from '../format';
 import useFitScale from '../lib/useFitScale.js';
 import FitText from './kit/FitText.jsx';
 
+const BIG_FIT = { max: 2.4 };
+
 
 // Open/close feel (fix/dialog-quality item 2): ONE transform+opacity transition on ONE element
 // (the shell), 200ms ease-out. No FLIP morph, no separate content transition, no canvas repaint
@@ -72,7 +74,9 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
   // unlocked sibling of LockedPreviewDialog. Everything else (morph, bg, layout) is shared.
   const isSolo = !!onPlay && !!mode.solo;
   // dec12: on a PC the dialog grows to fill the screen (the `scale` property; the fades below drive `transform`)
-  useFitScale(shellRef);
+  // dec14 big screens: up to 2.4x (was the hook's 1.8) so a 2560x1440 dialog fills the screen too; the art is 640x960, so it
+  // never draws past its own pixels at the widest art column (260px x 2.4)
+  useFitScale(shellRef, BIG_FIT);
 
   // OPEN: fade + gentle scale-up the shell as ONE element (transform+opacity, 200ms). No FLIP
   // morph, no content stagger, no canvas repaint. `sourceEl` is unused now (the card→dialog
@@ -237,12 +241,14 @@ export default function ModeDialog({ game, sourceEl, onClose, onCreate, onJoin, 
                   {[1, 2, 3].map((i) => <KitIcon key={i} name="gems" size={20} shadow={1} extras={false} className={i <= gemsLit ? 'is-lit' : 'is-dim'} />)}
                 </span>
               ) : null}
-              <span className="mode-dialog-pay-wins" data-testid="mode-dialog-wins">
+              {/* a FitText line (dec14): a big rate on a phone (CHAIN "BASE 62.5K / WORD" at 390) or a wide fallback font scales
+                  down to the plate instead of running "/ WORD" out of it; with room to spare it never scales */}
+              <FitText min={0.75} className="mode-dialog-pay-wins" data-testid="mode-dialog-wins">
                 <KitIcon name="wins" size={22} shadow={1} extras={false} />
                 {game.id === 'fuse' ? null : <span className="mode-dialog-pay-k">BASE</span>}
                 <b className="mode-dialog-pay-n">{formatRate(rateNow.rate)}</b>
                 <span className="mode-dialog-pay-k">/ WORD</span>
-              </span>
+              </FitText>
             </div>
 
             {modeKey === 'blitz' && (

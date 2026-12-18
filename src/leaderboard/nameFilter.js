@@ -20,6 +20,7 @@
 // (title, petite), pedo (torpedo), ass (class, pass), hoe (shoe), nig (night). Their WHOLE-name forms
 // are still blocked by (a).
 import { ALL_TERMS } from '../moderation/blockedTerms.js';
+import { isNameMash } from './nameMash.js';
 
 export const ROOTS = [
   'fuck', 'fuk', 'shit', 'cunt', 'nigg', 'fagg', 'faggot', 'bitch', 'whore', 'slut', 'pussy',
@@ -97,12 +98,15 @@ export function isNameBlocked(name) {
   return ROOTS.some((r) => cut.includes(r) || cutSquash.includes(r));
 }
 
-/** 'ok' | 'shape' | 'blocked' — the client's instant verdict (the DB adds 'taken'). */
-export function nameVerdict(name, { cjk = false } = {}) {
+/** 'ok' | 'shape' | 'blocked' | 'mash' — the client's instant verdict (the DB adds 'taken'). `fresh`: a name being
+ *  CHOSEN (claim / rename) is also refused when it reads as a keyboard mash (nameMash.js); names already on the board
+ *  (the live ticker) are never judged for that. */
+export function nameVerdict(name, { cjk = false, fresh = false } = {}) {
   const n = String(name || '');
   const shapeOk = NAME_SHAPE.test(n) || (cjk && hasCjk(n) && NAME_SHAPE_CJK.test(n));
   if (!shapeOk) return 'shape';
   if (isNameBlocked(name)) return 'blocked';
+  if (fresh && isNameMash(n)) return 'mash';
   return 'ok';
 }
 

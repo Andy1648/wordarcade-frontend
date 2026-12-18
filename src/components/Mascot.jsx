@@ -15,6 +15,7 @@
 // win, or pose="panic" + emote="slump" on a loss). Emotes are pure transform /
 // filter (GPU-friendly, no layout) and never block input (the mascot is
 // pointer-events:none). All are gated under prefers-reduced-motion in the CSS.
+import { memo } from 'react';
 import './Mascot.css';
 
 // The five poses. Each ships as AVIF + WebP + PNG of the same 500x500 artwork; the
@@ -49,7 +50,12 @@ const EMOTES = new Set([
   'slump',
 ]);
 
-export default function Mascot({ pose = 'idle', emote = null, size = 120, className = '', style }) {
+// WORN (dec13, worn cosmetics in-game): a results screen passes `heroSrc` (cast/wornMascot.js: the player's equipped hero
+// in its WIN / K.O. pose) and that hero stands in for the bomb mascot; null (the default hero BOMB) keeps the mascot. Same
+// DOM + classes, so every .mascot-img size rule still holds. The src comes from the caller: this file rides first paint
+// and must not pull the cast table in.
+
+export default memo(function Mascot({ pose = 'idle', emote = null, size = 120, className = '', style, heroSrc = null }) {
   const name = POSES.includes(pose) ? pose : 'idle';
   const emoteClass = emote && EMOTES.has(emote) ? ` emote-${emote}` : '';
   return (
@@ -66,6 +72,9 @@ export default function Mascot({ pose = 'idle', emote = null, size = 120, classN
         <div className="mascot-bounce">
           {/* Re-keyed per pose so the enter-pop replays on every swap — the key sits on
               <picture> so the whole element (and the <img> inside it) remounts. */}
+          {heroSrc ? (
+            <img key={heroSrc} className="mascot-img mascot-hero" src={heroSrc} alt="" draggable="false" width="512" height="512" />
+          ) : (
           <picture key={name} className="mascot-pic">
             <source srcSet={`/mascot-${name}.avif`} type="image/avif" />
             <source srcSet={`/mascot-${name}.webp`} type="image/webp" />
@@ -78,8 +87,9 @@ export default function Mascot({ pose = 'idle', emote = null, size = 120, classN
               height={POSE_H}
             />
           </picture>
+          )}
         </div>
       </div>
     </div>
   );
-}
+});

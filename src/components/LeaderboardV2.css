@@ -138,6 +138,10 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
   border: 4px solid #000;
   box-shadow: 5px 5px 0 #000;
 }
+/* waiting for the caps + your row (LeaderboardV2 capsKnown): laid out, unseen, untouchable; then one fade, never a slide */
+.lb2-tabs { transition: opacity 160ms ease-out; }
+.lb2-tabs.is-pending { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lb2-tabs { transition: none; } }
 .lb2-tab {
   height: max(44px, calc(50px * var(--lb2-k)));
   padding: 0 calc(16px * var(--lb2-k));
@@ -159,6 +163,9 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2-tab.is-on { background: #FFE94A; color: #000; }
 .lb2-tab:hover { transform: translate(-2px, -2px); }
 .lb2-tab:active { transform: translate(3px, 3px); }
+/* dec16 first-paint sweep: MY LEAGUE held while the board loads (LeaderboardV2.jsx) — its place, not yet a button */
+.lb2-tab.is-wait { color: #9c90b4; cursor: default; } /* muted ink, not a fade (contrast) */
+.lb2-tab.is-wait:hover, .lb2-tab.is-wait:active { transform: none; }
 .lb2-tab-s {
   font-family: var(--k-mono, 'Space Mono', monospace);
   font-weight: 700;
@@ -1303,6 +1310,7 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 }
 .lb2-climb-pct { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #2EFFE0; }
 .lb2-climb-none { font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
+.lb2-climb-none.is-wait { color: #9c90b4; }
 .lb2-climb-next { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: calc(8px * var(--lb2-k)); row-gap: calc(6px * var(--lb2-k)); font-size: max(var(--fs-k14), calc(var(--fs-k16) * var(--lb2-k))); color: #fff; }
 .lb2-climb-pass { min-width: 0; word-break: keep-all; }
 .lb2-climb-pass b { color: #FFE94A; font-weight: 700; }

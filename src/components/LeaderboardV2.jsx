@@ -34,6 +34,7 @@ import {
   topPercent,
   getMyProfile,
   submitStats,
+  takeBoardOpen,
   setLastRank,
   setRankNews,
   clearRankFrom,
@@ -265,6 +266,7 @@ export function nameEms(name) {
 const RENAME_VERDICT = {
   shape: '3–16 LETTERS, NUMBERS OR _',
   blocked: 'NOT THAT ONE. PICK ANOTHER NAME.',
+  mash: 'LOOKS LIKE A KEY SMASH. TRY ANOTHER NAME!',
   taken: 'TAKEN. TRY ANOTHER.',
   ok: 'NICE. THAT ONE’S FREE.',
   checking: 'CHECKING…',
@@ -289,7 +291,7 @@ function RenameBox({ current, cjk, onDone, claim = false }) {
   useEffect(() => { if (!claim) inputRef.current?.focus(); }, [claim]);
   useEffect(() => {
     if (!draft) { setVerdict(null); return undefined; }
-    const local = nameVerdict(draft, { cjk });
+    const local = nameVerdict(draft, { cjk, fresh: true });
     if (local !== 'ok') { setVerdict(local); return undefined; }
     if (draft.toLowerCase() === String(current).toLowerCase()) { setVerdict(null); return undefined; }
     setVerdict('checking');
@@ -330,7 +332,7 @@ function RenameBox({ current, cjk, onDone, claim = false }) {
         <button type="submit" className="lb2-rename-save" disabled={busy || verdict !== 'ok'}>{busy ? '…' : claim ? 'CLAIM' : 'SAVE'}</button>
         <button type="button" className="lb2-rename-x" onClick={() => onDone(null)} aria-label="Cancel">✕</button>
       </div>
-      <p className={`lb2-rename-msg${err || verdict === 'blocked' || verdict === 'taken' || verdict === 'shape' ? ' is-bad' : verdict === 'ok' ? ' is-ok' : ''}`} aria-live="polite">{msg}</p>
+      <p className={`lb2-rename-msg${err || verdict === 'blocked' || verdict === 'mash' || verdict === 'taken' || verdict === 'shape' ? ' is-bad' : verdict === 'ok' ? ' is-ok' : ''}`} aria-live="polite">{msg}</p>
     </form>
   );
 }
@@ -364,6 +366,7 @@ const climbGoal = (rank, wk) => {
 
 // the last ALL TIME board this page read: a reopen draws it at once and swaps the fresh one in when it lands
 let lastAll = null;
+let lastCaps = null; // the board's server caps, once known (boardCaps() caches its promise; this skips even its one async render)
 let lastTotal = null; // how many players the board holds (the "TOP n%") — one count a page load, it moves by a few a day
 
 export default function LeaderboardV2({ onBack }) {
@@ -379,7 +382,11 @@ export default function LeaderboardV2({ onBack }) {
   // no name yet → the YOU · NO NAME · CLAIM chip is the prompt; the box opens only when tapped (Andy oct18: the box
   // opening on arrival dropped over the podium heroes — "don't auto-open the CLAIM box; the chip is enough")
   const [renaming, setRenaming] = useState(false);
-  const [caps, setCaps] = useState({ weekly: false });
+  const [caps, setCaps] = useState(() => lastCaps || { weekly: false });
+  // THE TABS LAND ONCE (dec14 fix/layout-shift): THIS WEEK needs the caps and MY LEAGUE needs your row, and the row is
+  // right-aligned, so each late tab shoved ALL TIME 160px+ left about a second after the board opened. The row now waits,
+  // invisible (opacity only, its box is already laid out), until both are known, then fades in where it will stay.
+  const [capsKnown, setCapsKnown] = useState(() => !!lastCaps);
   const [tab, setTab] = useState('all');
   const [peek, setPeek] = useState(null); // the row whose profile card is open
   const [heroes, setHeroes] = useState({}); // 053: { profile_id: equipped hero id } for the podium
@@ -403,8 +410,9 @@ export default function LeaderboardV2({ onBack }) {
 
   const loadAll = useCallback(async () => {
     try {
-      await submitStats();
-      const b = await fetchBoard();
+      // a menu press already started this exact submit-then-read (client.prefetchBoardOpen): take it, never read twice
+      const pre = takeBoardOpen();
+      const b = pre ? await pre : await submitStats().then(() => fetchBoard());
       const moves = boardMoves([...b.rows, ...(b.me ? [b.me] : [])], readSeen().all);
       writeSeen('all', boardSnapshot(b.rows, b.me));
       // THE ROWS FIRST (dec10): the player count and (when your rank has moved far) your neighbours used to hold the whole
@@ -455,7 +463,8 @@ export default function LeaderboardV2({ onBack }) {
     ProfileCard.preload();
     loadShowcase().catch(() => {});
     import('./MarkBadge.jsx').then((m) => m.warmGearArt()).catch(() => {});
-    boardCaps().then((c) => { if (live) setCaps(c); });
+    boardCaps().then((c) => { lastCaps = c; if (live) { setCaps(c); setCapsKnown(true); } });
+    const capsGiveUp = setTimeout(() => { if (live) setCapsKnown(true); }, 3000); // a hung read never hides the tabs for good
     loadAll();
     rootRef.current?.focus();
     const onKey = (e) => {
@@ -464,6 +473,7 @@ export default function LeaderboardV2({ onBack }) {
     window.addEventListener('keydown', onKey);
     return () => {
       live = false;
+      clearTimeout(capsGiveUp);
       window.removeEventListener('keydown', onKey);
     };
   }, [loadAll]);
@@ -523,8 +533,11 @@ export default function LeaderboardV2({ onBack }) {
   // a phone's header columns are 70px / 52px: the '+' ran REBIRTHS into LEVELS ("+REBIRTHS+LEVELS", audit 2); the row numbers
   // already read +R / +12
   const plus = gains && !narrow ? '+' : '';
-  const hR = wk ? `${plus}REBIRTHS` : 'REBIRTHS';
-  const hL = wk ? (gains ? `${plus}LEVELS` : 'WORDS') : 'LEVELS';
+  // dec15 prod audit: the phone's number columns went to 62px / 48px (the name's width), and "REBIRTHS" alone fills 62px
+  // of mono — the two heads ran together again ("REBIRTHSLEVELS" at 390). A phone uses the board's own shorthand, the
+  // R / LV the ALL TIME chip already spells (★ → R → LV).
+  const hR = narrow ? 'R' : wk ? `${plus}REBIRTHS` : 'REBIRTHS';
+  const hL = wk ? (gains ? (narrow ? 'LV' : `${plus}LEVELS`) : 'WORDS') : narrow ? 'LV' : 'LEVELS';
   // TOP n% (Andy oct17) rides the PLAYER column head, not YOUR row (Andy oct19: in the row it sat on your REBIRTHS — the
   // name line has no width to spare at any size, and on a phone the chase line is already cut)
   const myPct = !wk && meRow ? topPercent(meRow.rank, data.total) : null;
@@ -577,19 +590,9 @@ export default function LeaderboardV2({ onBack }) {
       kitPlay(mySeal, SLAM, { duration: 620, delay: at, easing: 'cubic-bezier(.25,1.2,.4,1)', fill: 'backwards' });
       kitPlay(root.querySelector('.lb2-new-tier'), TAG_IN, { duration: 320, delay: at + 300, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'backwards' });
     }
-    // TOP 20: open the scroll list on YOUR row (one layout read when the data lands — never per frame)
+    // (the list opens on YOUR row in its own effect below — placeOnMe)
     const sc = scrollRef.current;
     const meEl = sc && sc.querySelector('.lb2-row.is-me');
-    // (YOUR row is sticky, so its own offsetTop is where it is STUCK: its place in the list is where the row before it ends)
-    const before = meEl && meEl.previousElementSibling;
-    const meTop = before ? before.offsetTop + before.offsetHeight : 0;
-    if (sc && meEl) {
-      // ...then back up to the start of the row (or cut line) there, so the list's top edge never shows a sliver of a row
-      const want = Math.max(0, meTop - (sc.clientHeight - meEl.offsetHeight) / 2);
-      let top = 0;
-      for (const el of sc.children) { if (el === meEl || el.offsetTop > want) break; top = el.offsetTop; }
-      sc.scrollTop = top;
-    }
     // THE CLIMB (Andy oct14 "climb animation when passing someone"): you moved up N since your last look → your row
     // starts where you WERE (N rows lower) and slides up past the players you overtook, who each drop one slot. One
     // finite transform one-shot after the list lands; rows measured once here (not per frame). Podium climbs keep
@@ -626,13 +629,68 @@ export default function LeaderboardV2({ onBack }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
 
+  // OPEN THE LIST ON YOUR ROW. Placed when the data lands, then placed AGAIN once the fonts are in (+ one frame) and
+  // whenever the list box or a row's height changes — until the player scrolls it themselves (dec14: on a slow CI box the
+  // one-time placement ran before the rows settled, the list ended ~330px past you, and your pinned row sat over #151).
+  // Each placement is one measurement on an event (data / fonts / resize), never per frame.
+  useEffect(() => {
+    const sc = scrollRef.current;
+    if (!sc || !data.loaded) return undefined;
+    let done = false;
+    let raf = 0;
+    let placed = -1;
+    const place = () => {
+      const meEl = sc.querySelector('.lb2-row.is-me');
+      if (!meEl) return;
+      // (YOUR row is sticky, so its own offsetTop is where it is STUCK: its place in the list is where the row before it ends)
+      const before = meEl.previousElementSibling;
+      const meTop = before ? before.offsetTop + before.offsetHeight : 0;
+      // ...then back up to the start of the row (or cut line) there, so the list's top edge never shows a sliver of a row
+      const want = Math.max(0, meTop - (sc.clientHeight - meEl.offsetHeight) / 2);
+      let top = 0;
+      for (const el of sc.children) { if (el === meEl || el.offsetTop > want) break; top = el.offsetTop; }
+      sc.scrollTop = top;
+      placed = sc.scrollTop; // (clamped by the browser)
+    };
+    const again = () => { if (done) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!done) place(); }); };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null;
+    const stop = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      clearTimeout(quit);
+      USER.forEach((t) => sc.removeEventListener(t, stop));
+      sc.removeEventListener('scroll', onScroll);
+    };
+    // a scroll that isn't ours (a scrollbar drag) hands the list to the player
+    const onScroll = () => { if (placed >= 0 && Math.abs(sc.scrollTop - placed) > 1) stop(); };
+    const USER = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    place();
+    if (ro) {
+      ro.observe(sc);
+      const meEl = sc.querySelector('.lb2-row.is-me');
+      if (meEl) { ro.observe(meEl); if (meEl.previousElementSibling) ro.observe(meEl.previousElementSibling); }
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
+    USER.forEach((t) => sc.addEventListener(t, stop, { passive: true }));
+    sc.addEventListener('scroll', onScroll, { passive: true });
+    const quit = setTimeout(stop, 6000); // settled long before this; nothing keeps watching an idle board
+    return stop;
+    // shown is the trigger; data.loaded guards it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+
   // (TOP 3 IDLE breath removed oct18 — Andy: the bounce idle is "horrendous (and unsmooth)"; the podium heroes stand still)
 
   const tabs = [
     { key: 'all', label: 'ALL TIME', sub: '★ → R → LV' },
     ...(caps.weekly ? [{ key: 'week', label: 'THIS WEEK', sub: formatResetIn(weekResetInMs()) }] : []),
     // a place on the board is what puts you in a league: no row, no tab
-    ...(allMe && leagueOf(allMe.rank) ? [{ key: 'league', label: 'MY LEAGUE', sub: leagueOf(allMe.rank).name }] : []),
+    ...(allMe && leagueOf(allMe.rank) ? [{ key: 'league', label: 'MY LEAGUE', sub: leagueOf(allMe.rank).name }]
+      // dec16 first-paint sweep: a named player's MY LEAGUE tab is held (disabled, '…') while the board loads, so ALL TIME /
+      // THIS WEEK don't shrink ~14px when it lands
+      : !data.loaded && profile ? [{ key: 'league', label: 'MY LEAGUE', sub: '…', wait: true }] : []),
   ];
 
   return (
@@ -669,9 +727,9 @@ export default function LeaderboardV2({ onBack }) {
             )}
           </div>
           <h2 className="lb2-title">LEADERBOARD</h2>
-          <div className="lb2-tabs" role="tablist" aria-label="Board">
+          <div className={`lb2-tabs${capsKnown && all.loaded ? '' : ' is-pending'}`} role="tablist" aria-label="Board">
             {tabs.map((t) => (
-              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} data-tab={t.key} className={`lb2-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => pick(t.key)}>
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} data-tab={t.key} className={`lb2-tab${tab === t.key ? ' is-on' : ''}${t.wait ? ' is-wait' : ''}`} disabled={!!t.wait} onClick={() => pick(t.key)}>
                 <span className="lb2-tab-l">{t.key === 'week' ? <KitIcon name="gems" size={22} shadow={1} extras={false} className="lb2-tab-gem" /> : null}{t.label}</span>
                 <span className="lb2-tab-s">{t.sub}</span>
               </button>
@@ -756,7 +814,8 @@ export default function LeaderboardV2({ onBack }) {
               // in it, and a player with no name gets the CLAIM button right there (the same form as the YOU pill)
               <div className="lb2-climb-empty">
                 <span className="lb2-climb-hero" aria-hidden="true"><CastArt className="lb2-climb-cast" id={heroById(readMain()) ? readMain() : 'bomb'} live={climbLive} keepFrames /></span>
-                <p className="lb2-climb-none">{profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
+                {/* dec16: while the board loads it is not an empty board (the podium's '…' rule, nov6) — no 'play a game' line yet */}
+                <p className={`lb2-climb-none${profile && !data.loaded ? ' is-wait' : ''}`}>{profile && !data.loaded ? 'FINDING YOUR PLACE…' : profile ? 'PLAY A GAME TO GET ON THE BOARD' : 'CLAIM A NAME TO GET ON THE BOARD'}</p>
                 {!profile ? <button type="button" className="lb2-climb-claim" onClick={() => setRenaming(true)}>CLAIM A NAME</button> : null}
               </div>
             )}

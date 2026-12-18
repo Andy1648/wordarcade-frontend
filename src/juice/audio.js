@@ -15,12 +15,15 @@ let ctx = null;
 // unavailable so callers simply stay silent.
 function getCtx() {
   try {
+    // COLD LOAD (dec12): no SOUND before the page has had a user gesture. A context made earlier is born
+    // suspended — it cannot sound — and its construction cost ~200 ms of the 4x-CPU boot (the READY? whoosh on
+    // socket open asked for it). The first real click / key creates it, as unlockAudio() always intended.
+    // FIRST KEY (dec16): the context may already exist by then (primeAudioCtx, built in an idle slot), so the
+    // gesture check runs every time: a cue scheduled into the primed, still-suspended context would otherwise
+    // wait there and all of them would sound at once on the first key.
+    const ua = navigator.userActivation;
+    if (ua && !ua.hasBeenActive) return null;
     if (!ctx) {
-      // COLD LOAD (dec12): no context before the page has had a user gesture. One made earlier is born
-      // suspended — it cannot sound — and its construction cost ~200 ms of the 4x-CPU boot (the READY? whoosh on
-      // socket open asked for it). The first real click / key creates it, as unlockAudio() always intended.
-      const ua = navigator.userActivation;
-      if (ua && !ua.hasBeenActive) return null;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
@@ -30,6 +33,31 @@ function getCtx() {
   } catch {
     return null;
   }
+}
+
+// FIRST KEY (dec16, perf/first-key-audio): building the context is the slow part of starting audio (tens to hundreds
+// of ms on a slow Chromebook), and on a repeat visit — no splash — the first gesture is often the first KEY, so that
+// cost landed between the key and its paint. The menu now builds it in an idle slot instead (useMusicPlayer). It is
+// born suspended, never sounds before a gesture (getCtx above still answers null until then), and the first gesture
+// only RESUMES it. Only where navigator.userActivation exists — without it getCtx could not keep the primed context
+// silent. Returns the context (the music graph is built on it), or null. Never throws.
+export function primeAudioCtx() {
+  try {
+    if (ctx) return ctx;
+    if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.userActivation) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+// The one shared context for the MUSIC graph too (useMusicPlayer): one context to build instead of two. Inside a
+// gesture this is getCtx (creates + resumes); null where Web Audio is unavailable.
+export function sharedAudioCtx() {
+  return getCtx();
 }
 
 // One shared limiter per context (stored on the context so it's rebuilt with it).

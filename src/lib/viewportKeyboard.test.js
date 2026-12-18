@@ -66,3 +66,15 @@ test('a focused button is not a text field', () => {
   f.fire('vv');
   assert.equal(f.attrs['data-kb'], undefined);
 });
+
+test('applied IN the resize event, not a frame later (dec16): a held rAF never delays data-kb / --vvh', () => {
+  const f = fakeWindow();
+  f.win.requestAnimationFrame = () => 1; // a frame that never comes: nothing may wait on it
+  installViewportKeyboard(f.win);
+  f.win.document.activeElement = { tagName: 'INPUT', type: 'text' };
+  f.fire('focusin');
+  f.win.visualViewport.height = 508;
+  f.fire('vv');
+  assert.equal(f.props['--vvh'], '508px');
+  assert.equal(f.attrs['data-kb'], true);
+});
