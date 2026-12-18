@@ -22,6 +22,13 @@ test('a rebirth alone counts as a change, and only waits 15 s', () => {
   assert.equal(climbPushDue({ now: 1000 + REBIRTH_GAP_MS - 1, cur: { level: 30, rebirths: 79 }, last }), false);
   assert.equal(climbPushDue({ now: 1000 + REBIRTH_GAP_MS, cur: { level: 30, rebirths: 79 }, last }), true);
 });
+test('dec17: a rebirth long after the last push still waits 15 s from when it was first seen', () => {
+  assert.equal(climbPushDue({ now: 1e6, cur: { level: 1, rebirths: 79 }, last, rebornAt: 1e6 }), false);
+  assert.equal(climbPushDue({ now: 1e6 + REBIRTH_GAP_MS - 1, cur: { level: 9, rebirths: 79 }, last, rebornAt: 1e6 }), false);
+  assert.equal(climbPushDue({ now: 1e6 + REBIRTH_GAP_MS, cur: { level: 9, rebirths: 79 }, last, rebornAt: 1e6 }), true);
+  // a push later than the sighting still counts from the push (the DB throttle)
+  assert.equal(climbPushDue({ now: 1000 + REBIRTH_GAP_MS - 1, cur: { level: 9, rebirths: 79 }, last, rebornAt: 0 }), false);
+});
 test('never from a hidden tab, never before the first answered push', () => {
   assert.equal(climbPushDue({ now: 1e9, cur: { level: 9, rebirths: 78 }, last, hidden: true }), false);
   assert.equal(climbPushDue({ now: 1e9, cur: { level: 9, rebirths: 78 }, last: null }), false);
@@ -32,7 +39,7 @@ function rig({ level = 1, rebirths = 78 } = {}) {
   const meta = { last: { at: 0, level, rebirths } };
   const on = (t, f) => { (st.listeners[t] = st.listeners[t] || []).push(f); };
   const off = (t, f) => { st.listeners[t] = (st.listeners[t] || []).filter((g) => g !== f); };
-  const win = { setInterval: (f, ms) => { assert.equal(ms, CLIMB_CHECK_MS); st.tick = f; return 1; }, clearInterval: () => { st.tick = null; }, addEventListener: on, removeEventListener: off };
+  const win = { setInterval: (f, ms) => { assert.equal(ms, CLIMB_CHECK_MS); st.tick = f; return 1; }, clearInterval: () => { st.tick = null; }, setTimeout: (f, ms) => { st.soon = { f, at: st.now + ms }; return 2; }, clearTimeout: () => { st.soon = null; }, addEventListener: on, removeEventListener: off };
   const doc = { get hidden() { return st.hidden; }, addEventListener: on, removeEventListener: off };
   st.fire = (t) => (st.listeners[t] || []).forEach((f) => f({ type: t }));
   st.uninstall = installClimbPush({
@@ -68,6 +75,18 @@ test('an hour of climbing with a rebirth every 5 min (the server allows 12/h): 3
     const next = st.pushes.find((p) => p.at >= t);
     if (next) assert.ok(next.at - t <= 25000, `rebirth at ${t}: first push ${next.at - t} ms later`);
   }
+  st.uninstall();
+});
+
+test('dec17: a rebirth 3 min after the last push: no push inside 15 s of it, then one at exactly +15 s (one-shot)', async () => {
+  const st = rig();
+  st.now = 180000; st.rebirths += 1; st.level = 1; st.tick(); await flush();
+  assert.equal(st.pushes.length, 0, 'the sighting tick does not push');
+  st.now += CLIMB_CHECK_MS; st.level = 12; st.tick(); await flush();
+  assert.equal(st.pushes.length, 0, '10 s after: still waiting');
+  assert.equal(st.soon && st.soon.at, 180000 + REBIRTH_GAP_MS, 'the one-shot is set for +15 s');
+  st.now = st.soon.at; const f = st.soon.f; st.soon = null; f(); await flush();
+  assert.deepEqual(st.pushes.map((p) => p.at), [180000 + REBIRTH_GAP_MS]);
   st.uninstall();
 });
 
