@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, modeEntry, navControl } from './support/menu.js';
 import { fitProblems } from './support/fitProblems.js';
-import { fakeServer, WORDS, pinContracts } from './support/firstRunServer.js';
+import { fakeServer, WORDS, pinContracts, pinGemDrops } from './support/firstRunServer.js';
 
 const OUT = process.env.FIRST10_SHOTS;
 
@@ -36,6 +36,7 @@ for (const [W, H] of [[1366, 768], [1920, 1080]]) {
     await page.setViewportSize({ width: W, height: H });
     await installBackendMock(page, { newTutorials: true, patchNotes: true, autoName: true, freshReveal: true, quests: true, seedReduceMotion: false });
     await pinContracts(page); // the day's contracts, pinned (support/firstRunServer.js)
+    await pinGemDrops(page); // no random per-word gem drops (support/firstRunServer.js)
     const server = await fakeServer(page);
     let n = 0;
     const shot = async (name) => {

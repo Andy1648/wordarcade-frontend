@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, modeEntry, navControl } from './support/menu.js';
 import { fitProblems } from './support/fitProblems.js';
-import { fakeServer, WORDS, pinContracts } from './support/firstRunServer.js';
+import { fakeServer, WORDS, pinContracts, pinGemDrops } from './support/firstRunServer.js';
 
 const OUT = process.env.PHONE10_SHOTS;
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
@@ -184,6 +184,7 @@ for (const [W, H, KB] of [[390, 844, 336], [360, 640, 280]]) {
 
     await installBackendMock(page, { newTutorials: true, patchNotes: true, autoName: true, freshReveal: true, quests: true, seedReduceMotion: false });
     await pinContracts(page); // the day's contracts, pinned (support/firstRunServer.js)
+    await pinGemDrops(page); // no random per-word gem drops (support/firstRunServer.js)
     const g = await fakeServer(page);
 
     // SPLASH → the TITLE: one PLAY
