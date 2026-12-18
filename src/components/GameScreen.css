@@ -7746,12 +7746,18 @@ html[data-beat='true'] .wb-belly {
    seats drew 49px characters in a 340px ring at 1920x743. Two seats take 0.2 of the ring (0.24 put the lit seat on the bomb's
    art — wb-ring.spec n=2); their NAMES follow main's 2-4 seat layout (wb-ring-few). Two seats need no pointer: the lit seat,
    YOUR TURN and the bot's THINKING… already say whose turn it is. */
-.game-stage--wb.wb-duo .wb-ring { --wb-seat-w: calc(var(--wb-size) * 0.2); }
+/* …only where the ring has room (dec18, #850): on a small laptop (701-1199 wide, e.g. 1093x614) the bigger seat's whole names ran
+   into the other seat's text (wb-text-overlap 2p, turn=caffeinatedowl68) - there the duo keeps main's pair seat (.wb-ring--pair) */
+@media (max-width: 700px), (min-width: 1200px) {
+  .game-stage--wb.wb-duo .wb-ring { --wb-seat-w: calc(var(--wb-size) * 0.2); }
+}
 .game-stage--wb.wb-duo .wb-pointer { display: none; }
 /* …and the bigger seat pulls the pair's radius in (--wb-r = … - 0.62 x seat): the side names' width, 2r - 0.5 x seat, lost 16px
    and MAXIMILIAN_THE_GREAT shrank to 11.6px at 1093x614 (wb-text-overlap 2p). A duo's name keeps main's reach - it ends where
    it did, still clear of the far seat (its inner edge is ~7px further in). */
-.game-stage--wb.wb-duo .wb-ring.wb-ring-few :is(.wb-seat--side-r, .wb-seat--side-l) .game-player-name-text { max-width: min(176px, calc(var(--wb-r) * 2 - var(--wb-seat-w) * 0.15)); }
+@media (max-width: 700px), (min-width: 1200px) {
+  .game-stage--wb.wb-duo .wb-ring.wb-ring-few :is(.wb-seat--side-r, .wb-seat--side-l) .game-player-name-text { max-width: min(176px, calc(var(--wb-r) * 2 - var(--wb-seat-w) * 0.15)); }
+}
 
 /* the MATCH card's TURN value is a FitText (the name scales to the row, never "MAINFRAME-MA…"): it takes the row's free width */
 .wb-status-row > .wb-status-v.fit-box { flex: 1 1 0; text-overflow: clip; }
