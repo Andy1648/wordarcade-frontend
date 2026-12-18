@@ -5241,7 +5241,7 @@ function CategoryBlitzScreen({
                 <p className="game-watch-note">WATCHING · IF THEY REMATCH YOU GET A SEAT</p>
               ) : (
                 <button className="game-over-rematch" data-parade-again onClick={onRematch} disabled={rematchPending}>
-                  {rematchPending ? 'REMATCHING...' : 'REMATCH'}
+                  {rematchPending ? 'STARTING...' : 'PLAY AGAIN'}
                 </button>
               )}
               {offerMenu ? null : (
@@ -5249,7 +5249,7 @@ function CategoryBlitzScreen({
                   className="game-over-leave secondary"
                   onClick={onLeave}
                 >
-                  LEAVE
+                  MENU
                 </button>
               )}
               {offerMenu ? (
