@@ -1,7 +1,7 @@
 // menuModes.test.js — the six-card menu's "which six" rule (feat/menu-six-grid). Pure, node --test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickMenuModes, MENU_CARD_MAX } from './menuModes.js';
+import { pickMenuModes, MENU_CARD_MAX, bumpMenuPick, readLastMenuPick, readMenuPicks, MENU_LAST_KEY } from './menuModes.js';
 
 // gameData's GAMES order today (kept local: gameData won't load under node — see nextMode.test.js).
 const GAMES = ['word-bomb', 'category-blitz', 'oddball', 'sat-rush', 'chain', 'fuse', 'word-race'].map((id) => ({ id, enabled: true }));
@@ -52,4 +52,22 @@ test('a disabled mode never shows and never sits under MORE', () => {
 test('garbage counts are read as zero', () => {
   const { more } = pickMenuModes({ games: GAMES, picks: { oddball: -3, chain: 'x', fuse: NaN }, words: null || {} });
   assert.deepEqual(ids(more), ['word-race']);
+});
+
+// LAST MODE FIRST (dec18 perf/warm-last-mode): App's warm-up loads the last-opened mode's first round before any menu screen
+test('the last mode opened is remembered next to the pick counts', () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  try {
+    assert.equal(readLastMenuPick(), null, 'a first visit has none: the warm order is unchanged');
+    bumpMenuPick('chain');
+    bumpMenuPick('fuse');
+    bumpMenuPick('chain');
+    assert.equal(readLastMenuPick(), 'chain');
+    assert.deepEqual(readMenuPicks(), { chain: 2, fuse: 1 });
+    store.set(MENU_LAST_KEY, '../x<script>');
+    assert.equal(readLastMenuPick(), null, 'a junk value is ignored');
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
