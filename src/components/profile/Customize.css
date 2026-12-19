@@ -29,6 +29,8 @@
 /* the card stays put — tabs and header fixed — and only the LIST under them scrolls (the hero grid, the pop styles, the
    sound packs); the FRAME / WIN FX try-on fits without one (e2e/no-scroll.spec.js) */
 .pf.is-customize { display: flex; flex-direction: column; height: min(1240px, calc(100dvh - 32px)); overflow: hidden; } /* dec12: was 900 — a 1080 window used 83% */
+/* a fixed-height card: the big-screen ✕ would grow the head row and push the hero preview into a scroll, so it stays 52px (as BACK stays 56 there) */
+.pf.is-customize { --kb-close-big: 52px; }
 .pf.is-customize .cz { flex: 1 1 auto; min-height: 0; }
 .pf.is-customize .cz-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 10px 2px; }
 /* nov30 rework: HERO + FRAME share one SPLIT — the LookStage try-on (left / on top) beside the list (right / under).
