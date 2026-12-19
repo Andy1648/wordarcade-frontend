@@ -130,3 +130,42 @@ for (const [w, h] of [[1024, 768], [1093, 614]]) {
     });
   }
 }
+
+// the two follow-ups: an 8-player end card keeps every name full size on a Chromebook; five rooms fit on a 1366 laptop
+const EIGHT = ['PIXELPANDA', 'KILOBYTE-KATE', 'XX_NOSCOPE_420XX', 'BETTERTHANANDYXX', 'SUPERCALIFRAGILI', 'caffeinatedowl68', 'MIA', 'GLITCH-GRETA'];
+for (const font of [null, 'Arial']) {
+  const F = font || 'page fonts';
+  for (const [w, h] of [[900, 700], [1093, 614]]) {
+    test(`blitz end card, 8 players @ ${w}x${h} (${F}): names keep 13px, the card fits`, async ({ page }) => {
+      test.setTimeout(60_000);
+      const m = await boot(page, w, h);
+      if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important; }` });
+      await toResults(page, m);
+      m.pushToClient({ type: 'game_over', payload: { winnerId: ME, finalScores: EIGHT.map((name, i) => ({ id: i ? `b${i}` : ME, name, score: 40 - i * 4 })) } });
+      await expect(page.locator('.cb-score-name-text .fit-in')).toHaveCount(8, { timeout: 15_000 });
+      await page.waitForTimeout(2500);
+      const r = await page.evaluate(() => ({
+        px: [...document.querySelectorAll('.cb-score-name-text .fit-in')].map((e) => { const t = getComputedStyle(e).transform; return parseFloat(getComputedStyle(e).fontSize) * (t === 'none' ? 1 : new DOMMatrix(t).a); }),
+        bottom: document.querySelector('.game-over-card').getBoundingClientRect().bottom,
+      }));
+      for (const p of r.px) expect(p, `names ${r.px}`).toBeGreaterThanOrEqual(13);
+      expect(r.bottom, 'the card stays in the window').toBeLessThanOrEqual(h);
+    });
+  }
+  for (const [w, h] of [[1280, 720], [1366, 625], [1366, 768]]) {
+    test(`public rooms @ ${w}x${h} (${F}): five rooms fit without a scroll, a 20-letter name fits its field`, async ({ page }) => {
+      const m = await boot(page, w, h); // the real Space Mono's rows are ~10px taller than the fallback's: let Google Fonts through, like small-laptops.spec
+      if (!font) { await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue()); await page.reload(); await menuReady(page); }
+      if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important; }` });
+      const rooms = ['GLOWWORM', 'A VERY LONG HOSTNAME', 'ZED', 'caffeinatedowl68', 'MR SPELLING BEE CHMP'].map((hostName, i) => ({ code: `R000${i}`, gameType: i % 2 ? 'category-blitz' : 'word-bomb', playerCount: 2 + i, maxPlayers: 8, status: i < 2 ? 'waiting' : 'playing', hostName, spectators: 0, ...(i < 2 ? {} : { canSpectate: true, watch: 'open' }) }));
+      await m.waitForSent('list_public_rooms', 10_000);
+      m.pushToClient({ type: 'public_rooms', payload: { rooms: [...rooms, ...rooms.map((r) => ({ ...r, code: `S${r.code.slice(1)}` }))] } });
+      await page.getByTestId('menu-rooms-more').click();
+      m.pushToClient({ type: 'public_rooms', payload: { rooms } });
+      await expect(page.getByTestId('browser-room-row')).toHaveCount(5);
+      expect(await page.getByTestId('browser-list').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await page.locator('.browser-name-input').fill('MR SPELLING BEE CHMP');
+      expect(await page.locator('.browser-name-input').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+}
