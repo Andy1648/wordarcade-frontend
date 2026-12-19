@@ -11,7 +11,7 @@ import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
 import { menuReady, navControl, revealMode, isPhoneMenu } from './support/menu.js';
 
-const SIZES = [[1536, 864], [1366, 768], [1366, 657], [1366, 650], [1280, 600], [390, 844], [360, 640]];
+const SIZES = [[1920, 1080], [1536, 864], [1366, 768], [1366, 657], [1366, 650], [1280, 600], [390, 844], [360, 640]];
 
 // REAL LISTS, at every size: [selector, why]
 const ALLOW = [
