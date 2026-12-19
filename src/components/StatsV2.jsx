@@ -207,6 +207,7 @@ const SHAKE_L = [
 // their 20px floors — so the tabs ran over STATS ("STA"), "BASE + GEAR XP" wrapped over its icon and REBIRTH spilled
 // 17px out of its chip. Under 1100 the stage is too small for its own floors; the stacked layout fits 1024x768.
 const NARROW_W = 1100;
+const MIN_PAGE_W = 1280; // the narrowest page the stage lays out at (the mockup is 1366): the centred title still clears the WINS tab
 
 /** The stage scale: the 1366×657 mockup, fit to the window (measured on mount / resize only — never per frame). */
 function useStageScale(ref) {
@@ -215,11 +216,13 @@ function useStageScale(ref) {
     const set = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const k = w >= NARROW_W ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / 1366, h / 657))) : 1;
+      // dec18 PC FILL (Andy "no empty space, bigger content"): a window taller than the mockup's shape no longer letterboxes
+      // it — the stage scales to the height and the page narrows to as little as MIN_PAGE_W (the rows are full-width)
+      const k = w >= NARROW_W ? Math.max(0.6, Math.min(1.7, Math.min((w - 8) / MIN_PAGE_W, h / 657))) : 1;
       if (ref.current) {
         ref.current.style.setProperty('--st2-k', k.toFixed(4));
         // PC FILL (dec12): wider than the mockup's shape, the page widens (up to 1.45x) rather than leaving side margins
-        const dw = w >= NARROW_W ? Math.max(1366, Math.min(1366 * 1.45, (w - 8) / k)) : 1366;
+        const dw = w >= NARROW_W ? Math.max(MIN_PAGE_W, Math.min(1366 * 1.45, (w - 8) / k)) : 1366;
         ref.current.style.setProperty('--st2-w', `${Math.round(dw)}px`);
         // a SHORT laptop (1280x551: the stage at ~0.84) is too small for the labels' 20px floors — see StatsV2.css [data-tight]
         ref.current.toggleAttribute('data-tight', w >= NARROW_W && k < 0.95);
@@ -411,7 +414,7 @@ export default function StatsV2({ onBack, onMore }) {
           </div>
         </div>
 
-        <div className={`st2-chain${compact ? ' is-compact' : ''}`} style={{ '--n': chips.length }} hidden={tab === 'boosts'}>
+        <div className={`st2-chain${compact ? ' is-compact' : ''}`} style={{ '--n': chips.length }} data-tail={chips.length % 3} hidden={tab === 'boosts'}>
           <div className="st2-rail" aria-hidden="true">
             <span className="st2-rail-fill" style={{ transform: `scaleX(${n ? play.idx / n : 1})` }} />
           </div>
