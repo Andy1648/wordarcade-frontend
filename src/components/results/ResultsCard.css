@@ -579,3 +579,36 @@ body:has(.rs2) .wct { display: none; }
   /* ...and it has the height for the whole table (the landscape sheet keeps the podium + YOU beside the parade) */
   .game-over-overlay .game-over-card.rs2.has-parade:not(.rs2--narrow) .rs2-prow:not(.is-me):nth-child(n+4) { display: flex; }
 }
+
+/* ===== THE MIDDLE USES ITS HEIGHT (dec19 live sweep: "the middle is empty below the score"). A quiet round - a 1v1, a short
+   loss - has two or three blocks and left more than half the tally column bare on a PC. The blocks now share the column's
+   spare height; a round with a full tally has none to share and is drawn exactly as before. ===== */
+@media (min-width: 701px) and (orientation: landscape) and (min-height: 560px) {
+  .rs2:not(.rs2--narrow) .rs2-tally { align-content: stretch; }
+  /* WORDS / LETTERS: two tiles across the column, the figure beside its label, as tall as their share */
+  .rs2:not(.rs2--narrow) .rs2-stats { align-items: stretch; }
+  .rs2:not(.rs2--narrow) .rs2-stat { flex: 1 1 0; height: auto; min-height: calc(48px * var(--u)); justify-content: center; }
+  .rs2:not(.rs2--narrow) .rs2-wins { display: flex; flex-direction: column; justify-content: center; }
+  .rs2:not(.rs2--narrow) .rs2-sum > * { height: auto; }
+  /* no bonus lines: the score itself is the column's hero, drawn a step bigger */
+  .rs2:not(.rs2--narrow) .rs2-tally:not(:has(.rs2-bonus, .rs2-contract)) > :is(.rs2-stats, .rs2-wins) { --u: calc(var(--rs-k) * 1.2); }
+  .rs2:not(.rs2--narrow) .rs2-tally:not(:has(.rs2-bonus, .rs2-contract)) .rs2-stat .rs2-n { font-size: calc(var(--fs-k44) * var(--u)); }
+}
+/* A LOSS on a 16:9 or taller window: the lesson (YOU COULD HAVE PLAYED) closes the tally column instead of squeezing the hero -
+   your character takes its full size back. Shorter windows keep it under the hero, where the tally needs its height. */
+@media (min-width: 701px) and (orientation: landscape) and (max-aspect-ratio: 184/100) {
+  .game-over-overlay .game-over-card.rs2.has-learn:not(.rs2--narrow):not(:has(.rs2-bonus, .rs2-contract)) {
+    grid-template-areas: 'top top top' 'hero tally players' 'hero learn players' 'foot foot foot';
+  }
+  .rs2.has-learn:not(.rs2--narrow):not(:has(.rs2-bonus, .rs2-contract)) .rs2-tally { grid-row: 2 / 3; }
+  .rs2.has-learn:not(.rs2--narrow):not(:has(.rs2-bonus, .rs2-contract)) .rs2-icon.rs2-char { width: calc(196px * var(--u)); height: calc(196px * var(--u)); margin: 0 0 calc(-6px * var(--u)); }
+  .rs2.has-learn:not(.rs2--narrow):not(:has(.rs2-bonus, .rs2-contract)) .rs2-place-n { font-size: calc(var(--fs-k100) * 1.6 * var(--u)); }
+}
+
+/* PLAYER NAMES NEVER UNDER 13px ON A SMALL LAPTOP (dec19, 1093x614: MAINFRAME-MABEL drew at 11.7px). The list takes ~40u from the
+   hero (which has air to spare) and its rows spend less on gaps, so a whole 20-letter name fits at full size. */
+@media (min-width: 701px) and (max-width: 1100px) and (orientation: landscape) {
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) { --rs2-hero-w: 372px; grid-template-columns: calc(372px * var(--u)) minmax(0, 1fr) calc(370px * var(--u)); }
+  .rs2:not(.rs2--narrow) .rs2-prow { gap: 6px; padding-right: 8px; }
+  .rs2:not(.rs2--narrow) .rs2-prk { min-width: 28px; width: 28px; }
+}
