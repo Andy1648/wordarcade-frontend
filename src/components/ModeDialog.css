@@ -601,7 +601,7 @@
    screen tall enough (≥ 1000px) that the six-across packs still show without a scroll (e2e/blitz-pack-picker-fit) */
 .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art { display: none; }
 @media (min-width: 641px) and (min-height: 1000px) {
-  .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art { display: block; flex: 0 0 auto; width: 100%; height: 140px; margin-bottom: 12px; }
+  .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art { display: block; flex: 0 0 auto; width: 100%; height: 118px; margin: 22px 0 12px; } /* 22px lower: the big-screen ✕ (73-78px) sat on its corner */
   .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art-hero { transform: none; }
   .mode-dialog-content:has(.mode-dialog-lower--blitz) .mode-dialog-art-l { object-position: 50% 22%; }
 }
