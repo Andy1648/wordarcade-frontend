@@ -48,11 +48,12 @@ for (const [w, h] of [[1920, 743], [1366, 625], [390, 844]]) {
       }
       if (name === 'wb-bot-typing' || name === 'wb-my-turn') {
         const g = await page.evaluate(() => {
-          const ring = document.querySelector('.wb-ring').getBoundingClientRect();
+          // the ring's own size, not its box: a duo's box on a PC is wider, it also holds the names under the seats (dec19)
+          const ring = parseFloat(getComputedStyle(document.querySelector('.wb-ring')).getPropertyValue('--wb-size'));
           const seat = document.querySelector('.wb-seat').getBoundingClientRect();
-          return { ring: ring.width, seat: seat.width, turn: document.querySelector('.wb-status-row .fit-box')?.textContent };
+          return { ring, seat: seat.width, turn: document.querySelector('.wb-status-row .fit-box')?.textContent };
         });
-        expect(g.seat / g.ring, `a duo's seat is a real share of its ring (${Math.round(g.seat)} of ${Math.round(g.ring)})`).toBeGreaterThan(0.19);
+        expect(g.seat / g.ring, `a duo's seat is a real share of its ring (${Math.round(g.seat)} of ${Math.round(g.ring)})`).toBeGreaterThan(w >= 1000 ? 0.28 : 0.19);
         if (name === 'wb-bot-typing') expect(g.turn).toBe('MAINFRAME-MABEL');
       }
     });
