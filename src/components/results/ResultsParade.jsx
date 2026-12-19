@@ -46,6 +46,7 @@ const WAIT_LEAGUE_MS = 900; // the board read joins only if it is back by then (
 const RISE = [{ transform: 'translateX(-26px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }];
 const POP = [{ transform: 'scale(.3) rotate(-10deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(3deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(0)', opacity: 1 }];
 const BUMP = [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.45 }, { transform: 'scale(1)' }];
+const FONT_WAIT_MS = 1500; // the fit waits for the web fonts at most this long
 const DROP_ORDER = ['xp', 'league', 'contract', 'quest', 'nudge']; // the least important goes first when the column is short
 
 const clamp01 = (x) => Math.max(0, Math.min(1, Number(x) || 0));
@@ -269,15 +270,25 @@ export default function ResultsParade({ cardRef, narrow = false, gemsSince = 0, 
   useEffect(() => {
     if (!data) return undefined;
     const card = cardRef && cardRef.current;
-    const go = () => {
+    // FONTS FIRST (dec18 flake, results-parade CHAIN @390x844 'the quest rows show'): the fit only ever DROPS rows, so a fit
+    // measured while the web fonts were still loading judged the card in the fallback face (wider, more wraps) and dropped a
+    // row the real face had room for. Wait for the faces to settle (capped: a font that never answers never holds the card).
+    let alive = true;
+    const fitNow = () => {
+      if (!alive) return;
       if (narrow && card && (data.rows.length || data.nudge)) card.dataset.paradeCollapsed = '1'; // nothing to show: the tally stays
       setRows(data.rows);
       setPhase('fit');
     };
-    if (!narrow || !card || inFlow || card.dataset.tally === 'done') { go(); return undefined; }
+    const fonts = typeof document !== 'undefined' ? document.fonts : null;
+    const go = () => {
+      if (!fonts || fonts.status === 'loaded') { fitNow(); return; }
+      Promise.race([fonts.ready, new Promise((r) => { setTimeout(r, FONT_WAIT_MS); })]).then(fitNow, fitNow);
+    };
+    if (!narrow || !card || inFlow || card.dataset.tally === 'done') { go(); return () => { alive = false; }; }
     const mo = new MutationObserver(() => { if (card.dataset.tally === 'done') { mo.disconnect(); go(); } });
     mo.observe(card, { attributes: true, attributeFilter: ['data-tally'] });
-    return () => mo.disconnect();
+    return () => { alive = false; mo.disconnect(); };
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps -- one end layout per card
   useEffect(() => () => { const card = cardRef && cardRef.current; if (card) delete card.dataset.paradeCollapsed; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // SAID ONCE (dec13 — Category Blitz at 1920 showed the climb twice): a PROMOTION is the parade's to tell (its PROMOTED row; the
