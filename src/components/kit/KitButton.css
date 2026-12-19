@@ -313,8 +313,16 @@ button.kb.kb--back:not(#kb-host):disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ---- CLOSE (the popup ✕) — one look, one size (dec12 back/close sweep). The face carries the hard shadow; the press
    sinks it onto the shadow (transform) and the shadow is toggled off, never animated. Same reset as BACK. ---- */
+/* BIG SCREENS (dec18): the ✕ grows with the window exactly like BACK above — 52px at 1366x768, capped at 1.5x (78px),
+   never under 52, resolved once at the root. A popup that already zooms its own sheet pins --kb-close-big to 52px. */
+@property --kb-close-big {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 52px;
+}
+:root { --kb-close-big: clamp(52px, min(3.807vw, 6.771vh), 78px); }
 button.kb.kb--close:not(#kb-host) {
-  --kb-x: calc(52px / var(--kb-stage, 1)); /* 52 on a PC: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
+  --kb-x: calc(var(--kb-close-big) / var(--kb-stage, 1)); /* 52 on a laptop: a popup scaled to fit a short window (PROFILE ×0.9 at 1920x743) still draws it ≥ 44 */
   display: block;
   animation: none;
   flex: none;
@@ -343,7 +351,7 @@ button.kb.kb--close:not(#kb-host) {
   box-shadow: 4px 4px 0 #000;
   font-family: 'Bungee', cursive;
   text-transform: uppercase;
-  font-size: var(--fs-k24);
+  font-size: max(var(--fs-k24), calc(var(--kb-x, 52px) * 24 / 52)); /* the glyph keeps its share of the square */
   line-height: 1;
   color: #fff;
   -webkit-text-stroke: 4px #000;

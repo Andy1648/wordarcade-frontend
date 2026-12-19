@@ -4,7 +4,7 @@
 //   - BACK TO MENU / BACK / ROLL = the kit arrow hull (KitBackButton, .kb--back), one size: 56px tall on a PC, 48px on
 //     a phone (≥44px), 184:76 — and on a BIG screen it grows with the window (dec18: 79px at 1920x1080, capped at 84);
 //   - LEAVE (the room) = the same hull in red (.kb--back-leave);
-//   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 52px (44px on a phone).
+//   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 52px (44px on a phone; 73px at 1920x1080, capped at 78).
 // Size = the DRAWN size (dec15 sweep 2: a screen that scales its whole stage passes the factor as --kb-stage and the control
 // divides by it — the lobby's back drew 71px tall and the room's LEAVE 36px at 1093x614 before). For every top-level screen at
 // 1366x625, 1920x743, 1093x614 and 390x844: its control is that component, drawn at exactly that size, fully on screen, and
@@ -84,7 +84,7 @@ for (const [w, h] of SIZES) {
   // BIG SCREENS (dec18): past 1366x768 the hull grows with the window like the screens around it — 56 by the smaller of
   // the width / height ratios (KitButton.css: clamp(56px, min(4.1vw, 7.29vh), 84px)); 1920x743 is height-bound, so 56
   const backH = phone ? 48 : Math.min(84, Math.max(56, Math.min(w * 0.041, h * 0.0729)));
-  const closeS = phone ? 44 : 52;
+  const closeS = phone ? 44 : Math.min(78, Math.max(52, Math.min(w * 0.03807, h * 0.06771))); // the ✕ grows the same way (52 → 73 at 1920x1080)
   for (const s of SCREENS) {
     test(`${w}x${h} ${s.name}: the house ${s.kind} control, one size, on screen, clear of its header`, async ({ page }) => {
       test.setTimeout(60_000);
