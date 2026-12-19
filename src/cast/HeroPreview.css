@@ -108,9 +108,10 @@
 
 /* NO SCROLL ON A LAPTOP (Andy oct21 "I don't want [scrolls] for basically anything"): the stage was a square sized by the
    column's WIDTH, so on a short laptop (1366x657, 1280x600) the POSE tabs fell 41–98px under the fold and the panel
-   scrolled. Its width is now also capped by the screen's HEIGHT, leaving room for the header rows + the pose tabs. */
+   scrolled. Its width is now also capped by the screen's HEIGHT, leaving room for the header rows + the pose tabs.
+   (dec19: 278px, was 270 — the rows take 276, so every window from 1680x945 up scrolled 6px) */
 @media (min-width: 761px) {
-  .hpv-stage { width: min(100%, calc((100dvh - 270px) / 0.92)); }
+  .hpv-stage { width: min(100%, calc((100dvh - 278px) / 0.92)); }
 }
 @media (min-width: 761px) and (max-height: 620px) {
   .hpv { gap: 8px; }
@@ -121,7 +122,7 @@
    11fr column was half empty and the name sat far off to the right. The two columns now hug the stage and the panel, and
    the pair sits centred (e2e/customize-fill.spec.js). */
 @media (min-width: 761px) {
-  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 270px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
+  .hpv-body { grid-template-columns: minmax(0, calc((100dvh - 278px) / 0.92)) minmax(0, 600px); justify-content: center; gap: 56px; }
 }
 
 /* dec12 cosmetics pass: EQUIP ROCKSTAR RIOT wrapped to three 30px lines on a phone (the preview scrolled): the hero's name
