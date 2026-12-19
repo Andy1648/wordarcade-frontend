@@ -107,6 +107,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
     const list = box.querySelector('.sr-casefile-list');
     const ro = typeof ResizeObserver === 'function' && list ? new ResizeObserver(again) : null;
     if (ro) ro.observe(list);
+    if (ro) ro.observe(box); // its cap moves when the page around it settles (the column spread, a panel stepping aside), not only its rows
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', again); if (ro) ro.disconnect(); };
   }, []);
   const [pageNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 700);
@@ -392,7 +393,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
         {/* WORDS YOU KEEP MISSING — the persistent study list (across runs), from
             the lexicon SRS. Only shown once the player has genuinely-sticky misses. */}
         {Array.isArray(results.keepMissing) && results.keepMissing.length > 0 && (
-          <div className={`sr-panel sr-keepmissing${revealed ? ' in' : ''}`}>
+          <div className={`sr-panel sr-keepmissing${revealed ? ' in' : ''}`} data-dupe={results.keepMissing.every((m) => caseFile.some((c) => c.word === m.w && c.outcome !== 'clean')) ? '' : undefined}>
             <span className="sr-panel-label">words you keep missing</span>
             <ul className="sr-missing-list">
               {results.keepMissing.map((m) => (

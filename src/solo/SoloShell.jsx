@@ -151,7 +151,9 @@ export default function SoloShell({
   // re-sizes (useFitCard lock); no quest -> only a small margin for the late lines (gems / XP), so it grows bigger.
   const [questRoom, setQuestRoom] = useState(() => questsMayTick(mode));
   useEffect(() => { if (phase === 'playing') setQuestRoom(questsMayTick(mode)); }, [phase, mode]);
-  useFitCard(deathCardRef, phase === 'over', { lock: true, reserve: questRoom ? QUEST_ROOM_PX : (LATE_ROOM_PX[mode] || 135) }); // oct22: the run-over card never runs off a short phone
+  // the first-run (bare) card never mounts the parade, so it never holds the quest rows' room (dec18 sweep: a fresh visitor's
+  // 1366 card sat at 1x, 740x552, around 290px kept for rows that could not come)
+  useFitCard(deathCardRef, phase === 'over', { lock: true, reserve: questRoom && !(over && over.bare) ? QUEST_ROOM_PX : (LATE_ROOM_PX[mode] || 135) }); // oct22: the run-over card never runs off a short phone
   const inputRef = useRef(null);
 
   // LONG WORDS WRAP (fix/famous-long-words). The input shrinks its type to fit a long word on one
