@@ -13,6 +13,7 @@ import useAutoStartSec from '../hooks/useAutoStartSec.js';
 import useAnnounceHero from '../cast/useAnnounceHero.js';
 
 const MAX_RACERS = 5;
+const MIN_GRID = 3; // the server tops a lone human's grid up to this many racers at the start
 
 export default function WordRaceLobby({
   room,
@@ -72,7 +73,7 @@ export default function WordRaceLobby({
         {players.map((p) => (
           <li key={p.id} className={p.id === myId ? 'is-me' : ''}>
             <Mascot pose="idle" size={32} className="wr-roster-mascot" />
-            <FitText className="wr-roster-name" translate="no">{p.name}</FitText>
+            <FitText className="wr-roster-name fit-center" translate="no">{p.name}</FitText>
             {p.id === myId && <span className="wr-tag wr-tag-me">YOU</span>}
             {p.isBot && <span className="wr-tag">BOT</span>}
             {p.id === room.hostId && !queue && <span className="wr-tag">HOST</span>}
@@ -104,7 +105,8 @@ export default function WordRaceLobby({
           <button type="button" className="wr-btn wr-btn-go" onClick={onStart} disabled={startPending}>
             START RACE
           </button>
-          {humans < 2 && <p className="wr-status">BOTS FILL THE GRID TO 3.</p>}
+          {/* dec19: only while it is true — a lobby with three or more racers gets no more bots */}
+          {humans < 2 && players.length < MIN_GRID && <p className="wr-status">BOTS FILL THE GRID TO {MIN_GRID}.</p>}
         </div>
       ) : autoSec != null ? null : (
         <p className="wr-status" role="status">WAITING FOR HOST…</p>

@@ -648,7 +648,8 @@
 .wr-play > .wr-hero { align-self: stretch; } /* the hero spans the column, so the streak's corner is the column's, never the word's */
 /* nov12: the runner is the racer's own hero (CastArt: an <img>, or a layered span with its rarity aura) - the same 36px
    the mascot car had */
-.wr-runner { width: 36px; height: 36px; object-fit: contain; }
+/* dec19: sized by its track (--runner). It was a fixed 36px, so in a full race's 26px track it stood on the racer's name. */
+.wr-runner { width: var(--runner); height: var(--runner); object-fit: contain; }
 .wr-runner.cast-layered { display: inline-block; }
 
 /* THE PROGRESS PARADE (nov14) on the race-over: the lanes say the result a second time (the standings list says it first), so
@@ -687,6 +688,10 @@
 .wr-lanes:has(> .wr-lane:nth-child(5)) .wr-lane-name,
 .wr-lanes:has(> .wr-lane:nth-child(5)) .wr-lane-count { font-size: var(--fs-body); }
 .wr-lanes:has(> .wr-lane:nth-child(5)) .wr-track { --runner: 26px; height: 26px; }
+/* five is the room's cap: those lanes take a bigger runner where the window has the height (never more than the track holds) */
+.wr-lanes:has(> .wr-lane:nth-child(5):last-child) .wr-track { --runner: 30px; height: 30px; }
+@media (min-height: 740px) { .wr-lanes:has(> .wr-lane:nth-child(5):last-child) .wr-track { --runner: 36px; height: 36px; } }
+@media (min-width: 1700px) and (min-height: 1000px) { .wr-lanes:has(> .wr-lane:nth-child(5):last-child) .wr-track { --runner: 48px; height: 48px; } }
 /* the race lobby's START RACE / ADD BOT were 44px chips under a 900px panel; the room screen's START and every end card's play-again
    are full bars — same shape here: START first and widest, 56px tall */
 @media (min-width: 701px) {
@@ -705,4 +710,62 @@
   .wr-play > .wr-toast { order: 1; }
   .wr-play > .wr-form { order: 2; }
   .wr-play > .wr-earn { order: 3; }
+}
+
+/* THE PANEL STAYS IN ITS COLUMN (dec19 live sweep): 94vw is the window, but the app column can be narrower (30px of
+   scrollbar gutter) and clips what hangs out of it, so the right border and the hard shadow were cut off on every race screen. Sized off the column, less its own
+   7px shadow. */
+:root .wr-root { max-width: calc(100% - 14px); }
+
+/* THE LOBBY FILLS A PC WINDOW (dec19 live sweep, Andy: space filled, bigger content): at 1920x1080 it was a 440px band, its five
+   seats ended 60% of the way across and your own name shrank to 11px beside YOU + HOST. One row of five seat cards now spans the
+   panel — the racer, the name on its own line, the tags under it — and the cards take the window's spare height. A crowd past
+   five keeps the compact rows above. */
+@media (min-width: 901px) {
+  :root .wr-lobby { width: min(1760px, calc(100vw - 136px)); /* clear of the corner cog */ min-height: calc(100dvh - 48px); }
+  .wr-lobby .wr-code-face { font-size: clamp(var(--fs-h2), 10vh, 112px); }
+  .wr-lobby .wr-code-label, .wr-lobby .wr-rules { font-size: var(--fs-body); }
+  .wr-lobby .wr-roster:not(:has(> li:nth-child(6))) {
+    --seat-art: clamp(48px, 20vh, 260px);
+    flex: 1 1 auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(8px, 1vw, 18px);
+  }
+  .wr-roster:not(:has(> li:nth-child(6))) > li {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: clamp(4px, 1vh, 12px) 6px;
+    padding: clamp(6px, 1.4vh, 16px) 10px;
+    box-shadow: 4px 4px 0 #000;
+  }
+  .wr-roster:not(:has(> li:nth-child(6))) > li.is-open { box-shadow: none; }
+  .wr-roster:not(:has(> li:nth-child(6))) .wr-roster-mascot { flex: 0 0 100%; display: flex; justify-content: center; }
+  .wr-roster:not(:has(> li:nth-child(6))) .wr-roster-mascot .mascot-img { height: var(--seat-art); }
+  .wr-roster:not(:has(> li:nth-child(6))) .wr-roster-name { flex: 0 0 100%; text-align: center; font-size: max(18px, var(--fs-body)); }
+}
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .wr-lobby .wr-roster:not(:has(> li:nth-child(6))) { --seat-art: 26vh; }
+  .wr-lobby .wr-roster:not(:has(> li:nth-child(6))) .wr-roster-name { font-size: var(--fs-panel); }
+}
+
+/* THE PHONE HEADER: chip and LEAVE share the first row, and a long title (PRIVATE ROOM, FINISHED) takes its own row under them —
+   it used to push LEAVE (and the cog) onto a third line at 360. Mid-race the short clock keeps everything on one row. */
+@media (max-width: 600px) {
+  .wr-head { gap: 6px; }
+  .wr-head .wr-chip { font-size: var(--fs-label); padding: 4px 7px; }
+  .wr-head .wr-btn { padding: 0 9px; }
+  .wr-head-actions { gap: 6px; }
+  .wr-lobby .wr-clock,
+  .wr-root[data-race-status='over'] .wr-clock { order: 1; flex: 0 0 100%; text-align: center; }
+}
+@media (max-width: 380px) {
+  .wr-head, .wr-head-actions { gap: 4px; }
+  .wr-head .wr-chip { padding: 4px 5px; }
+  .wr-head .wr-btn { padding: 0 6px; }
+}
+/* a short phone (360x640): MENU ran 39px past the race-over card; it sits beside RACE AGAIN there */
+@media (max-width: 600px) and (max-height: 700px) {
+  .wr-over-actions > .wr-btn[data-parade-again] { flex: 1 1 130px; padding: 0 8px; }
+  .wr-over-actions > .wr-btn-ghost { flex: 0 0 88px; padding: 0 8px; }
 }
