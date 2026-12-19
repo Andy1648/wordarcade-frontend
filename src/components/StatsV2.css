@@ -854,15 +854,15 @@
   .st2--narrow .st2-cell { grid-column: span 2; }
   .st2--narrow .st2-cell:nth-child(n + 5) { grid-column: span 3; }
   .st2--narrow .st2-chip { min-height: clamp(0px, 12vh, 92px); padding: 4px 8px 6px; border-top-width: 6px; }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { min-height: 48px; }
+  .st2--narrow .st2-chain[data-tail='2'] .st2-cell:nth-last-child(-n + 2) .st2-chip { min-height: 48px; }
   .st2--narrow .st2-chip-v,
   .st2--narrow .st2-chain.is-compact .st2-chip-v { margin: 0 0 2px; font-size: calc(var(--fs-k26) * min(1, 4 / var(--vlen, 4))); }
   .st2--narrow .st2-chip-name { font-size: var(--fs-k13); }
   .st2--narrow .st2-chip-tag { font-size: var(--fs-k16); }
   /* the 2-up row: figure left, name + tag beside it */
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { flex-direction: row; align-items: center; gap: 8px; }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-v { flex: none; margin: 0; }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-top { flex: 1 1 0; min-width: 0; margin-top: 0; }
+  .st2--narrow .st2-chain[data-tail='2'] .st2-cell:nth-last-child(-n + 2) .st2-chip { flex-direction: row; align-items: center; gap: 8px; }
+  .st2--narrow .st2-chain[data-tail='2'] .st2-cell:nth-last-child(-n + 2) .st2-chip-v { flex: none; margin: 0; }
+  .st2--narrow .st2-chain[data-tail='2'] .st2-cell:nth-last-child(-n + 2) .st2-chip-top { flex: 1 1 0; min-width: 0; margin-top: 0; }
 
   .st2--narrow .st2-crit { row-gap: 0; padding: 4px 10px 4px 0; border-left-width: 6px; }
   .st2--narrow .st2-crit-burst { width: 36px; height: 36px; }
@@ -935,7 +935,40 @@
 @media (min-width: 900px) and (max-height: 760px) {
   .st2--narrow .st2-cell,
   .st2--narrow .st2-cell:nth-child(n + 5) { grid-column: span 1; }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip { flex-direction: column; align-items: stretch; gap: 0; min-height: clamp(0px, 12vh, 92px); }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-v { margin: 0 0 2px; }
-  .st2--narrow .st2-cell:nth-child(n + 5) .st2-chip-top { flex: none; margin-top: auto; }
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip { flex-direction: column; align-items: stretch; gap: 0; min-height: clamp(0px, 12vh, 92px); }
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip-v { margin: 0 0 2px; }
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip-top { flex: none; margin-top: auto; }
+}
+
+/* dec18 sweep round 2 (Andy "no empty space, bigger content"):
+   - a landscape window under 1100 (1093x614) laid the five chips in a row of SIX — an empty strip at the right — and
+     spread its slack as a tall gap under the tabs. The row is now as many columns as chips (--n), and the slack goes to
+     the chips (the chain grows) instead of between the panels.
+   - a PHONE laid them 3 + 2 with an empty third slot: the last row's chips now share the row (a 6-column grid: three
+     chips of 2, then two of 3 — the compact layout's own split), and TOTAL clears the tab row (its label sat under the
+     tabs' 6px edge at 390x844). */
+@media (min-width: 900px) and (max-height: 760px) {
+  .st2--narrow .st2-stage { justify-content: flex-start; }
+  .st2--narrow .st2-chain { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); flex: 1 1 auto; flex-shrink: 1; min-height: 0; max-height: 200px; }
+  .st2--narrow .st2-cell { display: flex; }
+  .st2--narrow .st2-chip,
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip { min-height: 0; height: 100%; }
+  .st2--narrow .st2-hero { padding: 26px 0 10px; }
+  .st2--narrow .st2-box { height: clamp(68px, 15vh, 110px); }
+  .st2--narrow .st2-chip-v,
+  .st2--narrow .st2-chain.is-compact .st2-chip-v { font-size: calc(var(--fs-k38) * min(1, 4 / var(--vlen, 4))); }
+  .st2--narrow .st2-chip-name { font-size: var(--fs-k16); }
+  .st2--narrow .st2-chip-tag { font-size: var(--fs-k20); }
+}
+@media (max-width: 899px) {
+  /* three to a row; a short last row (data-tail = chips % 3) shares the row: two chips of 3 columns, or one of 6 */
+  .st2--narrow .st2-chain { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .st2--narrow .st2-cell,
+  .st2--narrow .st2-cell:nth-child(n + 5) { grid-column: span 2; }
+  .st2--narrow .st2-chain[data-tail='2'] .st2-cell:nth-last-child(-n + 2) { grid-column: span 3; }
+  .st2--narrow .st2-chain[data-tail='1'] .st2-cell:last-child { grid-column: span 6; }
+}
+@media (max-width: 899px) and (min-height: 761px) {
+  .st2--narrow .st2-hero { padding-top: 30px; }
+  .st2--narrow .st2-box { height: 84px; } /* the 12px TOTAL's clearance costs, so the phone still fits without scrolling */
 }
