@@ -113,9 +113,11 @@
 @media (min-width: 601px) {
   .game-over-card:has(.sc-awards) .cb-scoreboard:has(> .cb-score-row:nth-child(5)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
 }
-/* phone: with the awards strip showing, the mascot steps down (static transform; the negative margins hand back the space) */
+/* phone: with the awards strip showing, the mascot steps down in SIZE (dec19: it was a scale + negative margins, which pulled
+   the title up under the mascot once the parade had already made it smaller) */
 @media (max-width: 600px) {
-  .game-over-card:has(.sc-awards) .game-over-mascot { transform: scale(0.62); margin: -28px 0 -18px; }
+  .game-over-card:has(.sc-awards) .game-over-mascot { margin: 0 auto 2px; }
+  .game-over-card.game-over-card:has(.sc-awards) .game-over-mascot .mascot-img { height: 46px; }
 }
 /* phone, 5+ players: one column of slim rows instead (two columns stacked names letter by letter) */
 @media (max-width: 600px) {
@@ -180,3 +182,18 @@
    the head's free width (flex basis 0), so it scales only when it truly runs out of room. */
 .sc-head > .sc-name { flex: 1 1 0; }
 .sc-name > .fit-box { flex: 1 1 0; }
+
+/* dec19 multiplayer sweep, PHONE: two players side by side were 150px columns - a name drew at 8.5px and "5 TOTAL" broke in two,
+   over a half-empty card. Every phone board is ONE column now (5+ players already were): the name and total keep their size
+   and the answers run across. 3-4 players take the 5+ players' one-line header, so each card's height goes to its answers. */
+.sc-total { white-space: nowrap; }
+@media (max-width: 600px) {
+  .sc-n2 .sc-grid, .sc-n3 .sc-grid, .sc-n4 .sc-grid { grid-template-columns: minmax(0, 1fr); }
+  .sc-n3 .sc-card, .sc-n4 .sc-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; row-gap: 4px; }
+  .sc-n3 .sc-chips, .sc-n4 .sc-chips { grid-column: 1 / -1; }
+  .sc-n3 .sc-total-l, .sc-n4 .sc-total-l { display: none; }
+  /* a 20-letter name keeps the room: smaller stamp, tighter gaps */
+  .sc-n3 .sc-uniq, .sc-n4 .sc-uniq { width: 30px; height: 30px; margin: -6px 0; }
+  .sc-n3 .sc-score-row, .sc-n4 .sc-score-row { gap: 6px; }
+  .sc-n3 .sc-head, .sc-n4 .sc-head, .sc-n3 .sc-name, .sc-n4 .sc-name { gap: 4px; }
+}
