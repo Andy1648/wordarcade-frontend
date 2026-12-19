@@ -252,6 +252,15 @@
   transform: translate(4px, 4px);
   box-shadow: none;
 }
+/* BIG SCREENS (dec18 sweep): the HUD's way out grows with the window past 1366x768 like the kit MENU pill (52px there,
+   by the smaller of the width / height ratios, capped at 1.5x) — the board around it already does. The death card's
+   exit keeps its 52px: its mascot is laid out against that height. */
+.solo-hud > .solo-exit {
+  min-height: clamp(52px, min(3.81vw, 6.77vh), 78px);
+  padding: 0 clamp(14px, min(1.02vw, 1.82vh), 21px);
+}
+.solo-hud > .solo-exit .solo-exit-arrow,
+.solo-hud > .solo-exit .solo-exit-label { font-size: clamp(var(--fs-body), min(1.32vw, 2.34vh), 27px); }
 
 .solo-hud {
   width: 100%;

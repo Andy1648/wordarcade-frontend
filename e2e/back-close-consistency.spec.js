@@ -2,7 +2,7 @@
 // own: ‹ MENU on a yellow tab, ← MENU in a dark box, ← BACK in a cyan hairline, ← LEAVE in red, CLOSE in pink, ✕ …
 // Now:
 //   - BACK TO MENU / BACK / ROLL = the kit arrow hull (KitBackButton, .kb--back), one size: 56px tall on a PC, 48px on
-//     a phone (≥44px), 184:76;
+//     a phone (≥44px), 184:76 — and on a BIG screen it grows with the window (dec18: 79px at 1920x1080, capped at 84);
 //   - LEAVE (the room) = the same hull in red (.kb--back-leave);
 //   - CLOSE A POPUP = the pink ✕ square (KitCloseButton, .kb--close), 52px (44px on a phone).
 // Size = the DRAWN size (dec15 sweep 2: a screen that scales its whole stage passes the factor as --kb-stage and the control
@@ -15,7 +15,7 @@ import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady, revealMode, isPhoneMenu } from './support/menu.js';
 
-const SIZES = [[1366, 625], [1920, 743], [1093, 614], [390, 844]];
+const SIZES = [[1366, 625], [1920, 743], [1093, 614], [390, 844], [1920, 1080]];
 
 async function boot(page, w, h) {
   await page.setViewportSize({ width: w, height: h });
@@ -81,7 +81,9 @@ const SEL = { back: '.kb--back:not(.kb--back-leave)', leave: '.kb--back.kb--back
 
 for (const [w, h] of SIZES) {
   const phone = w <= 560;
-  const backH = phone ? 48 : 56;
+  // BIG SCREENS (dec18): past 1366x768 the hull grows with the window like the screens around it — 56 by the smaller of
+  // the width / height ratios (KitButton.css: clamp(56px, min(4.1vw, 7.29vh), 84px)); 1920x743 is height-bound, so 56
+  const backH = phone ? 48 : Math.min(84, Math.max(56, Math.min(w * 0.041, h * 0.0729)));
   const closeS = phone ? 44 : 52;
   for (const s of SCREENS) {
     test(`${w}x${h} ${s.name}: the house ${s.kind} control, one size, on screen, clear of its header`, async ({ page }) => {
@@ -124,7 +126,9 @@ for (const [w, h] of SIZES) {
         expect(Math.abs(m.rh - closeS), `${s.name} ✕ drawn height ${m.rh.toFixed(1)}`).toBeLessThan(1.5);
         expect(m.cr, `${s.name} ✕ sits in its panel's top-right (${m.cr})`).toBe('top-right');
       } else {
-        expect(Math.abs(m.rh - backH), `${s.name} back drawn height ${m.rh.toFixed(1)}`).toBeLessThan(1.5);
+        // + the hull's width × sin 0.5°: the lobby / room box LEANS 0.5°, and its bounding rect counts that (dec18: a 79px
+        // hull's rect reads 80.4 tall at 1920x1080; at 56px the lean stays inside the old 1.5)
+        expect(Math.abs(m.rh - backH), `${s.name} back drawn height ${m.rh.toFixed(1)}`).toBeLessThan(1.5 + (backH * 184 / 76) * 0.0088);
         expect(Math.abs(m.rw - backH * 184 / 76), `${s.name} back drawn width ${m.rw.toFixed(1)}`).toBeLessThan(2);
         if (s.kind === 'back') expect(m.cr, `${s.name} back sits in its screen's top-left (${m.cr})`).toBe('top-left');
         expect(m.label, `${s.name}: the hull names where it goes`).toMatch(s.kind === 'leave' ? /^LEAVE$/ : /^(MENU|ROLL)$/);
