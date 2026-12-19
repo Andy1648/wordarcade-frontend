@@ -218,8 +218,19 @@
 /* ONE DRAWN SIZE (dec15 back/close sweep 2): a screen that scales its whole stage (zoom / transform / scale) sets
    --kb-stage to that factor, and the hull divides by it — so it DRAWS 56px (48 on a phone) on every screen, never 71 on a
    grown lobby or 36 on a shrunk room. Same for the ✕ below (52 / 44). */
+/* BIG SCREENS (dec18 sweep: "the MENU pill is tiny at 1920"): the screens around it grow past a 1366x768 window (STATS,
+   SHOP, LB scale their stages ~1.4x at 1920x1080) while the pill stayed 56px. It now grows with the window the same way —
+   56px at 1366x768, by the smaller of the width / height ratios, capped at 1.5x (84px) — and never draws under 56.
+   It is RESOLVED ONCE at the root (a registered <length> inherits as px): inside a zoomed stage (the lobby, the room)
+   vw / vh are themselves zoomed, so a vw written on the hull drew 80px there instead of 79. */
+@property --kb-back-big {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 56px;
+}
+:root { --kb-back-big: clamp(56px, min(4.1vw, 7.29vh), 84px); }
 button.kb.kb--back:not(#kb-host) {
-  --kb-back-h: calc(56px / var(--kb-stage, 1));
+  --kb-back-h: calc(var(--kb-back-big) / var(--kb-stage, 1));
   display: block;
   animation: none;
   opacity: 1;
