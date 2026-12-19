@@ -1982,3 +1982,17 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (max-width: 699px) and (min-height: 701px) {
   :root .solo-over { padding-bottom: 72px; }
 }
+
+/* THE PHONE STAT ROW (dec18 sweep r2, CHAIN/FUSE @390): SCORE · BEST, the ×N chip and LINKS flex-wrapped into a lopsided stack
+   (SCORE alone on one line, the chip and LINKS a step lower), and the backdrop's pink rule (26% down the card) ran through it.
+   The three never fit one 330px line with the chip at its size, so a phone lays them as two EVEN rows: the score stat left and
+   LINKS right on top, the ×N chip centred under them (the same two rows the wrap used - no height added). FUSE's two (WORDS ·
+   BEST | lives) share the top row. The rule is a landscape accent - on a portrait card it never followed the facet's slope -
+   so it steps out below 600px and the cyan band edge alone cuts the card. */
+@media (max-width: 599px) {
+  .solo-hud .solo-hud-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 12px; }
+  .solo-hud .solo-hud-stats > :first-child { justify-self: start; text-align: left; }
+  .solo-hud .solo-hud-stats > :last-child { justify-self: end; text-align: right; }
+  .solo-hud .solo-hud-stats > .solo-mult { grid-row: 2; grid-column: 1 / -1; justify-self: center; white-space: nowrap; }
+  .solo-bandrule { display: none; }
+}
