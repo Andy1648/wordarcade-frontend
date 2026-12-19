@@ -1972,3 +1972,11 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   0% { transform: translateY(0) rotate(0deg) scale(1, 1); }
   100% { transform: translateY(7px) rotate(-3deg) scale(1.03, 0.93); }
 }
+
+/* THE COG'S ROW IS THE SCRIM'S (dec18 flake, results-parade CHAIN @390x844): a phone's run-over card must end above the corner
+   settings cog (ResultsParade clearBottom 72). The card is CENTRED, so that rule charged it the empty band above it too: a
+   390x844 card sat 86px under the top yet had 14px left for the quest rows, and any wrap dropped the last one. The scrim keeps
+   the cog's 72px as its own bottom padding instead: the centred card sits above the cog, and all the free room is usable. */
+@media (max-width: 699px) {
+  :root .solo-over { padding-bottom: 72px; }
+}
