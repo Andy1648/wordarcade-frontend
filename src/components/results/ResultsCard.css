@@ -611,4 +611,8 @@ body:has(.rs2) .wct { display: none; }
   .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) { --rs2-hero-w: 372px; grid-template-columns: calc(372px * var(--u)) minmax(0, 1fr) calc(370px * var(--u)); }
   .rs2:not(.rs2--narrow) .rs2-prow { gap: 6px; padding-right: 8px; }
   .rs2:not(.rs2--narrow) .rs2-prk { min-width: 28px; width: 28px; }
+  /* the narrower hero leaves MENU + TRY … less floor: the button keeps a gap to a full tally (a heavy win at 1024x768 ran 2px
+     under it) and sets its words tighter, so it stays two lines */
+  .rs2:not(.rs2--narrow) .rs2-foot .rs2-extras { max-width: calc(372px * var(--u) - 114px); }
+  .rs2:not(.rs2--narrow) .rs2-foot .rs2-extras .try-mode-btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
 }
