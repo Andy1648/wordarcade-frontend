@@ -587,6 +587,19 @@
   .browser-group-list .browser-row-count { grid-area: count; text-align: left; font-size: var(--fs-label); }
   .browser-group-list .browser-row-act { grid-area: act; }
 }
+/* dec19: that box is WIDTH-bound on a monitor, so the list's 420px left a third of a 1920x1080 screen empty while five rooms
+   scrolled 14px. The region takes the spare height (still fixed, so a refresh never moves the box). */
+@media (min-width: 1500px) and (min-height: 860px) and (orientation: landscape) {
+  .browser-list-area { --browser-list-h: 500px; }
+}
+@media (min-width: 1800px) and (min-height: 1000px) and (orientation: landscape) {
+  .browser-list-area { --browser-list-h: 540px; }
+  /* …and the join-by-code column beside it grows to match, instead of ending halfway down */
+  .browser-wrap .browser-box .browser-name-input { min-height: 96px; }
+  .browser-wrap .browser-box .browser-code-slot { min-height: 128px; }
+  .browser-wrap .browser-box .browser-code-row .browser-code-join-btn { min-height: 110px; }
+  .browser-wrap .browser-box .browser-col--code { justify-content: space-between; align-self: stretch; }
+}
 
 /* PORTRAIT TABLET (dec12 tablet band): the single column was capped at 52vw — a 400px phone strip down the middle of a
    768x1024 tablet. It takes the tablet's width instead (useFitZoom still scales it to the window). */

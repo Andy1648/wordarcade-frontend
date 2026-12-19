@@ -1,0 +1,112 @@
+// e2e/blitz-mp-layout.spec.js — the multiplayer live sweep's CATEGORY BLITZ layout defects (dec19). Mocked socket, reduced
+// motion (end states):
+//   1. phone end card: the mascot never covers the title;   2. phone round results: names keep the 13px floor, the total is
+//   one line;   3. end-card quest strip: the label clears the plate's painted top rim;   4. PC lobby: no empty column —
+//   START ends level with the box's content, "3 LIVES" is one line;   5. public rooms at 1920: five rooms never scroll.
+import { test, expect } from '@playwright/test';
+import { installBackendMock } from './support/backendMock.js';
+import { menuReady, revealMode } from './support/menu.js';
+
+const ME = 'e2e-player';
+const you = { id: ME, name: 'PIXELPANDA', isHost: true, lives: 3 };
+const bot = { id: 'b1', name: 'KILOBYTE-KATE', isBot: true, botDifficulty: 'medium', lives: 3 };
+const ROUND_END = { type: 'round_end', payload: { round: 1, totalRounds: 3, nextInMs: 30000, category: 'THINGS A PIRATE WOULD HAVE', sampleAnswers: ['hardtack', 'boot'], playerResults: [
+  { id: 'b1', name: 'KILOBYTE-KATE', roundScore: 5, totalScore: 5, answers: ['shovel', 'pirate hat', 'peg leg', 'treasure chest', 'eye patch'] },
+  { id: ME, name: 'PIXELPANDA', roundScore: 0, totalScore: 0, answers: [] }] } };
+
+async function boot(page, w, h) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const m = await installBackendMock(page, { quests: true });
+  await page.addInitScript(() => {
+    for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight', 'taw.tut.pv10', 'taw.tut.keyTier', 'taw.tut.gems']) localStorage.setItem(k, '1');
+    window.__TAW_NO_ACHIEVEMENT_GRANT = true;
+    const pad = (n) => String(n).padStart(2, '0');
+    const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    localStorage.setItem('taw.quests', JSON.stringify({ v: 1, seed: 'es', day: key(new Date()), week: key(mon), picks: ['d-games3', 'd-blitz2', 'd-words'], wpick: 'w-games25', prog: {}, seen: {}, done: [], paid: {}, pending: [], carry: [], rerolled: false, played: {}, hist: {} }));
+  });
+  await page.goto('/?portal=1&season2=1');
+  await menuReady(page);
+  return m;
+}
+const room = (x) => ({ type: 'room_update', payload: { code: 'YXD7J', gameType: 'category-blitz', hostId: ME, difficultyKey: 'chill', players: [you, bot], ...x } });
+async function toResults(page, m) {
+  m.pushToClient(room({}));
+  await page.locator('.room-box').waitFor();
+  m.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+  await page.waitForTimeout(80);
+  m.pushToClient({ type: 'round_start', payload: { round: 1, timerSeconds: 60, category: 'THINGS A PIRATE WOULD HAVE', categoryId: 'pirate', rerollsRemaining: 1 } });
+  await page.locator('.game-wrap').waitFor();
+  await page.waitForTimeout(4700); // the intro countdown
+  m.pushToClient(ROUND_END);
+  await page.locator('.sc-card').first().waitFor();
+}
+
+for (const [w, h] of [[390, 844], [1366, 768]]) {
+  test(`blitz round results + end card @ ${w}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const m = await boot(page, w, h);
+    await toResults(page, m);
+    await page.waitForTimeout(600);
+    const res = await page.evaluate(() => ({
+      names: [...document.querySelectorAll('.sc-name .fit-in')].map((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / e.offsetWidth)),
+      totals: [...document.querySelectorAll('.sc-total')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)); }),
+    }));
+    expect(res.names).toHaveLength(2);
+    for (const px of res.names) expect(px, 'a name keeps the 13px floor').toBeGreaterThan(12.8);
+    for (const lines of res.totals) expect(lines, 'the total is one line').toBeLessThan(2);
+
+    m.pushToClient({ type: 'game_over', payload: { winnerId: 'b1', finalScores: [{ id: 'b1', name: 'KILOBYTE-KATE', score: 15 }, { id: ME, name: 'PIXELPANDA', score: 0 }] } });
+    await page.locator('.cb-over-card .rp-row--quest').first().waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(2500);
+    const end = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      return { img: r('.game-over-mascot .mascot-img').bottom, title: r('.game-over-title').top, row: r('.rp-row--quest').top, k: r('.rp-row--quest .rp-k').top };
+    });
+    expect(end.img, 'the mascot stands above the title').toBeLessThan(end.title + 10); // the card leans 1.5deg: the rects graze, the art does not
+    expect(end.k - end.row, "the quest label clears the plate's top rim").toBeGreaterThan(6);
+  });
+}
+
+for (const [w, h] of [[1093, 614], [1366, 625], [1366, 768], [1920, 1080]]) {
+  for (const mode of ['category-blitz', 'word-bomb']) {
+    test(`PC lobby fills its box: ${mode} @ ${w}x${h}`, async ({ page }) => {
+      const m = await boot(page, w, h);
+      await (await revealMode(page, mode)).click();
+      await page.locator('.mode-dialog-actions button').filter({ hasText: /CREATE/ }).first().click();
+      await page.locator('#player-name-input').fill('PIXELPANDA');
+      await page.locator('.lobby-continue-btn').click();
+      await m.waitForSent('create_room');
+      m.pushToClient(room({ gameType: mode }));
+      await page.locator('.room-start-btn').waitFor();
+      await page.waitForTimeout(900);
+      const r = await page.evaluate(() => {
+        const q = (s) => document.querySelector(s).getBoundingClientRect();
+        const b = q('.room-box'); const st = q('.room-start-btn'); const list = q('.room-players-list');
+        return { w: b.width, below: (b.bottom - st.bottom) / b.height, above: (st.top - list.bottom) / b.height, start: st.width / b.width, list: list.width / b.width,
+          lives: [...document.querySelectorAll('.room-difficulty-part')].map((e) => ({ one: e.offsetHeight < parseFloat(getComputedStyle(e).fontSize) * 1.6, fits: e.scrollWidth <= e.clientWidth + 1 })) };
+      });
+      expect(r.w / w, 'the box uses the window').toBeGreaterThan(0.7);
+      if (mode === 'category-blitz' || w / h < 17 / 9) expect(r.list, 'the roster spans the box').toBeGreaterThan(0.85);
+      // (a short-wide WORD BOMB lobby keeps its own two-column layout: difficulty over START beside the roster)
+      if (mode === 'category-blitz' || w / h < 17 / 9) {
+        expect(r.below, 'no empty band under START').toBeLessThan(0.1);
+        expect(r.above, 'no empty band over START').toBeLessThan(0.1);
+      }
+      if (mode === 'category-blitz') expect(r.start, 'nothing to set up: START is the whole row').toBeGreaterThan(0.85);
+      else { expect(r.lives).toHaveLength(8); for (const l of r.lives) expect(l, '"3 LIVES" on one line, inside its box').toEqual({ one: true, fits: true }); }
+    });
+  }
+}
+
+test('public rooms @ 1920: five rooms fit without a scroll', async ({ page }) => {
+  const m = await boot(page, 1920, 1080);
+  const rooms = (n) => Array.from({ length: n }, (_, i) => ({ code: `R000${i}`, gameType: i % 2 ? 'category-blitz' : 'word-bomb', playerCount: 2 + (i % 6), maxPlayers: 8, status: i < 2 ? 'waiting' : 'playing', hostName: `HOST${i}`, spectators: 0, ...(i < 2 ? {} : { canSpectate: true, watch: 'open' }) }));
+  await m.waitForSent('list_public_rooms', 10_000);
+  m.pushToClient({ type: 'public_rooms', payload: { rooms: rooms(9) } });
+  await page.getByTestId('menu-rooms-more').click();
+  m.pushToClient({ type: 'public_rooms', payload: { rooms: rooms(5) } });
+  await expect(page.getByTestId('browser-room-row')).toHaveCount(5);
+  expect(await page.getByTestId('browser-list').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+});
