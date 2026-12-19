@@ -110,3 +110,23 @@ test('public rooms @ 1920: five rooms fit without a scroll', async ({ page }) =>
   await expect(page.getByTestId('browser-room-row')).toHaveCount(5);
   expect(await page.getByTestId('browser-list').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
 });
+
+// CI 980: four-up seats under 1200px shrank a 16-letter name to 11-13px. ARIAL stands in for a missing webfont.
+for (const [w, h] of [[1024, 768], [1093, 614]]) {
+  for (const font of [null, 'Arial']) {
+    test(`PC lobby seat names keep 13px @ ${w}x${h} (${font || 'page fonts'})`, async ({ page }) => {
+      const m = await boot(page, w, h);
+      if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important; }` });
+      await (await revealMode(page, 'word-bomb')).click();
+      await page.locator('.mode-dialog-actions button').filter({ hasText: /CREATE/ }).first().click();
+      await page.locator('#player-name-input').fill('WordWizard99');
+      await page.locator('.lobby-continue-btn').click();
+      await m.waitForSent('create_room');
+      m.pushToClient(room({ gameType: 'word-bomb', players: [{ ...you, name: 'WordWizard99' }, { id: 'p1', name: 'XX_NOSCOPE_420XX', lives: 3 }] }));
+      await expect(page.locator('.room-player-name .fit-in')).toHaveCount(2);
+      await page.waitForTimeout(900);
+      const px = await page.locator('.room-player-name .fit-in').evaluateAll((els) => els.map((e) => { const t = getComputedStyle(e).transform; return parseFloat(getComputedStyle(e).fontSize) * (t === 'none' ? 1 : new DOMMatrix(t).a); }));
+      for (const p of px) expect(p, `seat names ${px}`).toBeGreaterThanOrEqual(13);
+    });
+  }
+}
