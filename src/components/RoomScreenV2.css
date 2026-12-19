@@ -272,3 +272,36 @@
      their 3px gap: 16px keeps it >= 13.7 */
   .room-wrap[data-skin="v2"] .room-rename-hint { font-size: var(--fs-k16); }
 }
+
+/* dec19 multiplayer sweep, PC LOBBY: the setup column held START alone (BLITZ has no difficulty) or four narrow difficulty
+   boxes ("3 / LIVES"), with the column empty above and below. The roster takes the full width now, four seats across,
+   and SETUP | START share the row under it; with nothing to set up, START is the whole row. The shorter box also lets
+   useFitZoom draw everything bigger. Short-wide windows (17/9+) keep their own block above. */
+@media (min-width: 900px) and (max-width: 1199px) and (orientation: landscape), (min-width: 1200px) and (orientation: landscape) and (max-aspect-ratio: 1888/1000) {
+  .room-wrap[data-skin="v2"] .room-box { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 18px; }
+  .room-wrap[data-skin="v2"] .room-corner { position: relative; z-index: 2; align-self: start; }
+  .room-wrap[data-skin="v2"] .room-col--share { grid-column: 1 / -1; grid-row: 1; }
+  .room-wrap[data-skin="v2"] .room-players-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-name { letter-spacing: 0; } /* a 16-letter name in a four-up seat */
+  .room-wrap[data-skin="v2"] .room-col--setup { grid-column: 1; grid-row: 2; align-self: center; }
+  .room-wrap[data-skin="v2"] .room-col--setup > :last-child { margin-bottom: 0; }
+  .room-wrap[data-skin="v2"] .room-foot { grid-column: 2; grid-row: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .room-wrap[data-skin="v2"] .room-foot > .room-start-btn { flex: 1 1 auto; max-height: 150px; margin-bottom: 0; }
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) { flex-direction: row; align-items: center; justify-content: stretch; }
+  .room-wrap[data-skin="v2"] .room-foot:has(> .room-autostart) > .room-start-btn { align-self: stretch; }
+  .room-wrap[data-skin="v2"] .room-foot > .room-autostart { margin: 0; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot { grid-column: 1 / -1; }
+  .room-wrap[data-skin="v2"] .room-difficulty-part { white-space: nowrap; }
+}
+@media (min-width: 900px) and (max-width: 999px) and (orientation: landscape) {
+  .room-wrap[data-skin="v2"] .room-box { max-width: 92vw; }
+}
+/* the same full-row START on a short-wide window, only when there is nothing to set up (START stood alone in its column) */
+@media (min-width: 1200px) and (orientation: landscape) and (min-aspect-ratio: 17/9) {
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 18px; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-col--share { grid-column: 1 / -1; grid-row: 1; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-corner { position: relative; z-index: 2; align-self: start; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-players-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot { grid-column: 1 / -1; grid-row: 2; align-self: stretch; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot > .room-start-btn { margin-bottom: 0; }
+}

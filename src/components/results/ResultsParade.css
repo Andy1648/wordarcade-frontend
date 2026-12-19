@@ -69,7 +69,7 @@
 .rp-row--quest.has-plate {
   background: none;
   border: 0 solid transparent;
-  padding: 3px 14px 3px 10px;
+  padding: 8px 14px 8px 10px; /* dec19: a two-line label sat on the plate's painted top rim at 3px */
   box-shadow: none;
   border-image: url('/quests/quest-card-v1.webp') 50 52 44 52 fill / 15px 15px 13px 15px / 0 stretch;
 }
