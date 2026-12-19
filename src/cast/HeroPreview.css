@@ -140,3 +140,7 @@
   .hpv-pedestal { width: 72%; }
   .hpv-name { font-size: var(--fs-k38); }
 }
+
+/* the try-on sits in CUSTOMIZE's fixed-height panel, which does not grow with the window: its BACK hull keeps the 56px
+   (the big-screen size is for full screens — at 1536x864 it pushed the panel 7px into scrolling, no-scroll.spec.js) */
+.hpv { --kb-back-big: 56px; }
