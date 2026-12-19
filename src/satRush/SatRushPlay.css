@@ -344,10 +344,18 @@
 @media (min-width: 1000px) and (max-height: 700px) {
   .sat-app .sr-respage > .sr-resline { break-before: column; margin-top: 0; padding-block: 6px; }
   .sat-app .sr-respage > .sr-resline ~ .sr-casefile { break-before: auto; max-height: calc(100dvh - 300px); }
-  .sat-app .sr-respage:has(> .sr-keepmissing, > .sr-offer) > .sr-resline ~ .sr-casefile { max-height: calc(100dvh - 420px); }
+  .sat-app .sr-respage:has(> .sr-keepmissing:not([data-dupe]), > .sr-offer) > .sr-resline ~ .sr-casefile { max-height: calc(100dvh - 420px); }
   .sat-app .sr-respage > * { margin-bottom: 12px; }
   .sat-app .sr-respage .sr-casefile { padding-block: 10px; }
   .sat-app .sr-respage .sr-casefile-list { margin-top: 4px; }
   .sat-app .sr-respage .sr-casefile-row { padding-block: 5px; }
   .sat-app .sr-respage .sr-hardestpanel { padding-block: 8px; gap: 2px; }
+  /* dec18 sweep r2: a lost run's WORDS YOU KEEP MISSING that only repeats this run's escapes (data-dupe: every word is an
+     unsettled CASE FILE row, its definition and example already printed) steps aside, so the file shows those rows whole */
+  .sat-app .sr-respage > .sr-keepmissing[data-dupe] { display: none; }
+  /* the stamp leans -3deg and drops a 5px tonal ghost: its left end printed on the tally box's top rule; a hard gap clears it */
+  :root .sat-app .sr-respage > .sr-dead.sr-dead { margin-bottom: 10px; }
+  /* ...and the tally pays the gap back: OF 10 CAPTURED prints a step smaller, on one line instead of two, so the parade's nudge
+     keeps its place on the first screen */
+  .sat-app .sr-respage .sr-capt-label { font-size: calc(var(--fs-panel) * 0.8); }
 }
