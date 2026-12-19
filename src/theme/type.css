@@ -146,7 +146,6 @@
   :root .lp-panel { width: min(560px, 92vw); }
   :root .solo-deathcard { max-width: 540px; }
   :root .wr-root { width: min(1220px, 94vw); }
-  :root .wr-roster { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } /* five seats on one row */
 }
 
 /* LAPTOP FILL (dec14, Andy: space filled, bigger content): at 1536x864 CHAIN sat in a band across 56% of the height and
