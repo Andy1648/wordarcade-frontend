@@ -282,7 +282,6 @@
   .room-wrap[data-skin="v2"] .room-corner { position: relative; z-index: 2; align-self: start; }
   .room-wrap[data-skin="v2"] .room-col--share { grid-column: 1 / -1; grid-row: 1; }
   .room-wrap[data-skin="v2"] .room-players-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .room-wrap[data-skin="v2"] .room-players-list .room-player-name { letter-spacing: 0; } /* a 16-letter name in a four-up seat */
   .room-wrap[data-skin="v2"] .room-col--setup { grid-column: 1; grid-row: 2; align-self: center; }
   .room-wrap[data-skin="v2"] .room-col--setup > :last-child { margin-bottom: 0; }
   .room-wrap[data-skin="v2"] .room-foot { grid-column: 2; grid-row: 2; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
@@ -293,15 +292,19 @@
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot { grid-column: 1 / -1; }
   .room-wrap[data-skin="v2"] .room-difficulty-part { white-space: nowrap; }
 }
+/* four-up seats wide enough for a 16-letter name at 13px */
+@media (min-width: 1200px) and (orientation: landscape) and (max-aspect-ratio: 1888/1000) {
+  .room-wrap[data-skin="v2"] .room-box { max-width: min(92vw, 1160px); }
+}
 @media (min-width: 900px) and (max-width: 999px) and (orientation: landscape) {
   .room-wrap[data-skin="v2"] .room-box { max-width: 92vw; }
 }
 /* the same full-row START on a short-wide window, only when there is nothing to set up (START stood alone in its column) */
 @media (min-width: 1200px) and (orientation: landscape) and (min-aspect-ratio: 17/9) {
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 18px; }
-  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-col--share { grid-column: 1 / -1; grid-row: 1; }
-  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-corner { position: relative; z-index: 2; align-self: start; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-col--share { grid-column: 1 / -1; grid-row: 1; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-corner { position: relative; z-index: 2; align-self: start; }
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-players-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot { grid-column: 1 / -1; grid-row: 2; align-self: stretch; }
-  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) > .room-foot > .room-start-btn { margin-bottom: 0; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-foot { grid-column: 1 / -1; grid-row: 2; align-self: stretch; }
+  .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-foot > .room-start-btn { margin-bottom: 0; }
 }

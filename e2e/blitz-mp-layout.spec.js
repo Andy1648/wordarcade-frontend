@@ -89,8 +89,11 @@ for (const [w, h] of [[1093, 614], [1366, 625], [1366, 768], [1920, 1080]]) {
       });
       expect(r.w / w, 'the box uses the window').toBeGreaterThan(0.7);
       if (mode === 'category-blitz' || w / h < 17 / 9) expect(r.list, 'the roster spans the box').toBeGreaterThan(0.85);
-      expect(r.below, 'no empty band under START').toBeLessThan(0.15);
-      expect(r.above, 'no empty band over START').toBeLessThan(0.1);
+      // (a short-wide WORD BOMB lobby keeps its own two-column layout: difficulty over START beside the roster)
+      if (mode === 'category-blitz' || w / h < 17 / 9) {
+        expect(r.below, 'no empty band under START').toBeLessThan(0.1);
+        expect(r.above, 'no empty band over START').toBeLessThan(0.1);
+      }
       if (mode === 'category-blitz') expect(r.start, 'nothing to set up: START is the whole row').toBeGreaterThan(0.85);
       else { expect(r.lives).toHaveLength(8); for (const l of r.lives) expect(l, '"3 LIVES" on one line, inside its box').toEqual({ one: true, fits: true }); }
     });
