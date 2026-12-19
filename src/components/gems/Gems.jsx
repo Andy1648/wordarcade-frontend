@@ -48,7 +48,10 @@ export function useGemsRunMark(playing) {
  * the card mounts still adds in). data-gems-total / data-gems-by are the gates' handle.
  */
 // WHERE THE GEMS CAME FROM (Andy oct10: "ABSOLUTELY know where the gems come from"): the game's gem sources, named
-const SOURCE = [['placement', 'WIN'], ['bot', 'BOT WIN'], ['speed', 'SPEED'], ['drop', 'WORDS'], ['streak', 'STREAK'], ['level', 'LEVEL']];
+// GIFT (dec18 live sweep): 'start' = a one-time gift — the season-2 welcome (credited silently on a new browser's first boot),
+// the patch-notes gift, the starter grant. On a cold deep link the welcome can land MID-RUN, and an untagged '+300 GEMS' on a
+// 0-word card read as a reward for nothing: it is still counted (the card shows every credit), but named.
+const SOURCE = [['placement', 'WIN'], ['bot', 'BOT WIN'], ['speed', 'SPEED'], ['drop', 'WORDS'], ['streak', 'STREAK'], ['level', 'LEVEL'], ['start', 'GIFT']];
 export function GemsEarnedLine({ since = 0, className = '', print = false }) {
   const [entries, setEntries] = useState(() => gemsLedgerSince(since));
   // a LAYOUT effect (dec14 fix/layout-shift): the game screens pay a result in their own layout effect, in the same
@@ -63,7 +66,7 @@ export function GemsEarnedLine({ since = 0, className = '', print = false }) {
   if (print) {
     return (
       <div className={`gems-earned-print ${className}`.trim()} data-testid="gems-earned" data-gems-total={total} data-gems-by={JSON.stringify(by)}>
-        <GemIcon size={18} /> <b>+{formatNum(total)}</b> gems
+        <GemIcon size={18} /> <b>+{formatNum(total)}</b> gems{by && by.start > 0 ? ' (gift)' : ''}
       </div>
     );
   }
