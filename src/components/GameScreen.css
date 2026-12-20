@@ -7649,8 +7649,9 @@ html[data-beat='true'] .wb-belly {
   }
 }
 /* A PC window with the height for it: up to 8 players read as ONE ranked column (two columns halved every name);
-   compact rows so 8 of them clear a 600px window. Short windows keep BlitzShowcase.css's two columns. */
-@media (min-width: 1160px) and (min-height: 600px) {
+   compact rows so 8 of them clear a 600px window. Short windows keep BlitzShowcase.css's two columns.
+   dec19: from 900px, not 1160 — at 1093 the two-column rows scaled a 16-letter name to 10.7px. */
+@media (min-width: 900px) and (min-height: 600px) {
   .game-over-card.cb-over-card:has(.sc-awards) .cb-scoreboard:has(> .cb-score-row:nth-child(5)):not(:has(> .cb-score-row:nth-child(9))) {
     display: flex; flex-direction: column; gap: 6px;
   }
