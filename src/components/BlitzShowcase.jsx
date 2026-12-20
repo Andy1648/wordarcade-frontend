@@ -150,7 +150,11 @@ export function ShowcaseBoard({ results, totals, myId, colorOf, sound, PlayerDot
     const boxes = () => [...g.querySelectorAll('.sc-chips')];
     const isOver = (c) => c.scrollHeight > c.clientHeight + 1;
     if (clip === null) {
+      // dec20: on a PC a short round (2 players, 5 answers) left each card ~70% empty, so the chips start BIG and step down
+      // a size while any card overflows (CSS: data-size, PC only); the padding ladder below takes over from the base size
       g.dataset.fit = '0';
+      g.dataset.size = '2';
+      for (let s = 2; s > 0 && boxes().some(isOver); s -= 1) g.dataset.size = String(s - 1);
       for (let d = 1; d <= 3 && boxes().some(isOver); d += 1) g.dataset.fit = String(d);
       const next = {};
       for (const box of boxes()) {

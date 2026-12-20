@@ -56,3 +56,31 @@ for (const [w, h] of [[1366, 768], [1366, 650], [390, 844]]) for (const n of [4,
     await expect.poll(async () => page.evaluate((fn) => new Function(`return (${fn})()`)(), scrolling.toString()), { timeout: 5000 }).toEqual([]);
   });
 }
+
+// dec20 live sweep: a 2-player break on a PC stretched both cards to the whole screen around one row of 13px chips (~70%
+// of each card empty). The board sizes to its answers now, with the chips a size up while they fit: no card is more than
+// a third empty, and nothing overflows.
+for (const [w, h] of [[1920, 1080], [1366, 768], [1093, 614]]) {
+  test(`Blitz break: a 2-player round's cards fit their answers — ${w}x${h}`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript(() => { try { localStorage.setItem('taw.seenGameSpotlight', '1'); } catch { /* storage blocked */ } });
+    const mock = await installBackendMock(page);
+    await gotoMenu(page);
+    const players = NAMES.slice(0, 2).map((name, i) => ({ id: i === 0 ? ME : `p${i}`, name, isHost: i === 0 }));
+    mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', hostId: ME, players, gameType: 'category-blitz', status: 'waiting' } });
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 30, category: 'Pizza toppings', categoryId: 'x', rerollsRemaining: 1, topN: 376 } });
+    await expect(page.locator('.cb-category-display')).toBeVisible();
+    const playerResults = [['olives', 'ham'], ['pepperoni', 'mushrooms', 'basil', 'buffalo chicken', 'pineapple']].map((answers, i) => ({ id: i === 0 ? ME : 'p1', name: NAMES[i], answers, roundScore: answers.length }));
+    mock.pushToClient({ type: 'round_end', payload: { round: 1, totalRounds: 3, category: 'Pizza toppings', nextInMs: 30000, sampleAnswers: ['figs'], playerResults } });
+    await expect(page.locator('.sc-card')).toHaveCount(2);
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.sc-card')].map((card) => {
+      const c = card.getBoundingClientRect();
+      const chips = card.querySelector('.sc-chips');
+      if (chips.scrollHeight > chips.clientHeight + 1) return 'overflows';
+      const last = Math.max(...[...card.children].filter((k) => k !== chips && !k.matches(".sc-crown")).map((k) => k.getBoundingClientRect().bottom), ...[...chips.children].map((k) => k.getBoundingClientRect().bottom));
+      return (c.bottom - last) / c.height <= 0.34 ? 'ok' : `${Math.round(((c.bottom - last) / c.height) * 100)}% empty`;
+    })), { timeout: 8000 }).toEqual(['ok', 'ok']);
+  });
+}

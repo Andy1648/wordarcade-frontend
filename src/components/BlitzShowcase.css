@@ -197,3 +197,17 @@
   .sc-n3 .sc-score-row, .sc-n4 .sc-score-row { gap: 6px; }
   .sc-n3 .sc-head, .sc-n4 .sc-head, .sc-n3 .sc-name, .sc-n4 .sc-name { gap: 4px; }
 }
+
+/* dec20 live sweep, PC: with 2 players the two cards stretched to the whole break (~600px tall at 1366x768) around one row of
+   13px chips, ~70% of each card empty. On a PC the board now sizes to its answers: each row is as tall as its cards' content
+   (and shrinks, sharing the room, when a big round doesn't fit - the chips' overflow still drives the fit ladder), the cards
+   sit centred in the board, between the moments and the missed answers + break bar, and the chips print a size or two up while they fit
+   (BlitzShowcase.jsx steps data-size 2 -> 1 -> 0 before the padding ladder). */
+@media (min-width: 601px) {
+  .sc-grid { grid-auto-rows: minmax(0, max-content); align-content: center; }
+  .sc-grid[data-size='2'] .sc-chips { gap: 8px; }
+  .sc-grid[data-size='2'] .sc-chips .cb-answer-chip { font-size: var(--fs-k22); padding: 5px 12px; }
+  .sc-grid[data-size='1'] .sc-chips { gap: 6px; }
+  .sc-grid[data-size='1'] .sc-chips .cb-answer-chip { font-size: var(--fs-k17); padding: 3px 9px; }
+  .sc-grid[data-size='2'] .sc-card, .sc-grid[data-size='1'] .sc-card { gap: 10px; padding: 12px 14px; }
+}
