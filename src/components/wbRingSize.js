@@ -69,6 +69,8 @@ export function ringDiameter({
   layout = 'stack',
   // H2c: the cap scales with the board's --wb-k (1 everywhere below the 2200x1250 huge tier).
   ringMax = WB_RING_MAX,
+  // the flag is drawn --wb-k times bigger on the huge tier, so its room is too (it ran 6px into the prompt at 2560x1440)
+  flagRoom = WB_FLAG_ROOM,
 }) {
   // THE HEADER ROW is chrome: it is taken off the TOP of the content box once, and
   // the ring is then centred in what is left (the PLAY AREA). It is the one band
@@ -83,14 +85,14 @@ export function ringDiameter({
   const reserved = Math.max(topH, botH) + rowGap;
   if (layout === 'phone') {
     // the ring row's real height: what the header, prompt and input stacks leave, minus the flag
-    const rowH = playH - topH - botH - 2 * rowGap - WB_FLAG_ROOM;
+    const rowH = playH - topH - botH - 2 * rowGap - flagRoom;
     const d = Math.min(contentW * WB_RING_OF_WIDTH_PHONE, rowH, ringMax);
     return Math.max(0, Math.floor(d));
   }
   // Rails: whichever leaves MORE — when the two stacks are near-equal the old symmetric reserve is
   // the roomier one (the flag allowance would cost 28px), when they differ the new one is.
   const freeHeight = layout === 'rails'
-    ? Math.max(playH - 2 * reserved, playH - topH - botH - 2 * rowGap - WB_FLAG_ROOM)
+    ? Math.max(playH - 2 * reserved, playH - topH - botH - 2 * rowGap - flagRoom)
     : playH - 2 * reserved;
   // Same argument horizontally: the rails are equal 1fr tracks either side.
   const freeWidth = contentW - 2 * (railW + colGap);
@@ -183,6 +185,7 @@ export function applyRingSize(stage, { head, top, bottomBar, bottom } = {}) {
     colGap,
     layout: stack ? 'phone' : 'rails',
     ringMax: WB_RING_MAX * k,
+    flagRoom: WB_FLAG_ROOM * k,
   });
   const heights = [head, top, bottomBar].map((el) => (el ? el.offsetHeight : 0));
   const rawRow = Math.floor(contentH - heights[0] - heights[1] - heights[2] - (heights[0] ? 3 : 2) * rowGap);
@@ -193,8 +196,8 @@ export function applyRingSize(stage, { head, top, bottomBar, bottom } = {}) {
   stage.style.setProperty('--wb-plates', `${platesHeight(seats)}px`);
   stage.style.setProperty('--wb-rowh', `${rowH}px`);
   // the `none` plan's one-line seat strip (GameScreen.css) hangs in the gaps around the empty row: it needs ~25px there (a
-  // 360x640 phone with the keyboard up leaves 27). Shorter (360 seen as 330/345), it steps out like main's keyboard-up board.
-  stage.dataset.strip = rawRow >= -15 ? 'fits' : 'off';
+  // 360x640 phone with the keyboard up leaves 27). Shorter, it steps out like main's keyboard-up board.
+  stage.dataset.strip = rawRow + 2 * rowGap >= 25 ? 'fits' : 'off';
   stage.style.setProperty('--wb-contentw', `${Math.floor(contentW)}px`);
   stage.style.setProperty('--wb-size', `${d}px`);
   stage.style.setProperty('--wb-sizen', String(Math.round(d))); // unitless twin: lets CSS scale by ring size
