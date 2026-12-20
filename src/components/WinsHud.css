@@ -129,5 +129,13 @@
 
 /* dec12: the pre-game 3-2-1 (.countdown-overlay, z 50) dims EVERYTHING under it; the pill and the WPM chip ride z 60
    for the rest of the game, so while the countdown is up they drop under its scrim instead of glowing on top of it. */
+/* IN THE HEADER (dec20 live sweep): on a PC the fixed corner pill straddled the Word Bomb / Blitz frame's top-right corner,
+   above LEAVE. There it joins the header cluster beside LEAVE, and the credit toasts take the corner slot it left (as on
+   a phone, where they already share it). */
+.wins-hud.wins-hud--inline { position: relative; top: auto; right: auto; z-index: auto; flex: none; white-space: nowrap; align-items: center; padding: 4px 10px; box-shadow: 3px 3px 0 #000; }
+/* never taller than the header row (36px at 1093): a taller pill grew the row and shrank the Word Bomb ring under it */
+.wins-hud--inline :is(.wins-hud-plus, .wins-hud-label) { line-height: 1; }
+body:has(.wins-hud--inline) .wct { top: 12px; }
+
 body:has(.countdown-overlay) .wins-hud,
 body:has(.countdown-overlay) .wpm-hud { z-index: 49; }

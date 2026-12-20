@@ -6,6 +6,7 @@
 import { useState, useRef, useEffect } from 'react';
 import PrintPicker from './PrintPicker';
 import useEscBack from '../hooks/useEscBack';
+import useFitZoom from '../hooks/useFitZoom';
 import { DIFFICULTY_ORDER, LENGTHS, normalizeSpec, difficultiesFor } from './runSpec';
 
 const isBriefPreview = (mode) => mode === 'briefing';
@@ -100,6 +101,10 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
     }
   }
   const goRef = useRef(null);
+  // dec20 live sweep: on a PC the ~520px page sat alone on a black screen. It grows with the window like the lobby (the
+  // same fit: up to 80% of the height, never past the window); phones keep their size. SAT only: FRENCH's setup has its own.
+  const pageRef = useRef(null);
+  useFitZoom(pageRef, !U.compactSetup);
   useEffect(() => {
     if (goRef.current) goRef.current.focus();
   }, []);
@@ -208,7 +213,7 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
 
   return (
     <div className="sr-screen">
-      <div className="sr-modeselect sr-setup">
+      <div className="sr-modeselect sr-setup" ref={pageRef}>
         {(() => {
           const title = (U.modes && U.modes[mode] && U.modes[mode].title) || (isBrief ? 'BRIEFING' : 'LINEUP');
           return (
