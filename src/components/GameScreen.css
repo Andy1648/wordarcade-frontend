@@ -6971,6 +6971,12 @@ html[data-beat='true'] .wb-belly {
   /* the opponent's THEIR TURN line at the label step: on a small ring it was wider than the seat gap */
   .wb-seat .player-status { font-size: var(--fs-label); letter-spacing: 1px; }
 }
+/* A FULL TABLE ON A 360x640 PHONE (dec20): in the real Space Mono the four seat-plate rows left the bomb 43px. The three 20px gaps
+   between the board's rows give it the difference. By screen size, not by seat plan: a gap that followed the plan would change
+   the height the plan is picked from. (With the keyboard up viewportKeyboard.css sets its own gap.) */
+@media (max-width: 700px) and (max-height: 660px) {
+  .game-stage--wb:has(.wb-ring-6up) { row-gap: 14px; }
+}
 /* LAST LIFE on the phone ring: the badge is wider than the seat's ~40px card, so pinned to its corner it covered the
    whole avatar. It sits ABOVE the card instead (BELOW for a top seat, whose name is above). */
 @media (max-width: 700px) {
@@ -7542,9 +7548,10 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb:is([data-seats='wide'], [data-seats='bare']) .wb-ring.wb-ring-6up .wb-ring-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 3px; }
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up { --wb-bomb-w: clamp(40px, calc((var(--wb-rowh) - var(--wb-plates, 132px) - 64px) / 1.4), 110px); } /* the bomb + fuse stand ~1.4x their width; 64 = the 6px gap + the used-words strip (WB_USED_ALLOW) + slack */
   .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat :is(.game-player-card, .game-player-card.has-char) { height: 30px; min-height: 0; padding-block: 0; }
-  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { line-height: 13px; }
-  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
-  .game-stage--wb[data-seats='wide'] .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
+  /* name over hearts in 'full' too (dec20): at Space Mono's own line height the pair outgrew the 32px plate and the name rode its top edge */
+  .game-stage--wb:not([data-seats='bare'], [data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name-text { line-height: 13px; }
+  .game-stage--wb:not([data-seats='bare'], [data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-name { gap: 0; margin: 0; }
+  .game-stage--wb:not([data-seats='bare'], [data-seats='none']) .wb-ring.wb-ring-6up .wb-seat .game-player-card.has-char .game-player-hearts { height: 10px; min-height: 0; margin: 0; line-height: 0; }
   .game-stage--wb[data-seats='none'] :is(.kill-feed, .game-used, .wb-status) { display: none; }
   /* `none` (dec17): not even two columns of plates fit (a 360x640 / 375x667 phone with the keyboard up: the row is 0-5px), so the
      seats become ONE strip of 22px chips just above the typing bar (the clock's box ends ~23px above it at 360x640) - every name whole at 13px with its hearts,
