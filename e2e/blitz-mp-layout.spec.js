@@ -51,7 +51,7 @@ for (const [w, h] of [[390, 844], [1366, 768]]) {
     await page.waitForTimeout(600);
     const res = await page.evaluate(() => ({
       names: [...document.querySelectorAll('.sc-name .fit-in')].map((e) => parseFloat(getComputedStyle(e).fontSize) * (e.getBoundingClientRect().width / e.offsetWidth)),
-      totals: [...document.querySelectorAll('.sc-total')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize)); }),
+      totals: [...document.querySelectorAll('.sc-total')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); let n = 0; let bottom = -Infinity; for (const q of [...r.getClientRects()].sort((a, b) => a.top - b.top)) { if (q.top >= bottom - 2) n++; bottom = Math.max(bottom, q.bottom); } return n; }), // rows of text, not height: Space Mono is 1.5em tall
     }));
     expect(res.names).toHaveLength(2);
     for (const px of res.names) expect(px, 'a name keeps the 13px floor').toBeGreaterThan(12.8);
@@ -131,7 +131,7 @@ for (const [w, h] of [[1024, 768], [1093, 614]]) {
   }
 }
 
-// the two follow-ups: an 8-player end card keeps every name full size on a Chromebook; five rooms fit on a 1366 laptop
+// the two follow-ups: an 8-player end card keeps every name full size on a Chromebook; five rooms fit from 1024 to 1366 wide
 const EIGHT = ['PIXELPANDA', 'KILOBYTE-KATE', 'XX_NOSCOPE_420XX', 'BETTERTHANANDYXX', 'SUPERCALIFRAGILI', 'caffeinatedowl68', 'MIA', 'GLITCH-GRETA'];
 for (const font of [null, 'Arial']) {
   const F = font || 'page fonts';
@@ -152,7 +152,7 @@ for (const font of [null, 'Arial']) {
       expect(r.bottom, 'the card stays in the window').toBeLessThanOrEqual(h);
     });
   }
-  for (const [w, h] of [[1280, 720], [1366, 625], [1366, 768]]) {
+  for (const [w, h] of [[1024, 768], [1093, 614], [1199, 700], [1280, 720], [1366, 625], [1366, 768]]) {
     test(`public rooms @ ${w}x${h} (${F}): five rooms fit without a scroll, a 20-letter name fits its field`, async ({ page }) => {
       const m = await boot(page, w, h); // the real Space Mono's rows are ~10px taller than the fallback's: let Google Fonts through, like small-laptops.spec
       if (!font) { await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue()); await page.reload(); await menuReady(page); }
@@ -160,7 +160,7 @@ for (const font of [null, 'Arial']) {
       const rooms = ['GLOWWORM', 'A VERY LONG HOSTNAME', 'ZED', 'caffeinatedowl68', 'MR SPELLING BEE CHMP'].map((hostName, i) => ({ code: `R000${i}`, gameType: i % 2 ? 'category-blitz' : 'word-bomb', playerCount: 2 + i, maxPlayers: 8, status: i < 2 ? 'waiting' : 'playing', hostName, spectators: 0, ...(i < 2 ? {} : { canSpectate: true, watch: 'open' }) }));
       await m.waitForSent('list_public_rooms', 10_000);
       m.pushToClient({ type: 'public_rooms', payload: { rooms: [...rooms, ...rooms.map((r) => ({ ...r, code: `S${r.code.slice(1)}` }))] } });
-      await page.getByTestId('menu-rooms-more').click();
+      await page.getByTestId('menu-rooms-chip').or(page.getByTestId('menu-rooms-more')).locator('visible=true').first().click(); // the chip under 1200px
       m.pushToClient({ type: 'public_rooms', payload: { rooms } });
       await expect(page.getByTestId('browser-room-row')).toHaveCount(5);
       expect(await page.getByTestId('browser-list').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
