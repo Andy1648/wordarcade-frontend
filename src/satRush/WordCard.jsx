@@ -111,8 +111,9 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
   const { lineup, standing, count } = suspects;
   const L = (ui && ui.lineup) || {};
   const cols = count >= 8 ? 4 : count >= 6 ? 3 : 2; // 8 → 4×2 (language rushes), 6 → 3×2, 4 → 2×2, 2 → 2×1 (phones + the side column: 2 wide)
-  // a choice longer than 11 letters cannot sit two to a row on a phone at 16px (DÉSINFORMATION ran into its
-  // chip's edge at 360px): the grid says so, and the phone layout stacks those choices one to a row
+  // a choice longer than 11 letters cannot sit two to a row on a wide phone at 16px (DÉSINFORMATION ran into its
+  // chip's edge): the grid says so. 360-400px stacks only the choices over 12 letters (WIDE) one to a row and keeps
+  // the rest two to a row — stacking all eight squeezed the meaning off the page (dec20, CONSECUENCIA at 360x640)
   const long = lineup.some((s) => s.word.length > 11);
   return (
     <div className={`sr-lineup${onPick ? ' pickable' : ''}`}>
@@ -128,7 +129,7 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
           return (
             <li
               key={s.word}
-              className={`sr-suspect${s.eliminated ? ' cleared' : ''}${mine}`}
+              className={`sr-suspect${s.eliminated ? ' cleared' : ''}${s.word.length > 12 ? ' wide' : ''}${mine}`}
               style={{ '--len': s.word.length }}
             >
               {onPick ? (

@@ -575,6 +575,42 @@
     min-height: 46px;
   }
 }
+/* THE MEANING KEEPS ITS ROOM (dec20): at 360-400px the choices are Space Mono, where a 12-letter word fits two to a
+   row at 16px (CONSECUENCIA: 118px in a 130px chip). Stacking every choice one to a row for one long word put six to eight
+   46px rows on the page and squeezed the meaning to one cut line (CONSECUENCIA / INVOLUCRARSE at 360x640, worse mid
+   TEAM RACE under the lanes strip). Here only a WIDE choice (13+ letters) takes a whole row; dense flow pairs the rest. */
+@media (min-width: 350px) and (max-width: 400px) {
+  .fr-app .sr-lineup-grid.long,
+  .fr-app .sr-card.tap .sr-lineup-grid.long {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: 5px;
+  }
+  .fr-app .sr-lineup-grid.long .sr-suspect.wide {
+    grid-column: 1 / -1;
+  }
+  .fr-app .sr-lineup-grid.long .sr-suspect,
+  .fr-app .sr-card.tap .sr-lineup-grid.long .sr-suspect,
+  .fr-app .sr-card.tap .sr-lineup-grid.long .sr-suspect-btn {
+    min-height: 44px;
+    padding-block: 0;
+  }
+}
+/* the FIT LADDER's type rungs on a phone too (WordCard.jsx): a long meaning plus the example after a HINT overflowed
+   the 360px page by a line (RACCOLTA's four-line meaning) and the ladder had nothing left to step down */
+@media (max-width: 520px) {
+  .fr-app .sr-fields.fit-4 .sr-gloss {
+    font-size: var(--fs-fr7);
+  }
+  .fr-app .sr-fields.fit-5 .sr-gloss {
+    font-size: var(--fs-fr4);
+  }
+}
+/* the poster under the answer card is covered by it: keep its clue out of layout checks and screen readers, as the
+   controls below are */
+.fr-app .sr-card:has(.sr-reencode) .sr-fields {
+  visibility: hidden;
+}
 
 /* THE ANSWER CARD (WordCard ReEncode `lean`): the verdict, the word, its meaning, CONTINUE — big, centred, and
    sized to the card so the longest word with its article never leaves it */
