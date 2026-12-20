@@ -5673,6 +5673,7 @@ html[data-beat='true'] .cb-category-display {
 .game-stage--wb .wb-core .bomb-svg {
   width: var(--wb-bomb-w);
   height: auto;
+  overflow: visible; /* the flame stands ~30 units above the viewBox while the fuse is long: it was cut flat at the top (dec19) */
 }
 
 /* ---- THE SIDE RAILS. Both are capped to --wb-rail (the width wbRingSize.js has
@@ -8151,4 +8152,27 @@ html[data-beat='true'] .wb-belly {
   .game-stage--wb .game-input:disabled::placeholder { letter-spacing: -0.07em; }
 }
 /* the MATCH card's TURN value: a 20-letter name drew at 12.5px on a 1093 laptop */
-@media (min-width: 1000px) and (max-width: 1199px) { .wb-status-row > .wb-status-v.fit-box { letter-spacing: -0.045em; } }
+@media (min-width: 1000px) and (max-width: 1199px) { .wb-status-row > .wb-status-v.fit-box { letter-spacing: -0.065em; } }
+
+/* A DUO ON A PHONE (dec19): the waiting player's name sat ~70px above its fighter and the other one ~40px under it - both ran
+   inward past the bomb. The two seats now stand at 1/4 and 3/4 of the board (further out when the fighter on the clock would reach the bomb), so each half holds a whole name centred under its OWN
+   fighter, the live status line under that - and never higher than the bomb's foot, so a 20-letter name passes under the bomb, not behind it. 54px = the
+   app frame + the board's borders. */
+@media (max-width: 480px) {
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair { --wb-r: max(calc((100vw - 54px) / 4), calc(var(--wb-size) * 0.32 + 4px)); --lbl: max(calc(var(--wb-seat-h) / 2 + 8px), calc(var(--wb-bomb-w) * 0.73)); --lbl-on: max(calc(var(--wb-seat-h) * 0.65 + 8px), calc(var(--wb-bomb-w) * 0.73)); }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat :is(.game-player-name-text, .player-status, .player-typing) {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100vw - 54px - var(--wb-r) * 2 - 6px);
+    transform: translateX(-50%);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-name-text { top: calc(50% + var(--lbl)); letter-spacing: -0.04em; }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat :is(.player-status, .player-typing) { top: calc(50% + var(--lbl) + 2px + var(--wb-name-h)); }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-card.current :is(.game-player-name-text, .player-status, .player-typing) { transform-origin: 0 0; }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-card.current .game-player-name-text { top: calc(50% + var(--lbl-on) / 1.3); }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-card.current :is(.player-status, .player-typing) { top: calc(50% + (var(--lbl-on) + 2px + var(--wb-name-h)) / 1.3); }
+}
