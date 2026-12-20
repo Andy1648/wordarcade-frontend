@@ -80,7 +80,9 @@
    seat with its 124px hero showed YOU and a sliver of the bot you had just added. Compact plates: the name and its tags
    share ONE row, the hero stands in a 50px lane, and YOUR seat drops the YOU badge (EDIT is only ever on your own seat,
    so it already says so). Static, nothing animates. */
-@media (max-width: 480px) and (max-height: 700px) {
+/* dec20: every phone, not just the short ones - at 390x844 the full 96-129px seats left YOUR seat and half of the bot's
+   above START, so a two-player room scrolled. */
+@media (max-width: 480px) {
   /* The NAME keeps its whole width (house rule: whole names, one line, never cut or shrunk to fit the tags); the tags sit
      beside it while they fit and drop to their own row only when they don't. dec17: a name sharing the row with EDIT was
      either cut (ellipsis) or wrapped the seat to 84px; the two-row seat is kept short instead (tight line, tight tags). */

@@ -333,3 +333,38 @@
   .room-wrap[data-skin="v2"] .room-col--share:has(> .room-you-host) { flex-flow: row wrap; align-items: baseline; column-gap: 18px; }
   .room-wrap[data-skin="v2"] .room-col--share:has(> .room-you-host) > :is(.room-code, .room-players-list) { flex: 0 0 100%; }
 }
+
+/* dec20 live sweep, PHONE LOBBY: with you + one bot the bot's seat ran under START at 390x844 (the roster scrolled 131px) and
+   at 360x640 only YOUR seat showed. Every seated player now shows above START up to three seats at 390x844 and two at 360x640;
+   a fuller room is a list and scrolls. (1) The bot's ✕ stands in its own lane beside the hero instead of on a second row
+   under the name, so the bot's seat is as short as yours. (2) The dashed "+" seat is decoration (aria-hidden): on a phone it
+   only took the room a seated player needs. (3) YOU ARE HOST rides the LEAVE row, which was empty on the right. */
+@media (max-width: 480px) {
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn):has(> .room-bot-remove) { padding-right: 98px; }
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-bot-remove { position: absolute; right: 52px; top: calc(50% - 22px); margin: 0; }
+  /* "BOT · MEDIUM" keeps to the narrower text column: tighter tracking, and if a 360 seat still can't hold it, one break
+     at a space (never under the ✕) */
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn):has(> .room-bot-remove) > .room-bot-badge {
+    letter-spacing: 0.02em; padding-inline: 5px; max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: normal; word-break: keep-all;
+  }
+  .room-wrap[data-skin="v2"] .room-seat-open { display: none; }
+  .room-wrap[data-skin="v2"] .room-main { position: relative; }
+  .room-wrap[data-skin="v2"] .room-main > .room-col > .room-you-host {
+    position: absolute; right: 10px; top: 14px; height: 44px; margin: 0;
+    display: flex; align-items: center; pointer-events: none;
+  }
+}
+/* a short phone (360x640): the card's top and bottom padding go to the roster */
+@media (max-width: 480px) and (max-height: 700px) {
+  .room-wrap[data-skin="v2"] .room-box { padding-top: 12px; padding-bottom: 12px; }
+  /* ...and the setup rows give a little each: the mode buttons' two lines sit tighter, the code tiles step down a size */
+  .room-wrap[data-skin="v2"] .room-gametype-btn { padding-block: 4px; line-height: 1.05; }
+  .room-code-tile { height: 50px; border-bottom-width: 8px; }
+  .room-wrap[data-skin="v2"] .room-start-btn { font-size: var(--fs-k30); }
+  /* the GAME MODE / DIFFICULTY captions go: the buttons under them say it (WORD BOMB · CATEGORY BLITZ, CHILL · HARD ·
+     CRAZY · HELL), and the 2 x 27px they took is what the bot's seat was missing at 360x640 */
+  .room-wrap[data-skin="v2"] .room-main > .room-col > .room-section-label { display: none; }
+}
+@media (max-width: 480px) and (max-height: 760px) {
+  .room-wrap[data-skin="v2"] .room-main > .room-col > .room-you-host { top: 6px; } /* .room-main's own top padding here */
+}

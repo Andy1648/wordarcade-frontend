@@ -16,7 +16,9 @@ import LiveWpm from './LiveWpm';
 // the continuous-typing modes (SAT Rush, CHAIN, FUSE) + the menu. Word Bomb and Category Blitz are
 // turn-based (you spend the round waiting for your turn), so wall-clock-free WPM there is noise;
 // they pass showWpm={false} and get the wins pill without it (§2).
-export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, showWpm = true }) {
+// inline: the pill sits IN its screen's header cluster instead of the fixed corner (Word Bomb / Blitz on a PC, dec20)
+export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, showWpm = true, inline = false }) {
+  const place = inline ? ' wins-hud--inline' : '';
   const gate = minWordsFor(); // rises with rebirths (wins.js)
   const earning = words >= gate && amount > 0;
   // THE one count-up (Andy oct3 #4): each word's wins climb into the tally over 1.2–2 s, a word
@@ -26,14 +28,14 @@ export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, sh
   return (
     <>
       {earning ? (
-        <div className="wins-hud" aria-live="polite" aria-label={`${formatNum(amount)} wins so far`}>
+        <div className={`wins-hud${place}`} aria-live="polite" aria-label={`${formatNum(amount)} wins so far`}>
           <span className="wins-hud-plus" aria-hidden="true">+{formatNum(Math.round(shown))}</span>
           <span className="wins-hud-label">WINS</span>
         </div>
       ) : (
         // Pre-gate: advertise what it takes to start earning.
         <div
-          className="wins-hud wins-hud--gate"
+          className={`wins-hud wins-hud--gate${place}`}
           aria-live="polite"
           aria-label={`${gate} words to start earning wins`}
         >

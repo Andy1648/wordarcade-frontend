@@ -324,8 +324,17 @@
   .fr-app .fr-setup-foot .sr-exit-chip {
     order: 1;
   }
-  .fr-app .fr-setup-foot .sr-exit-chip[aria-label^='Copy'] {
+  /* by class: the aria-label is only set in English, so this hid nothing in the other languages (dec20) */
+  .fr-app .fr-setup-foot .fr-copy-link {
     display: none;
+  }
+  /* the way back keeps its words; START takes the rest of the row (it squeezed ← VOLVER to 38px) */
+  .fr-app .fr-setup-foot .sr-exit-chip {
+    flex: 0 0 auto;
+  }
+  .fr-app .fr-setup-foot .sr-btn.fr-go {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 
@@ -1004,3 +1013,15 @@
   .fr-app .sr-lineup-grid[data-count='8'] .sr-suspect-word,
   .fr-app .sr-card.tap .sr-lineup-grid[data-count='8'] .sr-suspect-word { line-height: 1.1; }
 }
+
+/* SETUP LABELS FIT THEIR CARDS (dec20, Andy: "con tiempo is overlapping with border in spanish rush"): the timer pair and
+   the level names are FitText boxes. Sized to their text when it fits, so a level name still sits left of its pips on a
+   big screen; given the card's width when it does not, so it shrinks inside the border instead of running over it. */
+.fr-app .sr-setup-opt > .fit-box { flex: 0 1 auto; min-width: 0; }
+.fr-app .sr-setup-row.duo .sr-setup-opt > .fit-box,
+.fr-app .fr-setup-grid .sr-setup-row.stack .sr-setup-opt > .fit-box { max-width: 100%; }
+@media (max-width: 520px) {
+  .fr-app .fr-setup-grid .sr-setup-row.stack .sr-setup-opt > .fit-box { align-self: stretch; }
+}
+.fr-app .sr-setup-row.duo .sr-setup-opt > .fit-box { align-self: stretch; }
+.fr-app .fr-setup-foot .fr-go > .fit-box { width: 100%; }

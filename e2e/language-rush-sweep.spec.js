@@ -33,6 +33,9 @@ for (const L of LANGS) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
       const page = await ctx.newPage();
       await installBackendMock(page);
+      // the REAL fonts (dec20): the rush's Dela Gothic One + Bungee come from Google Fonts, which the mock blocks — and the
+      // fallback face is narrower, so CON TIEMPO fitted its border in the gate while it ran over it for every student
+      await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.continue());
       // a BEST LANE record to race (nov26): this STUDY FIRST 5-word run's best so far was 3 right — so the lane
       // shows in play and the results stamp a NEW RECORD; both are held to the fit rule like everything else
       await page.addInitScript((key) => {
@@ -78,6 +81,23 @@ for (const L of LANGS) {
       await page.locator('.sr-setup-row.duo [role="radio"]').nth(1).click(); // no timer
       await page.locator('.sr-setup-opt', { hasText: /^5$/ }).click();
       await check('4-setup');
+      // INSIDE THE BORDER (dec20, Andy: "con tiempo is overlapping with border in spanish rush"): noClip catches text a box
+      // CUTS, not text that runs over a box's visible border — CON TIEMPO / SINE TEMPORE / DIFFICILE / ← VOLVER did, in
+      // every language but Chinese. Every setup button's printed words stay inside its border, with the real fonts.
+      await page.evaluate(() => document.fonts.ready);
+      const over = await page.evaluate(() => [...document.querySelectorAll('.sr-setup [role="radio"], .fr-setup-foot button')].flatMap((b) => {
+        const cs = getComputedStyle(b);
+        if (cs.display === 'none') return [];
+        const r = b.getBoundingClientRect();
+        const rg = document.createRange();
+        rg.selectNodeContents(b);
+        const t = rg.getBoundingClientRect();
+        if (t.width < 1) return [];
+        const left = t.left - (r.left + parseFloat(cs.borderLeftWidth));
+        const right = r.right - parseFloat(cs.borderRightWidth) - t.right;
+        return Math.min(left, right) < -0.5 ? [`"${b.textContent.trim()}" runs ${(-Math.min(left, right)).toFixed(1)}px over its border`] : [];
+      }));
+      expect.soft(over, `${L.id} ${w}x${h} setup: words inside their borders`).toEqual([]);
       await page.locator('.fr-setup-foot .fr-go').click();
 
       // the study page, then the words

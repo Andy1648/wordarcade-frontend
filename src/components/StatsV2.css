@@ -972,3 +972,24 @@
   .st2--narrow .st2-hero { padding-top: 30px; }
   .st2--narrow .st2-box { height: 84px; } /* the 12px TOTAL's clearance costs, so the phone still fits without scrolling */
 }
+
+/* dec20 live sweep: at 1093x614 the five chips were tall and mostly empty (the figure at the top, the name at the bottom, a
+   void between) under a small TOTAL. The chip's content sits together in its middle with the figure at stage size and its
+   icon back, like the 1366 stage, and the slack goes to a bigger TOTAL instead of taller chips. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .st2--narrow .st2-chain { max-height: 150px; }
+  .st2--narrow .st2-chip,
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip { justify-content: center; gap: 8px; }
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip-top,
+  .st2--narrow .st2-chip-top { margin-top: 0; }
+  .st2--narrow .st2-chip-v,
+  .st2--narrow .st2-chain.is-compact .st2-chip-v,
+  .st2--narrow .st2-chain[data-tail] .st2-cell:nth-child(n) .st2-chip-v { margin: 0; font-size: calc(var(--fs-k100) * 0.5 * min(1, 4 / var(--vlen, 4))); -webkit-text-stroke: 5px #000; }
+  .st2--narrow .st2-chip-tile { display: block; width: 34px; height: 34px; }
+  .st2--narrow .st2-icon { left: 4px; top: 4px; width: 26px; height: 26px; }
+  .st2--narrow .st2-hero { padding: 30px 0 14px; gap: 22px; }
+  .st2--narrow .st2-box { height: clamp(80px, 18vh, 128px); min-width: 220px; padding: 0 22px; box-shadow: 8px 8px 0 #000; }
+  .st2--narrow .st2-total { font-size: calc(var(--fs-k100) * 0.64 * min(1, 5 / var(--len))); }
+  .st2--narrow .st2-result-v { font-size: calc(var(--fs-k100) * 0.6 * min(1, 6 / (var(--len) + 2))); -webkit-text-stroke: 6px #000; text-shadow: 4px 4px 0 #000; }
+  .st2--narrow .st2-total-k { font-size: var(--fs-k20); }
+}

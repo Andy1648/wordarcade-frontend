@@ -23,6 +23,9 @@ import { splitTyped } from './wbTyped/splitTyped';
 import { wordEm, advancesFor, clearAdvances, BUNGEE_ADV } from './wbTyped/wordEm';
 import { useCombo } from '../hooks/useCombo';
 import { WinsHudPill, WinsEarnedTotal } from './WinsHud';
+import useMediaQuery from '../lib/useMediaQuery';
+// a PC's WINS pill rides in the header cluster (the fixed corner one straddled the frame's corner, dec20)
+const HUD_INLINE_QUERY = '(min-width: 900px) and (min-height: 500px)';
 import MissedWordHold from './MissedWordHold.jsx';
 import ResultsCard, { loadResultsParade, resultsCardArt } from './results/ResultsCard.jsx';
 import { preloadResults, wbEndNear } from './results/resultsPreload.js';
@@ -1596,6 +1599,7 @@ function GameScreen({
 }) {
   // YOUR seat shows YOUR equipped hero (oct18, Andy: cosmetics should show "in game as well so people get the full
   // addictive use"): read once per game; the other seats show theirs.
+  const hudInline = useMediaQuery(HUD_INLINE_QUERY);
   const myHero = useMemo(() => readMain(), []);
   const myTier = useMemo(() => rarityOf(heroById(myHero)).tier, [myHero]); // gold / elite / legend → its painted seat ring
   // HEROES IN EVERY SEAT (oct21): each other player's equipped hero from the room roster (backend set_hero); an id this
@@ -3297,7 +3301,7 @@ function GameScreen({
     >
       {/* WINS: live running tally, hidden once the game is over (the total shows there). No WPM
           pill — Word Bomb is turn-based, so typing speed there is meaningless (§2). */}
-      {!gameOver && <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />}
+      {!gameOver && !hudInline && <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />}
       {/* THE TENSION SKIN IS GONE (Andy's cut). It was FOUR simultaneous full-viewport layers —
           an edge vignette, three speed lines, a HURRY!/GET OUT! prompt and a red throb — stacked
           on top of the continuous DREAD vignette below, the bomb's own fuse, the rattle, the seat
@@ -3483,6 +3487,7 @@ function GameScreen({
                 <span className="game-watch-pill" role="status" data-testid="watch-chip">SPECTATING</span>
               )}
               <WatchersChip n={watchers} />
+              {!gameOver && hudInline && !watchOnly && <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} inline />}
               {roomCode && (
                 <span className="game-room-code" title="Friends can join with this code — they're dealt in next turn">
                   ROOM <b>{roomCode}</b>
@@ -4685,6 +4690,7 @@ function CategoryBlitzScreen({
   // GEMS (Andy oct5), Blitz's half: this screen remounts per game (key cb-<gameNonce>), so the ledger mark taken on
   // mount is "this game". At game over the final scores rank everyone: a rival scoring below me is beaten. READ-ONLY;
   // paid once (gems.payGameResult dedupes by key). A solo / daily run has no rivals and pays nothing here.
+  const hudInline = useMediaQuery(HUD_INLINE_QUERY);
   const gemsSince = useGemsRound();
   const xpSince = useGameXpRound(); // GAME XP (oct21): this screen remounts per game, so the mount mark is "this game"
   const [gemGameKey] = useState(() => `cb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`); // one per mount = one per game
@@ -5317,7 +5323,7 @@ function CategoryBlitzScreen({
       <div className="game-wrap">
         {/* WINS: live running tally for this round (Blitz pays per round). No WPM pill — Category
             Blitz is turn-based, so typing speed there is meaningless (§2). */}
-        <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />
+        {!hudInline && <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />}
         {/* !gameOver: dismiss the round-start countdown the instant the game ends, so it never
             co-renders over the Category Blitz results (see the Word Bomb site above). A watcher never sees it. */}
         {showCountdown && !gameOver && !watchOnly && (
@@ -5359,6 +5365,7 @@ function CategoryBlitzScreen({
               {audioSlot}
             </div>
             <div className="game-header-right">
+              {hudInline && !watchOnly && <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} inline />}
               <div className="game-meta">
                 {isSolo ? (
                   <span className="game-meta-round">SOLO</span>
