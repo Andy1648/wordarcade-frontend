@@ -573,6 +573,19 @@
     width: 1440px;
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   }
+}
+/* dec19: a 1280-1440 laptop takes the same two-up list (five rooms scrolled 70-190px and cut a card at 1366). The box is
+   1200 wide and the list keeps its full 420px on a 625px-tall window too. Shorter windows keep the single column. */
+@media (min-width: 1200px) and (max-width: 1499px) and (min-height: 610px) and (orientation: landscape) {
+  .browser-box {
+    max-width: 1200px;
+    width: 1200px;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: 24px;
+  }
+  .browser-list-area { --browser-list-h: 420px; }
+}
+@media (min-width: 1500px) and (orientation: landscape), (min-width: 1200px) and (max-width: 1499px) and (min-height: 610px) and (orientation: landscape) {
   .browser-group-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -586,6 +599,20 @@
   .browser-group-list .browser-row-main { grid-area: main; }
   .browser-group-list .browser-row-count { grid-area: count; text-align: left; font-size: var(--fs-label); }
   .browser-group-list .browser-row-act { grid-area: act; }
+}
+@media (min-width: 1200px) and (max-width: 1499px) and (min-height: 610px) and (orientation: landscape) {
+  .browser-list { gap: 8px; }
+  .browser-group-list { gap: 10px 14px; }
+  /* a ~360px row: "CATEGORY BLITZ #R0001" keeps one line, and two rooms side by side are the same height */
+  .browser-group-list .browser-row { height: 100%; grid-template-columns: 48px minmax(0, 1fr) 100px; column-gap: 8px; padding: 4px 8px; }
+  .browser-group-head { padding-block: 3px; }
+  .browser-group-list .browser-row-sub { letter-spacing: 0; column-gap: 6px; }
+  /* the join column is ~370px: a 20-character name still reads whole in its field */
+  .browser-wrap .browser-box .browser-name-input { font-size: var(--fs-k24); }
+}
+@media (min-width: 1200px) and (max-width: 1499px) and (min-height: 760px) and (orientation: landscape) {
+  .browser-list-area { --browser-list-h: 480px; }
+  .browser-wrap .browser-box .browser-name-input { min-height: 72px; }
 }
 /* dec19: that box is WIDTH-bound on a monitor, so the list's 420px left a third of a 1920x1080 screen empty while five rooms
    scrolled 14px. The region takes the spare height (still fixed, so a refresh never moves the box). */

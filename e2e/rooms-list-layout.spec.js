@@ -121,10 +121,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, { w
         expect(r[k].r, `${k} inside its row`).toBeLessThanOrEqual(r.row.r + 0.5);
       }
     }
-    // NO INDENTS: within each grid column of rooms (one on 1366, two side by side from 1500 wide — dec12), every
+    // NO INDENTS: within each grid column of rooms (two side by side from 1200 wide — dec19; was 1500), every
     // field starts at one x across the rows
     const lanes = [...new Set(visible.map((r) => Math.round(r.row.l)))];
-    expect(lanes.length, `room lanes (${lanes})`).toBe(vp.width >= 1500 ? 2 : 1);
+    expect(lanes.length, `room lanes (${lanes})`).toBe(vp.width >= 1200 ? 2 : 1);
     for (const lane of lanes) {
       const inLane = visible.filter((r) => Math.round(r.row.l) === lane);
       for (const k of ['name', 'count', 'act']) {
