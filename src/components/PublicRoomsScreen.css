@@ -585,7 +585,7 @@
   }
   .browser-list-area { --browser-list-h: 420px; }
 }
-@media (min-width: 1500px) and (orientation: landscape), (min-width: 1200px) and (max-width: 1499px) and (min-height: 610px) and (orientation: landscape) {
+@media (min-width: 1500px) and (orientation: landscape), (min-width: 1000px) and (max-width: 1499px) and (min-height: 610px) and (orientation: landscape) {
   .browser-group-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -613,6 +613,27 @@
 @media (min-width: 1200px) and (max-width: 1499px) and (min-height: 760px) and (orientation: landscape) {
   .browser-list-area { --browser-list-h: 480px; }
   .browser-wrap .browser-box .browser-name-input { min-height: 72px; }
+}
+/* dec19: a 1000-1199px window (1093x614 = a 1366 laptop at 125%) takes the two-up list as well, in tighter rows: five
+   rooms scrolled 200-300px. The box keeps its 1040px, so the join column gives the list the width. */
+@media (min-width: 1000px) and (max-width: 1199px) and (min-height: 610px) and (orientation: landscape) {
+  .browser-box { grid-template-columns: minmax(0, 3.4fr) minmax(0, 8fr); column-gap: 20px; padding: 16px 18px; }
+  .browser-list-area { --browser-list-h: 420px; }
+  .browser-list { gap: 8px; }
+  .browser-group-list { gap: 10px; }
+  .browser-group-list .browser-row { height: 100%; grid-template-columns: 40px minmax(0, 1fr) 94px; column-gap: 6px; padding: 4px 6px; }
+  .browser-group-head { padding-block: 3px; }
+  .browser-group-list .browser-row-sub { letter-spacing: 0; column-gap: 6px; }
+  .browser-group-list .browser-row-face { width: 40px; height: 40px; box-sizing: border-box; }
+  .browser-group-list .browser-row-host { font-size: var(--fs-k15); } /* a 16-letter name stays one word */
+  .browser-wrap .browser-box .browser-name-input { font-size: var(--fs-k20); padding-inline: 10px; }
+}
+@media (min-width: 1000px) and (max-width: 1079px) and (min-height: 610px) and (orientation: landscape) {
+  .browser-group-list .browser-row-host { font-size: var(--fs-k14); }
+  .browser-wrap .browser-box .browser-name-input { font-size: var(--fs-k18); }
+}
+@media (min-width: 1000px) and (max-width: 1199px) and (min-height: 760px) and (orientation: landscape) {
+  .browser-list-area { --browser-list-h: 480px; }
 }
 /* dec19: that box is WIDTH-bound on a monitor, so the list's 420px left a third of a 1920x1080 screen empty while five rooms
    scrolled 14px. The region takes the spare height (still fixed, so a refresh never moves the box). */
