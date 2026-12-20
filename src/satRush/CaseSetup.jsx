@@ -5,6 +5,7 @@
 // one press. Both rows are radio groups (arrow keys move, Enter starts).
 import { useState, useRef, useEffect } from 'react';
 import PrintPicker from './PrintPicker';
+import FitText from '../components/kit/FitText';
 import useEscBack from '../hooks/useEscBack';
 import { DIFFICULTY_ORDER, LENGTHS, normalizeSpec, difficultiesFor } from './runSpec';
 
@@ -46,7 +47,11 @@ export function LevelLabel({ level }) {
   const rank = level.rank || 0;
   return (
     <>
-      <span className="sr-setup-opt-main">{level.label}</span>
+      {/* dec20: DIFFICILE / MEDIUM / DIFÍCIL are one unbreakable word each; on a phone's three-across row they ran past
+          the card's border. The name keeps its size when it fits and shrinks (transform) when it does not. */}
+      <FitText className="sr-setup-opt-main fit-center" min={0.55}>
+        {level.label}
+      </FitText>
       {rank > 0 && (
         <span className={`fr-pips r${rank}`} aria-hidden="true">
           {[1, 2, 3].map((i) => (
@@ -164,7 +169,12 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
                   options={['timed', 'self']}
                   value={pace}
                   onPick={setPace}
-                  render={(v) => <span className="sr-setup-opt-main">{v === 'self' ? (M ? M.noTimer : 'NO TIMER') : M ? M.timed : 'TIMED'}</span>}
+                  render={(v) => (
+                    // dec20: CON TIEMPO / SINE TEMPORE ran over the border at every size — it shrinks to its half instead
+                    <FitText className="sr-setup-opt-main fit-center" min={0.6}>
+                      {v === 'self' ? (M ? M.noTimer : 'NO TIMER') : M ? M.timed : 'TIMED'}
+                    </FitText>
+                  )}
                 />
               )}
               <Choice
@@ -188,7 +198,10 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
           </div>
           <div className="fr-setup-foot">
             <button type="button" ref={goRef} className="sr-btn fr-go" onClick={start}>
-              {isBrief ? (M ? M.study : 'Study') : U.startLabel || 'Start'}
+              {/* dec20: on a phone the way back keeps its words and START takes the rest — Commencer / Empezar shrink to it */}
+              <FitText className="fit-center" min={0.6}>
+                {isBrief ? (M ? M.study : 'Study') : U.startLabel || 'Start'}
+              </FitText>
             </button>
             {onBack && (
               <button type="button" className="sr-exit-chip" onClick={onBack}>
@@ -196,7 +209,7 @@ export default function CaseSetup({ mode = 'lineup', prefs = null, knownCount = 
               </button>
             )}
             {hasPace && (
-              <button type="button" className="sr-exit-chip" onClick={copyLink} aria-label={M ? undefined : 'Copy a link to this set'}>
+              <button type="button" className="sr-exit-chip fr-copy-link" onClick={copyLink} aria-label={M ? undefined : 'Copy a link to this set'}>
                 {copied ? (M ? M.copied : 'COPIED') : M ? M.copyLink : 'COPY LINK'}
               </button>
             )}
