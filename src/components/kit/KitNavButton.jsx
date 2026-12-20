@@ -120,7 +120,7 @@ export function KitRailButton({ icon, art, label, tone = 'yellow', active = fals
                 {typeof sub === 'object' ? (
                   <>
                     <span className="kb-rval-full">{sub.full}</span>
-                    <span className="kb-rval-short">{sub.short}</span>
+                    <FitText className="kb-rval-short">{sub.short}</FitText>
                     {/* TILE (the 2-column desktop rail, feat/menu-rail-2col): the NUMBER big, its unit small under it */}
                     {sub.big != null && (
                       <span className="kb-rval-tile">

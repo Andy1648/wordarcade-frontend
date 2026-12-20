@@ -41,7 +41,7 @@ for (const [w, h] of [[360, 640], [390, 844], [1366, 768]]) {
           'taw.lb.profile': JSON.stringify({ id: 'me', username: 'MMMMMMMMMMMMMMMMMMMM' }), 'taw.lb.secret': secret, 'taw.econ': '12',
           'taw.s2.xp': JSON.stringify({ lv: 4321, f: 0.42, rc: 87, v: 10 }), 'taw.s2.rebirths': '87', 'taw.s2.wins': '98765432109',
           'taw.s2.gems': JSON.stringify({ v: 1, bal: 9999999, peak: 60, streak: 999, mig: 1 }), 'taw.lb.lastRank': '12345',
-          'taw.s2.welcome': JSON.stringify({ st: 'done' }), 'taw.seen.patch': '2026-12-31',
+          'taw.s2.welcome': JSON.stringify({ st: 'done' }),
         })) localStorage.setItem(k, v);
       }, SECRET);
       await page.goto('/?portal=1&season2=1');

@@ -203,7 +203,7 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
 
   // Scale the lobby to the viewport (see hooks/useFitZoom.js). Above the guard: Rules of Hooks.
   const boxRef = useRef(null);
-  useFitZoom(boxRef, !!room);
+  useFitZoom(boxRef, !!room, { refitOn: room ? room.players.length : 0 });
 
   if (!room) return null;
 

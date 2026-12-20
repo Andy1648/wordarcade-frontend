@@ -21,7 +21,7 @@
 // PERF. The one layout read (getBoundingClientRect) runs on mount, on window resize and when the
 // box's own content changes size (a player joins) — coalesced into one rAF — never per frame or
 // per keystroke. The zoom is a plain style write.
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 const FILL_H = 0.8;
 const FILL_W = 0.9;
@@ -41,12 +41,18 @@ const PHONE_MAX = 600; // matches main.jsx: phones never zoom
 // `observeContent: false` fits on mount + window resize only, never when the box's content changes size: for a screen
 // whose box has a fixed design size and a list that refreshes under it (PublicRoomsScreen), so a row arriving can't
 // re-fit (rescale) the screen.
-export default function useFitZoom(ref, active = true, { observeContent = true } = {}) {
+// `refitOn`: a value whose change re-fits in the SAME frame (RoomScreen's player count). Left to the observer alone the new
+// zoom lands two frames after the new row, and the roster visibly hops (12px at the 5th player, 1366x625).
+export default function useFitZoom(ref, active = true, { observeContent = true, refitOn } = {}) {
+  const fitRef = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el || typeof window === 'undefined') return undefined;
     let z = 1;
     let raf = 0;
+    let fell = 0; // the zoom we last shrank FROM; falling from the same one twice LOCKS it (see NO PING-PONG)
+    let locked = false;
+    let restH = 0; // the box's own height, settled below a locked zoom
 
     const fit = () => {
       raf = 0;
@@ -69,7 +75,23 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
       const grow = Math.max(1, Math.min(MAX, (window.innerWidth * fillW) / natW, (window.innerHeight * fillH) / natH));
       const hard = Math.min((window.innerWidth - EDGE) / natW, (window.innerHeight - EDGE) / natH);
       const next = Math.max(MIN_ZOOM, Math.min(grow, hard));
+      // NO PING-PONG (dec20): a smaller zoom gives a fluid box more design width, its text wraps less and it measures
+      // shorter, so it "fits" at the zoom that just overflowed, grows, wraps, overflows... the 1366x625 lobby flipped
+      // between 1 and 0.971 for as long as it was open. After a second fall from the same zoom it stays below it until
+      // the content itself gets shorter (a player left) or the window changes.
+      if (locked && next > fell - 0.01) {
+        if (!restH) restH = natH;
+        if (natH > restH - 4) return;
+        locked = false;
+        fell = 0;
+      }
       if (Math.abs(next - z) > 0.01) {
+        if (next < z) {
+          locked = Math.abs(z - fell) < 0.01;
+          fell = z;
+          restH = 0;
+          schedule(); // settle (and, locked, take the height) now, before any content change
+        }
         z = next;
         el.style.zoom = next.toFixed(3);
         // the zoom as a CSS var too, so a caption can hold the 13px floor under a shrink (RoomScreenV2.css .room-code-copied)
@@ -78,14 +100,16 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
         el.style.setProperty('--kb-stage', next.toFixed(3));
       }
     };
-    const schedule = () => {
+    function schedule() {
       if (!raf) raf = requestAnimationFrame(fit);
-    };
+    }
+    const onResize = () => { fell = 0; locked = false; schedule(); };
 
     fit();
+    fitRef.current = fit;
     const ro = observeContent && typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     if (ro) ro.observe(el);
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', onResize);
     // not observing content: still re-fit once the web fonts land (they can change the box's design size)
     let live = true;
     if (!ro && typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
@@ -93,9 +117,14 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
     }
     return () => {
       live = false;
+      fitRef.current = null;
       if (ro) ro.disconnect();
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', onResize);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [ref, active, observeContent]);
+
+  useLayoutEffect(() => {
+    if (fitRef.current) fitRef.current();
+  }, [refitOn]);
 }
