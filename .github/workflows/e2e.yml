@@ -33,7 +33,7 @@ jobs:
       matrix:
         # 'perf' = the frame-time measurements (*.perf.spec.js, playwright.config.js project `perf`) on a runner of their
         # own with ONE worker: beside a busy shard worker a 4x-CPU 60fps check measured the neighbour (nov10 flake)
-        # 'fonts' = the Word Bomb layout specs again, in the REAL web fonts (dec20). The shards block Google Fonts, and the
+        # 'fonts' = the layout specs of every mode (Word Bomb, lobby + rooms, Blitz, SAT, CHAIN / FUSE, RACE) again, in the REAL web fonts (dec20). The shards block Google Fonts, and the
         # fallback's lines are shorter than Space Mono's, so overlaps players saw passed here. real-fonts.spec.js fails the
         # job if the fonts did not arrive.
         shard: [1, 2, 3, 4, perf, fonts]
@@ -85,7 +85,14 @@ jobs:
         if: ${{ matrix.shard == 'fonts' }}
         env:
           SHOT_FONTS: '1'
-        run: npx playwright test real-fonts wb-text-overlap wb-phone-seat-names keyboard-type-fit seat-names-fit --project=chromium --workers=2 --retries=2 --reporter=list
+        # ~28 min of test time: 3 workers on the runner's 4 cores keep it near 10. Adding a spec? Check the job's time.
+        run: >-
+          npx playwright test real-fonts
+          wb-text-overlap wb-phone-seat-names keyboard-type-fit seat-names-fit
+          v2-rooms pc-room-host social-screens rooms-list-layout phone-room-fit
+          blitz-answers-fit blitz-mp-layout blitz-break-showcase-fit blitz-pack-picker-fit
+          sat-briefing-fit sat-casefile-short solo-s2-fit solo-long-words race-layout numbers-fit phone-menu-short
+          --project=chromium --workers=3 --retries=2 --reporter=list
 
       - name: Upload blob report
         if: ${{ !cancelled() && matrix.shard != 'fonts' }}

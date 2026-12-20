@@ -35,6 +35,7 @@
   font-size: var(--fs-k14);
   /* under the lobby's fit-zoom (useFitZoom: 0.8 at 1280x551) k14 rendered 11px — the caption holds the 13px floor */
   font-size: max(var(--fs-k14), calc(13.5px / var(--fit-zoom, 1)));
+  line-height: 1; /* Space Mono's own line is 1.48: its box reached up onto the tiles */
   letter-spacing: 0.08em;
   color: #9a8bbf;
 }
@@ -319,4 +320,16 @@
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-players-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-foot { grid-column: 1 / -1; grid-row: 2; align-self: stretch; }
   .room-wrap[data-skin="v2"] .room-box:not(:has(.room-col--setup > :not(.room-waiting--pop))) .room-foot > .room-start-btn { margin-bottom: 0; }
+}
+
+/* dec20, in the real fonts. (1) A 360px phone: five 48px tiles + four 10px gaps are 280px in a ~260px column, so the code's
+   last letter was cut. */
+@media (max-width: 389px) {
+  .room-code-tiles { gap: 6px; }
+  .room-code-tile { width: 44px; }
+}
+/* (2) A short laptop (1280x551): YOU ARE HOST and PLAYERS n/8 share one line, so the fit-zoom shrinks the lobby less. */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 620px) {
+  .room-wrap[data-skin="v2"] .room-col--share:has(> .room-you-host) { flex-flow: row wrap; align-items: baseline; column-gap: 18px; }
+  .room-wrap[data-skin="v2"] .room-col--share:has(> .room-you-host) > :is(.room-code, .room-players-list) { flex: 0 0 100%; }
 }

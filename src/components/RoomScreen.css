@@ -989,6 +989,7 @@ html[data-beat='true'] .room-leave-btn {
   .room-difficulty-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; }
   .room-difficulty-row > .room-difficulty-btn { flex: 1 1 0; padding: 7px 2px; }
   .room-gametype-row { margin-bottom: 10px; }
+  .room-difficulty-readonly { padding: 6px 12px; margin-bottom: 8px; } /* a GUEST's two read-only rows: 8 seated at 360x640 showed one seat */
   .room-main > .room-col > .room-section-label { margin-bottom: 6px; }
   .room-main { padding-top: 6px; }
   .room-main > .room-col > .room-players-label { margin-top: 4px; margin-bottom: 6px; }

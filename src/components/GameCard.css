@@ -1029,6 +1029,8 @@ html[data-beat='true'] .game-card.featured {
   .game-card .game-card-payout-num { font-size: var(--fs-k18); }
   .game-card .game-card-payout-per { white-space: nowrap; }
 }
+/* FUSE's "ALL LETTERS → FRENZY ×5 XP" wraps on a card too narrow for it: in the real Space Mono its end was cut (1280, 1024) */
+.game-card .game-card-payout-per.game-card-perk { white-space: normal; text-wrap: balance; }
 /* the lock plaque breaks as "UNLOCKS AT / LV 50", never "... LV / 50" */
 .game-card-lock-label { text-wrap: balance; }
 @container (min-width: 220px) { .game-card-lock-plaque { max-width: 96%; padding-inline: 10px; } .game-card-lock-label { white-space: nowrap; } }

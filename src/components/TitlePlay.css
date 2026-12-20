@@ -145,6 +145,8 @@
   .tp--phone .pp.tp-play { width: min(100%, 250px); }
   .tp--phone .tp-side { gap: 8px; }
   .tp--phone .tp-pick { gap: 6px; }
+  .tp--phone .tp-pick-k { line-height: 1; } /* dec20: Space Mono's own tall line pushed CREDITS off a 360x640 screen */
+  .tp--phone .tp-stage { min-height: 108px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

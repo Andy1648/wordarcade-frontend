@@ -47,6 +47,9 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
     if (!active || !el || typeof window === 'undefined') return undefined;
     let z = 1;
     let raf = 0;
+    let fell = 0; // the zoom we last shrank FROM; falling from the same one twice LOCKS it (see NO PING-PONG)
+    let locked = false;
+    let restH = 0; // the box's own height, settled below a locked zoom
 
     const fit = () => {
       raf = 0;
@@ -69,7 +72,23 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
       const grow = Math.max(1, Math.min(MAX, (window.innerWidth * fillW) / natW, (window.innerHeight * fillH) / natH));
       const hard = Math.min((window.innerWidth - EDGE) / natW, (window.innerHeight - EDGE) / natH);
       const next = Math.max(MIN_ZOOM, Math.min(grow, hard));
+      // NO PING-PONG (dec20): a smaller zoom gives a fluid box more design width, its text wraps less and it measures
+      // shorter, so it "fits" at the zoom that just overflowed, grows, wraps, overflows... the 1366x625 lobby flipped
+      // between 1 and 0.971 for as long as it was open. After a second fall from the same zoom it stays below it until
+      // the content itself gets shorter (a player left) or the window changes.
+      if (locked && next > fell - 0.01) {
+        if (!restH) restH = natH;
+        if (natH > restH - 4) return;
+        locked = false;
+        fell = 0;
+      }
       if (Math.abs(next - z) > 0.01) {
+        if (next < z) {
+          locked = Math.abs(z - fell) < 0.01;
+          fell = z;
+          restH = 0;
+          schedule(); // settle (and, locked, take the height) now, before any content change
+        }
         z = next;
         el.style.zoom = next.toFixed(3);
         // the zoom as a CSS var too, so a caption can hold the 13px floor under a shrink (RoomScreenV2.css .room-code-copied)
@@ -78,14 +97,15 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
         el.style.setProperty('--kb-stage', next.toFixed(3));
       }
     };
-    const schedule = () => {
+    function schedule() {
       if (!raf) raf = requestAnimationFrame(fit);
-    };
+    }
+    const onResize = () => { fell = 0; locked = false; schedule(); };
 
     fit();
     const ro = observeContent && typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     if (ro) ro.observe(el);
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', onResize);
     // not observing content: still re-fit once the web fonts land (they can change the box's design size)
     let live = true;
     if (!ro && typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
@@ -94,7 +114,7 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
     return () => {
       live = false;
       if (ro) ro.disconnect();
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', onResize);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [ref, active, observeContent]);

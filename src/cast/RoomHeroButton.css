@@ -126,3 +126,13 @@
     max-width: 100%;
   }
 }
+
+/* THE SOLO BOT'S SEAT (dec20, in the real Space Mono): "BOT · MEDIUM" is wider than in the fallback, so the 44px ✕ fell to a third
+   row, and with every seat row the same height that one seat shrank the whole lobby (0.63 at 1280x551, 0.75 at 1280x650,
+   0.84 at 1366x768). On a PC the badge is the 16px face and may break once at its space, so the ✕ always shares its line. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .room-wrap[data-skin="v2"] .room-players-list .room-player-chip:has(> .rh-btn) > .room-bot-badge {
+    flex: 0 1 auto; min-width: 0; max-width: calc(100% - 50px); box-sizing: border-box; font-size: var(--fs-k16); letter-spacing: 0.02em;
+    line-height: 1.2; white-space: normal; overflow-wrap: normal; word-break: keep-all;
+  }
+}

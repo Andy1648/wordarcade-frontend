@@ -303,7 +303,7 @@
     left: 0;
     right: 0;
     top: 0;
-    height: 19px;
+    height: 16px; /* the strip's colour is 16px tall: at 19 the letters stood on its black edge and read as cut */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -334,7 +334,7 @@
   }
   /* the value keeps its unit when it is short ("3 LV", "×12", "FREE"); the long form ("55 ROLLS") would crowd the label */
   .hp-m-rail .kb-rval-full { display: none; }
-  .hp-m-rail .kb-rval-short { display: inline; }
+  .hp-m-rail .kb-rval-short { display: block; max-width: 100%; } /* FitText: ×43.5Nod scales to the tile, it was cut */
   .hp-m-rail .kb-redge { left: -4px; right: -4px; top: -4px; bottom: auto; width: auto; height: 23px; transform: none; border-right: 0; border-bottom: 3px solid #000; }
   .hp-m-rail .kb-rdot { left: auto; right: -6px; top: -8px; width: 18px; height: 18px; }
   .hp-m-rail .kb--rail:disabled { opacity: 0.6; pointer-events: none; }
@@ -395,6 +395,9 @@
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) { --kx-plate: calc(var(--kx-lv-ch, 1) * 11px + 16px); --kx-goalw: calc(var(--kx-goal-ch, 1) * 11px + 14px); }
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) .kx-lv-k { display: none; }
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) :is(.kx-lvplate .kx-lv-n, .kx-goal-n) { font-size: var(--fs-k14); }
+  @media (max-width: 379px) { /* dec20: in real Bungee the two plates met and covered the bar's track */
+    .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) { --kx-plate: calc(var(--kx-lv-ch, 1) * 10px + 10px); --kx-goalw: calc(var(--kx-goal-ch, 1) * 10px + 10px); }
+  }
   .hp-m-xp .hp-rankplate { padding: 4px 8px 5px; gap: 1px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
   .hp-m-xp .hp-profplate { gap: 5px; padding-left: 4px; padding-right: 6px; }
   .hp-m-xp .hp-profplate-face { width: 26px; height: 26px; min-width: 0; min-height: 0; border-width: 2px; }
@@ -504,7 +507,7 @@
   .hp-m-rail { row-gap: 6px; }
   .hp-m-rail .kb--rail { height: 46px; }
   .hp-m-rail .kb-rface { padding-top: 18px; }
-  .hp-m-rail .kb-rlabel { height: 17px; }
+  .hp-m-rail .kb-rlabel { height: 13px; /* centred on the 14px of colour */ }
   .hp-m-rail .kb-redge { height: 21px; }
   .hp-m-rail .kb-rface .kit-icon { width: 22px; height: 22px; }
   .hp-m-solo-btn { padding-top: 4px; padding-bottom: 4px; }

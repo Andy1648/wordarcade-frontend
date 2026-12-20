@@ -990,6 +990,7 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
 .sp2-cell:not(.is-ticket):not(.is-chest) .sp2-card-in > :is(.sp2-art, .sp2-ico, .sp2-big) { margin-right: var(--sp2-stk); }
 /* EVERYTHING's short potion lifts its two-line WHAT into the sticker's row */
 .sp2-card-in[data-stock="extend"] > .sp2-what { padding-right: var(--sp2-stk); }
+.sp2-card.is-deal .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; } /* dec20: in real Bungee OVERDRIVE ran past its box into the sash */
 .sp2-card.is-deal .sp2-left { top: 58px; } /* below the sash, still on the right: the content keeps its room left of it */
 .sp2-card.is-epic .sp2-band { padding-left: 30px; }
 /* OVERDRIVE's deal hour — the one card with the gem AND the sash on its top corners: the gem drops to the bottom-left
