@@ -1771,6 +1771,8 @@ function GameScreen({
   // Set from the ResizeObserver pass that already sizes the ring, so it costs no listener and no
   // layout read in a render or a keystroke path.
   const [tinyBoard, setTinyBoard] = useState(false);
+  // ...and on one too narrow for "WAIT YOUR TURN…" (under ~376px phones: SKIP keeps its hidden slot while you wait)
+  const [shortWait, setShortWait] = useState(false);
   // TRUE when the row between the prompt and the typing box is too short for a ring at all (wbRingSize.js seatPlan 'bare': a
   // landscape phone, an open keyboard, a very short laptop window). Every player count sits on seat plates then.
   const [bareBoard, setBareBoard] = useState(false);
@@ -1856,7 +1858,8 @@ function GameScreen({
         // strip sizes to its own content and there is nothing to match it to.
         const rails =
           getComputedStyle(stage).getPropertyValue('--wb-layout').trim() === 'rails';
-        setTinyBoard(!rails && stage.clientWidth < 300);
+        setTinyBoard(!rails && stage.clientWidth < 316); // 360 phones too: "TYPE A WORD…" is 118px in a 109px field (dec19)
+        setShortWait(!rails && stage.clientWidth < 330);
         setBareBoard(stage.dataset.seats === 'bare' || stage.dataset.seats === 'none'); // 'none': a phone with no room for even the plates
         // The stacked board's used-words strip sits between the field and the ring, and the
         // reaction slot has to clear it (see .wb-react in GameScreen.css). Its height is written
@@ -4112,13 +4115,13 @@ function GameScreen({
                        is left 69px of inner box there; "TYPE A WORD…" is 106px of 16px Space Mono,
                        so the screenshot read "TYPE A WORI" with the D sliced in half. Nothing is
                        lost by the trim — the prompt box directly above says TYPE A WORD CONTAINING
-                       in full, and the aria-label still carries the whole sentence. Only this
-                       branch needs it: in the waiting state there is no SKIP button, and "WAIT
-                       YOUR TURN…" fits the wider field that leaves. */
+                       in full, and the aria-label still carries the whole sentence. The
+                       waiting line has its own short form (shortWait): SKIP's hidden slot
+                       leaves it the same narrow field. */
                     : tinyBoard ? 'WORD…' : 'TYPE A WORD…'
                   : gameOver
                   ? 'GAME OVER'
-                  : 'WAIT YOUR TURN…'
+                  : shortWait && !isCategory ? 'WAIT…' : 'WAIT YOUR TURN…'
               }
               maxLength={32}
               autoComplete="off"
