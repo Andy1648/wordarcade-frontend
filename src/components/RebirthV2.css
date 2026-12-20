@@ -330,6 +330,19 @@
   .rb2-ms-what { font-size: var(--fs-k18); white-space: normal; }
 }
 
+/* dec20: at 360 the row was 361px wide (R87 → R88): its digits touched both edges, and ran past one on Linux. R99 → R100 and up
+   has one more digit a side. */
+@media (max-width: 389px) {
+  .rb2-now-after { gap: 8px; }
+  .rb2-r-now { font-size: var(--fs-k32); }
+  .rb2-r-after { font-size: var(--fs-k44); }
+}
+@media (max-width: 480px) {
+  .rb2-now-after[data-long] { gap: 8px; }
+  .rb2-now-after[data-long] .rb2-r-now { font-size: var(--fs-k28); }
+  .rb2-now-after[data-long] .rb2-r-after { font-size: var(--fs-k38); }
+}
+
 /* ---- REBIRTH ROAD (Andy oct13): JACKPOT rebirths (R5, R10, R15 …) ---------------------------------------------- */
 .rb2-r--after.is-jackpot .rb2-r-after { color: #FFE94A; }
 .rb2-jack-tag {

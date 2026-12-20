@@ -21,7 +21,7 @@
 // PERF. The one layout read (getBoundingClientRect) runs on mount, on window resize and when the
 // box's own content changes size (a player joins) — coalesced into one rAF — never per frame or
 // per keystroke. The zoom is a plain style write.
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 const FILL_H = 0.8;
 const FILL_W = 0.9;
@@ -41,7 +41,10 @@ const PHONE_MAX = 600; // matches main.jsx: phones never zoom
 // `observeContent: false` fits on mount + window resize only, never when the box's content changes size: for a screen
 // whose box has a fixed design size and a list that refreshes under it (PublicRoomsScreen), so a row arriving can't
 // re-fit (rescale) the screen.
-export default function useFitZoom(ref, active = true, { observeContent = true } = {}) {
+// `refitOn`: a value whose change re-fits in the SAME frame (RoomScreen's player count). Left to the observer alone the new
+// zoom lands two frames after the new row, and the roster visibly hops (12px at the 5th player, 1366x625).
+export default function useFitZoom(ref, active = true, { observeContent = true, refitOn } = {}) {
+  const fitRef = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el || typeof window === 'undefined') return undefined;
@@ -103,6 +106,7 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
     const onResize = () => { fell = 0; locked = false; schedule(); };
 
     fit();
+    fitRef.current = fit;
     const ro = observeContent && typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     if (ro) ro.observe(el);
     window.addEventListener('resize', onResize);
@@ -113,9 +117,14 @@ export default function useFitZoom(ref, active = true, { observeContent = true }
     }
     return () => {
       live = false;
+      fitRef.current = null;
       if (ro) ro.disconnect();
       window.removeEventListener('resize', onResize);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [ref, active, observeContent]);
+
+  useLayoutEffect(() => {
+    if (fitRef.current) fitRef.current();
+  }, [refitOn]);
 }

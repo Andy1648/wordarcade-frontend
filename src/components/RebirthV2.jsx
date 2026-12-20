@@ -237,7 +237,7 @@ export default function RebirthV2({ onBack }) {
         </header>
 
         <section className="rb2-left">
-          <div className="rb2-now-after">
+          <div className="rb2-now-after" data-long={rebirths >= 99 ? '1' : undefined}>
             <HexPlate rebirths={rebirths} />
             <div className="rb2-r">
               <span className="rb2-cap">NOW</span>
