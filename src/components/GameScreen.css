@@ -5618,6 +5618,9 @@ html[data-beat='true'] .cb-category-display {
 @media (max-width: 700px) {
   /* phones: the clock already sits on its own row, so the word gets the full width */
   .game-stage--wb .game-combo-box { width: 100%; }
+  /* the prompt keeps one box whatever is typed: its height followed the shrinking word and re-sized the ring on the 8th letter,
+     and its width grew inside the 1deg tilt, so it crept up 2px (keyboard-type-fit, dec20) */
+  .game-stage--wb .game-combo { width: 100%; height: 1em; vertical-align: top; }
   .wbl { --wbl-room: calc(100vw - 64px); }
 }
 @media (max-width: 600px) {
