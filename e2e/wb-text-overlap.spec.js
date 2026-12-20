@@ -237,10 +237,11 @@ for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }, { 
 // another and no name prints over an avatar or the bomb. Watchers get the same board (spectate-views.spec).
 const RN_SHOTS = process.env.SHOTS || ''; // contact sheet: SHOTS=dir
 const RING_NAMES = ['MAXIMILIAN_THE_GREAT', 'caffeinatedowl68', 'CaffeinatedCloud', 'scarletthistle28', 'MAXIMUMOVERDRIVE', 'quintessential', 'BARTHOLOMEW_IX', 'fitzwilliam_d'];
-for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }]) {
-  for (const n of [2, 3, 4]) {
-    test(`WB ring names, ${n} players @ ${vp.width}x${vp.height}: every name >= 13px, nothing overlaps`, async ({ page }) => {
-      await page.setViewportSize(vp);
+for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 390, height: 844 }, { width: 390, height: 844, font: 'Arial' }]) {
+  // ARIAL stands in for a missing webfont (CI 983: the duo's 20-letter name shrank to 12.6px in the fallback)
+  for (const n of vp.font ? [2] : [2, 3, 4]) {
+    test(`WB ring names, ${n} players @ ${vp.width}x${vp.height}${vp.font ? ` (${vp.font})` : ''}: every name >= 13px, nothing overlaps`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
       const mock = await installBackendMock(page);
       await page.addInitScript(() => {
         try { for (const k of ['taw.seenMenu', 'taw.seenMenuSpotlight', 'taw.seenGameSpotlight']) localStorage.setItem(k, '1'); } catch { /* blocked */ }
@@ -255,6 +256,7 @@ for (const vp of [{ width: 1093, height: 614 }, { width: 1280, height: 720 }, { 
       const turn = (id) => mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: id, players, combo: 'str', timerSeconds: 22, maxLives: 3, round: 1, difficultyKey: 'chill', usedWords: [], usedAnswers: [] } });
       turn('p1');
       await page.locator('.wb-ring').waitFor({ state: 'visible', timeout: 15000 });
+      if (vp.font) await page.addStyleTag({ content: `.wb-seat * { font-family: ${vp.font} !important; }` });
       await page.waitForTimeout(4200); // past the 3-2-1
       await page.evaluate(() => document.fonts.ready);
       for (const p of players) {

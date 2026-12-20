@@ -8166,11 +8166,13 @@ html[data-beat='true'] .wb-belly {
     right: auto;
     bottom: auto;
     width: max-content;
-    max-width: calc(100vw - 54px - var(--wb-r) * 2 - 6px);
-    transform: translateX(-50%);
+    max-width: calc((100vw - 54px) / 2 - 4px);
+    /* centred on the fighter; a line too wide for the room outside it slides inward instead of shrinking (CI's fallback font) */
+    transform: translateX(max(-50%, calc(var(--wb-r) + 3px - (100vw - 54px) / 2)));
     text-align: center;
     white-space: nowrap;
   }
+  .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat--side-r :is(.game-player-name-text, .player-status, .player-typing) { transform: translateX(min(-50%, calc((100vw - 54px) / 2 - var(--wb-r) - 3px - 100%))); }
   .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-name-text { top: calc(50% + var(--lbl)); letter-spacing: -0.04em; }
   .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat :is(.player-status, .player-typing) { top: calc(50% + var(--lbl) + 2px + var(--wb-name-h)); }
   .game-stage--wb.wb-duo .wb-ring.wb-ring--pair .wb-seat .game-player-card.current :is(.game-player-name-text, .player-status, .player-typing) { transform-origin: 0 0; }
