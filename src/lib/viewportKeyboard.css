@@ -14,6 +14,8 @@ html[data-kb] .audio-ctrl:not(.audio-ctrl--inline) { display: none; }
 /* WORD BOMB + CATEGORY BLITZ */
 html[data-kb] .game-wrap { min-height: var(--vvh); }
 html[data-kb] .game-stage--wb { height: calc(var(--vvh) - 2 * var(--wrap-pad-y)); max-height: calc(var(--vvh) - 2 * var(--wrap-pad-y)); }
+/* a phone's board halves the gaps between its rows while typing: at 20px a 360x640 had no room for the 6-8 player seat strip in the real fonts (dec20) */
+@media (max-width: 700px) { html[data-kb] .game-stage--wb { row-gap: 8px; } }
 html[data-kb] .game-stage--wb .game-your-turn,
 html[data-kb] .game-stage--wb .game-used-label { display: none; }
 html[data-kb] .game-stage--blitz .cb-reroll-row,
