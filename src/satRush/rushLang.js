@@ -35,6 +35,32 @@ const PRESS = (start, mode, setup, briefing, playing, over, bank) => ({
 // reaches 0). SAT RUSH keeps its three lives.
 export const RUSH_RUN = { lives: Infinity, missReturns: 2 };
 
+// THE RUN'S COINS (dec20, Andy picked "every answer pays, faster pays more"): a right answer pays max on the word's
+// first frame, falling to min at decayMs, × the streak (capped at streakCap). Every shopEvery answers a 4-item shop
+// holds the loop for shopMs (one tap buys and moves on). Coins live ONLY inside the run (rushCoins.js). Solo runs only:
+// TEAM RACE scores on the server, so a class run keeps its own scoring.
+// THE ONE-SECOND LOOP (dec21, Andy's change 2): a solo language run deals 4 choices (the 4 most plausible), a right
+// answer moves on nextMs after the verdict shows on the tapped button (no review card, no CONTINUE, NO TIMER too),
+// and only a miss stops on the review card (missMs timed; NO TIMER waits for CONTINUE). TEAM RACE / class runs keep
+// their own (teacher-paced) loop.
+export const RUSH_LOOP = { choices: 4, nextMs: 400, missMs: 1500 };
+
+export const RUSH_COINS = {
+  max: 100,
+  min: 10,
+  decayMs: 8000,
+  streakCap: 5,
+  holdMs: 1000,
+  shopEvery: 5,
+  shopMs: 2600,
+  items: [
+    { id: 'double', price: 300, words: 3 },
+    { id: 'shield', price: 200 },
+    { id: 'fifty', price: 150 },
+    { id: 'hold', price: 150, words: 3 },
+  ],
+};
+
 export const RUSH_LANGS = {
   fr: {
     id: 'fr',
@@ -55,7 +81,9 @@ export const RUSH_LANGS = {
       results: { out: 'PLUS DE VIES', of: (n) => `sur ${n} appris`, away: 'à revoir', file: 'tes mots', outcomes: { clean: 'ACQUIS', recaptured: '2E ESSAI', shaky: 'AVEC INDICES', escaped: 'RATÉ' }, again: 'Rejouer', changeSetup: 'Changer les réglages', replay: (n) => `Revoir les ${n} mots`, menu: 'Accueil', copy: 'Copier mes résultats', classAgain: 'Retour en classe', classLeave: 'Quitter la classe', goal: { label: 'OBJECTIF', first: (n) => `${n}/${n} du premier coup`, today: (k) => `aujourd'hui ${k}`, up: (l) => `le niveau ${l}`, top: 'un autre thème' }, keep: 'les mots que tu rates souvent', missedN: (n) => `raté ${n}×` },
       review: { weak: 'AVEC INDICES', miss: 'RATÉ' },
       // the play screen's buttons + the overprint on a word that came back (dec20: no English on the board)
-      board: { hint: 'Indice', show: 'Réponse', cont: 'Continuer', back: (n) => `DE RETOUR ×${n} · ×2`, second: 'deuxième essai' },
+      board: { hint: 'Indice', show: 'Réponse', cont: 'Continuer', back: (n) => `DE RETOUR ×${n} · ×2`, second: 'deuxième essai', streak: 'série', words: 'mots', home: 'ACCUEIL' },
+      // the run's coins + shop (dec20): rushCoins.js, RUSH_COINS
+      coins: { label: 'pièces', shop: 'BOUTIQUE', items: { double: '×2', shield: 'BOUCLIER', fifty: '50/50', hold: '+1 s' }, what: { double: '3 mots', shield: '1 erreur', fifty: '−2 choix', hold: '3 mots' }, best: (n) => `record ${n}`, skip: 'Passer' },
     },
     // the class room's own press sheets (ClassRoom.jsx; French = what it always printed)
     classPress: { bye: 'AU REVOIR', newSet: 'NOUVEAU', open: 'OUVERT !', done: 'BRAVO !', go: "C'EST PARTI !", word: (n) => `MOT ${n}`, wait: 'EN ATTENTE', welcome: 'BIENVENUE', teacher: 'LE PROF', join: 'REJOINS', room: 'EN CLASSE' },
@@ -93,7 +121,9 @@ export const RUSH_LANGS = {
       results: { out: 'SIN VIDAS', of: (n) => `de ${n} aprendidas`, away: 'a repasar', file: 'tus palabras', outcomes: { clean: 'BIEN', recaptured: '2º INTENTO', shaky: 'CON PISTAS', escaped: 'FALLO' }, again: 'Otra vez', changeSetup: 'Cambiar ajustes', replay: (n) => `Repasar las ${n}`, menu: 'Inicio', copy: 'Copiar mis resultados', classAgain: 'Volver a la clase', classLeave: 'Salir de la clase', goal: { label: 'META', first: (n) => `${n}/${n} a la primera`, today: (k) => `hoy ${k}`, up: (l) => `el nivel ${l}`, top: 'otro tema' }, keep: 'las que más fallas', missedN: (n) => `fallada ${n}×` },
       review: { weak: 'CON PISTAS', miss: 'FALLO' },
       // the play screen's buttons + the overprint on a word that came back (dec20: no English on the board)
-      board: { hint: 'Pista', show: 'Respuesta', cont: 'Seguir', back: (n) => `DE VUELTA ×${n} · ×2`, second: 'otra vez' },
+      board: { hint: 'Pista', show: 'Respuesta', cont: 'Seguir', back: (n) => `DE VUELTA ×${n} · ×2`, second: 'otra vez', streak: 'racha', words: 'palabras', home: 'INICIO' },
+      // the run's coins + shop (dec20): rushCoins.js, RUSH_COINS
+      coins: { label: 'monedas', shop: 'TIENDA', items: { double: '×2', shield: 'ESCUDO', fifty: '50/50', hold: '+1 s' }, what: { double: '3 palabras', shield: '1 fallo', fifty: '−2 opciones', hold: '3 palabras' }, best: (n) => `récord ${n}`, skip: 'Saltar' },
     },
     classPress: { bye: 'ADIÓS', newSet: 'NUEVO', open: '¡ABIERTO!', done: '¡HECHO!', go: '¡VAMOS!', word: (n) => `PALABRA ${n}`, wait: 'EN ESPERA', welcome: '¡HOLA!', teacher: 'EL PROFE', join: 'ÚNETE', room: 'EN CLASE' },
     slug: 'spanish-rush',
@@ -133,7 +163,9 @@ export const RUSH_LANGS = {
       results: { out: 'NIENTE VITE', of: (n) => `su ${n} imparate`, away: 'da ripassare', file: 'le tue parole', outcomes: { clean: 'GIUSTO', recaptured: '2° TENTATIVO', shaky: 'CON AIUTI', escaped: 'SBAGLIATO' }, again: 'Ancora', changeSetup: 'Cambia impostazioni', replay: (n) => `Ripassa le ${n}`, menu: 'Inizio', copy: 'Copia i risultati', classAgain: 'Torna in classe', classLeave: 'Esci dalla classe', goal: { label: 'OBIETTIVO', first: (n) => `${n}/${n} al primo colpo`, today: (k) => `oggi ${k}`, up: (l) => `il livello ${l}`, top: 'un altro tema' }, keep: 'le parole che sbagli spesso', missedN: (n) => `sbagliata ${n}×` },
       review: { weak: 'CON AIUTI', miss: 'SBAGLIATO' },
       // the play screen's buttons + the overprint on a word that came back (dec20: no English on the board)
-      board: { hint: 'Aiuto', show: 'Risposta', cont: 'Avanti', back: (n) => `DI NUOVO ×${n} · ×2`, second: 'di nuovo' },
+      board: { hint: 'Aiuto', show: 'Risposta', cont: 'Avanti', back: (n) => `DI NUOVO ×${n} · ×2`, second: 'di nuovo', streak: 'serie', words: 'parole', home: 'INIZIO' },
+      // the run's coins + shop (dec20): rushCoins.js, RUSH_COINS
+      coins: { label: 'monete', shop: 'NEGOZIO', items: { double: '×2', shield: 'SCUDO', fifty: '50/50', hold: '+1 s' }, what: { double: '3 parole', shield: '1 errore', fifty: '−2 scelte', hold: '3 parole' }, best: (n) => `record ${n}`, skip: 'Salta' },
     },
     classPress: { bye: 'ARRIVEDERCI', newSet: 'NUOVO', open: 'APERTO!', done: 'BRAVI!', go: 'ANDIAMO!', word: (n) => `PAROLA ${n}`, wait: 'IN ATTESA', welcome: 'CIAO!', teacher: 'IL PROF', join: 'ENTRA', room: 'IN CLASSE' },
     slug: 'italian-rush',
@@ -173,7 +205,9 @@ export const RUSH_LANGS = {
       results: { out: 'NŪLLAE VĪTAE', of: (n) => `ex ${n} didicistī`, away: 'repetenda', file: 'tua verba', outcomes: { clean: 'RĒCTĒ', recaptured: 'ITERUM', shaky: 'CUM AUXILIŌ', escaped: 'ERRĀTUM' }, again: 'Iterum', changeSetup: 'Mūtā optiōnēs', replay: (n) => `${n} repete`, menu: 'Domum', copy: 'Exscrībe ēventum', classAgain: 'Redī in scholam', classLeave: 'Exī ē scholā', goal: { label: 'MĒTA', first: (n) => `${n}/${n} prīmō cōnātū`, today: (k) => `hodiē ${k}`, up: (l) => `gradus ${l}`, top: 'alia māteria' }, keep: 'verba quae saepe errās', missedN: (n) => `errātum ${n}×` },
       review: { weak: 'CUM AUXILIŌ', miss: 'ERRĀTUM' },
       // the play screen's buttons + the overprint on a word that came back (dec20: no English on the board)
-      board: { hint: 'Auxilium', show: 'Respōnsum', cont: 'Perge', back: (n) => `ITERUM ×${n} · ×2`, second: 'iterum' },
+      board: { hint: 'Auxilium', show: 'Respōnsum', cont: 'Perge', back: (n) => `ITERUM ×${n} · ×2`, second: 'iterum', streak: 'seriēs', words: 'verba', home: 'DOMUM' },
+      // the run's coins + shop (dec20): rushCoins.js, RUSH_COINS
+      coins: { label: 'nummī', shop: 'TABERNA', items: { double: '×2', shield: 'SCŪTUM', fifty: '50/50', hold: '+1 s' }, what: { double: '3 verba', shield: '1 error', fifty: '−2 optiōnēs', hold: '3 verba' }, best: (n) => `optimum ${n}`, skip: 'Praeterī' },
     },
     classPress: { bye: 'VALĒTE', newSet: 'NOVUM', open: 'APERTUM!', done: 'OPTIMĒ!', go: 'INCIPE!', word: (n) => `VERBUM ${n}`, wait: 'EXSPECTĀ', welcome: 'SALVĒ!', teacher: 'MAGISTER', join: 'INTRĀ', room: 'IN SCHOLĀ' },
     slug: 'latin-rush',
@@ -214,7 +248,9 @@ export const RUSH_LANGS = {
       results: { out: '没命了', of: (n) => `/ ${n} 学会`, away: '要复习', file: '你的词', outcomes: { clean: '答对', recaptured: '第二次', shaky: '有提示', escaped: '答错' }, again: '再练一次', changeSetup: '更改设置', replay: (n) => `复习这${n}个`, menu: '首页', copy: '复制成绩', classAgain: '回到教室', classLeave: '离开教室', goal: { label: '目标', first: (n) => `${n}/${n} 一次答对`, today: (k) => `今天 ${k}`, up: (l) => `下一级：${l}`, top: '换一个主题' }, keep: '你常错的词', missedN: (n) => `错了${n}次` },
       review: { weak: '有提示', miss: '答错' },
       // the play screen's buttons + the overprint on a word that came back (dec20: no English on the board)
-      board: { hint: '提示', show: '看答案', cont: '继续', back: (n) => `再来 ×${n} · ×2`, second: '再来一次' },
+      board: { hint: '提示', show: '看答案', cont: '继续', back: (n) => `再来 ×${n} · ×2`, second: '再来一次', streak: '连胜', words: '词', home: '首页' },
+      // the run's coins + shop (dec20): rushCoins.js, RUSH_COINS
+      coins: { label: '金币', shop: '商店', items: { double: '×2', shield: '护盾', fifty: '50/50', hold: '+1 秒' }, what: { double: '3个词', shield: '错1次', fifty: '少2个', hold: '3个词' }, best: (n) => `纪录 ${n}`, skip: '跳过' },
     },
     classPress: { bye: '再见', newSet: '新一组', open: '开课了！', done: '太棒了！', go: '开始！', word: (n) => `第${n}个词`, wait: '请稍等', welcome: '欢迎！', teacher: '老师', join: '加入', room: '教室' },
     slug: 'chinese-rush',

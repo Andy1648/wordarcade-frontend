@@ -30,7 +30,7 @@ import EnglishLine from './EnglishLine';
 // briefing), the definition, and ONE cousin from the root if there is one. Held
 // for the between-word pause, or dismissed early by any key (handled in the hook).
 function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
-  const { word, pos, gender, falseFriend, context, contextEn, gloss, cousin, kind } = data;
+  const { word, pos, gender, falseFriend, context, contextEn, gloss, cousin, kind, example } = data;
   const [before, after] = context.split(/_+/);
   const review = (ui && ui.review) || {};
   const tag = review[kind] || (kind === 'miss' ? 'IT WAS' : kind === 'got' ? 'CAPTURED' : 'BARELY — REMEMBER IT');
@@ -54,13 +54,21 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
   if (review.lean) {
     const shown = speak ? withArticle(word, pos, gender) : word;
     return (
-      <div className={`sr-reencode lean ${kind}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
+      <div className={`sr-reencode lean ${kind}${example ? ' loop' : ''}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
         <div className="sr-reencode-tag">{tag}</div>
         <div className="sr-reencode-word" style={{ '--len': shown.length }}>
           <span className="sr-reencode-text" lang={rushLang().htmlLang}>{shown}</span>
           {speak && <SayButton word={word} hint />}
         </div>
         <p className="sr-reencode-def">{gloss}</p>
+        {/* THE ONE-SECOND LOOP (dec21): only a MISS stops on this card now, so it carries the example too */}
+        {example && context && (
+          <p className="sr-reencode-sentence">
+            “{before}
+            <mark className="sr-brief-fill">{word}</mark>
+            {after}”
+          </p>
+        )}
         {selfPaced && (
           <button type="button" ref={contRef} className="sr-btn sr-continue" onClick={onContinue}>
             {P.cont || 'Continue'} <span className="sr-kbd" aria-hidden="true">⏎</span>
@@ -116,6 +124,9 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
   // chip's edge): the grid says so. 360-400px stacks only the choices over 12 letters (WIDE) one to a row and keeps
   // the rest two to a row — stacking all eight squeezed the meaning off the page (dec20, CONSECUENCIA at 360x640)
   const long = lineup.some((s) => s.word.length > 11);
+  // CROWD (dec21): when most choices are WIDE (CALENTAMIENTO, DEFORESTACIÓN, ANALFABETISMO …) one to a row is six to eight
+  // rows and the meaning is gone; they stay two to a row and the type steps down (13px floor) instead
+  const crowd = lineup.filter((s) => s.word.length > 12).length > 2;
   return (
     <div className={`sr-lineup${onPick ? ' pickable' : ''}`}>
       <div className="sr-lineup-head">
@@ -124,7 +135,7 @@ function SuspectLineup({ suspects, ui, onPick, picked, keyed, disabled }) {
           {standing} {(L.standing || 'standing').toUpperCase()}
         </span>
       </div>
-      <ul className={`sr-lineup-grid${long ? ' long' : ''}${lineup.some((s) => s.word.length > 8) ? ' typed' : ''}`} data-count={count} style={{ '--cols': cols }}>
+      <ul className={`sr-lineup-grid${long ? ' long' : ''}${lineup.some((s) => s.word.length > 8) ? ' typed' : ''}${crowd ? ' crowd' : ''}`} data-count={count} style={{ '--cols': cols }}>
         {lineup.map((s, i) => {
           const mine = picked && picked.word === s.word ? (picked.ok ? ' picked ok' : ' picked bad') : '';
           return (

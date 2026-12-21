@@ -156,8 +156,8 @@ for (const [w, h] of SIZES) {
         const b = [...document.querySelectorAll('.sr-suspect-btn')].find((x) => (x.getAttribute('aria-label') || '').replace(/^\d+: /, '') === word);
         if (b) b.click();
       }, row && row.word);
-      await expect(page.locator('.sr-reencode')).toBeVisible();
-      await page.locator('.sr-reencode .sr-continue').click();
+      // THE ONE-SECOND LOOP (dec21): a right answer moves straight on (no card)
+      await expect(page.locator('.sr-suspect.picked')).toHaveCount(0, { timeout: 5000 });
     }
     await expect(page.locator('.sr-respage')).toBeVisible();
     // no Clipboard API, the old copy refused

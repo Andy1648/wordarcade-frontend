@@ -46,10 +46,17 @@ test('French Rush: self-paced — no clock, accent-free typing, a review card th
   expect(row, `a Families word with the meaning "${gloss}"`).toBeTruthy();
   await page.keyboard.type(fold(row.word));
 
-  // the review card holds until the student continues
+  // THE ONE-SECOND LOOP (dec21): a right answer moves straight on — no card, no CONTINUE
   const card = page.locator('.sr-reencode');
+  await expect(page.locator('.sr-continue')).toHaveCount(0);
+  await expect(page.locator('.sr-field--gloss.in .sr-gloss')).not.toHaveText(gloss, { timeout: 3000 });
+  await expect(card).toHaveCount(0);
+  // only a MISS stops on the review card, and it holds until the student continues
+  const missed = (await page.locator('.sr-gloss').innerText()).trim();
+  const missedRow = WORDS.find((r) => r.gloss === missed);
+  await page.locator('.sr-actions .sr-act.ghost').click();
   await expect(card).toBeVisible();
-  await expect(card).toContainText(row.word);
+  await expect(card).toContainText(missedRow.word);
   await page.waitForTimeout(2500);
   await expect(card).toBeVisible();
   await page.locator('.sr-continue').click();

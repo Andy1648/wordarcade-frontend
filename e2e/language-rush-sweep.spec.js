@@ -121,10 +121,11 @@ for (const L of LANGS) {
           const b = [...document.querySelectorAll('.sr-suspect-btn')].find((x) => (x.getAttribute('aria-label') || '').replace(/^\d+: /, '') === word);
           if (b) b.click();
         }, row.word);
-        await expect(page.locator('.sr-reencode')).toBeVisible();
+        // THE ONE-SECOND LOOP (dec21): a right answer shows its verdict on the tapped button and moves straight on
+        await expect(page.locator('.sr-suspect.picked.ok')).toHaveCount(1);
         if (shotPlay) await check('7-answer');
         shotPlay = false;
-        await page.locator('.sr-reencode .sr-continue').click();
+        await expect(page.locator('.sr-suspect.picked')).toHaveCount(0, { timeout: 5000 });
       }
       await expect(page.locator('.sr-respage')).toBeVisible();
       await expect(page.locator('.fr-newbest')).toBeVisible(); // 5 right beat the record of 3

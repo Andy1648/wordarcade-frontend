@@ -197,7 +197,8 @@ function candidatesAt(answer, pool, altSet, tol) {
 // rushes ask for 8 (packs.js lineupSize). Only the full rungs use it — a pool too thin for `size` falls back
 // to the honest 6 / 4 / 2 ladder below, exactly as before.
 export function generateSuspects({ answer, pool = [], rng = Math.random, size = 6, plausible = false } = {}) {
-  const full = Math.max(6, Math.floor(size) || 6);
+  // dec21 (THE ONE-SECOND LOOP): a language run asks for 4 — the 4 most plausible; SAT keeps 6
+  const full = Math.max(2, Math.floor(size) || 6);
   const altSet = new Set((answer.alts || []).map((a) => String(a).toLowerCase()));
   const aFirst = answer.word[0];
 
@@ -220,13 +221,13 @@ export function generateSuspects({ answer, pool = [], rng = Math.random, size = 
     candidates = exactLen; // rung 1 — same length, any POS (POS is preferred in the pick)
     count = full;
     fallbackTier = 1;
-  } else if (exactLen.length >= 5) {
+  } else if (full > 6 && exactLen.length >= 5) {
     candidates = exactLen; // rung 1b — too thin for a bigger `size`: the standard six
     count = 6;
     fallbackTier = 1;
   } else if (exactLen.length >= 1) {
     candidates = exactLen; // rung 2 — same length, HONEST reduced count (4, then 2)
-    count = exactLen.length >= 3 ? 4 : 2;
+    count = Math.min(full, exactLen.length >= 3 ? 4 : 2);
     fallbackTier = 2;
   } else {
     // rung 3 — no same-length candidate exists at ALL: widen the letter count as an
@@ -246,7 +247,7 @@ export function generateSuspects({ answer, pool = [], rng = Math.random, size = 
       );
       if (candidates.length === 0) candidates = pool.filter((d) => d.word !== answer.word);
     }
-    count = candidates.length >= 5 ? 6 : candidates.length >= 3 ? 4 : 2;
+    count = Math.min(full, candidates.length >= 5 ? 6 : candidates.length >= 3 ? 4 : 2);
   }
   const reducedCount = count < full;
   const distractorsNeeded = count - 1;

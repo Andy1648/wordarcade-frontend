@@ -844,15 +844,15 @@ export function createSatRushEngine({
     };
   }
 
-  /** A miss (grace expired): lose a life, break the streak, requeue as a revenant. */
-  function miss() {
+  /** A miss (grace expired): lose a life, break the streak (unless keepStreak: a LANGUAGE RUSH shield), requeue as a revenant. */
+  function miss({ keepStreak = false } = {}) {
     const cw = state.current;
     if (!cw || cw.resolved) return null;
     cw.resolved = true;
 
     state.lives -= 1;
     state.missed += 1;
-    state.currentStreak = 0;
+    if (!keepStreak) state.currentStreak = 0;
     state.runLog.push({ ok: false, revenant: cw.isRevenant, deepCut: cw.isDeepCut });
     caseEntry(cw.row).misses += 1;
 

@@ -158,7 +158,9 @@ async function audit(page, where, scope, { phone }) {
         const texts = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
         const fs = parseFloat(cs.fontSize);
         if (texts.length && fs < 11) out.push(`${fs}px text: ${name(el)} "${el.textContent.trim().slice(0, 30)}"`);
-        if (texts.length && phone && el.closest(MAIN) && fs < 16) out.push(`${fs}px main text on a phone: ${name(el)}`);
+        // a CROWD of wide choices sits two to a row with the type stepped down to a 13px floor (dec21): the meaning must show
+        const floor = el.closest('.sr-lineup-grid.crowd') ? 13 : 16;
+        if (texts.length && phone && el.closest(MAIN) && fs < floor) out.push(`${fs}px main text on a phone: ${name(el)}`);
         if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.push(`ellipsized: ${name(el)}`);
         // a box that cuts what it holds (an overflow box narrower / shorter than its content)
         if (texts.length && cs.display !== 'inline' && el.scrollWidth > el.clientWidth + 1) {
