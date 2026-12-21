@@ -47,7 +47,7 @@ for (const L of LANGS) {
 
       await expect(page.locator('.sr-field--gloss.in')).toBeVisible();
       await noClip(page, 'play: meaning');
-      await page.getByRole('button', { name: /Hint/ }).click();
+      await page.locator('.sr-actions .sr-act:not(.ghost)').click();
       await expect(page.locator('.sr-field--sentence.in')).toBeVisible();
       await noClip(page, 'play: example');
 
@@ -62,7 +62,7 @@ for (const L of LANGS) {
       await expect(card).toContainText(L.id === 'zh' ? row.word : row.display);
       await page.waitForTimeout(450); // let the card's landing print settle
       await noClip(page, 'answer card');
-      await page.getByRole('button', { name: /Continue/ }).click();
+      await page.locator('.sr-continue').click();
       await expect(card).toHaveCount(0);
       expect(errors).toEqual([]);
     });

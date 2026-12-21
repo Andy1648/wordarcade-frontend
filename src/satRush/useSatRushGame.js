@@ -4,7 +4,7 @@
 // the engine, every slot/alt decision from input.js. Timing constants that ARE
 // rules (deep-cut interval scale, grace length) are read from engine.config; the
 // only thing this hook decides is the base stage interval (dev-tunable).
-import { RUSH_LANGS } from './rushLang';
+import { RUSH_LANGS, RUSH_RUN, LANGUAGE_PACK_IDS } from './rushLang';
 import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 import { useReducer, useRef, useEffect, useCallback } from 'react';
 import { createSatRushEngine, DEFAULT_CONFIG, effectiveStageIntervalMs, lineupWindowMs } from './engine';
@@ -819,9 +819,12 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       config: {
         requeueShaky: finite, // the dropout schedule: shaky clears come back too
         meaningFirst: !!packRef.current.meaningFirst, // FRENCH RUSH leads with the English meaning
-        // self-paced: nobody "dies" — a run ends when its words are done; a word that gets away twice
-        // stops coming back (it is listed in the results, with its meaning, to study)
-        ...(paceRef.current === 'self' ? { lives: 999, maxMissReturns: 2 } : {}),
+        // a LANGUAGE RUSH has no lives at all (rushLang RUSH_RUN, dec20): a run ends when its words are done; a word
+        // that gets away too often stops coming back (listed in the results, with its meaning, to study). SAT RUSH:
+        // self-paced = nobody "dies" either; timed keeps its lives.
+        ...(LANGUAGE_PACK_IDS.has(packRef.current.id)
+          ? { lives: RUSH_RUN.lives, maxMissReturns: RUSH_RUN.missReturns }
+          : paceRef.current === 'self' ? { lives: 999, maxMissReturns: 2 } : {}),
         playRoot: packRef.current.playRoot !== false, // FRENCH RUSH keeps word families for the review
         ...(finite ? { revenantOffset: Math.min(revGap, FINITE_RETURN_GAP) } : {}),
         mode, // 'briefing' (spell-along net) | 'lineup' (suspect lineup, no spell-along)

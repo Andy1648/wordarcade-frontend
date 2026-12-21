@@ -1025,3 +1025,66 @@
 }
 .fr-app .sr-setup-row.duo .sr-setup-opt > .fit-box { align-self: stretch; }
 .fr-app .fr-setup-foot .fr-go > .fit-box { width: 100%; }
+/* THE NEXT GOAL (dec20): one line under the result — a tag in the language's ink + what to go for next. Static (the
+   page's entrance already moves); wraps rather than shrinking below the phone's 16px floor. */
+.fr-app .sr-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 2px auto 0;
+  max-width: 100%;
+  font-size: var(--fs-fr4);
+  line-height: 1.25;
+  text-align: center;
+}
+.fr-app .sr-goal-tag {
+  padding: 1px 8px 0;
+  background: var(--lang, var(--ink));
+  color: var(--lang-on, #f0ead9);
+  letter-spacing: 0.06em;
+}
+.fr-app .sr-goal-text {
+  white-space: nowrap;
+}
+/* THE RESULT COUNT (dec20): the number and its label sit side by side for 1-2 digits in every language. The
+   number never shrinks or wraps (the label wraps instead), and the off-register dot plate is dropped here: at
+   results size it read as a seal stuck between the digits ("1(dots)0"). */
+.fr-app .sr-hero-row {
+  max-width: 100%;
+}
+.fr-app .sr-capt-value {
+  flex: none;
+  white-space: nowrap;
+}
+.fr-app .sr-capt-value.sr-print::before {
+  content: none;
+}
+.fr-app .sr-capt-side {
+  min-width: 0;
+}
+/* a phone: the label (one long word: APRENDIDAS, DIDICISTĪ) steps down so it fits beside the count */
+@media (max-width: 420px) {
+  .fr-app .sr-respage .sr-capt-label {
+    font-size: var(--fs-fr4);
+  }
+}
+/* above a phone the count + label scale with the card itself (the results column is narrow at 1366: APRENDIDAS ran out) */
+.fr-app .sr-respage .sr-hero {
+  container-type: inline-size;
+}
+@media (min-width: 421px) {
+  .fr-app .sr-respage .sr-capt-value {
+    font-size: min(var(--fs-hero), 20cqi);
+  }
+  .fr-app .sr-respage .sr-capt-label {
+    font-size: max(16px, min(var(--fs-panel), 5.2cqi));
+  }
+}
+/* CHINESE buttons: Dela Gothic One carries only SOME hanzi, so a label mixed its heavy glyphs with a thin fallback
+   (再练一次 read small and broken). A heavy CJK face comes first for the whole label; Latin and digits stay in it. */
+.fr-app[data-lang='zh'] :is(.sr-btn, .sr-exit-chip, .sr-act) {
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', var(--font-head, sans-serif);
+  font-weight: 900;
+}

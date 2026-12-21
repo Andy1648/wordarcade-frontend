@@ -37,7 +37,7 @@ test('French Rush: self-paced — no clock, accent-free typing, a review card th
   await page.waitForTimeout(3000);
   await expect(page.locator('.sr-field--sentence.in')).toHaveCount(0);
   // HINT shows the next clue
-  await page.getByRole('button', { name: /Hint/ }).click();
+  await page.locator('.sr-actions .sr-act:not(.ghost)').click();
   await expect(page.locator('.sr-field--sentence.in')).toBeVisible();
 
   const gloss = (await page.locator('.sr-gloss').innerText()).trim();
@@ -52,7 +52,7 @@ test('French Rush: self-paced — no clock, accent-free typing, a review card th
   await expect(card).toContainText(row.word);
   await page.waitForTimeout(2500);
   await expect(card).toBeVisible();
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.locator('.sr-continue').click();
   await expect(card).toHaveCount(0);
   await expect(page.locator('.sr-hud')).toContainText(/\/20/); // 20 words is the default (nov21)
 
