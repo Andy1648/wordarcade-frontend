@@ -13,7 +13,7 @@ import { noClip } from './support/noClip.js';
 
 const LANGS = [
   { id: 'fr', name: 'french', dir: 'frenchRush' },
-  { id: 'es', name: 'spanish', dir: 'spanishRush', extra: ['consecuencia', 'involucrarse'] },
+  { id: 'es', name: 'spanish', dir: 'spanishRush', extra: ['consecuencia', 'involucrarse', 'calentamiento'] },
   { id: 'it', name: 'italian', dir: 'italianRush' },
   { id: 'la', name: 'latin', dir: 'latinRush' },
   { id: 'zh', name: 'chinese', dir: 'chineseRush' },
