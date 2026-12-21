@@ -209,6 +209,17 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
   const unsettled = caseFile.filter((c) => c.outcome !== 'clean').length;
   // captured = distinct words caught this run (a finite run counts words, not attempts)
   const capturedWords = caseFile.filter((c) => c.outcome !== 'escaped').length;
+  // THE NEXT GOAL (LANGUAGE RUSH, dec20): one clear thing to go for next — every word first try; once that's done, the
+  // next level up (or another theme at the top level).
+  const goal = (() => {
+    if (!RU || !RU.goal || !finite) return null;
+    const clean = caseFile.filter((c) => c.outcome === 'clean').length;
+    if (clean < results.runTotal) return [RU.goal.first(results.runTotal), RU.goal.today(clean)];
+    const order = ['easy', 'standard', 'hard'];
+    const at = order.indexOf((results.spec || {}).difficulty);
+    const levels = (ui && ui.menu && ui.menu.levels) || {};
+    return [at >= 0 && at < order.length - 1 && levels[order[at + 1]] ? RU.goal.up(levels[order[at + 1]]) : RU.goal.top];
+  })();
 
 
   return (
@@ -232,14 +243,24 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
                 {finite ? (RU && RU.of ? RU.of(results.runTotal) : `of ${results.runTotal} ${RU ? RU.captured : 'captured'}`) : 'captured'}
               </span>
               <span className="sr-capt-away">
+                {/* a LANGUAGE RUSH counts what the REVIEW button replays (every word that wasn't first try), so the two
+                    numbers always agree; SAT counts the words that got away */}
                 {finite
-                  ? `${fmt(caseFile.length - capturedWords)} ${RU ? RU.away : 'got away'}`
+                  ? RU ? `${fmt(unsettled)} ${RU.away}` : `${fmt(caseFile.length - capturedWords)} got away`
                   : `${fmt(results.missed || 0)} got away`}
-                {finite && results.runTotal > caseFile.length ? ` · ${fmt(results.runTotal - caseFile.length)} never reached` : ''}
+                {!RU && finite && results.runTotal > caseFile.length ? ` · ${fmt(results.runTotal - caseFile.length)} never reached` : ''}
               </span>
             </div>
           </div>
         </div>
+
+        {goal && (
+          <div className="sr-goal" data-testid="sr-goal">
+            <b className="sr-goal-tag">{RU.goal.label}</b>
+            {/* each part stays whole ("oggi 7" never splits); the parts wrap as units */}
+            {goal.map((g, i) => <span key={i} className="sr-goal-text">{i ? `· ${g}` : g}</span>)}
+          </div>
+        )}
 
         {/* WINS EARNED — the same second number every mode's run-over card has. */}
         {economy && <div className="sr-winsline" aria-label={`${fmt(finalAnte)} wins earned`}>
@@ -394,12 +415,12 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             the lexicon SRS. Only shown once the player has genuinely-sticky misses. */}
         {Array.isArray(results.keepMissing) && results.keepMissing.length > 0 && (
           <div className={`sr-panel sr-keepmissing${revealed ? ' in' : ''}`} data-dupe={results.keepMissing.every((m) => caseFile.some((c) => c.word === m.w && c.outcome !== 'clean')) ? '' : undefined}>
-            <span className="sr-panel-label">words you keep missing</span>
+            <span className="sr-panel-label">{(RU && RU.keep) || 'words you keep missing'}</span>
             <ul className="sr-missing-list">
               {results.keepMissing.map((m) => (
                 <li key={m.w} className="sr-missing-row">
                   <b className="sr-missing-word">{m.w}</b>
-                  <span className="sr-missing-tally">missed {m.missed}×</span>
+                  <span className="sr-missing-tally">{RU && RU.missedN ? RU.missedN(m.missed) : `missed ${m.missed}×`}</span>
                 </li>
               ))}
             </ul>

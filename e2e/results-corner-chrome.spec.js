@@ -166,7 +166,7 @@ for (const [slug, w, h] of RUSH_CASES) {
       await page.waitForTimeout(400);
       const more = page.locator('.sr-reencode .sr-continue');
       if (await more.isVisible()) { await more.click(); continue; }
-      const give = page.getByRole('button', { name: 'Show answer' });
+      const give = page.locator('.sr-actions .sr-act.ghost');
       if (await give.isVisible()) await give.click();
     }
     await expect(page.locator('.sr-respage')).toBeVisible();

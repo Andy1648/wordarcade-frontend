@@ -44,6 +44,7 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
     }
   }, [speak, word]);
   const contRef = useRef(null);
+  const P = (ui && ui.menu && ui.menu.board) || {}; // a LANGUAGE RUSH's own words (SAT: English)
   useEffect(() => {
     if (selfPaced && contRef.current) contRef.current.focus({ preventScroll: true });
   }, [selfPaced]);
@@ -62,7 +63,7 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
         <p className="sr-reencode-def">{gloss}</p>
         {selfPaced && (
           <button type="button" ref={contRef} className="sr-btn sr-continue" onClick={onContinue}>
-            Continue <span className="sr-kbd" aria-hidden="true">⏎</span>
+            {P.cont || 'Continue'} <span className="sr-kbd" aria-hidden="true">⏎</span>
           </button>
         )}
       </div>
@@ -92,7 +93,7 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
       )}
       {selfPaced ? (
         <button type="button" ref={contRef} className="sr-btn sr-continue" onClick={onContinue}>
-          Continue <span className="sr-kbd" aria-hidden="true">⏎</span>
+          {P.cont || 'Continue'} <span className="sr-kbd" aria-hidden="true">⏎</span>
         </button>
       ) : (
         <div className="sr-reencode-hint" aria-hidden="true">{tap ? 'tap to skip' : 'press any key'}</div>
@@ -256,6 +257,7 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rar
       : null;
   // the poster's words come from the pack (WANTED / RECHERCHÉ); SAT is the default
   const UI = (view.pack && view.pack.ui) || { wanted: 'WANTED', mostWanted: 'MOST WANTED' };
+  const P = (UI.menu && UI.menu.board) || {}; // a LANGUAGE RUSH's own words (SAT: English)
 
   // Reveals to render as fields (meta is the case id; firstLetter lives in slots).
   const rows = view.reveals.filter((r) => ['sentence', 'gloss', 'root'].includes(r.type));
@@ -359,14 +361,14 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rar
           {view.lastWord && UI.wanted ? (
             <span className="sr-case-return">last word</span>
           ) : (
-            view.isReturn && <span className="sr-case-return">second look</span>
+            view.isReturn && <span className="sr-case-return">{P.second || 'second look'}</span>
           )}
         </div>
         {/* Revenant = an ESCAPED overprint: a double-ruled stamp across the masthead at a slight
             tilt, held for the whole word. */}
         {revenant && (
           <div className="sr-escaped" aria-label={`escaped ${missCount} times — reward doubled`}>
-            ESCAPED ×{missCount} — REWARD ×2
+            {P.back ? P.back(missCount) : `ESCAPED ×${missCount} — REWARD ×2`}
           </div>
         )}
       </div>
@@ -408,10 +410,10 @@ export default function WordCard({ view, onHint, onSkip, onContinue, onPick, rar
       {onHint && (
         <div className="sr-actions">
           <button type="button" className="sr-act" onClick={onHint} disabled={view.pending !== 'idle'}>
-            Hint <span className="sr-kbd" aria-hidden="true">⏎</span>
+            {P.hint || 'Hint'} <span className="sr-kbd" aria-hidden="true">⏎</span>
           </button>
           <button type="button" className="sr-act ghost" onClick={onSkip} disabled={view.pending !== 'idle'}>
-            Show answer <span className="sr-kbd" aria-hidden="true">esc</span>
+            {P.show || 'Show answer'} <span className="sr-kbd" aria-hidden="true">esc</span>
           </button>
         </div>
       )}

@@ -264,7 +264,7 @@ for (const [w, h] of SIZES) {
         await setUp(page, re(M.quiz), level, row.category, 10);
         await expect(page.locator('.sr-gloss')).toHaveText(row.gloss);
         // every clue on the card: the meaning, then HINT prints the French example
-        const hint = page.getByRole('button', { name: /^Hint/ });
+        const hint = page.locator('.sr-actions .sr-act:not(.ghost)');
         for (let i = 0; i < 3 && (await hint.isEnabled()); i++) {
           if (await page.locator('.sr-field--sentence.in').count()) break;
           await hint.click();
@@ -273,7 +273,7 @@ for (const [w, h] of SIZES) {
         const bad = await audit(page, 'play', '.sr-stage', { phone });
         await shot(page, `play-${label}`, w, h);
 
-        await page.getByRole('button', { name: /^Show answer/ }).click();
+        await page.locator('.sr-actions .sr-act.ghost').click();
         const card = page.locator('.sr-reencode');
         await expect(card).toBeVisible();
         await expect(card.locator('.sr-reencode-word')).toContainText(row.word);

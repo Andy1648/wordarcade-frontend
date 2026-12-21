@@ -373,7 +373,7 @@ export default function FrenchRushGame({ lang = 'fr' }) {
           banner={
             inClassRun && classState.race ? (
               <TeamRace race={classState.race} mine={classState.team} variant="strip" final={!!classState.done} />
-            ) : newBest && newBest.isNew ? (
+            ) : newBest && newBest.isNew && view.results && view.results.complete ? (
               <div className="fr-newbest" role="status">
                 {(L.race || {}).newBest}
               </div>
