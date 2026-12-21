@@ -85,3 +85,31 @@ for (const [w, h] of [[1280, 720], [1366, 768], [1280, 551], [1920, 1080], [390,
     expect(r.hit, 'YOUR pill never reaches the LEADERBOARD title').toBe(false);
   });
 }
+
+// dec20 live sweep 2: on a 390 phone a fixed 34px ▲▼ column sat empty on every still row and a comma'd level ("1,935")
+// ran out of its column into REBIRTHS ("R941,695"), while the name column broke CYBERPSYCHO in half. An 11-letter name now
+// stays on ONE line at 390, and the R and LV numbers never touch.
+for (const [w, h] of [[390, 844], [360, 640]]) {
+  test(`phone rows: names get the room, R and LV never touch at ${w}x${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await installBackendMock(page);
+    await page.addInitScript(() => { window.__TAW_NO_ACHIEVEMENT_GRANT = true; localStorage.setItem('taw.seenMenu', '1'); localStorage.setItem('taw.seenMenuSpotlight', '1'); });
+    const names = ['TOM_PEARL', 'ETHAN3411', 'YAOGUANGZAI', 'CYBERPSYCHO', 'MADXONOFPS', 'JAYDENKIRK', 'BELAC82', 'TOASTER'];
+    const rows = names.map((u, i) => row(`r${i}`, u, { level: 1935 - i * 60, rebirths: 108 - i * 3 }));
+    await mockBoard(page, [], { caps: true, shared: { rows, secrets: new Map(), saves: new Map() }, econ: true, boardEcon: true, weekly: true, season2: true });
+    await page.goto('/?portal=1&season2=1');
+    await navControl(page, 'leaderboard').click();
+    await page.locator('.lb2-row').nth(4).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(800);
+    const m = await page.evaluate(() => [...document.querySelectorAll('.lb2-row')].map((r) => {
+      const n = r.querySelector('.lb2-name'); const rr = r.querySelector('.lb2-r').getBoundingClientRect();
+      const lv = r.querySelector('.lb2-lv'); const range = document.createRange(); range.selectNodeContents(lv); const t = range.getBoundingClientRect();
+      return { name: n.textContent.replace(/\u200b/g, ''), lines: Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).fontSize)), gap: Math.round(t.left - rr.right) };
+    }));
+    for (const x of m) {
+      expect(x.gap, `${x.name}: the level's digits clear REBIRTHS`).toBeGreaterThanOrEqual(2);
+      if (w >= 390 && x.name.length <= 11) expect(x.lines, `${x.name}: one line at ${w}`).toBeLessThanOrEqual(1);
+    }
+  });
+}
