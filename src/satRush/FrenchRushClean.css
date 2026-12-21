@@ -29,6 +29,10 @@
   --fs-fr13: clamp(13px, calc(var(--fr-k) * 0.7), 22px);
   --fs-fr14: clamp(16px, calc(var(--fr-k) * 1.1), 34px);
   --fs-fr15: clamp(28px, calc(var(--fr-k) * 2.6), 96px);
+  /* THE ONE-SECOND LOOP miss card (word / meaning / example): the 1.5 s learning moment reads BIG */
+  --fs-fr16: clamp(40px, calc(var(--fr-k) * 3.4), 112px);
+  --fs-fr17: clamp(24px, calc(var(--fr-k) * 1.5), 46px);
+  --fs-fr18: clamp(20px, calc(var(--fr-k) * 1.2), 36px);
 }
 /* a phone is tall and narrow: its controls scale off the height it has */
 @media (max-width: 520px) {
@@ -658,6 +662,26 @@
   letter-spacing: 0.04em;
   line-height: 1.3;
   opacity: 1;
+}
+/* THE ONE-SECOND LOOP (dec21): a miss is the only card, so it fills the card — a bigger word, meaning and example
+   (the longest word with its article still fits: the same per-letter ceiling, only a higher cap) */
+.fr-app .sr-reencode.lean.loop {
+  gap: clamp(16px, 3.6vh, 40px);
+}
+.fr-app .sr-reencode.lean.loop .sr-reencode-tag {
+  font-size: var(--fs-fr12);
+}
+.fr-app .sr-reencode.lean.loop .sr-reencode-word {
+  font-size: max(22px, min(var(--fs-fr16), calc(100cqw / (var(--len, 8) * 0.8))));
+}
+.fr-app .sr-reencode.lean.loop .sr-reencode-def {
+  max-width: 24ch;
+  font-size: var(--fs-fr17);
+}
+.fr-app .sr-reencode.lean.loop .sr-reencode-sentence {
+  max-width: 28ch;
+  font-size: var(--fs-fr18);
+  line-height: 1.4;
 }
 .fr-app .sr-reencode.lean .sr-continue {
   margin-top: clamp(2px, 1vh, 12px);

@@ -54,7 +54,7 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
   if (review.lean) {
     const shown = speak ? withArticle(word, pos, gender) : word;
     return (
-      <div className={`sr-reencode lean ${kind}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
+      <div className={`sr-reencode lean ${kind}${example ? ' loop' : ''}`} role="status" onClick={tap && !selfPaced && onContinue ? () => onContinue() : undefined}>
         <div className="sr-reencode-tag">{tag}</div>
         <div className="sr-reencode-word" style={{ '--len': shown.length }}>
           <span className="sr-reencode-text" lang={rushLang().htmlLang}>{shown}</span>

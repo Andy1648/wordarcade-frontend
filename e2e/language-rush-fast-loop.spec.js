@@ -97,6 +97,11 @@ for (const L of LANGS) {
     await expect(card.locator('.sr-reencode-word')).toBeVisible();
     await expect(card.locator('.sr-reencode-def'), `${L.id}: the miss card has the meaning`).toBeVisible();
     await expect(card.locator('.sr-reencode-sentence'), `${L.id}: and the example`).toBeVisible();
+    // the 1.5 s learning moment reads BIG on a phone: word ≥ 22, meaning ≥ 24, example ≥ 20 (real fonts)
+    const px = (sel) => card.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(await px('.sr-reencode-word'), `${L.id}: miss word size`).toBeGreaterThanOrEqual(22);
+    expect(await px('.sr-reencode-def'), `${L.id}: miss meaning size`).toBeGreaterThanOrEqual(24);
+    expect(await px('.sr-reencode-sentence'), `${L.id}: miss example size`).toBeGreaterThanOrEqual(20);
     await page.waitForTimeout(300);
     await t.shot('4-miss');
     await noClip(page, `${L.id} miss card 360`, { soft: true });
