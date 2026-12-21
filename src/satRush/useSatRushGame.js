@@ -4,7 +4,7 @@
 // the engine, every slot/alt decision from input.js. Timing constants that ARE
 // rules (deep-cut interval scale, grace length) are read from engine.config; the
 // only thing this hook decides is the base stage interval (dev-tunable).
-import { RUSH_LANGS, RUSH_RUN, RUSH_COINS, LANGUAGE_PACK_IDS } from './rushLang';
+import { RUSH_LANGS, RUSH_RUN, RUSH_COINS, RUSH_LOOP, LANGUAGE_PACK_IDS } from './rushLang';
 import * as coins from './rushCoins';
 import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 import { useReducer, useRef, useEffect, useCallback } from 'react';
@@ -221,6 +221,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   const shopRef = useRef(null);
   const hiddenRef = useRef(new Set());
   const coinsOn = () => LANGUAGE_PACK_IDS.has(packRef.current.id) && !classRef.current;
+  // THE ONE-SECOND LOOP (rushLang RUSH_LOOP): every solo language run; class runs keep the teacher's pace
+  const fastOn = () => LANGUAGE_PACK_IDS.has(packRef.current.id) && !classRef.current;
   const openShopIfDue = useCallback(() => {
     const eng = engineRef.current;
     if (!coinsOn() || !walletRef.current || !eng) return false;
@@ -377,7 +379,9 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       // A clear that leaned on the spell-along (more than the free first letter)
       // didn't really land — give it the same re-encode beat a miss gets, so the
       // word gets a proper second look instead of vanishing.
-      if (revealed >= HEAVY_REVEAL_MIN && cw) {
+      if (fastOn()) {
+        // THE ONE-SECOND LOOP: a right answer never stops on a card — the verdict is on the tapped button
+      } else if (revealed >= HEAVY_REVEAL_MIN && cw) {
         reEncodeRef.current = buildReEncode(cw, 'weak');
       } else if (selfPaced() && cw) {
         // self-paced: every word ends on its review card (meaning, example, translation, 🔊)
@@ -418,6 +422,12 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       clearTimeout(pauseTimer.current);
       if (classRef.current) classRef.current.onSettle(hintsRef.current ? 'hinted' : 'clean', hintsRef.current);
       const shop = openShopIfDue();
+      if (fastOn()) {
+        // the next word NEXT_MS after the verdict; an open shop holds it (timed: its beat, NO TIMER: a buy or a skip)
+        if (shop && selfPaced()) return;
+        pauseTimer.current = setTimeout(serveNext, shop ? RUSH_COINS.shopMs : RUSH_LOOP.nextMs);
+        return;
+      }
       if (selfPaced()) return; // waits for CONTINUE (button / Enter / Space)
       const pause = reEncodeRef.current ? HEAVY_CLEAR_PAUSE_MS : CLEAR_PAUSE_MS;
       pauseTimer.current = setTimeout(serveNext, shop ? Math.max(pause, RUSH_COINS.shopMs) : pause);
@@ -451,7 +461,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     trackSR('word_missed', { missCount: r.missCount, wasBriefed });
     if (r.gameOver) trackRunEnd();
     // The miss now TEACHES: the sentence filled in + definition + one cousin.
-    if (cw) reEncodeRef.current = buildReEncode(cw, 'miss');
+    // THE ONE-SECOND LOOP: the miss card is the only card, so it carries the example (class runs keep theirs lean)
+    if (cw) reEncodeRef.current = { ...buildReEncode(cw, 'miss'), example: fastOn() };
     pendingRef.current = 'miss';
     settledAtRef.current = Date.now();
     // The miss stamp = the fugitive got away (drives the page-tear too, via
@@ -474,7 +485,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       } else {
         serveNext();
       }
-    }, r.gameOver ? FINAL_MISS_PAUSE_MS : shop ? Math.max(MISS_PAUSE_MS, RUSH_COINS.shopMs) : MISS_PAUSE_MS);
+    }, r.gameOver ? FINAL_MISS_PAUSE_MS : (() => { const base = fastOn() ? RUSH_LOOP.missMs : MISS_PAUSE_MS; return shop ? Math.max(base, RUSH_COINS.shopMs) : base; })());
   }, [serveNext, trackRunEnd, persistLexicon, trackSR, openShopIfDue]);
 
   // ---- the stage clock: advance reveals, then run the grace window ----
@@ -911,6 +922,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         ...(packRef.current.lineupSize ? { lineupSize: packRef.current.lineupSize } : {}),
         ...(packRef.current.briefingChoices ? { briefingChoices: packRef.current.briefingChoices } : {}),
         ...(packRef.current.plausibleDistractors ? { plausibleDistractors: true } : {}),
+        // THE ONE-SECOND LOOP: 4 choices, the 4 most plausible (buildChoices / generateSuspects rank them)
+        ...(fastOn() ? { lineupSize: RUSH_LOOP.choices, briefingChoices: RUSH_LOOP.choices } : {}),
         ...(extra || {}),
       },
     });

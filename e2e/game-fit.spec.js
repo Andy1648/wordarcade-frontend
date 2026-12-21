@@ -153,13 +153,22 @@ for (const [w, h] of RUSH_SIZES) {
         }
         const text = (await gloss.innerText()).trim();
         const row = WORDS.find((r) => r.gloss === text);
-        await page.evaluate((word) => {
-          const b = [...document.querySelectorAll('.sr-suspect-btn')].find((x) => (x.getAttribute('aria-label') || '').replace(/^\d+: /, '') === word);
+        // THE ONE-SECOND LOOP (dec21): only a miss stops on the card — the first word is missed on purpose (its card
+        // is the fullest: meaning + example), every other one is right and moves straight on
+        await page.evaluate(([word, miss]) => {
+          const b = [...document.querySelectorAll('.sr-suspect-btn:not(:disabled)')].find((x) => ((x.getAttribute('aria-label') || '').replace(/^\d+: /, '') === word) !== miss);
           if (b) b.click();
-        }, row.word);
-        await page.locator('.sr-reencode').waitFor();
-        if (i === 0) await snap(page, `${L.id}-${sz}-answer`, 'body', RUSH_SKIP);
-        await page.locator('.sr-reencode .sr-continue').click();
+        }, [row.word, i === 0]);
+        if (i === 0) {
+          await page.locator('.sr-reencode').waitFor();
+          await snap(page, `${L.id}-${sz}-answer`, 'body', RUSH_SKIP);
+          await page.locator('.sr-reencode .sr-continue').click();
+        } else {
+          // the coin shop (every 5 answers) waits for a buy or a skip in NO TIMER
+          const skip = page.getByTestId('fr-shop-skip');
+          await skip.waitFor({ timeout: 1200 }).then(() => skip.click()).catch(() => {});
+          await expect(page.locator('.sr-suspect.picked')).toHaveCount(0, { timeout: 5000 });
+        }
       }
       await page.locator('.sr-respage').waitFor();
       await snap(page, `${L.id}-${sz}-results`, 'body', RUSH_SKIP);

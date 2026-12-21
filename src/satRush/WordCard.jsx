@@ -30,7 +30,7 @@ import EnglishLine from './EnglishLine';
 // briefing), the definition, and ONE cousin from the root if there is one. Held
 // for the between-word pause, or dismissed early by any key (handled in the hook).
 function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
-  const { word, pos, gender, falseFriend, context, contextEn, gloss, cousin, kind } = data;
+  const { word, pos, gender, falseFriend, context, contextEn, gloss, cousin, kind, example } = data;
   const [before, after] = context.split(/_+/);
   const review = (ui && ui.review) || {};
   const tag = review[kind] || (kind === 'miss' ? 'IT WAS' : kind === 'got' ? 'CAPTURED' : 'BARELY — REMEMBER IT');
@@ -61,6 +61,14 @@ function ReEncode({ data, ui, speak, selfPaced, onContinue, tap }) {
           {speak && <SayButton word={word} hint />}
         </div>
         <p className="sr-reencode-def">{gloss}</p>
+        {/* THE ONE-SECOND LOOP (dec21): only a MISS stops on this card now, so it carries the example too */}
+        {example && context && (
+          <p className="sr-reencode-sentence">
+            “{before}
+            <mark className="sr-brief-fill">{word}</mark>
+            {after}”
+          </p>
+        )}
         {selfPaced && (
           <button type="button" ref={contRef} className="sr-btn sr-continue" onClick={onContinue}>
             {P.cont || 'Continue'} <span className="sr-kbd" aria-hidden="true">⏎</span>

@@ -75,12 +75,13 @@ for (const L of LANGS) {
         await noClip(page, `${where} after a hint`, { soft: true });
 
         await page.evaluate((word) => {
-          const b = [...document.querySelectorAll('.sr-suspect-btn:not(:disabled)')].find((x) => (x.getAttribute('aria-label') || '').replace(/^\d+: /, '') === word);
+          // THE ONE-SECOND LOOP (dec21): only a MISS stops on the card (meaning + example) — tap a wrong choice
+          const b = [...document.querySelectorAll('.sr-suspect-btn:not(:disabled)')].find((x) => (x.getAttribute('aria-label') || '').replace(/^\d+: /, '') !== word);
           b.click();
         }, row.word);
         await expect(page.locator('.sr-reencode')).toBeVisible();
         await page.waitForTimeout(900);
-        await noClip(page, `${where} answer card`, { soft: true });
+        await noClip(page, `${where} miss card`, { soft: true });
         await ctx.close();
       });
     }

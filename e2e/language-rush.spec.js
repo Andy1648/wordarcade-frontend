@@ -56,10 +56,15 @@ for (const L of LANGS) {
       expect(row, `a word with the meaning "${gloss}"`).toBeTruthy();
       await page.locator('.sr-body').click({ position: { x: 4, y: 4 } }).catch(() => {});
       await page.keyboard.type(fold(row.word));
-
+      // THE ONE-SECOND LOOP (dec21): a right answer moves straight on; only a miss stops on the card
+      await expect(page.locator('.sr-reencode')).toHaveCount(0);
+      await expect(page.locator('.sr-field--gloss.in .sr-gloss')).not.toHaveText(gloss, { timeout: 3000 });
+      const gloss2 = (await page.locator('.sr-gloss').innerText()).trim();
+      const row2 = WORDS.find((r) => r.gloss === gloss2);
+      await page.locator('.sr-actions .sr-act.ghost').click();
       const card = page.locator('.sr-reencode');
       await expect(card).toBeVisible();
-      await expect(card).toContainText(L.id === 'zh' ? row.word : row.display);
+      await expect(card).toContainText(L.id === 'zh' ? row2.word : row2.display);
       await page.waitForTimeout(450); // let the card's landing print settle
       await noClip(page, 'answer card');
       await page.locator('.sr-continue').click();

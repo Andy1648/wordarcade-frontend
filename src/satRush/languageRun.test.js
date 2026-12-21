@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSatRushEngine } from './engine.js';
-import { RUSH_RUN, RUSH_LANGS, RUSH_LANG_ORDER } from './rushLang.js';
+import { RUSH_RUN, RUSH_LOOP, RUSH_LANGS, RUSH_LANG_ORDER } from './rushLang.js';
+import { generateSuspects } from './suspects.js';
 import { saveIfBest } from './bestLane.js';
 
 const IDENTITY_RNG = () => 0.9999999;
@@ -69,5 +70,26 @@ test('every language says the results in its own words (no English leak, one "to
     const B = RUSH_LANGS[id].menu.board;
     assert.ok(B && B.hint && B.show && B.cont && B.second && B.streak && B.words && B.home && B.back(2).includes('2'), `${id} board words`);
     assert.notEqual(RUSH_LANGS[id].englishToggle, 'in English', `${id} toggle is in the language`);
+  }
+});
+
+test('THE ONE-SECOND LOOP: 4 choices in QUIZ and STUDY FIRST, the answer always among them', () => {
+  assert.equal(RUSH_LOOP.choices, 4);
+  assert.ok(RUSH_LOOP.nextMs <= 500 && RUSH_LOOP.missMs >= 1000);
+  const pool = Array.from({ length: 30 }, (_, i) => ({ ...row('abcd'.replace(/./g, (c, j) => String.fromCharCode(97 + ((i * 7 + j * 3) % 26)))), pos: 'n' }));
+  const answer = { ...row('mnop'), pos: 'n' };
+  for (let k = 0; k < 20; k += 1) {
+    const s = generateSuspects({ answer, pool, size: RUSH_LOOP.choices, plausible: true, rng: Math.random });
+    assert.equal(s.lineup.length, 4);
+    assert.equal(s.lineup.filter((x) => x.isAnswer).length, 1);
+    assert.equal(s.lineup.filter((x) => x.eliminatedAtStage == null).length, 2, 'the answer and one survivor stand to the end');
+  }
+  // SAT keeps its six
+  assert.equal(generateSuspects({ answer, pool }).lineup.length, 6);
+  for (const mode of ['lineup', 'briefing']) {
+    const e = createSatRushEngine({ words: [...pool, answer], queue: [answer], config: { mode, choices: true, lineupSize: 4, briefingChoices: 4, plausibleDistractors: true } });
+    const w = e.nextWord();
+    const n = w.choices ? w.choices.choices.length : w.suspects.lineup.length;
+    assert.equal(n, 4, mode);
   }
 });

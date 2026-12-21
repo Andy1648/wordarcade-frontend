@@ -39,6 +39,12 @@ export const RUSH_RUN = { lives: Infinity, missReturns: 2 };
 // first frame, falling to min at decayMs, × the streak (capped at streakCap). Every shopEvery answers a 4-item shop
 // holds the loop for shopMs (one tap buys and moves on). Coins live ONLY inside the run (rushCoins.js). Solo runs only:
 // TEAM RACE scores on the server, so a class run keeps its own scoring.
+// THE ONE-SECOND LOOP (dec21, Andy's change 2): a solo language run deals 4 choices (the 4 most plausible), a right
+// answer moves on nextMs after the verdict shows on the tapped button (no review card, no CONTINUE, NO TIMER too),
+// and only a miss stops on the review card (missMs timed; NO TIMER waits for CONTINUE). TEAM RACE / class runs keep
+// their own (teacher-paced) loop.
+export const RUSH_LOOP = { choices: 4, nextMs: 400, missMs: 1500 };
+
 export const RUSH_COINS = {
   max: 100,
   min: 10,
