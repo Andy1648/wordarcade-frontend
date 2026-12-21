@@ -1046,5 +1046,5 @@
   letter-spacing: 0.06em;
 }
 .fr-app .sr-goal-text {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }

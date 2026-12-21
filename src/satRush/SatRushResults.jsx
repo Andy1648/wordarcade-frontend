@@ -214,11 +214,11 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
   const goal = (() => {
     if (!RU || !RU.goal || !finite) return null;
     const clean = caseFile.filter((c) => c.outcome === 'clean').length;
-    if (clean < results.runTotal) return `${RU.goal.first(results.runTotal)} · ${RU.goal.today(clean)}`;
+    if (clean < results.runTotal) return [RU.goal.first(results.runTotal), RU.goal.today(clean)];
     const order = ['easy', 'standard', 'hard'];
     const at = order.indexOf((results.spec || {}).difficulty);
     const levels = (ui && ui.menu && ui.menu.levels) || {};
-    return at >= 0 && at < order.length - 1 && levels[order[at + 1]] ? RU.goal.up(levels[order[at + 1]]) : RU.goal.top;
+    return [at >= 0 && at < order.length - 1 && levels[order[at + 1]] ? RU.goal.up(levels[order[at + 1]]) : RU.goal.top];
   })();
 
 
@@ -257,7 +257,8 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
         {goal && (
           <div className="sr-goal" data-testid="sr-goal">
             <b className="sr-goal-tag">{RU.goal.label}</b>
-            <span className="sr-goal-text">{goal}</span>
+            {/* each part stays whole ("oggi 7" never splits); the parts wrap as units */}
+            {goal.map((g, i) => <span key={i} className="sr-goal-text">{i ? `· ${g}` : g}</span>)}
           </div>
         )}
 
