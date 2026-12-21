@@ -32,6 +32,8 @@ import { setShakeTarget } from './juice';
 import Hud from './Hud';
 import WordCard from './WordCard';
 import SatRushResults from './SatRushResults';
+import { CoinPop, RushShop } from './RushCoinsUi';
+import { saveCoinBest } from './rushCoins';
 import Briefing from './BriefingScreen';
 import ModeSelect from './ModeSelect';
 import CaseSetup from './CaseSetup';
@@ -226,6 +228,8 @@ export default function FrenchRushGame({ lang = 'fr' }) {
   // (once per finished run: the results object is rebuilt on every render, so the run is marked saved until the
   // page leaves the results)
   const [newBest, setNewBest] = useState(null);
+  const [coinBest, setCoinBest] = useState(null);
+  const CW = (L.menu && L.menu.coins) || null; // the coin + shop words in the language
   const savedRef = useRef(false);
   useEffect(() => {
     if (view.phase !== 'over') {
@@ -237,6 +241,8 @@ export default function FrenchRushGame({ lang = 'fr' }) {
     const r = view.results;
     const total = r.runTotal || 0;
     setNewBest(total ? saveIfBest(L.id, (r.spec && r.spec.mode) || view.mode, total, r.runLog) : null);
+    // THE RUN'S COINS: the run's total against its best (a local record; nothing leaves the run)
+    setCoinBest(total && r.coins != null ? { coins: r.coins, ...saveCoinBest(L.id, (r.spec && r.spec.mode) || view.mode, total, r.coins) } : null);
   }, [view.phase, view.results, inClassRun, L.id, view.mode]);
 
   // THE PRESS (oct26): every solo screen change pulls a fresh sheet off the press, titled in French with its
@@ -280,7 +286,7 @@ export default function FrenchRushGame({ lang = 'fr' }) {
 
   return (
     <div
-      className={`sr-app fr-app${inClassRun ? ' fr-class-on' : ''}`}
+      className={`sr-app fr-app${inClassRun ? ' fr-class-on' : ''}${view.coins ? ' fr-coins-on' : ''}`}
       ref={appRef}
       data-lang={L.id}
       style={L.accent ? { '--lang': L.accent.ink, '--lang-on': L.accent.on } : undefined}
@@ -292,15 +298,19 @@ export default function FrenchRushGame({ lang = 'fr' }) {
         {view.hasWord && view.phase === 'playing' && (!classOpen || inClassRun) && (
           <>
             <Hud
-              score={view.score}
+              score={view.coins ? view.coins.coins : view.score}
+              scoreLabel={view.coins && CW ? CW.label : undefined}
+              scoreKey={view.coins && view.coinPop ? view.coinPop.id : undefined}
+              scoreMult={!!view.coins}
               streak={view.streak}
               wordNumber={view.wordNumber}
               settled={view.settled}
               caseSize={view.runTotal}
               lives={view.lives}
               maxLives={view.maxLives}
-              exitLabel="HOME"
-              caseLabel="words"
+              exitLabel={(L.menu.board || {}).home || 'HOME'}
+              caseLabel={(L.menu.board || {}).words || 'words'}
+              streakLabel={(L.menu.board || {}).streak || 'streak'}
               onExit={inClassRun ? leaveClassRun : home}
             />
             <RunProgress settled={view.settled} total={view.runTotal} stamp={view.stamp} />
@@ -308,6 +318,8 @@ export default function FrenchRushGame({ lang = 'fr' }) {
             {!inClassRun && bestNow != null && <BestLane right={view.cleared} best={bestNow} total={view.runTotal} aheadKey={aheadRef.current.n} />}
             <div className="sr-body">
               <WordCard view={view} onHint={game.hint} onSkip={game.skip} onContinue={game.continueRun} onPick={game.pickChoice} />
+              {view.coins && CW && <CoinPop pop={view.coinPop} words={CW} />}
+              {view.coins && CW && <RushShop shop={view.shop} coins={view.coins.coins} words={CW} onBuy={game.buyItem} onSkip={() => game.continueRun()} skipLabel={(L.menu.board || {}).cont} />}
               {inClassRun && (classState.offline || classState.hostAway || view.pending !== 'idle') && (
                 <div className={`fr-class-line${classState.offline || classState.hostAway ? ' alert' : ''}`} role="status">
                   {classState.offline ? 'reconnecting…' : classState.hostAway ? 'teacher reconnecting…' : 'waiting for the teacher…'}
@@ -370,6 +382,15 @@ export default function FrenchRushGame({ lang = 'fr' }) {
         <SatRushResults
           results={view.results}
           economy={false}
+          coinLine={
+            !inClassRun && coinBest && CW ? (
+              <div className="sr-coinsline" data-testid="sr-coinsline">
+                <b>{formatNum(coinBest.coins)}</b> {CW.label}
+                {/* one line: a new best is the word RECORD in the coin chip (the page's NEW RECORD stamp is the learned record) */}
+                {coinBest.isNew ? <em className="sr-coins-new">{CW.best('').trim()}</em> : coinBest.best ? <span> · {CW.best(formatNum(coinBest.best))}</span> : null}
+              </div>
+            ) : null
+          }
           banner={
             inClassRun && classState.race ? (
               <TeamRace race={classState.race} mine={classState.team} variant="strip" final={!!classState.done} />

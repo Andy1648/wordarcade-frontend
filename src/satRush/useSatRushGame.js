@@ -4,7 +4,8 @@
 // the engine, every slot/alt decision from input.js. Timing constants that ARE
 // rules (deep-cut interval scale, grace length) are read from engine.config; the
 // only thing this hook decides is the base stage interval (dev-tunable).
-import { RUSH_LANGS, RUSH_RUN, LANGUAGE_PACK_IDS } from './rushLang';
+import { RUSH_LANGS, RUSH_RUN, RUSH_COINS, LANGUAGE_PACK_IDS } from './rushLang';
+import * as coins from './rushCoins';
 import { noteAcceptedWord } from '../unlisted/acceptedWords.js';
 import { useReducer, useRef, useEffect, useCallback } from 'react';
 import { createSatRushEngine, DEFAULT_CONFIG, effectiveStageIntervalMs, lineupWindowMs } from './engine';
@@ -211,11 +212,41 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   }, [persistLexicon, trackSR]);
 
   // ---- engine/input orchestration (no rules here) ----
+  // THE RUN'S COINS (dec20): a solo LANGUAGE RUSH run's wallet, the pay clock, the last pay and the shop. A class run
+  // (TEAM RACE scores on the server) and SAT RUSH have none.
+  const walletRef = useRef(null);
+  const wordAtRef = useRef(0);
+  const coinPopRef = useRef(null);
+  const coinSeq = useRef(0);
+  const shopRef = useRef(null);
+  const hiddenRef = useRef(new Set());
+  const coinsOn = () => LANGUAGE_PACK_IDS.has(packRef.current.id) && !classRef.current;
+  const openShopIfDue = useCallback(() => {
+    const eng = engineRef.current;
+    if (!coinsOn() || !walletRef.current || !eng) return false;
+    const st = eng.getState();
+    const over = st.gameOver || st.complete || st.runRemaining === 0;
+    if (!coins.shopDue(walletRef.current, RUSH_COINS, over)) return false;
+    walletRef.current = coins.markShop(walletRef.current);
+    shopRef.current = { at: walletRef.current.answers };
+    force();
+    return true;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- refs only (coinsOn reads refs)
+
   const beginWord = useCallback(() => {
     const eng = engineRef.current;
     const cur = eng.nextWord();
     clearTimeout(pauseTimer.current);
     leavingRef.current = false;
+    // THE RUN'S COINS: the pay clock starts on the word's first frame; a bought 50/50 takes two wrong choices away
+    shopRef.current = null;
+    wordAtRef.current = Date.now();
+    hiddenRef.current = new Set();
+    if (cur && coinsOn() && walletRef.current && cur.choices) {
+      const s = coins.startWord(walletRef.current, cur.choices.choices.map((c) => c.word), cur.word);
+      walletRef.current = s.wallet;
+      hiddenRef.current = new Set(s.hide);
+    }
     if (!cur) {
       trackRunEnd(); // pool exhausted — the run ends
       phaseRef.current = 'over';
@@ -357,6 +388,13 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       // The clear SFX (tone 'capture'): "CAPTURED!!", or the streak count on a milestone.
       stampSeq.current += 1;
       const streakNow = eng.getState().currentStreak;
+      // THE RUN'S COINS: faster pays more, × the streak; the +N pops on the answer
+      if (coinsOn() && walletRef.current) {
+        const e = coins.earn(walletRef.current, Date.now() - wordAtRef.current, streakNow, RUSH_COINS);
+        walletRef.current = e.wallet;
+        coinSeq.current += 1;
+        coinPopRef.current = { id: coinSeq.current, amount: e.amount, doubled: e.doubled, mult: Math.min(Math.max(1, streakNow), RUSH_COINS.streakCap) };
+      }
       const milestone = isStreakMilestone(streakNow);
       const ST = (packRef.current.ui && packRef.current.ui.stamps) || {};
       stampRef.current = {
@@ -379,11 +417,12 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       force();
       clearTimeout(pauseTimer.current);
       if (classRef.current) classRef.current.onSettle(hintsRef.current ? 'hinted' : 'clean', hintsRef.current);
+      const shop = openShopIfDue();
       if (selfPaced()) return; // waits for CONTINUE (button / Enter / Space)
       const pause = reEncodeRef.current ? HEAVY_CLEAR_PAUSE_MS : CLEAR_PAUSE_MS;
-      pauseTimer.current = setTimeout(serveNext, pause);
+      pauseTimer.current = setTimeout(serveNext, shop ? Math.max(pause, RUSH_COINS.shopMs) : pause);
     },
-    [serveNext, persistLexicon, trackSR]
+    [serveNext, persistLexicon, trackSR, openShopIfDue]
   );
 
   const doMiss = useCallback(() => {
@@ -393,7 +432,18 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     const wasBriefed = cw ? !!cw.isBriefed : false;
     const stage = cw ? cw.stage : 0;
     const revealed = inputRef.current ? inputRef.current.getState().revealed : 0;
-    const r = eng.miss();
+    // THE RUN'S COINS: a miss pays nothing; a bought SHIELD is spent and the streak survives
+    let shielded = false;
+    if (cw && !cw.resolved && coinsOn() && walletRef.current) {
+      const m = coins.missWith(walletRef.current);
+      walletRef.current = m.wallet;
+      shielded = m.shielded;
+      if (shielded) {
+        coinSeq.current += 1;
+        coinPopRef.current = { id: coinSeq.current, shield: true };
+      }
+    }
+    const r = eng.miss({ keepStreak: shielded });
     if (!r) return;
     // Learning memory: a miss drops the word to box 0 (due again soon).
     lexicon.recordResult(lexRef.current, word, { cleared: false, stage, revealedCount: revealed });
@@ -415,6 +465,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     force();
     clearTimeout(pauseTimer.current);
     if (classRef.current) classRef.current.onSettle('miss', hintsRef.current);
+    const shop = openShopIfDue();
     if (selfPaced()) return; // waits for CONTINUE
     pauseTimer.current = setTimeout(() => {
       if (r.gameOver) {
@@ -423,8 +474,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
       } else {
         serveNext();
       }
-    }, r.gameOver ? FINAL_MISS_PAUSE_MS : MISS_PAUSE_MS);
-  }, [serveNext, trackRunEnd, persistLexicon, trackSR]);
+    }, r.gameOver ? FINAL_MISS_PAUSE_MS : shop ? Math.max(MISS_PAUSE_MS, RUSH_COINS.shopMs) : MISS_PAUSE_MS);
+  }, [serveNext, trackRunEnd, persistLexicon, trackSR, openShopIfDue]);
 
   // ---- the stage clock: advance reveals, then run the grace window ----
   const state = engineRef.current ? engineRef.current.getState() : null;
@@ -643,6 +694,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     const eng = engineRef.current;
     if (!eng) return;
     juice.unlockAudio();
+    if (hiddenRef.current.has(word)) return; // taken away by a 50/50
     const j = eng.judgeChoice(word);
     if (!j.valid) return;
     pickedRef.current = { word, ok: j.correct };
@@ -807,8 +859,28 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   }, [persistLexicon]);
 
   // ---- public actions ----
+  // THE SHOP: one tap buys and the run moves straight on (timed) — never a wait on a choice
+  const buyItem = useCallback((id) => {
+    if (!shopRef.current || !walletRef.current || phaseRef.current !== 'playing') return;
+    const r = coins.buy(walletRef.current, id, RUSH_COINS);
+    if (!r.ok) return;
+    walletRef.current = r.wallet;
+    shopRef.current = null;
+    trackSR('rush_shop_buy', { item: id });
+    if (selfPaced() || pendingRef.current === 'idle') {
+      force();
+      return;
+    }
+    clearTimeout(pauseTimer.current);
+    serveNext();
+  }, [serveNext, trackSR]);
+
   const freshEngine = useCallback((briefed = [], mode = 'briefing', queue = null, extra = null) => {
     clearTimers();
+    walletRef.current = coins.createWallet(); // THE RUN'S COINS live and die with the run
+    coinPopRef.current = null;
+    shopRef.current = null;
+    hiddenRef.current = new Set();
     const { stageMs, spellMs, lineupScale, deepEvery, revGap, climb } = cfgRef.current;
     const finite = Array.isArray(queue);
     engineRef.current = createSatRushEngine({
@@ -1333,12 +1405,19 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     count: countRef.current,
     leaving: leavingRef.current,
     lead: leadRef.current,
+    // THE RUN'S COINS (a solo LANGUAGE RUSH run; null otherwise)
+    wallet: walletRef.current && (coinsOn() || (phase === 'over' && walletRef.current.answers > 0)) ? walletRef.current : null,
+    coinsLive: coinsOn(),
+    coinPop: coinPopRef.current,
+    shop: shopRef.current,
+    hidden: hiddenRef.current,
   });
 
   return {
     view,
     typeKey,
     pickChoice,
+    buyItem,
     startGame,
     runItBack,
     chooseMode,
@@ -1434,6 +1513,13 @@ function buildBriefingView(briefing, lex, pack) {
 }
 
 // Pure: assemble everything the components render from the engine/input state.
+// a bought 50/50: its two wrong choices read as crossed out (the engine never knows; the hook ignores a tap on them)
+function withHidden(view, hidden) {
+  if (!view || !hidden || !hidden.size) return view;
+  const list = view.list.map((c) => (hidden.has(c.word) ? { ...c, eliminated: true } : c));
+  return { ...view, list, standing: list.filter((c) => !c.eliminated).length };
+}
+
 function buildView(state, cur, eng, input, extra) {
   const base = {
     phase: extra.phase,
@@ -1465,10 +1551,18 @@ function buildView(state, cur, eng, input, extra) {
   };
   // Results live outside the per-word view: a finite run that COMPLETES has no current word. Built
   // only once the run is over (a keystroke re-renders this view; the results never change mid-word).
+  // THE RUN'S COINS on the view: the balance (HUD), the last pay (the pop), the shop when it is open
+  base.coins = extra.wallet ? { coins: extra.wallet.coins, earned: extra.wallet.earned } : null;
+  base.coinPop = extra.wallet && extra.coinsLive ? extra.coinPop : null;
+  base.shop =
+    extra.wallet && extra.coinsLive && extra.shop
+      ? { open: true, items: RUSH_COINS.items.map((i) => ({ ...i, affordable: extra.wallet.coins >= i.price })) }
+      : null;
   if (eng && extra.phase === 'over') {
     const r = eng.results();
     base.results = {
       ...r,
+      coins: extra.wallet ? extra.wallet.earned : null,
       mastered: lexicon.masteredCount(extra.lex),
       keepMissing: lexicon.mostMissed(extra.lex, 6),
       caseFile: buildCaseFile(r, extra.lex, extra.pack),
@@ -1540,7 +1634,8 @@ function buildView(state, cur, eng, input, extra) {
       : null,
     // TAP-TO-ANSWER: the card's choices in their fixed display order, crossed out as the stage /
     // endgame narrows them (isAnswer stays inside the engine), + the pick this word got.
-    choices: eng.choiceView(),
+    // a bought 50/50's two wrong choices read as crossed out
+    choices: withHidden(eng.choiceView(), extra.hidden),
     picked: extra.picked,
     // Results carry the mastered count (box ≥ 3) so the end screen can headline it
     // as the number that makes the mode legibly a study tool, and the persistent
