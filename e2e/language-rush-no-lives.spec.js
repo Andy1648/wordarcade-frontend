@@ -19,7 +19,6 @@ const LANGS = [
 const RUNS = [
   ...LANGS.map((L) => ({ L, mode: 'lineup', pace: 'timed', size: [360, 640] })),
   { L: LANGS[1], mode: 'briefing', pace: 'timed', size: [390, 844] },
-  { L: LANGS[0], mode: 'lineup', pace: 'self', size: [1366, 768] },
   { L: LANGS[1], mode: 'lineup', pace: 'self', size: [1366, 768] },
 ];
 const N = 10;

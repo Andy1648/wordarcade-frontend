@@ -27,7 +27,8 @@ jobs:
   shard:
     name: ${{ matrix.shard == 'perf' && 'perf (alone)' || matrix.shard == 'fonts' && 'real fonts' || format('shard {0}/4', matrix.shard) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # every shard runs 41-44 min (dec21): a 45-min cap cancelled whichever shard drew one more spec
+    timeout-minutes: 60
     strategy:
       fail-fast: false # every shard reports, so one red shard never hides another's failures
       matrix:
