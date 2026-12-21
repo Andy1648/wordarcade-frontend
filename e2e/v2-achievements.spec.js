@@ -143,3 +143,29 @@ for (const vp of [{ width: 1024, height: 768 }, { width: 390, height: 844 }, { w
     }
   });
 }
+
+// dec20 live sweep 2: on a tall phone each tile was ~120px around a 40px badge and a 14px bar with NO count, its bottom half
+// empty. A tall phone prints the count ON the bar (16px, inside it) and keeps the name on one line; a short phone keeps the
+// slim bar (its eight tiles fit with no scroll).
+for (const vp of [{ width: 390, height: 844, count: true }, { width: 412, height: 915, count: true }, { width: 360, height: 640, count: false }]) {
+  test(`@${vp.width}x${vp.height} phone tiles ${vp.count ? 'print their count on the bar' : 'keep the slim bar'}`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    const ach = await boot(page, { count: { words: 37, bots: 4 } });
+    await page.evaluate(() => document.fonts.ready);
+    const bots = ach.locator('[data-ach="bots"]');
+    if (!vp.count) { await expect(bots.locator('.av3-bar-n')).toBeHidden(); return; }
+    await expect(bots.locator('.av3-bar-n')).toBeVisible();
+    await expect(bots.locator('.av3-bar-n')).toHaveText(/^4 \/ \d+$/);
+    const m = await page.evaluate(() => [...document.querySelectorAll('.av3-cell:not(.is-max):not(.is-ready)')].map((c) => {
+      const bar = c.querySelector('.av3-bar').getBoundingClientRect(); const n = c.querySelector('.av3-bar-n');
+      const r = document.createRange(); r.selectNodeContents(n); const t = r.getBoundingClientRect();
+      const name = c.querySelector(".av3-tile-name");
+      return { id: c.dataset.ach, fs: parseFloat(getComputedStyle(n).fontSize), inBar: t.left >= bar.left - 1 && t.right <= bar.right + 1, nameOneLine: name.scrollWidth <= name.clientWidth + 1 && name.getBoundingClientRect().height < parseFloat(getComputedStyle(name).fontSize) * 1.9 };
+    }));
+    for (const x of m) {
+      expect(x.fs, `${x.id}: the count reads >= 16px`).toBeGreaterThanOrEqual(16);
+      expect(x.inBar, `${x.id}: the count sits inside its bar`).toBe(true);
+      expect(x.nameOneLine, `${x.id}: the name is one whole line`).toBe(true);
+    }
+  });
+}

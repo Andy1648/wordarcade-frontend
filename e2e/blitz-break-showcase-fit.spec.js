@@ -84,3 +84,31 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1093, 614]]) {
     })), { timeout: 8000 }).toEqual(['ok', 'ok']);
   });
 }
+
+// dec20 live sweep 2: with 5-8 players a PC card put place, name, YOU, +score, total and the stamp on ONE line, so the name
+// had ~40px and FitText drew it at 6-9px at 1093x614 (~11px at 1366). The name has its own line now: every name >= 13px.
+const LONG = ['PIXELPANDA', 'KILOBYTE-KATE', 'XX_SPEEDDEMON_XX', 'MR SPELLING BEE CHMP', 'GWENDOLYN', 'caffeinatedowl68', 'WOLFGANG', 'MAXIMILIAN_THE_GREAT'];
+for (const n of [5, 8]) for (const [w, h] of [[1920, 1080], [1366, 768], [1093, 614]]) {
+  test(`Blitz break: ${n} players' names print >= 13px at ${w}x${h}`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript(() => { try { localStorage.setItem('taw.seenGameSpotlight', '1'); } catch { /* storage blocked */ } });
+    const mock = await installBackendMock(page);
+    await gotoMenu(page);
+    const players = LONG.slice(0, n).map((name, i) => ({ id: i === 0 ? ME : `p${i}`, name, isHost: i === 0 }));
+    mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', hostId: ME, players, gameType: 'category-blitz', status: 'waiting' } });
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 30, category: 'Pizza toppings', categoryId: 'x', rerollsRemaining: 1, topN: 376 } });
+    await expect(page.locator('.cb-category-display')).toBeVisible();
+    const pool = ['olives', 'ham', 'pepperoni', 'mushrooms', 'basil', 'buffalo chicken', 'pineapple', 'anchovies'];
+    const playerResults = players.map((p, i) => ({ id: p.id, name: p.name, answers: pool.slice(0, 8 - i), roundScore: 8 - i }));
+    mock.pushToClient({ type: 'round_end', payload: { round: 1, totalRounds: 3, category: 'Pizza toppings', nextInMs: 30000, sampleAnswers: ['figs'], playerResults } });
+    await expect(page.locator('.sc-card')).toHaveCount(n);
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.sc-card .cb-result-name-text')].map((el) => {
+      const t = el.querySelector('.fit-in') || el;
+      const k = new DOMMatrix(getComputedStyle(t).transform === 'none' ? undefined : getComputedStyle(t).transform).a;
+      return Math.round(parseFloat(getComputedStyle(t).fontSize) * k * 10) / 10;
+    }).filter((px) => px < 13)), { timeout: 8000 }).toEqual([]);
+  });
+}

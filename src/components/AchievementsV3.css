@@ -521,3 +521,23 @@
 @media (min-width: 1200px) and (min-height: 700px) {
   .av3-lg-name { font-size: var(--fs-k15); letter-spacing: 0; }
 }
+
+/* dec20 live sweep 2, TALL PHONE (390x844 and up): a tile was ~120px tall around a 40px badge, its name and a 14px bar
+   with no count - the bottom half empty and no way to see 37 / 100 without opening each ladder. On a phone tall enough to
+   share out the height, the name takes the tile's whole width on its own line, the badge steps up beside a bar grown to 24px and prints its count ON it (the desktop's one read-out,
+   still never a second count beside it). Short phones (≤ 700px) keep the slim bar: their eight tiles fit with no scroll. */
+@media (max-width: 999px) and (min-height: 701px) {
+  .av3-tile-body { gap: 6px 10px; }
+  .av3-tile-name { grid-column: 1 / -1; grid-row: 1; }
+  .av3-tile-row .av3-badge { grid-row: 2; }
+  .av3-tile-row .av3-bar, .av3-tile-row .av3-claim { grid-row: 2; align-self: center; }
+  .av3-tile-row .av3-badge--small { width: 56px; height: 56px; }
+  .av3-bar { height: 24px; }
+  .av3-bar-n {
+    display: flex; position: absolute; inset: 0; align-items: center; justify-content: center;
+    transform: skewX(calc(-1 * var(--k-skew-bar)));
+    font-family: var(--k-display); text-transform: uppercase; font-size: var(--fs-k16); line-height: 1;
+    color: var(--k-white); -webkit-text-stroke: var(--k-stroke-s) var(--k-ink); paint-order: stroke fill;
+    white-space: nowrap; pointer-events: none;
+  }
+}

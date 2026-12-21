@@ -211,3 +211,21 @@
   .sc-grid[data-size='1'] .sc-chips .cb-answer-chip { font-size: var(--fs-k17); padding: 3px 9px; }
   .sc-grid[data-size='2'] .sc-card, .sc-grid[data-size='1'] .sc-card { gap: 10px; padding: 12px 14px; }
 }
+
+/* dec20 live sweep 2, PC, 5-8 players: the one-line header (place · name · YOU · +score · total · stamp) left the name ~40px in
+   a 4-column card, so FitText drew it at 6-9px at 1093x614 and ~11px at 1366x768 (and YOU ran over it). Since the board sizes
+   to its answers, a card can afford one more short line: the place and the score share the top line, the NAME takes its own
+   line under them across the whole card (a 20-letter name fits at 13px+), then the answers. */
+@media (min-width: 601px) {
+  .sc-n5 .sc-card, .sc-n6 .sc-card, .sc-n7 .sc-card, .sc-n8 .sc-card { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); row-gap: 2px; }
+  .sc-n5 .sc-head, .sc-n6 .sc-head, .sc-n7 .sc-head, .sc-n8 .sc-head { display: contents; }
+  .sc-n5 .sc-place, .sc-n6 .sc-place, .sc-n7 .sc-place, .sc-n8 .sc-place { grid-column: 1; grid-row: 1; align-self: center; }
+  .sc-n5 .sc-score-row, .sc-n6 .sc-score-row, .sc-n7 .sc-score-row, .sc-n8 .sc-score-row { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .sc-n5 .sc-name, .sc-n6 .sc-name, .sc-n7 .sc-name, .sc-n8 .sc-name { grid-column: 1 / -1; grid-row: 2; display: flex; }
+  .sc-n5 .sc-chips, .sc-n6 .sc-chips, .sc-n7 .sc-chips, .sc-n8 .sc-chips { grid-row: 3; }
+  /* the two short lines stay slim so a short laptop (1366x650) keeps a whole chip row under them */
+  .sc-n5 .sc-place, .sc-n6 .sc-place, .sc-n7 .sc-place, .sc-n8 .sc-place,
+  .sc-n5 .sc-round, .sc-n6 .sc-round, .sc-n7 .sc-round, .sc-n8 .sc-round { font-size: var(--fs-k22); }
+  .sc-n5 .sc-uniq, .sc-n6 .sc-uniq, .sc-n7 .sc-uniq, .sc-n8 .sc-uniq { width: 26px; height: 26px; margin: -4px 0; }
+  .sc-n5 .sc-name .game-player-you, .sc-n6 .sc-name .game-player-you, .sc-n7 .sc-name .game-player-you, .sc-n8 .sc-name .game-player-you { padding-block: 0; line-height: 1.2; }
+}
