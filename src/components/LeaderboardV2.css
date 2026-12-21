@@ -942,7 +942,7 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2--narrow .lb2-tab-l,
 .lb2--narrow .lb2-tab-s { white-space: nowrap; }
 .lb2--narrow .lb2-tab-s { font-size: var(--fs-k13); }
-.lb2--narrow .lb2-row.is-me .lb2-chase { max-width: calc(100% + 40px); position: relative; z-index: 0; } /* may borrow the ▲▼ column, never REBIRTHS */
+.lb2--narrow .lb2-row.is-me .lb2-chase { max-width: 100%; position: relative; z-index: 0; } /* dec21: the ▲▼ column is auto now (0px on a still row), so there is nothing to borrow - the name column itself is ~30px wider */
 .lb2--narrow .lb2-row.is-me .lb2-r { position: relative; z-index: 1; }
 /* the band tag beside YOUR name (the chase line below holds the rival): a quiet mono pill in ink on your yellow row */
 .lb2-band-tag {
