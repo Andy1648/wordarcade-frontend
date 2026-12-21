@@ -1025,3 +1025,26 @@
 }
 .fr-app .sr-setup-row.duo .sr-setup-opt > .fit-box { align-self: stretch; }
 .fr-app .fr-setup-foot .fr-go > .fit-box { width: 100%; }
+/* THE NEXT GOAL (dec20): one line under the result — a tag in the language's ink + what to go for next. Static (the
+   page's entrance already moves); wraps rather than shrinking below the phone's 16px floor. */
+.fr-app .sr-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 2px auto 0;
+  max-width: 100%;
+  font-size: var(--fs-fr4);
+  line-height: 1.25;
+  text-align: center;
+}
+.fr-app .sr-goal-tag {
+  padding: 1px 8px 0;
+  background: var(--lang, var(--ink));
+  color: var(--lang-on, #f0ead9);
+  letter-spacing: 0.06em;
+}
+.fr-app .sr-goal-text {
+  overflow-wrap: anywhere;
+}

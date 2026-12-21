@@ -28,6 +28,13 @@ const PRESS = (start, mode, setup, briefing, playing, over, bank) => ({
   class: null, // ClassFlow presses its own
 });
 
+// THE LANGUAGE RUN (dec20, Andy picked "a wrong answer never ends the run"): no lives in any language rush — solo or
+// class, QUIZ or STUDY FIRST, timed or not. A miss snaps the streak and the word comes back a few words later; the run
+// ends when every word is settled. A word missed missReturns + 1 times stops coming back (the results list it to study),
+// so a word nobody knows can never keep a run going forever. The engine reads these as config (lives: Infinity never
+// reaches 0). SAT RUSH keeps its three lives.
+export const RUSH_RUN = { lives: Infinity, missReturns: 2 };
+
 export const RUSH_LANGS = {
   fr: {
     id: 'fr',
@@ -45,7 +52,7 @@ export const RUSH_LANGS = {
       bankTitle: 'LES MOTS', bankLine: (n, k) => `${n} mots · tu en connais ${k}`, show: 'afficher', search: 'chercher', searchHint: 'français ou anglais',
       filters: { all: 'Tous les mots', todo: 'À apprendre', known: 'Connus', studied: 'Étudiés', unstudied: 'Pas encore étudiés', study: 'Pas devinables', false: 'Faux amis' },
       status: { known: 'connu', learning: 'en cours', new: 'nouveau' }, studiedTag: 'étudié', falseTag: 'faux ami', none: 'Aucun mot.',
-      results: { out: 'PLUS DE VIES', of: (n) => `sur ${n} justes`, away: 'ratés', file: 'tes mots', outcomes: { clean: 'ACQUIS', recaptured: '2E ESSAI', shaky: 'AVEC INDICES', escaped: 'RATÉ' }, again: 'Rejouer', changeSetup: 'Changer les réglages', replay: (n) => `Revoir les ${n} ratés`, menu: 'Accueil', copy: 'Copier mes résultats', classAgain: 'Retour en classe', classLeave: 'Quitter la classe' },
+      results: { out: 'PLUS DE VIES', of: (n) => `sur ${n} appris`, away: 'à revoir', file: 'tes mots', outcomes: { clean: 'ACQUIS', recaptured: '2E ESSAI', shaky: 'AVEC INDICES', escaped: 'RATÉ' }, again: 'Rejouer', changeSetup: 'Changer les réglages', replay: (n) => `Revoir les ${n} mots`, menu: 'Accueil', copy: 'Copier mes résultats', classAgain: 'Retour en classe', classLeave: 'Quitter la classe', goal: { label: 'OBJECTIF', first: (n) => `${n}/${n} du premier coup`, today: (k) => `aujourd'hui ${k}`, up: (l) => `le niveau ${l}`, top: 'un autre thème' }, keep: 'les mots que tu rates souvent', missedN: (n) => `raté ${n}×` },
       review: { weak: 'AVEC INDICES', miss: 'RATÉ' },
     },
     // the class room's own press sheets (ClassRoom.jsx; French = what it always printed)
@@ -62,7 +69,7 @@ export const RUSH_LANGS = {
     press: PRESS('FRENCH RUSH', 'À TOI !', 'RÉGLAGES', 'ÉTUDIE', "C'EST PARTI !", 'TERMINÉ !', 'LES MOTS'),
     categories: [{ id: 'familles', label: 'Familles & communautés' }, { id: 'identites', label: 'Identités' }, { id: 'esthetique', label: 'Beauté & esthétique' }, { id: 'sciences', label: 'Sciences & technologie' }, { id: 'vie', label: 'Vie contemporaine' }, { id: 'defis', label: 'Défis mondiaux' }, { id: 'connecteurs', label: 'Connecteurs' }, { id: 'examen', label: 'Examen & courriel' }],
     useDisplay: false, // speak.js withArticle builds the board form
-    englishToggle: 'in English',
+    englishToggle: 'en anglais',
     unlisted: 'french',
   },
   es: {
@@ -81,7 +88,7 @@ export const RUSH_LANGS = {
       bankTitle: 'PALABRAS', bankLine: (n, k) => `${n} palabras · conoces ${k}`, show: 'mostrar', search: 'buscar', searchHint: 'español o inglés',
       filters: { all: 'Todas', todo: 'Por aprender', known: 'Sabidas', studied: 'Estudiadas', unstudied: 'Sin estudiar', study: 'No se adivinan', false: 'Falsos amigos' },
       status: { known: 'sabida', learning: 'en curso', new: 'nueva' }, studiedTag: 'estudiada', falseTag: 'falso amigo', none: 'Ninguna palabra.',
-      results: { out: 'SIN VIDAS', of: (n) => `de ${n} correctas`, away: 'falladas', file: 'tus palabras', outcomes: { clean: 'BIEN', recaptured: '2º INTENTO', shaky: 'CON PISTAS', escaped: 'FALLO' }, again: 'Otra vez', changeSetup: 'Cambiar ajustes', replay: (n) => `Repasar las ${n} falladas`, menu: 'Inicio', copy: 'Copiar mis resultados', classAgain: 'Volver a la clase', classLeave: 'Salir de la clase' },
+      results: { out: 'SIN VIDAS', of: (n) => `de ${n} aprendidas`, away: 'a repasar', file: 'tus palabras', outcomes: { clean: 'BIEN', recaptured: '2º INTENTO', shaky: 'CON PISTAS', escaped: 'FALLO' }, again: 'Otra vez', changeSetup: 'Cambiar ajustes', replay: (n) => `Repasar las ${n}`, menu: 'Inicio', copy: 'Copiar mis resultados', classAgain: 'Volver a la clase', classLeave: 'Salir de la clase', goal: { label: 'META', first: (n) => `${n}/${n} a la primera`, today: (k) => `hoy ${k}`, up: (l) => `el nivel ${l}`, top: 'otro tema' }, keep: 'las que más fallas', missedN: (n) => `fallada ${n}×` },
       review: { weak: 'CON PISTAS', miss: 'FALLO' },
     },
     classPress: { bye: 'ADIÓS', newSet: 'NUEVO', open: '¡ABIERTO!', done: '¡HECHO!', go: '¡VAMOS!', word: (n) => `PALABRA ${n}`, wait: 'EN ESPERA', welcome: '¡HOLA!', teacher: 'EL PROFE', join: 'ÚNETE', room: 'EN CLASE' },
@@ -100,7 +107,7 @@ export const RUSH_LANGS = {
     sentence: 'En español',
     categories: [{ id: 'familias', label: 'Familias y comunidades' }, { id: 'identidades', label: 'Identidades' }, { id: 'estetica', label: 'Belleza y estética' }, { id: 'ciencia', label: 'Ciencia y tecnología' }, { id: 'vida', label: 'Vida contemporánea' }, { id: 'desafios', label: 'Desafíos mundiales' }, { id: 'conectores', label: 'Conectores' }, { id: 'examen', label: 'Examen y correo' }],
     useDisplay: true,
-    englishToggle: 'in English',
+    englishToggle: 'en inglés',
     unlisted: 'spanish',
   },
   it: {
@@ -119,7 +126,7 @@ export const RUSH_LANGS = {
       bankTitle: 'PAROLE', bankLine: (n, k) => `${n} parole · ne conosci ${k}`, show: 'mostra', search: 'cerca', searchHint: 'italiano o inglese',
       filters: { all: 'Tutte', todo: 'Da imparare', known: 'Conosciute', studied: 'Studiate', unstudied: 'Non studiate', study: 'Non intuibili', false: 'Falsi amici' },
       status: { known: 'saputa', learning: 'in corso', new: 'nuova' }, studiedTag: 'studiata', falseTag: 'falso amico', none: 'Nessuna parola.',
-      results: { out: 'NIENTE VITE', of: (n) => `su ${n} giuste`, away: 'sbagliate', file: 'le tue parole', outcomes: { clean: 'GIUSTO', recaptured: '2° TENTATIVO', shaky: 'CON AIUTI', escaped: 'SBAGLIATO' }, again: 'Ancora', changeSetup: 'Cambia impostazioni', replay: (n) => `Ripassa le ${n} sbagliate`, menu: 'Inizio', copy: 'Copia i risultati', classAgain: 'Torna in classe', classLeave: 'Esci dalla classe' },
+      results: { out: 'NIENTE VITE', of: (n) => `su ${n} imparate`, away: 'da ripassare', file: 'le tue parole', outcomes: { clean: 'GIUSTO', recaptured: '2° TENTATIVO', shaky: 'CON AIUTI', escaped: 'SBAGLIATO' }, again: 'Ancora', changeSetup: 'Cambia impostazioni', replay: (n) => `Ripassa le ${n}`, menu: 'Inizio', copy: 'Copia i risultati', classAgain: 'Torna in classe', classLeave: 'Esci dalla classe', goal: { label: 'OBIETTIVO', first: (n) => `${n}/${n} al primo colpo`, today: (k) => `oggi ${k}`, up: (l) => `il livello ${l}`, top: 'un altro tema' }, keep: 'le parole che sbagli spesso', missedN: (n) => `sbagliata ${n}×` },
       review: { weak: 'CON AIUTI', miss: 'SBAGLIATO' },
     },
     classPress: { bye: 'ARRIVEDERCI', newSet: 'NUOVO', open: 'APERTO!', done: 'BRAVI!', go: 'ANDIAMO!', word: (n) => `PAROLA ${n}`, wait: 'IN ATTESA', welcome: 'CIAO!', teacher: 'IL PROF', join: 'ENTRA', room: 'IN CLASSE' },
@@ -138,7 +145,7 @@ export const RUSH_LANGS = {
     sentence: 'In italiano',
     categories: [{ id: 'famiglie', label: 'Famiglie e comunità' }, { id: 'identita', label: 'Identità' }, { id: 'estetica', label: 'Bellezza ed estetica' }, { id: 'scienza', label: 'Scienza e tecnologia' }, { id: 'vita', label: 'Vita contemporanea' }, { id: 'sfide', label: 'Sfide globali' }, { id: 'connettivi', label: 'Connettivi' }, { id: 'esame', label: 'Esame ed email' }],
     useDisplay: true,
-    englishToggle: 'in English',
+    englishToggle: 'in inglese',
     unlisted: 'italian',
   },
   la: {
@@ -157,7 +164,7 @@ export const RUSH_LANGS = {
       bankTitle: 'VERBA', bankLine: (n, k) => `${n} verba · ${k} nōvistī`, show: 'ostende', search: 'quaere', searchHint: 'Latīnē aut Anglicē',
       filters: { all: 'Omnia', todo: 'Discenda', known: 'Cognita', studied: 'Lecta', unstudied: 'Nōndum lecta', study: 'Nōn coniectanda', false: 'Falsī amīcī' },
       status: { known: 'cognitum', learning: 'discitur', new: 'novum' }, studiedTag: 'lectum', falseTag: 'falsus amīcus', none: 'Nūllum verbum.',
-      results: { out: 'NŪLLAE VĪTAE', of: (n) => `ex ${n} rēcta`, away: 'errāta', file: 'tua verba', outcomes: { clean: 'RĒCTĒ', recaptured: 'ITERUM', shaky: 'CUM AUXILIŌ', escaped: 'ERRĀTUM' }, again: 'Iterum', changeSetup: 'Mūtā optiōnēs', replay: (n) => `${n} errāta iterum`, menu: 'Domum', copy: 'Exscrībe ēventum', classAgain: 'Redī in scholam', classLeave: 'Exī ē scholā' },
+      results: { out: 'NŪLLAE VĪTAE', of: (n) => `ex ${n} didicistī`, away: 'repetenda', file: 'tua verba', outcomes: { clean: 'RĒCTĒ', recaptured: 'ITERUM', shaky: 'CUM AUXILIŌ', escaped: 'ERRĀTUM' }, again: 'Iterum', changeSetup: 'Mūtā optiōnēs', replay: (n) => `${n} repete`, menu: 'Domum', copy: 'Exscrībe ēventum', classAgain: 'Redī in scholam', classLeave: 'Exī ē scholā', goal: { label: 'MĒTA', first: (n) => `${n}/${n} prīmō cōnātū`, today: (k) => `hodiē ${k}`, up: (l) => `gradus ${l}`, top: 'alia māteria' }, keep: 'verba quae saepe errās', missedN: (n) => `errātum ${n}×` },
       review: { weak: 'CUM AUXILIŌ', miss: 'ERRĀTUM' },
     },
     classPress: { bye: 'VALĒTE', newSet: 'NOVUM', open: 'APERTUM!', done: 'OPTIMĒ!', go: 'INCIPE!', word: (n) => `VERBUM ${n}`, wait: 'EXSPECTĀ', welcome: 'SALVĒ!', teacher: 'MAGISTER', join: 'INTRĀ', room: 'IN SCHOLĀ' },
@@ -177,7 +184,7 @@ export const RUSH_LANGS = {
     // AP Latin is Caesar + Vergil, not the six AP themes: the reading's own word groups
     categories: [{ id: 'bellum', label: 'Bellum et mīlitia' }, { id: 'res', label: 'Rōma et rēs pūblica' }, { id: 'di', label: 'Dī, fātum, pietās' }, { id: 'natura', label: 'Mare, caelum, terra' }, { id: 'animus', label: 'Corpus et animus' }, { id: 'homines', label: 'Hominēs et familia' }, { id: 'parva', label: 'Verba parva' }, { id: 'poesis', label: 'Verba Vergiliī' }],
     useDisplay: true,
-    englishToggle: 'in English',
+    englishToggle: 'Anglicē',
     unlisted: 'latin',
   },
   zh: {
@@ -196,7 +203,7 @@ export const RUSH_LANGS = {
       bankTitle: '词汇表', bankLine: (n, k) => `共${n}个词 · 已掌握${k}个`, show: '显示', search: '搜索', searchHint: '英文、拼音或汉字',
       filters: { all: '全部', todo: '未掌握', known: '已掌握', studied: '学过的', unstudied: '还没学', study: '猜不出的', false: '易混词' },
       status: { known: '已掌握', learning: '学习中', new: '新词' }, studiedTag: '学过', falseTag: '易混', none: '没有这个词。',
-      results: { out: '没命了', of: (n) => `/ ${n} 答对`, away: '答错', file: '你的词', outcomes: { clean: '答对', recaptured: '第二次', shaky: '有提示', escaped: '答错' }, again: '再练一次', changeSetup: '更改设置', replay: (n) => `复习答错的${n}个`, menu: '首页', copy: '复制成绩', classAgain: '回到教室', classLeave: '离开教室' },
+      results: { out: '没命了', of: (n) => `/ ${n} 学会`, away: '要复习', file: '你的词', outcomes: { clean: '答对', recaptured: '第二次', shaky: '有提示', escaped: '答错' }, again: '再练一次', changeSetup: '更改设置', replay: (n) => `复习这${n}个`, menu: '首页', copy: '复制成绩', classAgain: '回到教室', classLeave: '离开教室', goal: { label: '目标', first: (n) => `${n}/${n} 一次答对`, today: (k) => `今天 ${k}`, up: (l) => `下一级：${l}`, top: '换一个主题' }, keep: '你常错的词', missedN: (n) => `错了${n}次` },
       review: { weak: '有提示', miss: '答错' },
     },
     classPress: { bye: '再见', newSet: '新一组', open: '开课了！', done: '太棒了！', go: '开始！', word: (n) => `第${n}个词`, wait: '请稍等', welcome: '欢迎！', teacher: '老师', join: '加入', room: '教室' },
@@ -217,7 +224,7 @@ export const RUSH_LANGS = {
     glossLabel: '中文',
     categories: [{ id: 'jiating', label: '家庭与社区' }, { id: 'shenfen', label: '个人与社会认同' }, { id: 'meixue', label: '美与美学' }, { id: 'keji', label: '科学与技术' }, { id: 'shenghuo', label: '当代生活' }, { id: 'tiaozhan', label: '全球挑战' }, { id: 'lianci', label: '关联词' }, { id: 'kaoshi', label: '考试与邮件' }],
     useDisplay: false, // the big word on a card is the English answer; the characters are its clue
-    englishToggle: 'in Chinese',
+    englishToggle: '中文',
     unlisted: 'chinese',
     flipped: true, // the clue is the language, the answer is English
   },

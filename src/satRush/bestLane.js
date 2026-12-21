@@ -42,7 +42,9 @@ export function saveIfBest(lang, mode, total, runLog) {
   const right = pace[pace.length - 1];
   const prev = readBest(lang, mode, total);
   const prevRight = prev ? prev[prev.length - 1] : -1;
-  if (right <= prevRight || right === 0) return { isNew: false, beat: false };
+  // no lives (dec20): most runs now learn every word, so the same right answers in FEWER tries beats the record too
+  const better = right > prevRight || (right === prevRight && prev && pace.length < prev.length);
+  if (!better || right === 0) return { isNew: false, beat: false };
   try {
     window.localStorage.setItem(keyOf(lang, mode, total), JSON.stringify(pace));
   } catch {
