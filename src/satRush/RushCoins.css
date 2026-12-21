@@ -192,3 +192,8 @@
     white-space: nowrap;
   }
 }
+
+/* ONE way on while the shop is open (dec21): the shop's skip; the review card's CONTINUE steps back (Enter still moves on) */
+.fr-app:has(.fr-shop) .sr-reencode .sr-continue {
+  visibility: hidden;
+}

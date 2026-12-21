@@ -319,7 +319,7 @@ export default function FrenchRushGame({ lang = 'fr' }) {
             <div className="sr-body">
               <WordCard view={view} onHint={game.hint} onSkip={game.skip} onContinue={game.continueRun} onPick={game.pickChoice} />
               {view.coins && CW && <CoinPop pop={view.coinPop} words={CW} />}
-              {view.coins && CW && <RushShop shop={view.shop} coins={view.coins.coins} words={CW} onBuy={game.buyItem} onSkip={() => game.continueRun()} skipLabel={(L.menu.board || {}).cont} />}
+              {view.coins && CW && <RushShop shop={view.shop} coins={view.coins.coins} words={CW} onBuy={game.buyItem} onSkip={() => game.continueRun()} skipLabel={CW.skip || (L.menu.board || {}).cont} />}
               {inClassRun && (classState.offline || classState.hostAway || view.pending !== 'idle') && (
                 <div className={`fr-class-line${classState.offline || classState.hostAway ? ' alert' : ''}`} role="status">
                   {classState.offline ? 'reconnecting…' : classState.hostAway ? 'teacher reconnecting…' : 'waiting for the teacher…'}

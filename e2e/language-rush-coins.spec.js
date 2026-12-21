@@ -102,6 +102,10 @@ for (const L of LANGS) {
     // the streak stamp breaks the panel edge on purpose (a one-shot event, unchanged here): not part of the shop's fit
     await page.evaluate(() => document.querySelectorAll('.sr-stamp').forEach((e) => (e.style.visibility = 'hidden')));
     await noClip(page, `${L.id} shop 360`, { soft: true });
+    // the shop is a modal moment: readable on a phone (item names >= 16px, prices / subtitles / balance >= 13px)
+    const sizes = await shop.evaluate((root) => [...root.querySelectorAll('*')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())).map((e) => [String(e.className), e.textContent.trim().slice(0, 14), parseFloat(getComputedStyle(e).fontSize)]));
+    console.log(L.id, JSON.stringify(sizes));
+    for (const [cls, txt, px] of sizes) expect(px, `${L.id}: shop text "${txt}" (${cls})`).toBeGreaterThanOrEqual(/fr-shop-name|fr-shop-title/.test(cls) ? 16 : 13);
     for (const b of await shop.locator('.fr-shop-item').all()) {
       const box = await b.boundingBox();
       expect(box.height, `${L.id}: a shop button is a 44px target`).toBeGreaterThanOrEqual(44);
@@ -180,6 +184,9 @@ test('fr NO TIMER at 1366x768: the shop fits on a laptop and its CONTINUE moves 
   await page.evaluate(() => document.querySelectorAll('.sr-stamp').forEach((e) => (e.style.visibility = 'hidden')));
   await noClip(page, 'fr shop 1366', { soft: true });
   await t.shot('shop');
+  // ONE way on: the card's CONTINUE steps back while the shop is open; the shop's button reads as skip (Passer)
+  await expect(page.locator('.sr-continue:visible')).toHaveCount(0);
+  await expect(page.getByTestId('fr-shop-skip')).toContainText('Passer');
   // not buying: the shop's own CONTINUE moves on (the shop never stands between the player and the next word)
   await page.getByTestId('fr-shop-skip').click();
   await expect(shop).toHaveCount(0);
