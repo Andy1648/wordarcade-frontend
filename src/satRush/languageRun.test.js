@@ -66,6 +66,8 @@ test('every language says the results in its own words (no English leak, one "to
     assert.ok(R.replay(6).includes('6'), `${id} replay names the count`);
     assert.ok(R.goal && R.goal.label && R.goal.first(20).includes('20') && R.goal.today(14).includes('14') && R.goal.up('X').includes('X') && R.goal.top, `${id} goal`);
     assert.ok(R.keep && R.missedN(3).includes('3'), `${id} keep-missing`);
+    const B = RUSH_LANGS[id].menu.board;
+    assert.ok(B && B.hint && B.show && B.cont && B.second && B.back(2).includes('2'), `${id} board words`);
     assert.notEqual(RUSH_LANGS[id].englishToggle, 'in English', `${id} toggle is in the language`);
   }
 });

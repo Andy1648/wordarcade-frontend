@@ -142,7 +142,7 @@ test('transitions make a sound; the 🔊 note shows once; the 🔊 says the word
   // a TRANSITION (the next card slides in) schedules a synthesized sound
   await page.waitForTimeout(200); // past the sound gate's window, so the next cue is not swallowed
   const startsBefore = await page.evaluate(() => window.__snd.starts);
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.locator('.sr-continue').click();
   await expect(page.locator('.sr-reencode')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.__snd.starts)).toBeGreaterThan(startsBefore);
 
@@ -181,7 +181,7 @@ test('the run header SOUND switch is the arcade mute: off = no transition sounds
   // muted: the capture + review card make no sound and the word is not read by itself…
   const startsBefore = await page.evaluate(() => window.__snd.starts);
   await answerCurrent(page);
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.locator('.sr-continue').click();
   await expect(page.locator('.sr-reencode')).toHaveCount(0);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__snd.starts)).toBe(startsBefore);
@@ -193,7 +193,7 @@ test('the run header SOUND switch is the arcade mute: off = no transition sounds
   expect(await page.evaluate(() => localStorage.getItem('taw.sfxEvents'))).toBe('1');
   await page.waitForTimeout(200);
   const before2 = await page.evaluate(() => window.__snd.starts);
-  await page.getByRole('button', { name: /Hint/ }).click(); // the clue stage decays → an ink tick
+  await page.locator('.sr-actions .sr-act:not(.ghost)').click(); // the clue stage decays → an ink tick
   await expect.poll(() => page.evaluate(() => window.__snd.starts)).toBeGreaterThan(before2);
   expect(errors).toEqual([]);
 });

@@ -20,6 +20,7 @@ const RUNS = [
   ...LANGS.map((L) => ({ L, mode: 'lineup', pace: 'timed', size: [360, 640] })),
   { L: LANGS[1], mode: 'briefing', pace: 'timed', size: [390, 844] },
   { L: LANGS[0], mode: 'lineup', pace: 'self', size: [1366, 768] },
+  { L: LANGS[1], mode: 'lineup', pace: 'self', size: [1366, 768] },
 ];
 const N = 10;
 const SHOTS = process.env.RUSH_SHOTS || '';
@@ -55,10 +56,12 @@ for (const { L, mode, pace, size } of RUNS) {
     let missedWord = null;
     let shotBack = false;
     let livesSeen = false;
+    const boardText = new Set(); // every play-screen label seen (the buttons, the overprint on a word that came back)
     const seen = new Set();
     for (let i = 0; i < 400; i += 1) {
       if (await page.locator('.sr-results').count()) break;
       if (await page.locator('.sr-hcell-lives').count()) livesSeen = true;
+      for (const t of await page.locator('.sr-actions .sr-act, .sr-escaped, .sr-case-return, .sr-continue').allInnerTexts()) boardText.add(t.trim());
       const cont = page.locator('.sr-continue');
       if (await cont.isVisible().catch(() => false)) {
         await cont.click().catch(() => {});
@@ -119,6 +122,21 @@ for (const { L, mode, pace, size } of RUNS) {
     expect(livesSeen, `${where}: no lives cell on the play strip`).toBe(false);
     expect(seen.size, `${where}: every word of the set was reached`).toBe(N);
     expect(missedWord, `${where}: the student missed at least once`).not.toBeNull();
+    for (const t of boardText) {
+      expect(t, `${where}: the board speaks the language`).not.toMatch(/\b(Hint|Show answer|Continue|ESCAPED|REWARD|second look)\b/i);
+    }
+    // the count and its label sit side by side, never on top of each other
+    const [v, sideBox] = await Promise.all([page.locator('.sr-capt-value').boundingBox(), page.locator('.sr-capt-side').boundingBox()]);
+    const card = await page.locator('.sr-hero').boundingBox();
+    expect(v.x + v.width, `${where}: the count ends before its label`).toBeLessThanOrEqual(sideBox.x + 1);
+    expect(v.x, `${where}: the count is inside its card`).toBeGreaterThanOrEqual(card.x);
+    const label = await page.locator('.sr-capt-label').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.right; });
+    expect(label, `${where}: the label ends inside its card`).toBeLessThanOrEqual(card.x + card.width);
+    if (L.id === 'zh') {
+      // one heavy CJK face for every button (Dela Gothic One carries only some hanzi: a label mixed weights)
+      const fam = await page.locator('.sr-results-actions .sr-btn').first().evaluate((e) => getComputedStyle(e).fontFamily);
+      expect(fam, `${where}: a CJK face first`).toMatch(/^.(Microsoft YaHei|PingFang|Noto Sans CJK)/);
+    }
     const text = await page.locator('.sr-results').innerText();
     expect(text, `${where}: no lives stamp`).not.toContain(L.out);
     for (const en of ['never reached', 'got away', 'words you keep missing', 'in English', 'missed ']) {
