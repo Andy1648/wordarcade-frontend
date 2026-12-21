@@ -61,7 +61,8 @@ for (const { L, mode, pace, size } of RUNS) {
       if (await page.locator('.sr-results').count()) break;
       if (await page.locator('.sr-hcell-lives').count()) livesSeen = true;
       for (const t of await page.locator('.sr-actions .sr-act, .sr-escaped, .sr-case-return, .sr-continue').allInnerTexts()) boardText.add(t.trim());
-      // the shop (every 5 answers) is skipped: this spec is about the run, not the coins
+      // the shop (every 5 answers) is skipped: this spec is about the run, not the coins (in NO TIMER it holds the
+      // run — and hides the card's CONTINUE — until a buy or a skip)
       const skipShop = page.getByTestId('fr-shop-skip');
       if (await skipShop.isVisible().catch(() => false)) {
         await skipShop.click().catch(() => {});
