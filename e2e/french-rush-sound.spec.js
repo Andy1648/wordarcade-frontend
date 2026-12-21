@@ -103,7 +103,8 @@ async function answerCurrent(page) {
   const gloss = (await page.locator('.sr-gloss').innerText()).trim();
   const row = WORDS.find((r) => r.category === 'familles' && r.gloss === gloss);
   expect(row, `a Families word with the meaning "${gloss}"`).toBeTruthy();
-  await page.keyboard.type(fold(row.word));
+  // THE ONE-SECOND LOOP (dec21): only a miss stops on the review card — give the word up to reach it
+  await page.locator('.sr-actions .sr-act.ghost').click();
   await expect(page.locator('.sr-reencode')).toBeVisible();
   return row;
 }
@@ -229,7 +230,9 @@ test.describe('phone', () => {
     expect(sb.height).toBeGreaterThanOrEqual(44);
     const gloss = (await page.locator('.sr-gloss').innerText()).trim();
     const row = WORDS.find((r) => r.category === 'familles' && r.gloss === gloss);
-    await page.locator('.sr-suspect-btn', { hasText: new RegExp(`^${row.word}$`, 'i') }).first().tap();
+    // THE ONE-SECOND LOOP (dec21): the review card (and its 🔊) comes only on a miss — tap a wrong choice
+    expect(row).toBeTruthy();
+    await page.locator('.sr-suspect-btn:not(:disabled)', { hasNotText: new RegExp(`^${row.word}$`, 'i') }).first().tap();
     const hint = page.getByTestId('say-hint');
     await expect(hint).toBeVisible();
     await expect(hint.locator('.sr-say-hint-arrow.up')).toBeVisible();

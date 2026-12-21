@@ -80,7 +80,7 @@ function CaseFileRow({ c, outcomes, mastery = null, speak }) {
   );
 }
 
-export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, onChangeSetup = null, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null }) {
+export default function SatRushResults({ results, winsEarned = 0, winsBonusLines = [], onAgain, onReplay, onExit, onChangeSetup = null, offerMenu = false, gemsSince = 0, xpSince = 0, economy = true, ui = null, banner = null, coinLine = null }) {
   // a pack's own words for this page (FRENCH RUSH: TERMINÉ / correct / missed / your words …)
   const RU = (ui && ui.results) || null;
   // THE NEXT GAME LOADS WHILE THE CASE FILE IS READ (dec16 second-game film): MENU -> the title's PLAY is Word Bomb, whose
@@ -254,6 +254,8 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
           </div>
         </div>
 
+        {/* THE RUN'S COINS (a solo language rush): the total + its best */}
+        {coinLine}
         {goal && (
           <div className="sr-goal" data-testid="sr-goal">
             <b className="sr-goal-tag">{RU.goal.label}</b>

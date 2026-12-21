@@ -39,25 +39,28 @@ export function SoundToggle({ className = '' }) {
 
 // The odometer pad is a style for SMALL scores only; from 10,000 the shared formatter takes over
 // (Andy oct3 #3: never raw long digits — a 1,343,513 score must not print "1343513").
-const scoreText = (s) => {
+const scoreText = (s, pad = true) => {
   const n = Math.max(0, Math.floor(Number(s) || 0));
-  return n < 10000 ? String(n).padStart(6, '0') : formatNum(n);
+  return pad && n < 10000 ? String(n).padStart(6, '0') : formatNum(n);
 };
 
-export default function Hud({ score, streak, wordNumber, settled = 0, caseSize = 0, lives, maxLives, onExit, exitLabel = 'MENU', caseLabel = 'case' }) {
+export default function Hud({ score, streak, wordNumber, settled = 0, caseSize = 0, lives, maxLives, onExit, exitLabel = 'MENU', caseLabel = 'case', scoreLabel = 'score', scoreKey = undefined, scoreMult = false, streakLabel = 'streak' }) {
   // a self-paced run has no lives to lose (maxLives is a placeholder 999) — the cell goes
   return (
     <div className="sr-hud">
       <div className="sr-hcell">
-        <span className="sr-hlabel">score</span>
-        <b className="sr-hval">{scoreText(score)}</b>
+        <span className="sr-hlabel">{scoreLabel}</span>
+        {/* THE RUN'S COINS (language rushes): the balance, punched (static class) when a pay lands */}
+        <b className={`sr-hval${scoreKey ? ' punch' : ''}`} key={scoreKey}>
+          {scoreText(score, !scoreMult)}
+        </b>
       </div>
       {/* the STREAK reads louder once it is a streak (3+): the cell inverts to ink — a static state,
           not a loop; the capture stamp names the milestones */}
       {/* nov12 (the Word Bomb pass, Andy: "they need to feel benefits of playing"): the cell climbs the shared ladder (juice/ladder.js)
           in ink — T3 the number grows, T4 the cell prints in red ink. Static per tier, nothing animates. */}
       <div className={`sr-hcell sr-hcell-streak${streak >= 3 ? ' hot' : ''}`} data-tier={heatTier(streak)}>
-        <span className="sr-hlabel">streak</span>
+        <span className="sr-hlabel">{streakLabel}</span>
         <b className={`sr-hval${isStreakMilestone(streak) ? ' punch' : ''}`} key={streak}>{String(streak).padStart(2, '0')}</b>
       </div>
       {/* a FINITE run shows the case file's progress: words settled / words in the case */}
