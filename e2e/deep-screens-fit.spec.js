@@ -144,6 +144,18 @@ for (const [w, h] of [[390, 844], [412, 915], [360, 740], [375, 667], [360, 640]
       expect(m.sx, `${tab}: no sideways scroll`).toBeLessThanOrEqual(0);
       const life = await box(st.locator('.st2-life'));
       expect(life.b, `${tab}: the ALL TIME grid is on screen`).toBeLessThanOrEqual(h);
+      // dec24 (real fonts, 360x640): the ? dropped under "WINS / WORD" and grew the hero 23px; BEST STREAK broke in two
+      const f = await st.evaluate((el) => {
+        const r = (s) => el.querySelector(s).getBoundingClientRect();
+        const u = r('.st2-unit'); const q = r('.st2-info');
+        const labels = [...el.querySelectorAll('.st2-life-l')].map((l) => ({ t: l.textContent, lines: Math.round(l.getBoundingClientRect().height / (parseFloat(getComputedStyle(l).fontSize) * 1.3)), fs: parseFloat(getComputedStyle(l).fontSize) }));
+        return { sameLine: q.top < u.bottom && q.bottom > u.top, labels };
+      });
+      expect(f.sameLine, `${tab}: the ? sits beside WINS / WORD`).toBe(true);
+      for (const l of f.labels) {
+        expect(l.lines, `${tab}: ${l.t} is one line`).toBeLessThanOrEqual(1);
+        expect(l.fs, `${tab}: ${l.t} >= 13px`).toBeGreaterThanOrEqual(13);
+      }
     }
   });
 }

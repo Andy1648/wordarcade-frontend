@@ -93,6 +93,7 @@ jobs:
           v2-rooms pc-room-host social-screens rooms-list-layout phone-room-fit
           blitz-answers-fit blitz-mp-layout blitz-break-showcase-fit blitz-pack-picker-fit
           sat-briefing-fit sat-casefile-short solo-s2-fit solo-long-words race-layout numbers-fit phone-menu-short
+          deep-screens-fit
           --project=chromium --workers=3 --retries=2 --reporter=list
 
       - name: Upload blob report

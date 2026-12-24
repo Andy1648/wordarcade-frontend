@@ -878,6 +878,14 @@
   .st2--narrow .st2-life-v { font-size: var(--fs-k20); -webkit-text-stroke: 3px #000; }
   .st2--narrow .st2-life-l { font-size: var(--fs-k13); }
 }
+/* dec24 sweep: a 360x640 phone in the REAL fonts - "WINS / WORD" (108px) + its 44px ? needed 156px beside the TOTAL box and got
+   147, so the ? dropped a line and the hero grew 23px (the page scrolled 8px, ALL TIME ran off the bottom); BEST STREAK broke in
+   two in its 107px cell. A tighter hero gap + box padding hand the result 16px, and the record stickers slim their side pads. */
+@media (max-height: 760px) and (max-width: 370px) {
+  .st2--narrow .st2-hero { gap: 6px; }
+  .st2--narrow .st2-box { padding: 0 8px; }
+  .st2--narrow .st2-life-l { padding: 1px 3px; letter-spacing: 0; }
+}
 
 /* a TIGHT stage (overlap audit oct29: 1280x551, the stage at ~0.84 — StatsV2.jsx sets data-tight under 0.95): the labels'
    20px floors outgrow the scaled stage, so the WINS / XP / BOOSTS tabs ran over the centred STATS title and REBIRTH
