@@ -129,7 +129,7 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   });
 }
 
-for (const [w, h] of [[390, 844], [412, 915], [360, 740], [375, 667], [360, 640]]) {
+for (const [w, h] of [[390, 844], [375, 812], [412, 915], [360, 740], [375, 667], [360, 640]]) {
   test(`STATS fits a phone without scrolling at ${w}x${h} (both tabs)`, async ({ page }) => {
     await boot(page, w, h);
     await navControl(page, 'stats').click();
