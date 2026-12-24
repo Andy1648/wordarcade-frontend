@@ -146,10 +146,12 @@ function N({ to, at, ms = T.count, prefix = '', className = '' }) {
  * @param {Array}   p.table          placementOrder() rows (+ me flag)
  * @param {React.ReactNode} p.learn  the PAUSE-TO-LEARN hold (loss)
  * @param {React.ReactNode} p.actions the exits row (PLAY AGAIN / MENU / offer)
- * @param {React.ReactNode} p.extras  rebirth-ready, claim prompt, near miss, try-a-mode
+ * @param {React.ReactNode} p.lead    rebirth-ready: its own line over MENU + the extras on a PC (dec24: inside the extras box it got
+ *                                     ~176px at 1093 and wrapped to four lines)
+ * @param {React.ReactNode} p.extras  claim prompt, near miss, try-a-mode
  * @param {boolean} p.parade        the PROGRESS PARADE after the tally (quests / contract / league + the nudge)
  */
-export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, extras = null, seatHeroes = null, parade = true, cornerSlot = null }) {
+export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, lead = null, extras = null, seatHeroes = null, parade = true, cornerSlot = null }) {
   const local = useRef(null);
   const root = cardRef || local;
   // ONE drawing (the mockup's 1366×657 sheet) scaled by --rs-k to the window; a phone gets its own stack.
@@ -510,7 +512,8 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
       </section>
       {parade && !narrow ? <Suspense fallback={null}><ResultsParade cardRef={root} gemsSince={gemsSince} /></Suspense> : null}
 
-      <div className="rs2-foot">
+      <div className={lead ? 'rs2-foot has-lead' : 'rs2-foot'}>
+        {lead ? <div className="rs2-lead">{lead}</div> : null}
         <div className="rs2-extras">{extras}</div>
         {actions}
       </div>
