@@ -912,6 +912,10 @@
   .st2--narrow .st2-box { padding: 0 8px; }
   .st2--narrow .st2-life-l { padding: 1px 3px; letter-spacing: 0; }
 }
+/* dec24 (CI's Linux real fonts): BEST STREAK still broke in two at 390 - here it had 3.7px to spare, at 360 0.5px. Every phone's
+   record sticker gives back ~9px of room without shrinking its type: 2px side pads, a 4px (not 8px) allowance for the tilt + its
+   2px shadow, and a hair of tracking. Last, so it wins over each size band above. */
+.st2--narrow .st2-life-l { padding: 1px 2px; max-width: calc(100% - 4px); letter-spacing: -0.02em; }
 
 /* a TIGHT stage (overlap audit oct29: 1280x551, the stage at ~0.84 — StatsV2.jsx sets data-tight under 0.95): the labels'
    20px floors outgrow the scaled stage, so the WINS / XP / BOOSTS tabs ran over the centred STATS title and REBIRTH
