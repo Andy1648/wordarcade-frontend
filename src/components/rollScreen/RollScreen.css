@@ -913,7 +913,9 @@ html[data-roll-cover] .cursor-trail { content-visibility: hidden; }
 
 /* ===== THE SHOWCASE (oct15 night — RollShowcase.jsx): the stage's empty band above / below the reel ===== */
 .rs-stage { row-gap: clamp(10px, 2vh, 28px); }
-@media (min-width: 721px) and (min-height: 700px) { .rs-result-slot { min-height: 58px; } }
+/* dec24 real-font sweep: the landed line is NAME + NEW chip (40px) over the crit row (24px) = 66px in Bungee + Space Mono; 58 let
+   it grow 7px and the centred band jumped 3.5px on the land */
+@media (min-width: 721px) and (min-height: 700px) { .rs-result-slot { min-height: 66px; } }
 @media (min-width: 721px) and (min-height: 700px) and (max-height: 820px) { .rs-stage { row-gap: 8px; } }
 /* THE CHASE rides the stage's empty BOTTOM-LEFT corner, out of the flow (the reel's height is never traded for it) */
 .rsx-chase { display: none; position: absolute; z-index: 4; bottom: 18px; left: 26px; grid-auto-flow: column; align-items: center; gap: 18px; pointer-events: none; }

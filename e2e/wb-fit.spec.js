@@ -43,9 +43,11 @@ async function play(page, mock, word, used) {
 // every listed box: one line, nothing clipped
 async function fits(page, sel) {
   return page.evaluate((sel) => [...document.querySelectorAll(sel)].map((el) => {
-    const cs = getComputedStyle(el);
-    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-    return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh), clipped: el.scrollWidth > el.clientWidth + 1 };
+    // count the text's own line boxes (dec24: height / (font-size x 1.3) read every chip as TWO lines in the real Space
+    // Mono, whose `line-height: normal` box is ~1.5em - the chips were one line)
+    const range = document.createRange(); range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size;
+    return { text: el.textContent, lines, clipped: el.scrollWidth > el.clientWidth + 1 };
   }), sel);
 }
 

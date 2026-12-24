@@ -185,7 +185,7 @@ async function audit(page, where, scope, { phone }) {
               // (and it keeps clear of the rule: a name printed edge to edge INTO the border reads as cut off)
               const pad = el.closest(MAIN) && !el.closest('.sr-say') ? 6 : -1; // the main words keep 6px off the rule; a tiny label chip may sit snug
               if (r.left < L + pad || r.right > L + f.clientWidth - pad) {
-                out.push(`runs into its box's edge ${name(f)}: ${name(el)} "${t.textContent.trim().slice(0, 30)}"`);
+                out.push(`runs into its box's edge ${name(f)}: ${name(el)} "${t.textContent.trim().slice(0, 30)}" (${(r.left - L).toFixed(1)} / ${(L + f.clientWidth - r.right).toFixed(1)}px off the rule, ${cs.fontSize})`);
                 break;
               }
             }
