@@ -87,13 +87,14 @@ jobs:
         env:
           SHOT_FONTS: '1'
         # ~48 min of test time (dec24 real-font sweep added the cheap fit specs): 3 workers on the runner's 4 cores keep it near 17,
-        # still well under the ~42 min shards. Adding a spec? Check the job's time.
+        # still well under the ~42 min shards (measured 14.2 min). Adding a spec? Check the job's time.
+        # solo-s2-fit stays in the regular shards only: its run-over card changes with each run's random letters (flaky here).
         run: >-
           npx playwright test real-fonts
           wb-text-overlap wb-phone-seat-names keyboard-type-fit seat-names-fit
           v2-rooms pc-room-host social-screens rooms-list-layout phone-room-fit
           blitz-answers-fit blitz-mp-layout blitz-break-showcase-fit blitz-pack-picker-fit
-          sat-briefing-fit sat-casefile-short solo-s2-fit solo-long-words race-layout numbers-fit phone-menu-short
+          sat-briefing-fit sat-casefile-short solo-long-words race-layout numbers-fit phone-menu-short
           deep-screens-fit
           wb-fit roll-dim-text french-rush-longest
           daily-pages-fit chromebook-fit roll-short-gems rail-centre menu-fit boost-dock-fit overlap-audit-2 fixed-overlap
