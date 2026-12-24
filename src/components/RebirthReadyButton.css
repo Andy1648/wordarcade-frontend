@@ -80,3 +80,9 @@
   padding: 8px 22px;
   margin-top: 4px;
 }
+
+/* BLITZ wide foot (dec21 sweep): .cb-go-foot makes every action flex:1 1 0 (GameScreen.css), which beat the full-line rule
+   above, so at 1093 REBIRTH READY got ~180px of a four-button row and wrapped to FOUR lines (138px tall, the card scrolled).
+   It takes its own line here; the row under it is then one button tall, so the foot is shorter, not taller. */
+.cb-over-card .cb-go-foot .game-over-actions:has(> .rr-ready-btn) { flex-wrap: wrap; }
+.cb-over-card .cb-go-foot .game-over-actions > .rr-ready-btn { flex: 1 1 100%; }

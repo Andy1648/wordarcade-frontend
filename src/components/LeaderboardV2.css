@@ -1340,6 +1340,11 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2--narrow .lb2-t3-face, .lb2--narrow .lb2-col--1 .lb2-t3-face { width: 36px; height: 36px; }
 .lb2--narrow .lb2-top3 .lb2-pod-plate.krp-fit { display: none; }
 .lb2--narrow .lb2-top3 .lb2-col .lb2-pod-name-t, .lb2--narrow .lb2-top3 .lb2-col--1 .lb2-pod-name-t { font-size: var(--fs-k16); -webkit-text-stroke: 0; }
+/* dec21 sweep: at 360 an 11-letter name (YAOGUANGZAI) needed ~122px at the phone's 16px name floor and its column was 117, so it
+   broke onto two lines. Tighter gaps + side pads hand the name 10px; a name too long even then wraps at a word edge (softBreak). */
+@media (max-width: 380px) {
+  .lb2--narrow .lb2-top3 > .lb2-col, .lb2--narrow .lb2-top3 > .lb2-col--1 { gap: 4px; padding: 0 6px 0 4px; }
+}
 .lb2--narrow .lb2-top3 .lb2-pod-stats { flex-direction: row; align-items: baseline; gap: 6px; }
 .lb2--narrow .lb2-top3 .lb2-col .lb2-pod-r, .lb2--narrow .lb2-top3 .lb2-col--1 .lb2-pod-r { font-size: var(--fs-k16); -webkit-text-stroke-width: 3px; }
 .lb2--narrow .lb2-top3 .lb2-col .lb2-pod-lv { font-size: var(--fs-k15); }

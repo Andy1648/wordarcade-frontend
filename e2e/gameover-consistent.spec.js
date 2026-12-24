@@ -86,3 +86,39 @@ for (const [w, h] of [[1920, 743], [1366, 625], [1920, 1080], [390, 844]]) {
     }
   }
 }
+
+// dec21 sweep: REBIRTH READY joined the end card's foot. On a PC the Blitz foot made it one of four equal buttons, so at
+// 1093 it wrapped to FOUR lines; on a phone it pinned 66px more over a full lobby and rows 6-8 slid under it. With EIGHT
+// players and the rebirth ready: the button reads in one or two lines, every score row sits clear of the pinned foot, and
+// the card does not scroll.
+for (const mode of ['blitz', 'word bomb']) {
+  for (const [w, h] of [[360, 640], [390, 844], [1093, 614], [1366, 768]]) {
+    test(`${mode} (8 players) ${w}x${h}: REBIRTH READY in 1-2 lines, no row under the foot, no scroll`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: w, height: h });
+      const mock = await installBackendMock(page);
+      await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, SEED);
+      await OVERS[mode].go(page, mock, true);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(3500);
+      await page.mouse.click(5, 5);
+      await page.waitForTimeout(600);
+      const m = await page.evaluate(() => {
+        const vis = (e) => { const b = e && e.getBoundingClientRect(); return b && b.width && b.height ? b : null; };
+        const rr = document.querySelector('.game-over-overlay .rr-ready-btn');
+        const rb = vis(rr);
+        let lines = 0;
+        if (rb) { const g = document.createRange(); g.selectNodeContents(rr); lines = new Set([...g.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; }
+        const foot = vis(rr && rr.closest('.game-over-actions'));
+        const under = foot ? [...document.querySelectorAll('.game-over-overlay .cb-score-row')].map(vis).filter(Boolean)
+          .filter((b) => Math.min(b.bottom, foot.bottom) - Math.max(b.top, foot.top) > 1 && Math.min(b.right, foot.right) - Math.max(b.left, foot.left) > 1).length : 0;
+        const card = document.querySelector('.game-over-card');
+        return { shown: !!rb, lines, under, scroll: card ? card.scrollHeight - card.clientHeight : 0 };
+      });
+      if (!m.shown) return; // the phone KO card tucks REBIRTH READY away (compact host) — nothing to read
+      expect(m.lines, 'REBIRTH READY reads in one or two lines').toBeLessThanOrEqual(2);
+      expect(m.under, 'no score row sits under the pinned foot').toBe(0);
+      expect(m.scroll, 'the end card does not scroll').toBeLessThanOrEqual(3);
+    });
+  }
+}
