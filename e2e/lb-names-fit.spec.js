@@ -107,6 +107,16 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
       const lv = r.querySelector('.lb2-lv'); const range = document.createRange(); range.selectNodeContents(lv); const t = range.getBoundingClientRect();
       return { name: n.textContent.replace(/\u200b/g, ''), lines: Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).fontSize)), gap: Math.round(t.left - rr.right) };
     }));
+    // dec21: at 360 the PODIUM's name column was 5px short of an 11-letter name at 16px (YAOGUANGZAI broke in two) - it gets the room
+    const pod = await page.evaluate(() => [...document.querySelectorAll('.lb2-top3 .lb2-pod-name-t')].map((n) => {
+      const g = document.createRange(); g.selectNodeContents(n);
+      return { name: n.textContent.replace(/\u200b/g, ''), fs: parseFloat(getComputedStyle(n).fontSize), lines: new Set([...g.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size };
+    }));
+    expect(pod.length).toBe(3);
+    for (const p of pod) {
+      expect(p.lines, `podium ${p.name}: one line at ${w}`).toBe(1);
+      expect(p.fs, `podium ${p.name}: the phone's 16px name floor`).toBeGreaterThanOrEqual(16);
+    }
     for (const x of m) {
       expect(x.gap, `${x.name}: the level's digits clear REBIRTHS`).toBeGreaterThanOrEqual(2);
       if (w >= 390 && x.name.length <= 11) expect(x.lines, `${x.name}: one line at ${w}`).toBeLessThanOrEqual(1);
