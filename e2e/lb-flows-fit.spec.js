@@ -100,6 +100,9 @@ for (const [w, h] of [[1920, 743], [1366, 625], [390, 844], [360, 640]]) {
       await expect(pf).toBeVisible({ timeout: 10_000 });
       if (tag === 'profile') await expect(pf.locator('.pc-gear[data-slot="1"] .pc-gear-name')).toHaveText('KRAKEN', { timeout: 10_000 });
       await snap(page, `lb-${sz}-${tag}`, '[data-testid="profile-card"]');
+      // dec24: at 390 the ✕ reached 4px into a long name's box (and its stroke 8px past it) - the name keeps clear of the ✕
+      const gap = await pf.evaluate((el) => { const n = el.querySelector('.pc-name').getBoundingClientRect(); const x = el.querySelector('.pc-x').getBoundingClientRect(); return n.bottom <= x.top || n.top >= x.bottom ? 99 : Math.round(x.left - n.right); });
+      expect(gap, `${tag}: the name box ends >= 8px left of the ✕`).toBeGreaterThanOrEqual(8);
       await pf.locator('.pc-x').click();
       await expect(pf).toBeHidden();
     }

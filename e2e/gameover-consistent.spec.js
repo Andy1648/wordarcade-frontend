@@ -98,6 +98,15 @@ for (const mode of ['blitz', 'word bomb']) {
       await page.setViewportSize({ width: w, height: h });
       const mock = await installBackendMock(page);
       await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, SEED);
+      // the REBIRTH is READY (SEED alone is not, and this check then measured nothing - dec24): a season-2 save past the R2 gate
+      await page.addInitScript(() => {
+        if (sessionStorage.getItem('rr.seeded')) return;
+        sessionStorage.setItem('rr.seeded', '1');
+        for (const k of ['init', 'gems', 'power', 'gears', 'markRolls', 'rebirth', 'board', 'keyTier', 'pv10']) localStorage.setItem(`taw.tut.${k}`, '1');
+        const s = { 'taw.s2.welcome': JSON.stringify({ st: 'done' }), 'taw.s2.xp': JSON.stringify({ lv: 64, f: 0.3, rc: 2, v: 10 }), 'taw.s2.rebirths': '2', 'taw.s2.playsec': '9000', 'taw.s2.gems': JSON.stringify({ v: 1, bal: 340, peak: 900, streak: 2, mig: 1 }) };
+        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
+        window.__TAW_NO_ACHIEVEMENT_GRANT = true; window.__TAW_NO_CONTRACTS = true;
+      });
       await OVERS[mode].go(page, mock, true);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(3500);
@@ -115,7 +124,10 @@ for (const mode of ['blitz', 'word bomb']) {
         const card = document.querySelector('.game-over-card');
         return { shown: !!rb, lines, under, scroll: card ? card.scrollHeight - card.clientHeight : 0 };
       });
-      if (!m.shown) return; // the phone KO card tucks REBIRTH READY away (compact host) — nothing to read
+      // the phone WORD BOMB card tucks REBIRTH READY away when it is tight (data-ko-tight) — nothing to read there; everywhere else it shows
+      if (mode === 'word bomb' && w < 900 && !m.shown) return;
+      expect(m.shown, 'REBIRTH READY is on the card').toBe(true);
+      if (OUT) await page.screenshot({ path: `${OUT}/rr-${mode.replace(' ', '-')}-${w}x${h}.png` });
       expect(m.lines, 'REBIRTH READY reads in one or two lines').toBeLessThanOrEqual(2);
       expect(m.under, 'no score row sits under the pinned foot').toBe(0);
       expect(m.scroll, 'the end card does not scroll').toBeLessThanOrEqual(3);

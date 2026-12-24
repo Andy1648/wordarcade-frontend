@@ -173,6 +173,9 @@
 @media (max-width: 420px) {
   .pc { padding: 14px 12px 16px; gap: 10px; }
   .pc-x { top: -12px; right: -8px; }
+  /* dec24: that ✕ reaches 40px into the card and the head kept only 36px (12 pad + 24), so a long name's box ran 4px under it, and
+     its stroke 8px more (the fit-box clip margin): the head keeps 52px clear */
+  .pc-head { padding-right: 40px; }
   .pc .pc-name { font-size: var(--fs-k22); }
   .pc-tile-v { font-size: var(--fs-k22); }
   .pc-gear-name { font-size: var(--fs-k16); }
