@@ -512,7 +512,7 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
       </section>
       {parade && !narrow ? <Suspense fallback={null}><ResultsParade cardRef={root} gemsSince={gemsSince} /></Suspense> : null}
 
-      <div className="rs2-foot">
+      <div className={lead ? 'rs2-foot has-lead' : 'rs2-foot'}>
         {lead ? <div className="rs2-lead">{lead}</div> : null}
         <div className="rs2-extras">{extras}</div>
         {actions}
