@@ -8,7 +8,7 @@
 # would stop all work. New real errors (e.g. an unused import under the strict
 # src/satRush override) still fail the build. Do NOT add `--max-warnings 0`.
 #
-# E2E runs in its own workflow (e2e.yml), sharded across 4 runners on every PR.
+# E2E runs in its own workflow (e2e.yml), sharded across 5 runners on every PR.
 # Locally, run only the specs a change touches.
 name: CI
 
