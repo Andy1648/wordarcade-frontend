@@ -603,6 +603,9 @@
   .fr-app .sr-lineup-grid.long .sr-suspect.wide {
     grid-column: 1 / -1;
   }
+  /* dec24 real-font sweep: a 12-letter pair (INCONVÉNIENT / ACTUELLEMENT, 117.5px of real Space Mono in a 129px chip) sat 5.5px
+     off the rule at 360 - a hair of tracking gives ~2px a side, the type stays 16px */
+  .fr-app .sr-lineup-grid.long .sr-suspect:not(.wide) .sr-suspect-word { letter-spacing: -0.02em; }
   .fr-app .sr-lineup-grid.long .sr-suspect,
   .fr-app .sr-card.tap .sr-lineup-grid.long .sr-suspect,
   .fr-app .sr-card.tap .sr-lineup-grid.long .sr-suspect-btn {

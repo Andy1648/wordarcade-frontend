@@ -801,6 +801,16 @@
   .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-res-sound { flex: 0 0 48px; }
   .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-btn { width: auto; }
 }
+/* dec24 real-font sweep (IT RUSH 1366x625): ANCORA + the real Space Mono "IMPOSTAZIONI" are wider than the half line the again
+   row got, and the link ran 18px under COPIA I RISULTATI. The row never shrinks under its content, and the copy button beside
+   it both start from nothing (basis 0): an even split while the row fits, and when it does not the pair still keeps ONE line -
+   the copy button takes the rest and wraps its own label. */
+@media (min-width: 1000px) {
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-again-row:not(:first-child):not(.sr-copybox) { flex: 1 1 0; min-width: min-content; }
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-again-row + .sr-btn:not(:first-child):not(.sr-copybox) { flex: 1 1 0; }
+  /* basis 0 alone would pull the way out up onto that line too: after the pair it starts its own, beside the sound (48 + 10 gap) */
+  .fr-app .sr-respage .sr-results-actions:has(> .sr-res-sound) > .sr-again-row + .sr-btn + .sr-btn:nth-last-child(2):not(.sr-copybox) { flex: 1 1 calc(100% - 58px); }
+}
 /* REDUCE MOTION (dec14 audit): the note fades in at its resting tilt */
 @media (prefers-reduced-motion: reduce) {
   .sr-say-hint { animation: fr-say-hint-still 200ms ease-out both; transform: rotate(-2deg); }

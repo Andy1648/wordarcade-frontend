@@ -86,7 +86,8 @@ jobs:
         if: ${{ matrix.shard == 'fonts' }}
         env:
           SHOT_FONTS: '1'
-        # ~28 min of test time: 3 workers on the runner's 4 cores keep it near 10. Adding a spec? Check the job's time.
+        # ~48 min of test time (dec24 real-font sweep added the cheap fit specs): 3 workers on the runner's 4 cores keep it near 17,
+        # still well under the ~42 min shards. Adding a spec? Check the job's time.
         run: >-
           npx playwright test real-fonts
           wb-text-overlap wb-phone-seat-names keyboard-type-fit seat-names-fit
@@ -94,6 +95,11 @@ jobs:
           blitz-answers-fit blitz-mp-layout blitz-break-showcase-fit blitz-pack-picker-fit
           sat-briefing-fit sat-casefile-short solo-s2-fit solo-long-words race-layout numbers-fit phone-menu-short
           deep-screens-fit
+          wb-fit roll-dim-text french-rush-longest
+          daily-pages-fit chromebook-fit roll-short-gems rail-centre menu-fit boost-dock-fit overlap-audit-2 fixed-overlap
+          profile-fit live-ticker-fit lb-names-fit mastery-fit wb-short-layout wb-typing-fit customize-fit
+          gear-fit new-heroes-fit cold-pages-fit shop-fit daily-wheel-layout phone-game-fit card-fit settings-fit
+          join-screens-fit lb-flows-fit hud-consistent-pc language-rush-miss-fit
           --project=chromium --workers=3 --retries=2 --reporter=list
 
       - name: Upload blob report
