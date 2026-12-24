@@ -4279,9 +4279,9 @@ function GameScreen({
                   // PAUSE TO LEARN (loss only): a word that WOULD have worked for the fragment you could not fill.
                   <MissedWordHold key={`wb-miss-${missedWord}`} word={missedWord} gloss={glossFor(missedWord)} prompt={missCombo} promptLabel="A WORD CONTAINING" />
                 ) : null}
+                lead={<RebirthReadyButton onGo={onLeave} className="is-compact" />}
                 extras={(
                   <>
-                    <RebirthReadyButton onGo={onLeave} className="is-compact" />
                     <ClaimPrompt />
                     {watchOnly ? null : <NearMiss mode="word-bomb" onPlay={onRematch} disabled={rematchPending} />}
                     <TryModeRow current="word-bomb" />
