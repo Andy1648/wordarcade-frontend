@@ -167,3 +167,16 @@
   .credits-creator { font-size: var(--fs-panel); }
   .credits-section-label, .credits-creator-name { font-size: var(--fs-body); }
 }
+
+/* A SHORT PC WINDOW (dec25: 1280x600 scrolled 6px in the real fonts, 1280x551 55px): the same card with tighter spacing, so
+   it fits without a scrollbar down to a 551px-tall laptop. The words keep their size; only the gaps give. */
+@media (min-width: 601px) and (max-height: 720px) {
+  .credits-wrap { padding: 12px 24px; }
+  .credits-box { padding: 16px 26px 18px; }
+  .credits-title { margin: 10px 0 14px; }
+  .credits-section { padding: 12px 16px; }
+  .credits-section + .credits-section { margin-top: 10px; }
+  .credits-section-label { margin-bottom: 6px; }
+  .credits-creator-name, .credits-detail { margin-top: 4px; }
+  .credits-legal { margin-top: 4px; }
+}
