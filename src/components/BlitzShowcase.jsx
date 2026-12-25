@@ -116,7 +116,7 @@ function CountUp({ to, delay, onLand }) {
 }
 
 /** The round-break board. `breakMs` is the server's break (round_end.nextInMs). */
-export function ShowcaseBoard({ results, totals, myId, colorOf, sound, PlayerDot, breakMs, MissedAnswers }) {
+export function ShowcaseBoard({ results, totals, myId, colorOf, sound, PlayerDot, breakMs, MissedAnswers, breakMascot = null }) {
   const { rows, moments } = useMemo(() => analyseRound(results, totals), [results, totals]);
   const n = rows.length;
   const solo = n < 2;
@@ -268,7 +268,13 @@ export function ShowcaseBoard({ results, totals, myId, colorOf, sound, PlayerDot
         <div className="sc-missed"><MissedAnswers key={results.round} answers={results.sampleAnswers} /></div>
       )}
 
-      {breakMs ? <div className="sc-break" aria-hidden="true"><span className="sc-break-fill" ref={barRef} /></div> : null}
+      {/* the round's mascot (PC only) stands on the break bar's left end, inside the panel (dec25: it sat on the panel's border) */}
+      {breakMs ? (
+        <div className="sc-break-row">
+          <div className="sc-break" aria-hidden="true"><span className="sc-break-fill" ref={barRef} /></div>
+          {breakMascot}
+        </div>
+      ) : null}
     </div>
   );
 }

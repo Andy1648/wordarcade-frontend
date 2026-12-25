@@ -452,3 +452,31 @@
   .rb2-scale { width: var(--rb2-w, 1280px); height: var(--rb2-h, 720px); max-width: none; max-height: none; flex: none; }
   .rb2-stage { padding-left: clamp(40px, 4%, 90px); padding-right: clamp(40px, 4%, 90px); column-gap: clamp(40px, 6%, 120px); }
 }
+
+/* dec25 live sweep, 360x640: the phone page scrolled 817/640 with the UNLOCKS road under the fold. The road's list was also
+   shifted 30px down by the desktop `top` it kept as a relative box. A short phone packs the page: a shorter HOLD button,
+   a smaller NOW → AFTER row, tighter YOU GET rows and gaps. AUTO REBIRTH keeps its 44px target and no text goes under 13px.
+   e2e/phone-sweep-fit.spec.js holds it at 360x640 (no scroll but the sideways unlocks list). Static. */
+@media (max-width: 999px) {
+  .rb2-track-list { top: 0; }
+}
+@media (max-width: 999px) and (max-height: 720px) {
+  .rb2-stage { row-gap: 6px; padding-bottom: 2px; }
+  .rb2-head { padding-top: 6px; padding-bottom: 4px; margin-top: -10px; }
+  .rb2-left { gap: 4px; }
+  .rb2-now-after { gap: 8px; }
+  .rb2-hex { width: 46px; height: 43px; }
+  .rb2-r-now { font-size: var(--fs-k28); }
+  .rb2-r-after { font-size: var(--fs-k38); }
+  .rb2-hold .kb--primary { height: 66px; }
+  .rb2-gate-txt, .rb2-cost { line-height: 1.1; }
+  .rb2-get { padding: 4px 12px 8px; gap: 4px; }
+  .rb2-get-row { height: 32px; }
+  .rb2-get-row .kit-icon { width: 26px; height: 26px; }
+  .rb2-get-sub { margin-top: -2px; line-height: 1.1; }
+  .rb2-track-list { margin-top: 4px; padding-bottom: 2px; }
+  .rb2-ms { gap: 6px; }
+  .rb2-ms-dia { width: 36px; height: 36px; }
+  .rb2-ms-r { font-size: var(--fs-k16); }
+  .rb2-ms-what { line-height: 1.05; }
+}

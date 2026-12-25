@@ -7452,6 +7452,17 @@ html[data-beat='true'] .wb-belly {
   .game-over-mascot .mascot-img { height: clamp(60px, 10vh, 150px); }
   .game-over-card { padding-top: 6px; padding-bottom: 6px; }
 }
+/* dec25 live sweep, 360x640: the round's rail (YOUR ANSWERS + THE RACE) scrolled 190/129 with the race bars cut, and the
+   fixed "3 WORDS TO EARN" pill lay over the title ("CATEGORY BL"). On a short phone the kicker is ONE line (the pack tag
+   no longer takes a line of its own), the empty answers hint is one line, and the pill is the compact one, clear of the
+   title on its left and of LEAVE under it. e2e/phone-sweep-fit.spec.js holds it, real + fallback fonts. Static. */
+@media (max-width: 480px) and (max-height: 720px) {
+  .game-stage--blitz .cb-round .cb-category-label { white-space: nowrap; font-size: var(--fs-panel); }
+  .game-stage--blitz .cb-round .cb-category-label .cb-pack-tag { font-size: var(--fs-label); }
+  .game-stage--blitz .cb-round .game-used-empty { font-size: var(--fs-label); letter-spacing: 0.02em; white-space: nowrap; }
+  body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) { top: 8px; padding: 4px 8px; gap: 5px; box-shadow: 3px 3px 0 #000; }
+  body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) :is(.wins-hud-plus, .wins-hud-label) { font-size: var(--fs-label); letter-spacing: 0.02em; line-height: 1.1; }
+}
 
 /* desktop sizing for the plates: the board's centre column is `auto`, so the plate area sets its own width (the rails are
    1fr and give way); the bomb takes the height the four plate rows leave in the ring row */

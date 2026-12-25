@@ -101,7 +101,7 @@ jobs:
           daily-pages-fit chromebook-fit roll-short-gems rail-centre menu-fit boost-dock-fit overlap-audit-2 fixed-overlap
           profile-fit live-ticker-fit lb-names-fit mastery-fit wb-short-layout wb-typing-fit customize-fit
           gear-fit new-heroes-fit cold-pages-fit shop-fit daily-wheel-layout phone-game-fit card-fit settings-fit
-          join-screens-fit lb-flows-fit hud-consistent-pc language-rush-miss-fit
+          join-screens-fit lb-flows-fit hud-consistent-pc language-rush-miss-fit phone-sweep-fit
           --project=chromium --workers=3 --retries=2 --reporter=list
 
       - name: Upload blob report
