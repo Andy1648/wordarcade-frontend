@@ -19,7 +19,6 @@
 // ART VS MOTION (CLAUDE.md): the one piece of vector art here is the chevron, an inline stroke
 // SVG. There is no CSS-drawn art and no character illustration — the <Mascot> PNG component is
 // untouched and simply has no place on this screen.
-import { useLayoutEffect, useRef } from 'react';
 import AudioControls from './AudioControls';
 import { MenuIcons, MenuRail, MenuUtility } from './MenuNav';
 import BoostPill from '../frenzy/BoostPill';
@@ -146,35 +145,21 @@ const isModified = (e) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.
  */
 // WHOLE ROWS (dec25c live sweep: 375x667, the iPhone SE): the mode list scrolls in its own box, and the box cut the 4th row
 // (SAT RUSH) through its label at rest. When the rows do not all fit, they are sized so a WHOLE number of them fills the box
-// exactly (each still >= ROW_MIN, the big tap target) and the scroll snaps row by row - so no row is ever sliced at rest or
+// exactly (each still >= 63px, the big tap target) and the scroll snaps row by row - so no row is ever sliced at rest or
 // after a flick. Measured on mount + when the box resizes (one ResizeObserver), never per frame.
-const ROW_MIN = 63;
-function useWholeRows(count, on) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const nav = ref.current;
-    if (!nav || typeof ResizeObserver === 'undefined') return undefined;
-    const gap = parseFloat(getComputedStyle(nav).rowGap) || 0;
-    const fit = () => {
-      const h = nav.clientHeight;
-      const k = Math.floor((h + gap) / (ROW_MIN + gap));
-      const whole = h > 0 && k >= 1 && k < count;
-      const rowH = (h - (k - 1) * gap) / k;
-      const v = whole ? `${rowH.toFixed(2)}px` : '';
-      if (nav.style.getPropertyValue('--hp-m-row-h') !== v) {
-        if (v) nav.style.setProperty('--hp-m-row-h', v); else nav.style.removeProperty('--hp-m-row-h');
-        // the name is sized off the row's height (cqh): the rows grow, the TYPE does not (at 80px rows CATEGORY / LONGSHOT
-        // ran into the gem pips) - the name keeps the size a ROW_MIN row gives it
-        if (v) nav.style.setProperty('--hp-m-row-grow', `${(rowH - ROW_MIN).toFixed(2)}px`); else nav.style.removeProperty('--hp-m-row-grow');
-        nav.toggleAttribute('data-whole', whole);
-      }
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(nav);
-    return () => ro.disconnect();
-  }, [count, on]);
-  return ref;
+// A callback ref (one menu at a time, so one observer): the first observation lands before paint, and '' clears the var
+// (every row back to its own flex size). The nav's children are the rows.
+let rowsRo;
+function wholeRows(nav) {
+  rowsRo?.disconnect();
+  if (!nav) return;
+  const gap = parseFloat(getComputedStyle(nav).rowGap) || 0;
+  rowsRo = new ResizeObserver(() => {
+    const h = nav.clientHeight;
+    const k = Math.floor((h + gap) / (63 + gap)); // 63 = the smallest row (still the 44px+ tap target)
+    nav.style.setProperty('--hp-m-row-h', k && k < nav.children.length ? `${(h - (k - 1) * gap) / k}px` : '');
+  });
+  rowsRo.observe(nav);
 }
 
 export default function MobileMenu({
@@ -206,7 +191,6 @@ export default function MobileMenu({
   const rows = MODE_IDS
     .map((id) => games.find((g) => g.id === id))
     .filter(Boolean);
-  const modesRef = useWholeRows(rows.length, !title);
   const solos = SOLO_IDS
     .map((id) => games.find((g) => g.id === id))
     .filter(Boolean);
@@ -255,7 +239,7 @@ export default function MobileMenu({
       {!title && <>
       {/* 2. The three mode rows. They flex-grow to share whatever height is left, so the
              screen always fills exactly one viewport with no scroll at any phone height. */}
-      <nav className="hp-m-modes" aria-label="Game modes" ref={modesRef}>
+      <nav className="hp-m-modes" aria-label="Game modes" ref={wholeRows}>
         {rows.map((game) => {
           const s = ROW_STYLE[game.id];
           return (
