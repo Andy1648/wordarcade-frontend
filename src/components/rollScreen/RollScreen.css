@@ -1016,8 +1016,9 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
 
 /* PHONES (dec12 back/close sweep): ← MENU is the kit hull at its one phone size (116x48) like every other screen, so the
    INDEX button gives up its word (kept for screen readers) and shows the blue face + n/N — at 390 and 360 wide the word
-   ran INDEX under the gems pill. */
-@media (max-width: 420px) {
+   ran INDEX under the gems pill. dec25c: every phone width (≤480) — at 430 the word came back and the gems pill covered the
+   count ("INDEX 9/"). */
+@media (max-width: 480px) {
   .rs-index-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rs-index-btn { padding: 0 10px; }
 }
