@@ -6,10 +6,17 @@
 //  3. PATCH NOTES: at least three notes show whole in the list window under the fanned cards (one title peeked at 360).
 //  4. REBIRTH: the phone page does not scroll; the UNLOCKS road is on screen (only its sideways list may scroll).
 //  5. BLITZ ROUND END (PC): the mascot stands inside the panel, clear of its border and of every text.
+// dec25c (part 3, the in-between sizes): every check above also runs at 375x667 (iPhone SE), 412x915 and 430x932, plus
+//  6. MENU: no mode row is sliced at rest — the rows that show are whole (375x667 cut SAT RUSH through its label), fresh + seeded;
+//     the grown rows keep the type's size, every name >= 6px off its gem pips (80px rows ran LONGSHOT into them).
+//  7. GEARS: the INDEX chip shows its whole count, clear of the gems pill (430 brought the word back: "INDEX 9/").
+//  8. NEWS: the PATCH NOTES title is one line (430 broke it onto two and the list showed 2 rows).
+//  9. WB OVER: the longest generated name (MIGHTYNARWHAL88) rests at >= 13px on phones and at 1280 / 1366 / 1536.
 import { test, expect } from '@playwright/test';
 import { installBackendMock, gotoMenu } from './support/backendMock.js';
 import { menuReady, navControl } from './support/menu.js';
 import { SEED, ME, BOT } from './support/soloBot.js';
+import { PATCH_ID } from '../src/components/patchNotes/patchSeen.js';
 import { fitProblems } from './support/fitProblems.js';
 import fs from 'node:fs';
 
@@ -20,7 +27,7 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${dir}/${name}${process.env.SHOT_FONTS ? '-real' : '-fb'}.png` });
 };
 
-const PHONES = [[360, 640], [390, 844]];
+const PHONES = [[360, 640], [390, 844], [375, 667], [412, 915], [430, 932]];
 const hit = (a, b, pad = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > pad && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > pad;
 // every box that scrolls (but the allowed ones), and the page itself
 const scrolls = (page, ok = []) => page.evaluate((ok) => {
@@ -182,5 +189,144 @@ for (const [w, h] of [[1366, 768], [1920, 1080]]) {
     expect(m, 'the mascot is on the round end').not.toBeNull();
     expect(m.inside, 'the mascot is inside the panel, off its border').toBe(true);
     expect(m.texts.filter((x) => hit(m.a, x.r, 1)).map((x) => x.t), 'the mascot covers text').toEqual([]);
+  });
+}
+
+// ---- dec25c: the in-between sizes ----
+const SWEEP_C = [[375, 667], [412, 915], [430, 932]];
+const OWN = ['mk-hydra', 'mk-origin', 'mk-chronos', 'mk-singularity', 'mk-kraken', 'mk-monsoon', 'mk-headmaster', 'mk-blaze'];
+// a returning season-2 save; `seeded` adds the sweep's progressed player (level 87, R12, gears, gems) — the menu's mode box is
+// shorter there (201px at 375x667 vs 251)
+async function season2(page, seeded) {
+  await installBackendMock(page);
+  const marks = {}; OWN.forEach((id, i) => { marks[id] = { n: 99, first: 1 + i }; });
+  await page.addInitScript(({ marks, seeded, PATCH_ID }) => {
+    if (sessionStorage.getItem('s3')) return; sessionStorage.setItem('s3', '1');
+    localStorage.setItem('wa_has_played', '1');
+    if (!seeded) return;
+    for (const k of ['init', 'gems', 'power', 'gears', 'markRolls', 'rebirth', 'board', 'keyTier', 'pv10']) localStorage.setItem('taw.tut.' + k, '1');
+    for (const [k, v] of Object.entries({
+      'taw.seenMenu': '1', 'taw.seenMenuSpotlight': '1', 'taw.seenGameSpotlight': '1', 'taw.rollsOn': '1', 'taw.marksRevealed': '1', 'taw.seen.patch': PATCH_ID,
+      'taw.xp': JSON.stringify({ lv: 60, into: 0 }), 'taw.s2.xp': JSON.stringify({ lv: 87, f: 0.6, rc: 12, v: 10 }),
+      'taw.s2.rebirths': '12', 'taw.s2.wins': '948250',
+      'taw.s2.gems': JSON.stringify({ v: 1, bal: 184250, peak: 60, streak: 3, mig: 1 }),
+      'taw.markRolls': JSON.stringify({ v: 3, rolls: 999, sinceEpic: 0, sinceLegendary: 0, everEpic: true, starter: true, marks, milestones: [] }),
+      'taw.permanentMarks': JSON.stringify(Object.keys(marks)), 'taw.mark': 'mk-hydra', 'taw.s2.mark2': 'mk-origin',
+    })) localStorage.setItem(k, v);
+    window.__TAW_NO_ACHIEVEMENT_GRANT = true; window.__TAW_LUCKY = 'off'; window.__TAW_RARE_POP = 'off';
+  }, { marks, seeded, PATCH_ID });
+  await page.goto('/?portal=1&season2=1');
+  await menuReady(page);
+}
+
+for (const [w, h] of SWEEP_C) {
+  for (const seeded of [false, true]) {
+    test(`MENU ${w}x${h} (${seeded ? 'progressed' : 'returning'}): no mode row is sliced at rest`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await season2(page, seeded);
+      await page.waitForTimeout(1200);
+      await shot(page, `menu-${seeded ? 'seeded' : 'plain'}-${w}`);
+      const read = () => page.evaluate(() => {
+        const m = document.querySelector('.hp-m-modes'); const b = m.getBoundingClientRect();
+        return [...m.querySelectorAll('.hp-m-row')].map((e) => {
+          const r = e.getBoundingClientRect();
+          const shown = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+          // the printed name (its text runs) against the gem pips: the grown rows must not grow the type into them
+          let right = -1;
+          for (const el of e.querySelectorAll('.hp-m-name *')) for (const c of el.childNodes) {
+            if (c.nodeType !== 3 || !c.textContent.trim()) continue;
+            const rg = document.createRange(); rg.selectNodeContents(c);
+            for (const x of rg.getClientRects()) right = Math.max(right, x.right);
+          }
+          const pips = e.querySelector('.hp-m-gems');
+          return { t: e.textContent.trim().slice(0, 14), h: r.height, shown, gap: pips ? pips.getBoundingClientRect().left - right : 99 };
+        });
+      });
+      const check = (rows, when) => {
+        for (const r of rows) {
+          expect(r.h, `${r.t} is a big tap target`).toBeGreaterThanOrEqual(63);
+          expect(r.gap, `${r.t}: its name keeps 6px off the gem pips`).toBeGreaterThanOrEqual(6);
+          // a row is all there or not there at all: a sliver (< 2px, the snap's rounding) or the whole row
+          if (r.shown > 2) expect(r.shown, `${when}: ${r.t} is sliced by the list's edge`).toBeGreaterThanOrEqual(r.h - 2);
+        }
+        expect(rows.filter((r) => r.shown > 2).length, `${when}: at least three whole rows show`).toBeGreaterThanOrEqual(3);
+      };
+      check(await read(), 'at rest');
+      // the list snaps row by row: scrolled to its end, the rows that show are whole too
+      await page.evaluate(() => { const m = document.querySelector('.hp-m-modes'); m.scrollTop = m.scrollHeight; });
+      await page.waitForTimeout(300);
+      check(await read(), 'scrolled to the end');
+    });
+  }
+
+  test(`GEARS ${w}x${h}: the INDEX chip shows its whole count, clear of the gems pill`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: w, height: h });
+    await season2(page, true);
+    await navControl(page, 'gears').first().click();
+    await page.locator('.rs-overlay').waitFor();
+    await page.waitForTimeout(1200);
+    await shot(page, `gears-${w}`);
+    const m = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
+      return { btn: r('.rs-index-btn'), n: r('.rs-index-n'), gems: r('.rs-gems-bal') };
+    });
+    expect(hit(m.btn, m.gems), 'the INDEX chip runs under the gems pill').toBe(false);
+    expect(m.n.right, 'the count ends inside its chip').toBeLessThanOrEqual(m.btn.right);
+  });
+
+  test(`NEWS ${w}x${h}: the title is one line, three notes show whole`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: w, height: h });
+    await installBackendMock(page, { patchNotes: true });
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('pn.seeded')) return; sessionStorage.setItem('pn.seeded', '1');
+      for (const [k, v] of [['taw.reveal', 'all'], ['taw.seenMenu', '1'], ['taw.seenMenuSpotlight', '1']]) localStorage.setItem(k, v);
+    });
+    await page.goto('/?portal=1&season2=1');
+    await expect(page.getByTestId('patch-notes')).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const t = document.querySelector('.pn-title');
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || parseFloat(getComputedStyle(t).fontSize);
+      return { lines: Math.round(t.offsetHeight / lh) };
+    });
+    expect(m.lines, 'PATCH NOTES is one line').toBe(1);
+  });
+}
+
+// the longest name the generator can make (playerName.js: adjective <= 6 + noun <= 7 + 2 digits), in its widest letters
+const LONG_GEN = 'MIGHTYNARWHAL88';
+for (const [w, h] of [...SWEEP_C, [1280, 720], [1366, 768], [1536, 864]]) {
+  test(`WB OVER ${w}x${h}: a long generated name rests at >= 13px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: w, height: h });
+    const mock = await installBackendMock(page);
+    await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, SEED);
+    await page.goto('/word-bomb/play?season2=1');
+    await page.locator('.deepland-title').waitFor({ timeout: 20000 });
+    await mock.waitForSent('add_bot');
+    const list = [{ id: ME, name: LONG_GEN, lives: 0, isHost: true }, { id: 'bot', name: 'NEON-NANCY', isBot: true, lives: 3 }];
+    mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', gameType: 'word-bomb', hostId: ME, difficultyKey: 'chill', players: list } });
+    await mock.waitForSent('start_game');
+    mock.pushToClient({ type: 'game_started', payload: { gameType: 'word-bomb' } });
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-view') === 'game', null, { timeout: 15000 });
+    mock.pushToClient({ type: 'turn_update', payload: { currentPlayerId: ME, players: list, combo: 'str', usedWords: [], timerSeconds: 20, maxLives: 3 } });
+    await page.waitForTimeout(300);
+    mock.pushToClient({ type: 'game_over', payload: { winnerId: 'bot', finalScores: [{ id: ME, name: LONG_GEN, score: 0 }, { id: 'bot', name: 'NEON-NANCY', score: 2 }] } });
+    await page.locator('.game-over-overlay').waitFor({ timeout: 15000 });
+    // AT REST: the card's entrance (a finite scale) is over
+    await page.waitForFunction(() => document.getAnimations().every((a) => {
+      const t = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming();
+      return a.playState !== 'running' || !t || t.iterations === Infinity;
+    }), null, { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(400);
+    await shot(page, `wb-over-${w}`);
+    const names = await page.evaluate(() => [...document.querySelectorAll('.game-over-overlay .rs2-pname .fit-in')].map((e) => {
+      const b = e.getBoundingClientRect();
+      return { t: e.textContent, px: parseFloat(getComputedStyle(e).fontSize) * (b.width / (e.offsetWidth || b.width)) };
+    }));
+    expect(names.map((n) => n.t)).toContain(LONG_GEN);
+    for (const n of names) expect(n.px, `${n.t} prints at size`).toBeGreaterThanOrEqual(13);
   });
 }

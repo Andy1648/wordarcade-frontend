@@ -616,6 +616,13 @@ body:has(.rs2) .wct { display: none; }
   .rs2:not(.rs2--narrow) .rs2-foot .rs2-extras { max-width: calc(372px * var(--u) - 114px); }
   .rs2:not(.rs2--narrow) .rs2-foot .rs2-extras .try-mode-btn { letter-spacing: 0; padding-left: 8px; padding-right: 8px; }
 }
+/* ...AND ON A LAPTOP (dec25c sweep): a 15-letter generated name (MIGHTYNARWHAL88) drew at 10.7px at 1280x720 — the sheet is
+   scaled to 0.92 there and the list kept 340u. The hero gives the list 30u and the rows spend less on gaps and the place cell. */
+@media (min-width: 1101px) and (orientation: landscape) {
+  .game-over-overlay .game-over-card.rs2:not(.rs2--narrow) { --rs2-hero-w: 440px; grid-template-columns: calc(440px * var(--u)) minmax(0, 1fr) calc(370px * var(--u)); }
+  .rs2:not(.rs2--narrow) .rs2-prow { gap: 6px; padding-right: 8px; }
+  .rs2:not(.rs2--narrow) .rs2-prk { min-width: 30px; width: calc(32px * var(--u)); }
+}
 
 /* THE LEAD (dec24 sweep): REBIRTH READY is its own element of the foot (it used to ride inside the extras box). On a PC the foot is
    a grid: MENU | the lead over the extras | (the tally runs down the middle) | PLAY AGAIN. Wide screens keep the old stack - the

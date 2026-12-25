@@ -77,16 +77,11 @@
   .hp-m-modes {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    flex: 1 1 auto;
-    min-height: 0;
+    gap: 8px; /* flex + min-height: the TAP-FIRST block below (after .hp-m > * sets flex-shrink 0) */
   }
 
   .hp-m-row {
-    /* Each row flex-GROWS to share the remaining height equally, so the trio always fills the
-       screen exactly — on a short phone they compress, on a tall one they stretch. */
-    flex: 1 1 0;
-    min-height: 64px;
+    /* flex + min-height: the TAP-FIRST block below (the rows keep 64px and grow to fill a tall phone) */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -140,7 +135,7 @@
        the smallest Bungee is allowed to go. */
     font-size: clamp(
       var(--fs-panel),
-      calc((100cqh - var(--name-reserve, 46px)) / 1.72),
+      calc((100cqh - var(--hp-m-row-h, 63px) + 63px - var(--name-reserve, 46px)) / 1.72),
       calc(var(--fs-band) * var(--band-k, 1))
     );
     line-height: 0.84;
@@ -384,18 +379,17 @@
   .hp-m-xp .kx.is-lvin .kx-read-u { font-size: var(--fs-k14); }
   /* oct22: on a 360px phone the XP bar is ~118px between the profile and the next-LV plate, and "0 / 100" ran onto
      the LV plate. A slimmer plate + a tighter readout keep the two apart. */
-  @media (max-width: 379px) {
-    .hp-m-xp .kx.is-lvin { --kx-plate: max(50px, calc(var(--kx-lv-ch, 1) * 15px + 36px)); }
-    .hp-m-xp .kx.is-lvin .kx-lvplate-in { gap: 3px; }
-    .hp-m-xp .kx-read { right: 6px; }
-    .hp-m-xp .kx-read-s { margin: 0 3px; }
-  }
+  /* (the 379px rules sit in the one 379px block below; the 4+ digit rule outranks them either way) */
   /* a 4+ digit level (LV 4,321 -> 4,322) on a phone: both plates no longer fit the bar at full size, so the LV labels step
      aside and the numerals take the small size - every digit shows (nov30: the numbers were cut) */
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) { --kx-plate: calc(var(--kx-lv-ch, 1) * 11px + 16px); --kx-goalw: calc(var(--kx-goal-ch, 1) * 11px + 14px); }
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) .kx-lv-k { display: none; }
   .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) :is(.kx-lvplate .kx-lv-n, .kx-goal-n) { font-size: var(--fs-k14); }
   @media (max-width: 379px) { /* dec20: in real Bungee the two plates met and covered the bar's track */
+    .hp-m-xp .kx.is-lvin { --kx-plate: max(50px, calc(var(--kx-lv-ch, 1) * 15px + 36px)); }
+    .hp-m-xp .kx.is-lvin .kx-lvplate-in { gap: 3px; }
+    .hp-m-xp .kx-read { right: 6px; }
+    .hp-m-xp .kx-read-s { margin: 0 3px; }
     .hp-m-xp .kx.is-lvin:is([data-digits='4'], [data-digits='5'], [data-digits='6'], [data-digits='7']) { --kx-plate: calc(var(--kx-lv-ch, 1) * 10px + 10px); --kx-goalw: calc(var(--kx-goal-ch, 1) * 10px + 10px); }
   }
   .hp-m-xp .hp-rankplate { padding: 4px 8px 5px; gap: 1px; border-width: 3px; box-shadow: 3px 3px 0 #000; }
@@ -501,7 +495,7 @@
 @media (max-width: 480px) and (max-height: 700px) {
   .hp-m { padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
   .hp-m-modes { gap: 6px; }
-  .hp-m-row { min-height: 50px; padding-top: 5px; padding-bottom: 5px; }
+  .hp-m-row { padding-top: 5px; padding-bottom: 5px; }
   .hp-m-top .hp-icons .kb--icon { width: 44px; height: 50px; }
   .hp-m-top .hp-icons .kb-iface { width: 44px; height: 44px; }
   .hp-m-rail { row-gap: 6px; }
@@ -522,8 +516,19 @@
   /* nov9 (Andy "only scroll inside (such as for the game modes)"): the menu holds still, the mode rows scroll in their own box */
   .hp-m { overflow: hidden; }
   .hp-m > * { flex-shrink: 0; }
-  .hp-m-modes { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
-  .hp-m-row { flex: 1 0 auto; min-height: 64px; }
+  /* WHOLE ROWS (dec25c, MobileMenu.jsx wholeRows): when the rows do not all fit, JS sets --hp-m-row-h so a whole number of
+     them fills the box exactly, and the list snaps row by row - no row is sliced through its label at rest (375x667 cut SAT
+     RUSH in half). The .hp-m-name clamp subtracts the extra height, so the rows grow and the TYPE does not (gem pips). */
+  .hp-m-modes { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; }
+  .hp-m-row { flex: 1 0 var(--hp-m-row-h, auto); min-height: var(--hp-m-row-h, 64px); scroll-snap-align: start; }
+  /* ---- STAGE 0 (the reveal's TITLE, TitlePlay variant phone): the wordmark big on its own row, the hero + PLAY under
+     it, CREDITS as a quiet foot. Only the settings cog shares the title row. ---- */
+  .hp-m.is-first { gap: 10px; }
+  .hp-m.is-first .hp-m-title { font-size: var(--fs-hero); line-height: 0.86; }
+  .hp-m.is-first .hp-m-per:empty { display: none; }
+  .hp-m-foot { flex: 0 0 auto; display: flex; justify-content: center; }
+  /* the UPGRADES slab's painted POWER form: a size up from the 26px glyphs, still inside the slab under its label strip */
+  .hp-m-rail .kb-rface .kit-icon.kb-rart { width: 34px; height: 34px; margin: -4px 0; }
 }
 @media (max-width: 480px) and (max-height: 760px) {
   /* the title shares the icon row (it still wraps, so a live BOOST pill keeps its own line; a zero basis lets the
@@ -538,17 +543,3 @@
 /* GEM FRIENDLY (Andy oct10): the row's 1–3 mini gems, before the chevron */
 .hp-m-gems { flex: 0 0 auto; display: flex; gap: 1px; margin-left: auto; margin-right: 6px; }
 .hp-m-gems .is-dim { opacity: 0.25; }
-
-/* ---- STAGE 0 (the reveal's TITLE, TitlePlay variant phone): the wordmark big on its own row, the hero + PLAY under
-   it, CREDITS as a quiet foot. Only the settings cog shares the title row. ---- */
-@media (max-width: 480px) {
-  .hp-m.is-first { gap: 10px; }
-  .hp-m.is-first .hp-m-title { font-size: var(--fs-hero); line-height: 0.86; }
-  .hp-m.is-first .hp-m-per:empty { display: none; }
-  .hp-m-foot { flex: 0 0 auto; display: flex; justify-content: center; }
-}
-
-/* the UPGRADES slab's painted POWER form: a size up from the 26px glyphs, still inside the slab under its label strip */
-@media (max-width: 480px) {
-  .hp-m-rail .kb-rface .kit-icon.kb-rart { width: 34px; height: 34px; margin: -4px 0; }
-}

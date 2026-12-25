@@ -143,6 +143,25 @@ const isModified = (e) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.
  * @param board / ach / railItems  the v2 chrome (MenuNav.jsx) — built once in Homepage for both trees
  * @param xpBar / markChip  the level bar and the worn mark (Homepage)
  */
+// WHOLE ROWS (dec25c live sweep: 375x667, the iPhone SE): the mode list scrolls in its own box, and the box cut the 4th row
+// (SAT RUSH) through its label at rest. When the rows do not all fit, they are sized so a WHOLE number of them fills the box
+// exactly (each still >= 63px, the big tap target) and the scroll snaps row by row - so no row is ever sliced at rest or
+// after a flick. Measured on mount + when the box resizes (one ResizeObserver), never per frame.
+// A callback ref (one menu at a time, so one observer): the first observation lands before paint, and '' clears the var
+// (every row back to its own flex size). The nav's children are the rows.
+let rowsRo;
+function wholeRows(nav) {
+  rowsRo?.disconnect();
+  if (!nav) return;
+  const gap = parseFloat(getComputedStyle(nav).rowGap) || 0;
+  rowsRo = new ResizeObserver(() => {
+    const h = nav.clientHeight;
+    const k = Math.floor((h + gap) / (63 + gap)); // 63 = the smallest row (still the 44px+ tap target)
+    nav.style.setProperty('--hp-m-row-h', k && k < nav.children.length ? `${(h - (k - 1) * gap) / k}px` : '');
+  });
+  rowsRo.observe(nav);
+}
+
 export default function MobileMenu({
   games,
   onOpen,
@@ -220,7 +239,7 @@ export default function MobileMenu({
       {!title && <>
       {/* 2. The three mode rows. They flex-grow to share whatever height is left, so the
              screen always fills exactly one viewport with no scroll at any phone height. */}
-      <nav className="hp-m-modes" aria-label="Game modes">
+      <nav className="hp-m-modes" aria-label="Game modes" ref={wholeRows}>
         {rows.map((game) => {
           const s = ROW_STYLE[game.id];
           return (
