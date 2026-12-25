@@ -1236,3 +1236,16 @@
     line-height: 1.3;
   }
 }
+
+/* CHOICES at 401-520px (dec25c live sweep: at 412 the Spanish quiz read ISCULPARS / ISPOSITIV / ESARROLLA, cut at BOTH
+   edges). Below 401 the choices are Space Mono (SatRush.css), and the phone size rule above divides the chip by
+   letters x 0.64, a Space Mono letter. From 401px they were Bungee, a letter half again as wide, so an 11-letter
+   choice printed ~25px wider than its button. The same typed face runs up to 520px, so the rule's
+   measure holds (e2e/language-rush-choice-fit.spec.js). */
+@media (min-width: 401px) and (max-width: 520px) {
+  .fr-app .sr-suspect-word {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+}
