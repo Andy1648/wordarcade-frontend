@@ -9,6 +9,11 @@ import { mockBoard } from './support/boardMock.js';
 import { menuReady } from './support/menu.js';
 
 const SECRET = 'c4'.repeat(24);
+// the server's pick MUST be a real ROLL_MARKS id: an unknown one (this spec used 'mk-ember', which never existed) is
+// ignored by rollAndSave and the browser rolls its own table instead — usually a RARE, sometimes an EPIC+ that resets
+// the counter (CI: 'EPIC+ IN ≤ 10'). PENCIL is a RARE, so the count after it is the server's 3 + 1.
+const PICK = 'mk-scholar';
+const PICK_NAME = 'PENCIL';
 async function boot(page, { pity047 = true } = {}) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await installBackendMock(page);
@@ -22,7 +27,7 @@ async function boot(page, { pity047 = true } = {}) {
   });
   await page.route('**/rpc/lb_roll', (route) => {
     calls.roll += 1;
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, seq: calls.roll, picks: [{ mark: 'mk-ember', tier: 'rare', shiny: false }], since_epic: 3, since_leg: 20 }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, seq: calls.roll, picks: [{ mark: PICK, tier: 'rare', shiny: false }], since_epic: 3, since_leg: 20 }) });
   });
   await page.route('**/rpc/lb_roll_claim', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }));
   await page.addInitScript(({ secret }) => {
@@ -47,11 +52,15 @@ async function boot(page, { pity047 = true } = {}) {
 const pity = (page) => page.getByTestId('roll-pity');
 
 test('the countdown is the server\'s: local EPIC+ IN 1, server 3 since → EPIC+ IN 7, then IN 6 after a RARE', async ({ page }) => {
+  test.setTimeout(60000);
   const calls = await boot(page);
   await expect(pity(page)).toContainText('EPIC+ IN ≤ 7', { timeout: 5000 });
   expect(calls.pity).toBeGreaterThan(0);
   await holdRoll(page);
-  await expect(page.locator('[data-testid="mark-roll-result"]')).toHaveCount(1, { timeout: 6000 });
+  // the reel lands once its slow-down art is decoded (reelPlan HOLD_CAP_MS, 12 s on a stalled line) + the 2.4 s spin
+  const result = page.locator('[data-testid="mark-roll-result"]');
+  await expect(result).toHaveCount(1, { timeout: 16000 });
+  await expect(result).toContainText(PICK_NAME); // the roll landed on the SERVER's pick, not a local draw
   await expect(pity(page)).toContainText('EPIC+ IN ≤ 6');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('taw.markRolls')).sinceEpic);
   expect(local).toBe(4);
