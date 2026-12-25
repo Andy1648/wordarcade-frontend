@@ -115,8 +115,11 @@ for (const [w, h] of PHONES) {
       const box = document.querySelector('.pn-scroll').getBoundingClientRect();
       const whole = [...document.querySelectorAll('.pn-item')].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; }).length;
       const btn = document.querySelector('[data-testid="patch-notes-collect"]').getBoundingClientRect();
-      return { whole, btnBottom: btn.bottom };
+      const title = document.querySelector('.pn-title').getBoundingClientRect();
+      return { whole, btnBottom: btn.bottom, clear: box.top - title.bottom };
     });
+    // the list window starts BELOW the slammed title — scrolled rows used to slide 4px under it (CI overlap audit)
+    expect(m.clear, 'list window clears the title').toBeGreaterThanOrEqual(4);
     expect(m.whole, 'notes shown whole in the list window').toBeGreaterThanOrEqual(3);
     expect(m.btnBottom, 'COLLECT is on screen').toBeLessThanOrEqual(h);
   });
