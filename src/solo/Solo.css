@@ -1687,7 +1687,8 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
    height, and the how-to strip steps aside, exactly as the keyboard rules already do (lib/viewportKeyboard.css).
    Two columns on a short laptop (1366x625, 1280x551): the strip was tall enough to push the field up into the WINS pill, so it
    packs its example, pay line and GOT IT onto one row, and the column can only overflow downward (`safe`). */
-@media (max-width: 899px) and (max-height: 660px) {
+/* dec25 sweep: up to 700 tall (375x667 had the FUSE alphabet 7px under the corner audio button) */
+@media (max-width: 899px) and (max-height: 700px) {
   .solo-root { --solo-hero: clamp(84px, 15vh, 110px); }
   /* never shorter than the ring plus the half of the chip that hangs below it, with air to spare for a taller fallback font */
   .solo-primary { flex: 0 0 auto; min-height: calc(var(--solo-hero) + var(--fs-h2) * 0.5 + 16px); }
@@ -2005,4 +2006,13 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-hud .solo-hud-stats > :last-child { justify-self: end; text-align: right; }
   .solo-hud .solo-hud-stats > .solo-mult { grid-row: 2; grid-column: 1 / -1; justify-self: center; white-space: nowrap; }
   .solo-bandrule { display: none; }
+}
+
+/* dec25 live sweep: at 360 the HUD stood on three rows (MENU / the wins pill / the per-word chip), and the 52px that cost came
+   out of the FUSE alphabet, which slid under the corner audio button ("z" hidden, "y" half). MENU (94) + the chip (103) share
+   one row; the pill takes the next. Above 370 MENU + the pill already share the first row. */
+@media (max-width: 370px) {
+  .solo-hud > .solo-exit { order: 0; }
+  .solo-hud-stack { order: 1; }
+  .solo-hud-wins { order: 2; }
 }
