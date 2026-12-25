@@ -197,3 +197,19 @@
 .fr-app:has(.fr-shop) .sr-reencode .sr-continue {
   visibility: hidden;
 }
+/* THE SHOP NEVER COVERS A CHOICE (dec25 live sweep): the strip sat on the choices (the whole grid on a phone, the bottom row
+   at 1920) and on Indice / Réponse. The word is already answered while it is open, so the choices and the hint buttons
+   step back (they keep their space: nothing moves) and come back with the next word. */
+.fr-app .sr-body:has(.fr-shop) .sr-lineup,
+.fr-app .sr-body:has(.fr-shop) .sr-actions {
+  visibility: hidden;
+}
+/* a phone's two-up shop: the price rides the description's line (BOUCLIER 200 ran 19px out of its 360px card) */
+@media (max-width: 520px) {
+  .fr-app .fr-shop-item {
+    grid-template-areas: 'name name' 'what price';
+  }
+  .fr-app .fr-shop-name {
+    min-width: 0;
+  }
+}
