@@ -20,7 +20,7 @@ import LayeredWord from '../components/LayeredWord';
 import NearMiss from '../components/NearMiss';
 import MatchWinBanner, { hasHumanRival } from '../components/MatchWinBanner';
 import { RACE_REASON_COPY, precheck, myFragment } from './raceState';
-import { formatNum, plural } from '../format';
+import { formatNum } from '../format';
 import { flagOn } from '../lib/featureFlags';
 import { track } from '../lib/analytics';
 import { getMyProfile } from '../leaderboard/client';
@@ -557,7 +557,8 @@ export default function WordRaceScreen({
               <li key={s.id} className={s.id === myId ? 'is-me' : ''} data-standing-id={s.id}>
                 <span className="wr-st-place">{ordinal(s.place)}</span>
                 <FitText className="wr-st-name" translate="no">{`${s.name}${s.isBot ? ' (BOT)' : ''}`}</FitText>
-                <span className="wr-st-words">{plural(s.words, 'WORD')}</span>
+                {/* the unit is its own span: a phone drops it (the card's FIRST TO N WORDS line says it) so a bot's full name prints at >= 13px */}
+                <span className="wr-st-words">{formatNum(s.words)}<span className="wr-st-unit">{s.words === 1 ? ' WORD' : ' WORDS'}</span></span>
               </li>
             ))}
           </ol>
