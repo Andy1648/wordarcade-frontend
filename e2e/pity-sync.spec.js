@@ -57,9 +57,9 @@ test('the countdown is the server\'s: local EPIC+ IN 1, server 3 since → EPIC+
   await expect(pity(page)).toContainText('EPIC+ IN ≤ 7', { timeout: 5000 });
   expect(calls.pity).toBeGreaterThan(0);
   await holdRoll(page);
-  // the reel lands once its slow-down art is decoded (reelPlan HOLD_CAP_MS, 12 s on a stalled line) + the 2.4 s spin
+  // the reel lands once its slow-down art is decoded (reelPlan HOLD_CAP_MS, 12 s on a stalled line) + the 2.4 s spin; a loaded box adds seconds on top
   const result = page.locator('[data-testid="mark-roll-result"]');
-  await expect(result).toHaveCount(1, { timeout: 16000 });
+  await expect(result).toHaveCount(1, { timeout: 25000 });
   await expect(result).toContainText(PICK_NAME); // the roll landed on the SERVER's pick, not a local draw
   await expect(pity(page)).toContainText('EPIC+ IN ≤ 6');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('taw.markRolls')).sinceEpic);

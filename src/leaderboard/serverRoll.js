@@ -35,10 +35,19 @@ function applyPity(r) {
 }
 
 /** Set this browser's pity countdown to the server's (the ROLL screen calls it on open). Resolves true if it changed. */
+// A LATE REPLY NEVER WINS (dec25): lb_pity is read when the screen opens; a roll that lands before it answers (a quick
+// first tap) already counted from the server's newer number (take() applies lb_roll's counters, then the roll adds one).
+// The reply is from before that roll, so it is dropped — it would set the countdown one roll back. `rollGen` moves on
+// every server roll this page takes; the local save's roll count catches any other roll (a local fallback).
+let rollGen = 0;
+const rollsNow = () => { const st = loadRollState(); return st ? st.rolls : -1; };
 export async function syncPity() {
   if (!serverRollOn()) return false;
+  const gen = rollGen;
+  const rolls = rollsNow();
   try {
     const r = await rpc('lb_pity', { p_secret: getSecret() });
+    if (gen !== rollGen || rolls !== rollsNow()) return false; // a roll landed while it was on the wire: stale
     return !!(r && r.ok && applyPity(r));
   } catch {
     return false; // pre-047, offline: the local countdown, as before
@@ -95,6 +104,7 @@ export function prepare(luck = 1, n = 1) {
 export function take() {
   const r = ready;
   ready = null;
+  if (r) rollGen += 1; // an lb_pity reply still on the wire is now older than this roll
   if (r && r.pity) applyPity(r.pity); // the roll about to land counts from the server's pity, like the server's pick did
   return r;
 }
