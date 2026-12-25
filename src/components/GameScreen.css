@@ -7462,6 +7462,12 @@ html[data-beat='true'] .wb-belly {
   .game-stage--blitz .cb-round .game-used-empty { font-size: var(--fs-label); letter-spacing: 0.02em; white-space: nowrap; }
   body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) { top: 8px; padding: 4px 8px; gap: 5px; box-shadow: 3px 3px 0 #000; }
   body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) :is(.wins-hud-plus, .wins-hud-label) { font-size: var(--fs-label); letter-spacing: 0.02em; line-height: 1.1; }
+  /* dec25d live: a three-line category (THINGS YOUR PARENTS SAY WILL ROT YOUR BRAIN) put YOU under the fold again (162/136) -
+     the stack gives back its slack margins (34px), so two racers + your answers fit under any category */
+  .game-stage--blitz .cb-round .cb-category-label { margin-bottom: 12px; }
+  .game-stage--blitz .cb-round .cb-category-example { margin-bottom: 10px; }
+  .game-stage--blitz .cb-round .cb-reroll-row { margin-bottom: 10px; }
+  .game-stage--blitz .cb-round .cb-round-main .game-input-row { margin-bottom: 0; }
 }
 
 /* desktop sizing for the plates: the board's centre column is `auto`, so the plate area sets its own width (the rails are

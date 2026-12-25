@@ -1241,15 +1241,31 @@ function formatDuration(ms) {
 // chips with a "+N MORE" expander so a fat sample list doesn't blow out the card.
 // Mounted with key={round} at the call site, so expansion resets each round.
 const MISSED_CAP = 6;
+// Where the strip is height-capped (the round-end showcase on a phone keeps it to two lines), the chips past the cap used to
+// be clipped without a word (dec25d live, 360x640: MINECRAFT YOUTUBERS + ARCADES sat hidden under NEXT ROUND). Measured once
+// per change (a layout effect, never per frame): the chips that fit stay, the rest fold into the +N MORE chip, and an
+// opened strip scrolls inside its cap (BlitzShowcase.css).
 function MissedAnswers({ answers }) {
   const [expanded, setExpanded] = useState(false);
+  const [cap, setCap] = useState(MISSED_CAP);
+  const box = useRef(null);
   const list = answers || [];
-  const shown = expanded ? list : list.slice(0, MISSED_CAP);
-  const extra = list.length - MISSED_CAP;
+  const shown = expanded ? list : list.slice(0, cap);
+  const extra = list.length - cap;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || expanded || cap <= 1 || el.scrollHeight <= el.clientHeight + 1) return;
+    const bottom = el.getBoundingClientRect().bottom + 1;
+    const kids = [...el.children];
+    const first = kids.findIndex((c) => c.getBoundingClientRect().bottom > bottom);
+    if (first < 0) return;
+    // the chips before the first hidden one stay; if only the +N chip was hidden, one more chip makes room for it
+    setCap(Math.max(1, Math.min(cap - 1, first)));
+  }, [cap, expanded, list.length]);
   return (
     <div className="cb-missed">
       <div className="cb-missed-title">ANSWERS YOU MISSED</div>
-      <div className="cb-missed-answers" translate="no">
+      <div className={`cb-missed-answers${expanded ? ' is-open' : ''}`} translate="no" ref={box}>
         {shown.map((answer, i) => (
           <span key={`${answer}-${i}`} className="cb-missed-chip">
             {answer.toUpperCase()}

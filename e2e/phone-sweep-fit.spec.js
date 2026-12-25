@@ -12,6 +12,10 @@
 //  7. GEARS: the INDEX chip shows its whole count, clear of the gems pill (430 brought the word back: "INDEX 9/").
 //  8. NEWS: the PATCH NOTES title is one line (430 broke it onto two and the list showed 2 rows).
 //  9. WB OVER: the longest generated name (MIGHTYNARWHAL88) rests at >= 13px on phones and at 1280 / 1366 / 1536.
+// dec25d (the verify pass): items 1 + 5 run with the LIVE round - a three-line category (THINGS YOUR PARENTS SAY WILL ROT
+// YOUR BRAIN) and a word typed in the field (the rail scrolled 162/136 with YOU under the fold) - and 5 also holds every
+// "answers you missed" chip whole inside its strip (two sat hidden under NEXT ROUND at 360) or folded into +N MORE.
+const LIVE_CAT = 'Things your parents say will rot your brain';
 import { test, expect } from '@playwright/test';
 import { installBackendMock, gotoMenu } from './support/backendMock.js';
 import { menuReady, navControl } from './support/menu.js';
@@ -53,10 +57,11 @@ for (const [w, h] of PHONES) {
     mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
     await page.waitForFunction(() => document.documentElement.getAttribute('data-view') === 'game', null, { timeout: 15000 });
     // the live sweep's round: a pack tag, a TOP-N line, an e.g. example and four rerolls
-    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 45, category: 'Things you do before bed', categoryId: 'x', rerollsRemaining: 4, topN: 353, pack: 'world' } });
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 45, category: LIVE_CAT, categoryId: 'x', rerollsRemaining: 4, topN: 873, pack: 'unhinged', example: 'video games' } });
     await page.locator('.cb-round .cb-category-display').waitFor();
     await expect(page.locator('.wins-hud--gate')).toBeVisible();
     await page.waitForTimeout(5600); // past the 3-2-1
+    await page.locator('.cb-round input').first().fill('pizza');
     await shot(page, `blitz-${w}`);
 
     const m = await page.evaluate(() => {
@@ -159,8 +164,8 @@ for (const [w, h] of PHONES) {
   });
 }
 
-for (const [w, h] of [[1366, 768], [1920, 1080]]) {
-  test(`BLITZ ROUND END ${w}x${h}: the mascot stands inside the panel, clear of its border and the text`, async ({ page }) => {
+for (const [w, h] of [[1366, 768], [1920, 1080], [360, 640], [390, 844]]) {
+  test(`BLITZ ROUND END ${w}x${h}: the mascot stands inside the panel, clear of its border and the text; no missed answer is hidden`, async ({ page }) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width: w, height: h });
     const mock = await installBackendMock(page);
@@ -168,27 +173,41 @@ for (const [w, h] of [[1366, 768], [1920, 1080]]) {
     const players = [{ id: ME, name: 'YOU', isHost: true }, { id: 'bot', name: 'BRAINSTORM-BETTY', isBot: true }];
     mock.pushToClient({ type: 'room_update', payload: { code: 'ABCD', hostId: ME, players, gameType: 'category-blitz', status: 'waiting' } });
     mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
-    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 30, category: 'Things you do before bed', categoryId: 'x', rerollsRemaining: 1, topN: 353 } });
+    mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 30, category: LIVE_CAT, categoryId: 'x', rerollsRemaining: 1, topN: 873 } });
     await page.locator('.cb-category-display').first().waitFor();
-    mock.pushToClient({ type: 'round_end', payload: { round: 1, totalRounds: 3, category: 'Things you do before bed', nextInMs: 9000, sampleAnswers: ['brush teeth', 'read'],
+    mock.pushToClient({ type: 'round_end', payload: { round: 1, totalRounds: 3, category: LIVE_CAT, nextInMs: 9000, sampleAnswers: ['music festivals', 'staring at screens', 'minecraft youtubers', 'arcades'],
       playerResults: [{ id: 'bot', name: 'BRAINSTORM-BETTY', roundScore: 50, answers: ['read', 'pray', 'yawn', 'stretch', 'floss'] }, { id: ME, name: 'YOU', roundScore: 0, answers: [] }] } });
     await page.locator('.cb-next-round').waitFor();
     await page.waitForTimeout(1500);
+    // at rest: the break's entrance one-shots done (the strip slides in under its chips)
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime)), null, { timeout: 8000 });
     await shot(page, `blitz-end-${w}`);
     const m = await page.evaluate(() => {
+      const strip = [...document.querySelectorAll('.cb-missed-answers')].find((e) => e.getClientRects().length); // the visible strip (the showcase's on a break)
+      const sb = strip && strip.getBoundingClientRect();
+      const chips = strip ? [...strip.children] : [];
+      // a tilted chip's box hangs ~1-2px past the strip; a hidden one is out by its whole height (~30px)
+      const hidden = chips.filter((c) => c.getBoundingClientRect().bottom > sb.bottom + 4).map((c) => c.textContent);
+      const more = chips.find((c) => c.classList.contains('cb-missed-more'));
+      const told = chips.filter((c) => !c.classList.contains('cb-missed-more')).length + (more ? Number(more.textContent.replace(/\D/g, '')) : 0);
       const mascot = document.querySelector('.sc-break-mascot');
-      if (!mascot) return null;
+      if (!mascot) return { strip: !!strip, hidden, told, a: null };
       const a = mascot.getBoundingClientRect().toJSON();
       const stage = document.querySelector('.game-wrap > .game-stage');
       const s = stage.getBoundingClientRect(); const bw = parseFloat(getComputedStyle(stage).borderLeftWidth) || 0;
       const texts = [...stage.querySelectorAll('*')].filter((e) => !mascot.contains(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
         .map((e) => { const rg = document.createRange(); rg.selectNodeContents(e); return { t: e.textContent.trim().slice(0, 20), r: rg.getBoundingClientRect().toJSON() }; })
         .filter((x) => x.r.width > 0);
-      return { a, inside: a.left >= s.left + bw && a.right <= s.right - bw && a.top >= s.top + bw && a.bottom <= s.bottom - bw, texts };
+      return { a, inside: a.left >= s.left + bw && a.right <= s.right - bw && a.top >= s.top + bw && a.bottom <= s.bottom - bw, texts, strip: !!strip, hidden, told };
     });
-    expect(m, 'the mascot is on the round end').not.toBeNull();
-    expect(m.inside, 'the mascot is inside the panel, off its border').toBe(true);
-    expect(m.texts.filter((x) => hit(m.a, x.r, 1)).map((x) => x.t), 'the mascot covers text').toEqual([]);
+    expect(m.strip, 'the missed answers show').toBe(true);
+    if (w > 700) {
+      expect(m.a, 'the mascot is on the round end').not.toBeNull();
+      expect(m.inside, 'the mascot is inside the panel, off its border').toBe(true);
+      expect(m.texts.filter((x) => hit(m.a, x.r, 1)).map((x) => x.t), 'the mascot covers text').toEqual([]);
+    }
+    expect(m.hidden, 'a missed-answer chip is hidden under the strip').toEqual([]);
+    expect(m.told, 'every missed answer is shown or counted in +N MORE').toBe(4);
   });
 }
 
