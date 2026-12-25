@@ -14,7 +14,8 @@ import { KitIconButton, KitRailButton } from './kit/KitNavButton.jsx';
 import FitText from './kit/FitText.jsx';
 import KitIcon from './kit/KitIcon.jsx';
 import { KitPill } from './kit/KitPill.jsx';
-import { formatNum, formatRank, formatRankTag } from '../format';
+import { formatNum, formatRank, formatRankTag, formatShort } from '../format';
+import { PAYMENTS_ON } from '../payments/flag.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CARD_RAR } from './markCard/palette.js';
 import { mainTag, substatsOf, substatText } from '../progress/markRollsCore';
@@ -170,14 +171,25 @@ function useDotNudge(rootRef, enabled) {
   }, [rootRef, enabled]);
 }
 
+/** The printed width of a pill's figure, in ems of its numeral (Bungee: a digit/letter ~0.74em, "." or "," ~0.3em). */
+export function pillEms(v) {
+  let n = 0;
+  for (const c of formatShort(Number(v) || 0)) n += c === '.' || c === ',' ? 0.3 : 0.74;
+  return +n.toFixed(2);
+}
+
 export function MenuRail({ items, wins, gems, navigating, className = '', extra = null, settings = null, daily = null, foot = null }) {
   const navRef = useRef(null);
   const reduced = useReduceMotion();
   useDotNudge(navRef, !reduced);
   return (
     <nav ref={navRef} className={`homepage-corner-nav hp-rail ${className}`} aria-label="Menu">
-      <KitPill kind="wins" value={wins} className="menu-wins-chip" />
-      {gems != null && <KitPill kind="gems" value={gems} className="menu-gems-chip" />}
+      {/* dec25: on the PC rail the two pills share their row by what they print (Homepage.css .hp-rail-pills) — at an even
+          split a long gem balance beside the buy "+" ran under the gem ("18.4K" read with its 1 under it) */}
+      <div className="hp-rail-pills" style={{ '--hp-pn-wins': pillEms(wins), '--hp-pn-gems': gems != null ? pillEms(gems) : 0, '--hp-pplus': PAYMENTS_ON ? 1 : 0 }}>
+        <KitPill kind="wins" value={wins} className="menu-wins-chip" />
+        {gems != null && <KitPill kind="gems" value={gems} className="menu-gems-chip" />}
+      </div>
       {extra}
       <span className="hp-rail-gap" aria-hidden="true" />
       {RAIL.map(({ id, label, tone }) => {
