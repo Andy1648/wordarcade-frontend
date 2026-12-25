@@ -769,3 +769,11 @@
   .wr-over-actions > .wr-btn[data-parade-again] { flex: 1 1 130px; padding: 0 8px; }
   .wr-over-actions > .wr-btn-ghost { flex: 0 0 88px; padding: 0 8px; }
 }
+
+/* dec25 live sweep: a phone's race-over standings shrank a bot's name to 10.8px at 360 ("DICTIONATOR (BOT)") and 12.2px at
+   390. There the place column hugs its text, the row's padding tightens and the WORDS unit drops (the card's FIRST TO N
+   WORDS line says it), so the longest persona, MAINFRAME-MABEL (BOT), prints at >= 13px. e2e/phone-sweep-fit.spec.js. */
+@media (max-width: 600px) {
+  .wr-standings li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; padding-inline: 8px; }
+  .wr-standings .wr-st-unit { display: none; }
+}

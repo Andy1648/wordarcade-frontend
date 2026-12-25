@@ -5662,7 +5662,7 @@ function CategoryBlitzScreen({
   if (roundResults) {
     return (
       <div className="game-wrap">
-        <Mascot pose={cbMascotPose} size={110} className="game-mascot" />
+        {!showcase && <Mascot pose={cbMascotPose} size={110} className="game-mascot" />}
         <div className="game-stage">
           <div className="game-header">
             <div className="game-title">
@@ -5692,7 +5692,8 @@ function CategoryBlitzScreen({
 
             {showcase && (
               <ShowcaseBoard results={roundResults} totals={categoryTotals} myId={myId} sound={sound} PlayerDot={PlayerDot}
-                colorOf={(id) => resolvePlayerColor(playerColors, id)} breakMs={breakTotalMs} MissedAnswers={MissedAnswers} />
+                colorOf={(id) => resolvePlayerColor(playerColors, id)} breakMs={breakTotalMs} MissedAnswers={MissedAnswers}
+                breakMascot={<Mascot pose={cbMascotPose} size={72} className="sc-break-mascot" />} />
             )}
             {juice && !showcase && (
               <RevealBoard results={roundResults} myId={myId} colorOf={(id) => resolvePlayerColor(playerColors, id)}
