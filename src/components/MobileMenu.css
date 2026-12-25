@@ -528,6 +528,9 @@
      exactly and the list snaps row by row — no row is sliced through its label at rest (375x667 cut SAT RUSH in half) */
   .hp-m-modes[data-whole] { scroll-snap-type: y mandatory; }
   .hp-m-modes[data-whole] .hp-m-row { flex: 0 0 var(--hp-m-row-h); height: var(--hp-m-row-h); min-height: var(--hp-m-row-h); scroll-snap-align: start; }
+  /* ...and the type keeps the size a 63px row gives it (--hp-m-row-grow = the extra height): the name is sized off the row's
+     cqh, and at 80px rows CATEGORY / LONGSHOT grew into the gem pips */
+  .hp-m-modes[data-whole] .hp-m-name { font-size: clamp(var(--fs-panel), calc((100cqh - var(--hp-m-row-grow, 0px) - var(--name-reserve, 46px)) / 1.72), calc(var(--fs-band) * var(--band-k, 1))); }
 }
 @media (max-width: 480px) and (max-height: 760px) {
   /* the title shares the icon row (it still wraps, so a live BOOST pill keeps its own line; a zero basis lets the

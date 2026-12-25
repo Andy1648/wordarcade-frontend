@@ -159,9 +159,13 @@ function useWholeRows(count, on) {
       const h = nav.clientHeight;
       const k = Math.floor((h + gap) / (ROW_MIN + gap));
       const whole = h > 0 && k >= 1 && k < count;
-      const v = whole ? `${((h - (k - 1) * gap) / k).toFixed(2)}px` : '';
+      const rowH = (h - (k - 1) * gap) / k;
+      const v = whole ? `${rowH.toFixed(2)}px` : '';
       if (nav.style.getPropertyValue('--hp-m-row-h') !== v) {
         if (v) nav.style.setProperty('--hp-m-row-h', v); else nav.style.removeProperty('--hp-m-row-h');
+        // the name is sized off the row's height (cqh): the rows grow, the TYPE does not (at 80px rows CATEGORY / LONGSHOT
+        // ran into the gem pips) - the name keeps the size a ROW_MIN row gives it
+        if (v) nav.style.setProperty('--hp-m-row-grow', `${(rowH - ROW_MIN).toFixed(2)}px`); else nav.style.removeProperty('--hp-m-row-grow');
         nav.toggleAttribute('data-whole', whole);
       }
     };

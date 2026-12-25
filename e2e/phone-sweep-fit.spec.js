@@ -7,7 +7,8 @@
 //  4. REBIRTH: the phone page does not scroll; the UNLOCKS road is on screen (only its sideways list may scroll).
 //  5. BLITZ ROUND END (PC): the mascot stands inside the panel, clear of its border and of every text.
 // dec25c (part 3, the in-between sizes): every check above also runs at 375x667 (iPhone SE), 412x915 and 430x932, plus
-//  6. MENU: no mode row is sliced at rest — the rows that show are whole (375x667 cut SAT RUSH through its label), fresh + seeded.
+//  6. MENU: no mode row is sliced at rest — the rows that show are whole (375x667 cut SAT RUSH through its label), fresh + seeded;
+//     the grown rows keep the type's size, every name >= 6px off its gem pips (80px rows ran LONGSHOT into them).
 //  7. GEARS: the INDEX chip shows its whole count, clear of the gems pill (430 brought the word back: "INDEX 9/").
 //  8. NEWS: the PATCH NOTES title is one line (430 broke it onto two and the list showed 2 rows).
 //  9. WB OVER: the longest generated name (MIGHTYNARWHAL88) rests at >= 13px on phones and at 1280 / 1366 / 1536.
@@ -230,12 +231,21 @@ for (const [w, h] of SWEEP_C) {
         return [...m.querySelectorAll('.hp-m-row')].map((e) => {
           const r = e.getBoundingClientRect();
           const shown = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
-          return { t: e.textContent.trim().slice(0, 14), h: r.height, shown };
+          // the printed name (its text runs) against the gem pips: the grown rows must not grow the type into them
+          let right = -1;
+          for (const el of e.querySelectorAll('.hp-m-name *')) for (const c of el.childNodes) {
+            if (c.nodeType !== 3 || !c.textContent.trim()) continue;
+            const rg = document.createRange(); rg.selectNodeContents(c);
+            for (const x of rg.getClientRects()) right = Math.max(right, x.right);
+          }
+          const pips = e.querySelector('.hp-m-gems');
+          return { t: e.textContent.trim().slice(0, 14), h: r.height, shown, gap: pips ? pips.getBoundingClientRect().left - right : 99 };
         });
       });
       const check = (rows, when) => {
         for (const r of rows) {
           expect(r.h, `${r.t} is a big tap target`).toBeGreaterThanOrEqual(63);
+          expect(r.gap, `${r.t}: its name keeps 6px off the gem pips`).toBeGreaterThanOrEqual(6);
           // a row is all there or not there at all: a sliver (< 2px, the snap's rounding) or the whole row
           if (r.shown > 2) expect(r.shown, `${when}: ${r.t} is sliced by the list's edge`).toBeGreaterThanOrEqual(r.h - 2);
         }
