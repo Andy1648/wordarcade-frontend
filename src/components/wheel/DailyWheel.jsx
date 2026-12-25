@@ -41,6 +41,9 @@ import { wheelBoostUnlockMult } from '../../progress/v3/unlocks.js';
 import { grantKit, kitById, kitSrc } from '../../cast/kit.js';
 import { showRewarded, rewardedReady } from '../../ads/rewarded.js';
 import { holdBeats } from '../../hooks/useBeatSync';
+import useMediaQuery from '../../lib/useMediaQuery';
+
+const OFF_ROW_QUERY = '(max-width: 420px)';
 
 // the panel's own pointer moves never reach the menu's window listeners (wall parallax / magnetic cards): each one
 // restyled ~350 menu nodes a frame UNDER the wheel while it spun (measured: 400 ms of style recalc per spin at 1x CPU)
@@ -166,6 +169,9 @@ export default function DailyWheel({ onClose, onPaid, onPlay }) {
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
   const [st, setSt] = useState({ phase: 'load' }); // load | off | locked | ready | spinning | landed | done
+  // dec25 sweep: on a phone the OFFLINE pair stacked, and at 360x640 (a panel already as tall as the screen) RETRY fell out
+  // of the bottom. Up to 420 wide the two share ONE row: 154 + 10 + 126 drawn = 290 in the 298px foot at 360.
+  const offRow = useMediaQuery(OFF_ROW_QUERY);
   const [tries, setTries] = useState(0); // RETRY (design audit nov2 #13) re-asks the server
   const [odds, setOdds] = useState(false);
   const rotorRef = useRef(null);
@@ -461,9 +467,9 @@ export default function DailyWheel({ onClose, onPaid, onPlay }) {
             {/* OFFLINE (design audit nov2 #13): a house-style SPIN, disabled, with the reason on its lock chip — and a
                 real RETRY beside it — instead of a grey sentence where the button was */}
             {st.phase === 'off' ? (
-              <div className="dw-off" data-testid="wheel-off">
-                <KitButton tone="pink" label="SPIN" disabled lockText="OFFLINE" labelSize={34} width={220} ariaLabel="Spin — offline" onDeny={retry} data-testid="wheel-spin-off" />
-                <KitButton tone="cyan" label="RETRY" labelSize={24} width={150} onClick={retry} data-testid="wheel-retry" />
+              <div className={`dw-off${offRow ? ' dw-off--row' : ''}`} data-testid="wheel-off">
+                <KitButton tone="pink" label="SPIN" disabled lockText="OFFLINE" labelSize={offRow ? 30 : 34} width={offRow ? 144 : 220} ariaLabel="Spin — offline" onDeny={retry} data-testid="wheel-spin-off" />
+                <KitButton tone="cyan" label="RETRY" labelSize={offRow ? 22 : 24} width={offRow ? 116 : 150} onClick={retry} data-testid="wheel-retry" />
               </div>
             ) : null}
             {st.phase === 'locked' ? (

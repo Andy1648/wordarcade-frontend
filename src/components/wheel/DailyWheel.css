@@ -394,6 +394,7 @@ button.kb.dw-close:disabled { opacity: 0.35; cursor: default; } /* mid-spin: the
 
 /* OFFLINE: the disabled SPIN + RETRY side by side (they stack on a narrow foot) */
 .dw-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; }
+.dw-off.dw-off--row { flex-wrap: nowrap; column-gap: 10px; } /* a phone: one row, inside the foot (dec25) */
 .dw-off .kb-lockchip { font-size: var(--fs-body); } /* the reason reads at the 16px floor */
 /* EARNED SPINS (Andy nov4 "dont have daily spin for free"): until today's game words are in, the foot shows how far —
    a chunky bar (transform-only fill, static), the words left, and PLAY back to the menu. The hub stays disabled. */
