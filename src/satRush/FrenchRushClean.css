@@ -1216,6 +1216,71 @@
   }
 }
 
+/* THE WORD LIST on a phone (dec25d live sweep): at 360x640 with misses its window was 78px — the TES MOTS label and the
+   panel's padding took 49 of it, and every row was 77px because the outcome chip wrapped under the word. On a phone the
+   two chips print tighter, so a short word, its mastery and its outcome share one line (36px; a long word still wraps
+   its chips under it). On a SHORT phone the panel's padding, the label's line and a two-line button
+   label (COPIER MES / RÉSULTATS) tighten too. Nothing is dropped and ACCUEIL stays whole: 2-3 rows show at 360x640. */
+@media (max-width: 520px) {
+  .fr-app .sr-results .sr-casefile-row {
+    padding-block: 4px;
+  }
+  .fr-app .sr-results .sr-casefile-top {
+    align-items: center;
+    gap: 2px 6px;
+  }
+  /* the mastery word over the outcome chip, right of the word: one row, never under it unless the word is too long */
+  .fr-app .sr-results .sr-casefile-tags {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    margin-left: auto;
+    line-height: 1.15;
+  }
+  .fr-app .sr-results :is(.sr-casefile-mastery, .sr-casefile-out) {
+    letter-spacing: 0.02em;
+  }
+  .fr-app .sr-results .sr-casefile-out {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 520px) and (max-height: 760px) {
+  .fr-app .sr-results .sr-respage > .sr-casefile {
+    padding: 6px 12px;
+  }
+  .fr-app .sr-results .sr-casefile > .sr-panel-label {
+    display: block;
+    line-height: 1.1;
+  }
+  .fr-app .sr-results .sr-casefile .sr-casefile-list {
+    margin-top: 2px;
+  }
+  .fr-app .sr-results .sr-respage .sr-results-actions > .sr-btn {
+    line-height: 1.05;
+  }
+  /* the count's label and its "to review" line get the hero's side padding and print tighter, so a two-digit count
+     (10 SUR 10) keeps them on two or three lines, not four */
+  .fr-app .sr-results .sr-respage .sr-hero {
+    padding-inline: 8px;
+  }
+  .fr-app .sr-results .sr-respage .sr-hero-row {
+    gap: 10px;
+  }
+  .fr-app .sr-results .sr-respage :is(.sr-capt-label, .sr-capt-away) {
+    letter-spacing: 0.01em;
+  }
+}
+
+/* THE GOT STAMP on a phone (dec25d live sweep): BRAVO / ¡BIEN! / OPTIMĒ! / 太棒了！ hangs off the card's top-right corner on
+   purpose, over the corner tag, but its tilted right tip ran 5.7px past the stage, which clips it. On a phone it
+   hangs 8px further in, so the whole stamp prints inside the stage; the spot and the tilt are unchanged. */
+@media (max-width: 560px) {
+  .fr-app .sr-stamp {
+    right: -8px;
+  }
+}
+
 /* STUDY on a short phone (360x640, real fonts): the longest card (le/la destinataire, English open, the one-time
    "TAP 🔊 TO HEAR IT" note) ran 7px taller than the list. The page chrome and the card's lines tighten so the
    list gains room and the card sheds height: about 30px of margin. */

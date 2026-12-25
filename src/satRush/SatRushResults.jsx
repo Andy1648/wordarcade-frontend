@@ -60,8 +60,12 @@ function CaseFileRow({ c, outcomes, mastery = null, speak }) {
           {speak ? withArticle(c.word, c.rawPos, c.gender) : c.word}
           {speak && <SayButton word={c.word} />}
         </b>
-        <span className={`sr-casefile-mastery ${c.mastery}`}>{(mastery && mastery[c.mastery]) || MASTERY[c.mastery]}</span>
-        <span className={`sr-casefile-out ${c.outcome}`}>{(outcomes || OUTCOME)[c.outcome]}</span>
+        {/* the two tags as one group: no box of its own (display: contents) except on a language-rush phone, where it
+            stacks them beside the word so a row stays one line tall (FrenchRushClean.css) */}
+        <span className="sr-casefile-tags">
+          <span className={`sr-casefile-mastery ${c.mastery}`}>{(mastery && mastery[c.mastery]) || MASTERY[c.mastery]}</span>
+          <span className={`sr-casefile-out ${c.outcome}`}>{(outcomes || OUTCOME)[c.outcome]}</span>
+        </span>
       </div>
       {open && (
         <>
