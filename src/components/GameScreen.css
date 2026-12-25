@@ -7468,6 +7468,11 @@ html[data-beat='true'] .wb-belly {
   .game-stage--blitz .cb-round .cb-category-example { margin-bottom: 10px; }
   .game-stage--blitz .cb-round .cb-reroll-row { margin-bottom: 10px; }
   .game-stage--blitz .cb-round .cb-round-main .game-input-row { margin-bottom: 0; }
+  /* ...and the rail keeps >= 8px spare, not an exact fit: CI's Linux fonts set the rows a few px taller than this box (1012 cut
+     a race row 3 runs in a row). 16px more: a tighter answers foot + race label, and the stage's bottom pad 20 -> 14 */
+  .game-stage--blitz .cb-round-side .cb-my-answers { margin-bottom: 8px; }
+  .game-stage--blitz .cb-round-side .rj-race > .cb-section-label { margin-bottom: 4px; }
+  .game-stage--blitz:has(.cb-round) { padding-bottom: 14px; }
 }
 
 /* desktop sizing for the plates: the board's centre column is `auto`, so the plate area sets its own width (the rails are
