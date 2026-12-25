@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
+import { clearOfMidnight } from './support/dayEdge.js';
 
 const SHOTS = 'test-results/contracts';
 const ME = 'e2e-player';
@@ -98,7 +99,8 @@ for (const vp of VPS) {
 }
 
 test('a Word Bomb round ticks the contracts from its own events: STREAK KEPT toast, then the K.O. card line', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(160_000);
+  await clearOfMidnight(); // seed and round on one day (support/dayEdge.js)
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const mock = await installBackendMock(page);
