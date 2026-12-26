@@ -43,8 +43,12 @@ const scrolls = (page, ok = []) => page.evaluate((ok) => {
   return out;
 }, ok);
 
+// CI's Linux fonts set LIVE_CAT a touch wider and wrapped it to 4 lines (3 here), which cut a race row: the short phones also
+// play it with the category's letters spread (FOUR LINES) - it must step down to 3 and keep both racers whole
+const FOUR_LINES = '.cb-round .cb-category-display .spray-reveal { letter-spacing: var(--four-lines, 0.09em); }';
 for (const [w, h] of PHONES) {
-  test(`BLITZ ROUND ${w}x${h}: the WINS pill clears the title + LEAVE, the rail does not scroll`, async ({ page }) => {
+  for (const wide of h <= 720 ? [false, true] : [false]) {
+  test(`BLITZ ROUND ${w}x${h}${wide ? ' FOUR LINES' : ''}: the WINS pill clears the title + LEAVE, the rail does not scroll`, async ({ page }) => {
     test.setTimeout(90000);
     await page.setViewportSize({ width: w, height: h });
     const mock = await installBackendMock(page);
@@ -57,6 +61,7 @@ for (const [w, h] of PHONES) {
     mock.pushToClient({ type: 'game_started', payload: { gameType: 'category-blitz' } });
     await page.waitForFunction(() => document.documentElement.getAttribute('data-view') === 'game', null, { timeout: 15000 });
     // the live sweep's round: a pack tag, a TOP-N line, an e.g. example and four rerolls
+    if (wide) await page.addStyleTag({ content: FOUR_LINES });
     mock.pushToClient({ type: 'round_start', payload: { round: 1, totalRounds: 3, timerSeconds: 45, category: LIVE_CAT, categoryId: 'x', rerollsRemaining: 4, topN: 873, pack: 'unhinged', example: 'video games' } });
     await page.locator('.cb-round .cb-category-display').waitFor();
     await expect(page.locator('.wins-hud--gate')).toBeVisible();
@@ -76,17 +81,19 @@ for (const [w, h] of PHONES) {
       const rows = rowEls.map(r);
       const cat = document.querySelector('.cb-round .cb-category-display');
       const lines = Math.round((cat.clientHeight - parseFloat(getComputedStyle(cat).paddingTop) * 2) / parseFloat(getComputedStyle(cat).lineHeight));
-      const nums = `rail ${side.clientHeight}/${side.scrollHeight} [${Math.round(sb.top)}-${Math.round(sb.bottom)}]; rows ${rowEls.map((e, i) => `${e.textContent.trim().slice(0, 14)} ${Math.round(rows[i].top)}-${Math.round(rows[i].bottom)} (${getComputedStyle(e).transform})`).join(' | ')}; category ${lines} lines; animations ${document.getAnimations().filter((a) => a.playState === 'running').length}`;
+      const nums = `rail ${side.clientHeight}/${side.scrollHeight} [${Math.round(sb.top)}-${Math.round(sb.bottom)}]; rows ${rowEls.map((e, i) => `${e.textContent.trim().slice(0, 14)} ${Math.round(rows[i].top)}-${Math.round(rows[i].bottom)} (${getComputedStyle(e).transform})`).join(' | ')}; category ${lines} lines (${getComputedStyle(cat).fontSize}); running ${document.getAnimations().filter((a) => a.playState === 'running').map((a) => `${a.animationName || a.transitionProperty || a.constructor.name}${Number.isFinite(a.effect?.getComputedTiming?.().endTime) ? '' : ' (infinite)'}`).join(', ') || 'none'}`;
       return { pill: r(document.querySelector('.wins-hud')), title: rg.getBoundingClientRect().toJSON(), leave: r(document.querySelector('.game-leave-btn')),
-        rowsCut: rows.filter((x) => x.bottom > sb.bottom + 1).length, rows: rows.length, nums };
+        rowsCut: rows.filter((x) => x.bottom > sb.bottom + 1).length, rows: rows.length, lines, nums };
     });
     console.log(`BLITZ ROUND ${w}x${h}: ${m.nums}`);
     expect(hit(m.pill, m.title), 'the pill lies over the CATEGORY BLITZ title').toBe(false);
     expect(hit(m.pill, m.leave), 'the pill lies over LEAVE').toBe(false);
     expect(m.rows, `both racers are on the board - ${m.nums}`).toBe(2);
     expect(m.rowsCut, `a race row is cut by the rail - ${m.nums}`).toBe(0);
+    if (h <= 720) expect(m.lines, `the category fits 3 lines on a short phone - ${m.nums}`).toBeLessThanOrEqual(3);
     expect(await scrolls(page), 'nothing scrolls').toEqual([]);
   });
+  }
 
   test(`RACE END ${w}x${h}: every name prints at >= 13px, the longest bot included`, async ({ page }) => {
     test.setTimeout(90000);

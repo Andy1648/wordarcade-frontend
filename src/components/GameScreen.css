@@ -7476,6 +7476,9 @@ html[data-beat='true'] .wb-belly {
   /* the race rows slide to a new place with an overshooting transition (BlitzRivalJuice.css), and the rail ended exactly at the
      last row - mid-pass the row hung ~4px past it, clipped (CI measured it mid-slide 3 runs in a row). The rail keeps 6px under it. */
   .game-stage--blitz .cb-round-side { padding-bottom: 6px; }
+  /* a category past 3 lines (CI's Linux fonts wrapped LIVE_CAT to 4 and cut a race row) steps down to the Bungee floor -
+     GameScreen.jsx measures it once per category */
+  .game-stage--blitz .cb-round .cb-category-display.cb-cat-fit { font-size: var(--fs-panel); }
 }
 
 /* desktop sizing for the plates: the board's centre column is `auto`, so the plate area sets its own width (the rails are
