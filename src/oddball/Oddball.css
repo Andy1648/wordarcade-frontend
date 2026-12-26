@@ -58,16 +58,14 @@
 }
 .ob-back svg { display: block; width: 18px; height: 18px; fill: currentColor; }
 .ob-back:active { transform: translate(4px, 4px); box-shadow: none; }
-/* the distance: a HUD chip, the number in Bungee, what you are on under it */
-.ob-run {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; white-space: nowrap;
-  padding: 2px 14px 4px;
-  background: var(--panel); border: 4px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink);
+/* the distance is the score and the thrill: the HERO number, big Bungee over the sky with a hard black drop, counting up
+   as BOMB flies (a short screen takes it down to --fs-h2, where the words under it were placed for). Bungee's ink box is
+   1.32em tall: 0.2em on top keeps its head on screen inside the 0.9 line (0.9 of --fs-hero: Bungee's caps already stand taller than the pixel face's did at full --fs-hero) */
+.ob-run { display: flex; flex-direction: column; align-items: center; min-height: 48px; white-space: nowrap; }
+.ob-odo {
+  font-size: calc(var(--fs-hero) * 0.9); line-height: 0.9; padding-top: 0.2em; font-variant-numeric: tabular-nums; color: #fff;
+  -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 5px 5px 0 var(--ink);
 }
-.ob-run:empty { visibility: hidden; }
-/* the HUD number is --fs-panel, like the solo modes' score: the chip stays inside the height the prompt and the standings
-   under it were placed for */
-.ob-odo { font-size: var(--fs-panel); line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
 .ob-pips { display: flex; gap: 5px; margin-top: 3px; }
 .ob-pips i { width: 18px; height: 10px; border: 3px solid var(--ink); border-radius: 3px; background: var(--field); }
 .ob-pips i.is-on { background: var(--yel); }
@@ -198,7 +196,7 @@
 /* a phone with its keyboard up, or turned on its side: the words give way to the flight */
 @media (max-height: 430px), (max-height: 620px) and (max-width: 760px) {
   .ob-prompt, .ob-live, .ob-card { top: 68px; }
-  .ob-odo { font-size: var(--fs-panel); }
+  .ob-odo { font-size: var(--fs-h2); }
   .ob-pips { margin-top: 3px; }
   .ob-ask, .ob-live, .ob-dist { font-size: var(--fs-h2); }
   .ob-word { font-size: var(--fs-body); }
@@ -227,7 +225,7 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
 }
 /* a short laptop: the end card takes the full height */
 @media (max-height: 620px) {
-  .ob-odo { font-size: var(--fs-panel); }
+  .ob-odo { font-size: var(--fs-h2); }
   .ob-prompt, .ob-live, .ob-card { top: 72px; }
   .ob-ask, .ob-live, .ob-dist { font-size: var(--fs-h2); }
   .ob-title { top: 3%; }
@@ -324,7 +322,7 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
 @media (max-height: 620px) {
   .ob-lobby { top: 86px; gap: 8px; }
   .ob-root .ob-seats { max-width: none; }
-  .is-lobby .ob-odo { font-size: var(--fs-panel); }
+  .is-lobby .ob-odo { font-size: var(--fs-h2); }
 }
 
 /* A BIG PC (>= 1600 wide, dec12 fit sweep round 5): the pixel world already fills the window (whole-pixel scale, world.js);
