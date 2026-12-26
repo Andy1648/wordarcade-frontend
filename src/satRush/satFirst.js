@@ -25,5 +25,5 @@ export const TRAINING_STAGE_SCALE = 1.5;
 // the poster's message line on a training card: ONE short line (fits 360px) — the card's promise while the clues come in, then
 // the spell-along's one rule once the letters start filling in (the mechanic first-timers missed)
 export function trainingHint(n, atFinal) {
-  return atFinal ? 'NOW TYPE THE LAST LETTERS' : `TRAINING ${n}/${TRAINING_CARDS} · LIVES SAFE`;
+  return atFinal ? 'TYPE THE LAST LETTERS' : `TRAINING ${n}/${TRAINING_CARDS} · NO RISK`;
 }

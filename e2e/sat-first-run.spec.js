@@ -47,7 +47,9 @@ const clash = (page) => page.evaluate(() => {
     rr.selectNodeContents(n);
     for (const q of rr.getClientRects()) if (hit(q) && onTop(q, el)) { bad.push(`${n.textContent.trim().slice(0, 30)} (.${el.className})`); break; }
   }
-  for (const el of document.querySelectorAll('button, [role="button"]')) if (hit(el.getBoundingClientRect()) && !msg.contains(el)) bad.push(`button:${el.getAttribute('aria-label') || el.textContent.trim().slice(0, 20)}`);
+  // a control must sit clear by a margin: CI's fonts print a little wider than a dev box's (a 10px near miss became a hit)
+  const grow = (b, m) => ({ left: b.left - m, right: b.right + m, top: b.top, bottom: b.bottom, width: b.width + 2 * m, height: b.height }); // sideways only: the choices sit just above the line
+  for (const el of document.querySelectorAll('button, [role="button"]')) if (hit(grow(el.getBoundingClientRect(), 12)) && !msg.contains(el)) bad.push(`button:${el.getAttribute('aria-label') || el.textContent.trim().slice(0, 20)}`);
   const f = document.querySelector('.sr-fields');
   return { lines, bad, scrolls: f ? f.scrollHeight > f.clientHeight + 1 : false, text: msg.textContent };
 });
@@ -56,14 +58,14 @@ for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { wi
   test(`training card at ${vp.width}x${vp.height}: one-line hint over nothing; a miss costs no life`, async ({ page }) => {
     test.setTimeout(120000);
     await boot(page, 1, vp);
-    await expect(page.locator('.sr-msg.train')).toHaveText('TRAINING 1/3 · LIVES SAFE');
+    await expect(page.locator('.sr-msg.train')).toHaveText('TRAINING 1/3 · NO RISK');
     let c = await clash(page);
     expect(c, JSON.stringify(c)).toMatchObject({ lines: 1, bad: [], scrolls: false });
     // a wrong guess is only a shake: mash far past the spam-miss line and the card is still live
     await page.keyboard.type('qqqqqqqqq', { delay: 40 });
     await expect(page.locator('.sr-stamp')).toHaveCount(0);
     // the letters start filling in: the line says the one rule, and still fits
-    await expect(page.locator('.sr-msg.train')).toHaveText('NOW TYPE THE LAST LETTERS', { timeout: 60000 });
+    await expect(page.locator('.sr-msg.train')).toHaveText('TYPE THE LAST LETTERS', { timeout: 60000 });
     c = await clash(page);
     expect(c, JSON.stringify(c)).toMatchObject({ lines: 1, bad: [], scrolls: false });
     // walk away: the word escapes, the life stays
