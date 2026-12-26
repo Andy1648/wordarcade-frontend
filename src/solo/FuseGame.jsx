@@ -433,6 +433,7 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
          now, skipping any already solved, so copying it always works. */
       teachMode="fuse"
       teachRule="USE THE LETTERS SHOWN, ANYWHERE IN THE WORD"
+      teachPay="ST → STAR, BEST, FIRST: ANYWHERE WORKS"
       teachExample={data ? exampleContaining(data.recall, s.fragment, (w) => s.used.has(w)) : null}
       phase={g.phase}
       winsTally={winsTally}

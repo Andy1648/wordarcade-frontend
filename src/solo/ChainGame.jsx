@@ -421,6 +421,7 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
          DIFFERENT letter, i.e. a suggestion the teach itself rejects. */
       teachMode="chain"
       teachRule="START WITH THE LETTER SHOWN"
+      teachPay="TIGER → RABBIT: START WITH THE LAST LETTER"
       teachExample={data ? exampleStartingWith(data.recall, required, (w) => s.used.has(w)) : null}
       rootRef={rootRef}
       fx={fxLayer}

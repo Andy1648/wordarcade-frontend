@@ -125,6 +125,7 @@ export default function SoloShell({
   armHint, // per-mode "how to play" line, shown until the clock arms
   teachMode, // gameData id ('chain' | 'fuse') — keys the PER-MODE first-run teach strip
   teachRule, // this mode's rule, in its own words, for the teach strip
+  teachPay, // the strip's last line: a plain worked example of the rule (the pay math lives in the shop / the run's receipt)
   teachExample, // a VALID answer to the prompt on screen right now (see progress/teachExample.js)
   rootRef, // optional ref to .solo-root (CHAIN uses it to measure centres for FX)
   fx, // optional absolutely-positioned FX layer (CHAIN input→hero travel), overlaid on root
@@ -322,7 +323,7 @@ export default function SoloShell({
         <div className="solo-hud-stats">{hud}</div>
         {phase === 'playing' && (
           <div className="solo-hud-wins">
-            <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} />
+            <WinsHudPill amount={winsTally} words={winsWords} showWpm={false} countdown />
           </div>
         )}
         {/* WHAT A WORD IS WORTH HERE, AND WHY — in THIS row, as one more chip beside the
@@ -414,7 +415,7 @@ export default function SoloShell({
 
       {/* THE FIRST-RUN TEACH, in the layout (not over it) and per mode. */}
       {teachOpen && phase === 'playing' ? (
-        <TeachStrip rule={teachRule} example={teachExample} onDismiss={closeTeach} />
+        <TeachStrip rule={teachRule} example={teachExample} payLine={teachPay} onDismiss={closeTeach} />
       ) : null}
 
       {/* Reason line (reject) or the arm hint before the clock starts. */}

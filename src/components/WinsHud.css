@@ -52,6 +52,10 @@
   font-size: var(--fs-body);
   line-height: 1;
 }
+/* the CHAIN / FUSE countdown: the number pops once each time it ticks down (keyed remount) — finite, transform only */
+.wins-hud-tick { display: inline-block; animation: wins-tick 260ms cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes wins-tick { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .wins-hud-tick { animation: none; } }
 .wins-hud-label {
   font-family: 'Space Mono', monospace;
   text-transform: uppercase;
