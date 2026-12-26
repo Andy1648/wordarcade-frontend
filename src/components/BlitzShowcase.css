@@ -239,3 +239,14 @@
 @media (min-width: 1240px) {
   .sc-break-mascot { display: block; position: absolute; left: 4px; bottom: calc(100% - 2px); z-index: 2; pointer-events: none; }
 }
+
+/* dec26 live sweep: a short PC window (1366x625, a 768 laptop with the browser's bars) with 8 players cut every card's answer
+   row in half - the two header lines + one chip row need ~95px a card and the board had 79. On short PC windows the moments
+   and the gaps step down so a whole chip row (or NO ANSWERS) always shows. */
+@media (min-width: 601px) and (max-height: 700px) {
+  .sc-show { gap: 6px; }
+  .sc-moment { padding: 3px 10px 3px 6px; }
+  .sc-moment img { width: 32px; height: 32px; }
+  .sc-grid { gap: 6px; }
+  .sc-n5 .sc-card, .sc-n6 .sc-card, .sc-n7 .sc-card, .sc-n8 .sc-card { row-gap: 0; padding: 3px 8px; }
+}
