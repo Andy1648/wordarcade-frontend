@@ -28,7 +28,16 @@ function coversBox({ selector, slack }) {
     const c = getComputedStyle(e);
     const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim());
     if (!text && !['IMG', 'CANVAS', 'BUTTON'].includes(e.tagName) && parseFloat(c.borderTopWidth) < 2 && c.backgroundColor === 'rgba(0, 0, 0, 0)') continue;
-    const r = e.getBoundingClientRect();
+    // the part its clipping ancestors let through: a lane scrolled out of the racer list is not under the box (dec26, 1029)
+    let r = e.getBoundingClientRect();
+    for (let p = e.parentElement; p && p !== document.documentElement && r; p = p.parentElement) {
+      const pc = getComputedStyle(p);
+      if (pc.overflowX === 'visible' && pc.overflowY === 'visible') continue;
+      const q = p.getBoundingClientRect();
+      const left = Math.max(r.left, q.left), top = Math.max(r.top, q.top), right = Math.min(r.right, q.right), bottom = Math.min(r.bottom, q.bottom);
+      r = right > left && bottom > top ? { left, top, right, bottom, width: right - left, height: bottom - top } : null;
+    }
+    if (!r) continue;
     const ox = Math.min(r.right, b.right) - Math.max(r.left, b.left);
     const oy = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
     if (ox <= slack || oy <= slack || !visible(e)) continue;
