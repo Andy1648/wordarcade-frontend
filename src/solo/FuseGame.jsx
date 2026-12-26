@@ -408,7 +408,6 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
 
   return (
     <>
-    {fuseSlot.showRarity && <RarityFlash key={s.wordsSolved} rarity={fuseRarity} />}
     {burst && <FrenzyBurst key={burst.key} bonus={burst.bonus} started={burst.started} onDone={endBurst} />}
     {clutch && <ClutchBurst key={clutch.key} leftMs={clutch.leftMs} bonus={clutch.bonus} onDone={endClutch} />}
     <SoloShell
@@ -432,6 +431,7 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
       /* FIRST-RUN TEACH (per mode) — a real word containing the fragment that is on screen right
          now, skipping any already solved, so copying it always works. */
       teachMode="fuse"
+      rarityFlash={fuseSlot.showRarity ? <RarityFlash key={s.wordsSolved} rarity={fuseRarity} /> : null}
       teachRule="USE THE LETTERS SHOWN, ANYWHERE IN THE WORD"
       teachPay="ST → STAR, BEST, FIRST: ANYWHERE WORKS"
       teachExample={data ? exampleContaining(data.recall, s.fragment, (w) => s.used.has(w)) : null}

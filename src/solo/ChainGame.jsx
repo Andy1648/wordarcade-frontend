@@ -389,7 +389,6 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
   );
   return (
     <>
-    {chainSlot.showRarity && <RarityFlash key={s.k} rarity={chainRarity} />}
     <SoloShell
       mode="chain"
       accent={ACCENT}
@@ -420,6 +419,7 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
          player can copy it and be accepted, every time. A canned example would be a word for a
          DIFFERENT letter, i.e. a suggestion the teach itself rejects. */
       teachMode="chain"
+      rarityFlash={chainSlot.showRarity ? <RarityFlash key={s.k} rarity={chainRarity} /> : null}
       teachRule="START WITH THE LETTER SHOWN"
       teachPay="TIGER → RABBIT: START WITH THE LAST LETTER"
       teachExample={data ? exampleStartingWith(data.recall, required, (w) => s.used.has(w)) : null}
