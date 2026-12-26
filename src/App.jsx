@@ -2085,6 +2085,7 @@ function App() {
   // SAT RUSH from the menu dialog (Andy oct8: popups): the dialog's BRIEFING / LINEUP button is the mode pick, so the
   // run opens straight into that mode (no cover, no PICK YOUR BEAT). Pure view navigation — no WS state.
   const satStartModeRef = useRef(null);
+  const oddStartRef = useRef(null); // LONGSHOT's mode-dialog pick (daily | endless), read once by OddballGame
 
   // Deep-link auto-fire: the moment the socket first opens, act on the launch
   // intent — join the invited room (?join=CODE) with the remembered/generated
@@ -3005,6 +3006,7 @@ function App() {
       <Suspense fallback={<OverlaySkeleton title={MODE_NAME} />}>
         {/* hosts the sound control in its own top bar (the fixed corner one sat on GO / SHARE on a phone) */}
         <OddballGame
+          start={oddStartRef.current}
           onExit={goHome}
           onRoom={() => handleOpenBrowser(ODDBALL_ID)}
           audioSlot={<AudioControls variant="inline" accent="#FF4FA3" musicMuted={music.isMuted} onToggleMusic={music.toggleMute} />}
@@ -3045,7 +3047,11 @@ function App() {
         onRaceQuickMatch={handleRaceQuickMatch}
         onSatRush={(m) => { satStartModeRef.current = m === 'briefing' || m === 'lineup' ? m : null; goToSatRush(); }}
         onChain={goToChain}
-        onOddball={goToOddball}
+        onOddball={(c) => {
+          if (c === 'room') { handleOpenBrowser(ODDBALL_ID); return; }
+          oddStartRef.current = c === 'daily' || c === 'endless' ? c : null;
+          goToOddball();
+        }}
         onFuse={goToFuse}
         onCreateRoom={() => goToLobby('solo')}
         onJoinRoom={handleOpenBrowser}

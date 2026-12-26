@@ -52,6 +52,19 @@ export const MODES = {
       { id: 'lineup', label: 'LINEUP', line: 'NO STUDY · PICK FROM THE SUSPECTS' },
     ],
   },
+  // LONGSHOT (Andy dec25: "has no game card and seems like a whole diff game"): the same dialog as every mode, its
+  // three ways in as the choices, so the card no longer drops you on a title screen of its own.
+  longshot: {
+    accent: '#12B7C4', bg: ['#2a0b4e', '#12052a'], anim: 'streaks', solo: true,
+    chip: 'SOLO/MULTI', name: 'LONGSHOT', t1: 'LONG', t2: 'SHOT',
+    liner: 'NAME THE ANSWER NOBODY ELSE WILL.',
+    create: 'PLAY',
+    choices: [
+      { id: 'daily', label: "TODAY'S 6", line: 'ONE SET A DAY · SHARE IT' },
+      { id: 'endless', label: 'ENDLESS', line: '3 LIVES · GO FAR' },
+      { id: 'room', label: 'ROOM', line: 'PLAY WITH FRIENDS' },
+    ],
+  },
   fuse: {
     accent: '#FFE94A', bg: ['#3a2a06', '#160f03'], anim: 'flame', solo: true,
     chip: 'SOLO', name: 'FUSE', t1: 'FUSE', t2: '',

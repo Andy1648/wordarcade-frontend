@@ -1180,13 +1180,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     preloadMode(game.id); // its screen + first-round data start loading while the dialog is read (dec13 cold path)
     evModeOpened(game.id); // analytics: a mode dialog opened
     bumpMenuPick(game.id); // the menu's first screen keeps the six modes you open most (progress/menuModes.js)
-    // ODDBALL (dec6): INSTANT START — no dialog, the card drops you straight into today's first prompt
-    // (a client-side solo mode: no room, no socket, nothing to choose).
-    if (game.id === 'oddball' && onOddball) {
-      setNavigating(true);
-      onOddball();
-      return;
-    }
+    // LONGSHOT (dec25): the same dialog as every mode (it used to skip it and open a title screen of its own); its
+    // choices are TODAY'S 6 / ENDLESS / ROOM, handled in handleDialogPlay.
     setDialog({ game, el });
   }
 
@@ -1230,6 +1225,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     if (id === 'chain' && onChain) onChain();
     else if (id === 'fuse' && onFuse) onFuse();
     else if (id === 'sat-rush' && onSatRush) onSatRush(choice);
+    else if (id === 'oddball' && onOddball) onOddball(choice);
   }
 
   // PLAY SOLO from SERVER ASLEEP: a mode that needs no server (precached) — CHAIN once it is unlocked, else SAT RUSH.
@@ -1895,7 +1891,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             onClose={() => { if (connecting) cancelConnect(); setGaveUp(null); setDialog(null); }}
             onCreate={handleDialogCreate}
             onJoin={handleDialogJoin}
-            onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' ? handleDialogPlay : undefined}
+            onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' || (dialog.game.id === 'oddball' && onOddball) ? handleDialogPlay : undefined}
             // Andy oct10: "for all game modes besides sat rush, just 2 buttons - create room and join" — no SOLO /
             // QUICK MATCH lead (a room adds bots on the room screen).
             connecting={connecting}
