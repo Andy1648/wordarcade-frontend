@@ -1574,3 +1574,14 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
   .lb2--narrow .lb2-scroll .lb2-row.is-me { margin-left: 0; margin-right: 0; }
   .lb2--narrow .lb2-stage { padding-left: 18px; padding-right: 18px; }
 }
+
+/* dec26 nightly (production flags: SIGN IN WITH GOOGLE on): when Google's script is blocked (school filters, blockers) the
+   SAVE YOUR RANK card trades the 44px Google button for a two-line notice + RETRY. That ran RETRY out of YOUR CLIMB at
+   1366x625 and, on a 360x640 phone, squeezed the list to a sliver (YOUR pinned row sat on #7). While blocked, the card drops
+   its "KEEP #N AS …" line (the notice is the message now) and RETRY + NOT NOW share one row. */
+.lb2-signin:has(.gsi-blocked) .sip-why { display: none; }
+.lb2-signin:has(.gsi-blocked) .sip-acts { flex: 1 1 100%; flex-wrap: wrap; align-items: center; }
+.lb2-signin:has(.gsi-blocked) .sip-btn.gsi-wrap { flex: 1 1 0; width: auto; }
+.lb2-signin .gsi-blocked { flex-wrap: nowrap; }
+.lb2-signin .gsi-blocked-t { flex: 1 1 auto; min-width: 0; }
+.lb2-signin .gsi-blocked .gsi-out { flex: none; }

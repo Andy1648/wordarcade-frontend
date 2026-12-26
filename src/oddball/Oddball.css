@@ -364,3 +364,8 @@ body:has(.ob-root) .cxt-host .cxt + .cxt { top: -82px !important; }
 @media (max-width: 480px) {
   .is-room .ob-back > span + span { display: none; }
 }
+
+/* dec26 nightly real-font fit: at 390x844 the rows' scroller scrolled 3px for nothing - the last line ("NEW SIX IN 10H 31M")
+   is set tighter than the real Space Mono's ascent + descent, and its glyph overflow counted as scroll height. A little
+   room under it keeps the end card still. */
+.ob-end-note { line-height: 1.3; padding-bottom: 2px; }

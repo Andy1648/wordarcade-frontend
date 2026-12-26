@@ -8242,3 +8242,8 @@ html[data-beat='true'] .wb-belly {
 /* ...and the 12 / 6 o'clock seats stand 3px further in: the flag clears the prompt, the bottom seat's THEIR TURN line clears the field */
 @media (min-width: 701px) and (max-width: 1919px) { .game-stage--wb .wb-ring.wb-ring-few:not(.wb-ring--pair) { --wb-r: calc(var(--wb-size) / 2 - var(--wb-seat-w) * 0.62 - 2px - var(--few-in, 3px)); } }
 @media (min-width: 701px) and (max-width: 1199px) { .game-stage--wb .wb-ring.wb-ring-few { --few-in: 0px; } .wb-ring.wb-ring-few .wb-seat .player-status { font-size: var(--fs-label); } } /* the side names hang too close here for that: the turn line is the name's size instead (the field cut its feet off) */
+
+/* dec26 nightly real-font fit: an EMPTY used-word rail ("NONE YET — BE THE FIRST") has no chips to drop, but the rail's
+   overflow:hidden (there for whole-chip dropping) clipped the line - its 1.1 line box is shorter than the real Space Mono's
+   ascent + descent, so the caps' tops sat on the clip edge at 1093-2560 wide. Nothing to clip when it is empty. */
+.game-stage--wb .game-used-list:has(> .game-used-empty) { overflow: visible; }
