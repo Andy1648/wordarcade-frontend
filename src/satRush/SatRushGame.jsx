@@ -50,6 +50,7 @@ import { useSatRushGame } from './useSatRushGame';
 import { SAT_RUSH_DEV_TUNER, SAT_RUSH_SCENE } from './config';
 import { setShakeTarget } from './juice';
 import Hud from './Hud';
+import { holdContractToasts } from '../progress/contracts/playHold.js';
 import WordCard from './WordCard';
 import CountIn from './CountIn';
 import PosterSlide from './PosterSlide';
@@ -126,6 +127,16 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   }), []);
   // GEMS: this run's ledger mark (taken as each run starts playing) — the results page's "+N gems" line
   const gemsSince = useGemsRunMark(view.phase === 'playing');
+  // dec25: the contract toasts' right-edge spot is over the SUSPECTS on a PC — a finished contract waits for the run's
+  // end, where the CASE CLOSED page's PROGRESS PARADE says it in the flow (left mid-run: it plays then)
+  const phaseNow = useRef(view.phase);
+  phaseNow.current = view.phase;
+  const runLive = view.phase === 'playing' || view.phase === 'count';
+  useEffect(() => {
+    if (!runLive) return undefined;
+    holdContractToasts(true);
+    return () => holdContractToasts(false, { parade: phaseNow.current === 'over' });
+  }, [runLive]);
   const xpSince = useGameXpRunMark(view.phase === 'playing'); // GAME XP (oct21): this run's words
   const satPrevPhaseRef = useRef(view.phase);
   useEffect(() => {
