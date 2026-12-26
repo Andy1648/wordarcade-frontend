@@ -408,7 +408,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         id: stampSeq.current,
       };
       // Clear juice: the stamp, its pitch rising with the streak.
-      juice.answerCorrect({ streak: streakNow });
+      juice.answerCorrect({ streak: streakNow, gained: r.gained });
       const bonus = r.breakdown.deepCutBonus ? ' · DEEP CUT BONUS' : '';
       const back = r.requeued ? ' · back for a second look' : '';
       // a pack without the bounty theme (FRENCH RUSH) keeps the poster quiet: the review card says it
