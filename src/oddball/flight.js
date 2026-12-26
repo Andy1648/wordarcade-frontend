@@ -30,6 +30,24 @@ export function flightHeight(points, n = 0) {
   return n > 0 ? 46 : 96;
 }
 
+export const KICK = 30; // a launch leaves the barrel this high (world px) and falls off it as it flies
+
+/**
+ * How high a hero is (world px over its feet) at time share u, never above cap: the room under the words on top. The arc
+ * and the launch kick are scaled TOGETHER so the peak is cap at most (dec25: the kick was added after the cap, so on a
+ * laptop, where the room under the word is short, a first launch rose up to 16 px over it and BOMB flew through the word
+ * under the distance). Scaled, not clipped: the arc stays an arc, it never slides flat along the word.
+ */
+export function heightAt(u, arc, cap, first = true) {
+  const t = Math.min(1, Math.max(0, u));
+  const kick = first ? KICK : 0;
+  const at = (s) => Math.sin(Math.PI * s) * arc + (1 - s) * kick;
+  let peak = 0;
+  for (let i = 0; i <= 24; i++) peak = Math.max(peak, at(i / 24));
+  const room = Math.max(0, cap);
+  return peak > room ? Math.min(room, (at(t) * room) / peak) : at(t);
+}
+
 /** Share of the distance covered at time share u: quick off the barrel, easing into the landing. */
 export function travelAt(u) {
   const t = Math.min(1, Math.max(0, u));

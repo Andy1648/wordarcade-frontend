@@ -470,11 +470,6 @@
     display: block;
   }
 
-  /* The streetlight pool is sized for the desktop card grid; at this width it just washes
-     the top third. The beat glow STAYS — it is the menu's one sanctioned beat moment. */
-  .homepage-stage.is-phone-menu .homepage-spotlight {
-    display: none;
-  }
 }
 
 @media (max-width: 480px) and (prefers-reduced-motion: reduce) {

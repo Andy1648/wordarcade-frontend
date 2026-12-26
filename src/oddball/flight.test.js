@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { gainFor, flightMs, travelAt } from './flight.js';
+import { gainFor, flightMs, travelAt, heightAt, flightHeight } from './flight.js';
 import { displayName } from './display.js';
 import { nearMiss } from './judge.js';
 import { GAMES, ALWAYS_SHOWN } from '../gameData.js';
@@ -52,4 +52,18 @@ test('ODDBALL is the 3rd card whatever this browser plays most', () => {
   assert.deepEqual(GAMES.slice(0, 3).map((g) => g.id), ['word-bomb', 'category-blitz', 'oddball']);
   const picks = Object.fromEntries(GAMES.filter((g) => g.id !== 'oddball').map((g) => [g.id, 50]));
   assert.equal(pickMenuModes({ games: GAMES, picks, pinned: ALWAYS_SHOWN }).shown[2].id, 'oddball');
+});
+
+test('a flight never rises over the room under the word, launch kick included (dec25 overlap)', () => {
+  for (const cap of [6, 20, 40, 60, 96, 200]) {
+    for (const first of [true, false]) {
+      const arc = flightHeight(80, first ? 0 : 1);
+      let top = 0;
+      for (let i = 0; i <= 200; i++) top = Math.max(top, heightAt(i / 200, arc, cap, first));
+      assert.ok(top <= cap + 1e-9, `cap ${cap} first ${first}: peak ${top}`);
+    }
+  }
+  // a tall phone has room: the arc is untouched
+  assert.equal(heightAt(0.5, 96, 400, true), 96 + 15);
+  assert.ok(Math.abs(heightAt(1, 96, 40, true)) < 1e-9, 'it lands');
 });
