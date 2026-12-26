@@ -90,15 +90,18 @@ export function TopBar({ left, odoRef = null, children = null, audio }) {
   );
 }
 
-const ICONS = {
-  back: 'M4 1h1v1H4zM3 2h2v1H3zM2 3h3v1H2zM1 4h7v1H1zM2 5h3v1H2zM3 6h2v1H3zM4 7h1v1H4z',
-  pause: 'M1 1h2v7H1zM6 1h2v7H6z',
-  leave: 'M1 1h2v2H1zM6 1h2v2H6zM3 3h3v3H3zM1 6h2v2H1zM6 6h2v2H6z',
-};
+// The way out wears the solo modes' MENU pill (solo/SoloExit.jsx): "← MENU" on the title ("← LEAVE" in a room), the pause bars mid-run.
 export function IconButton({ icon, label, onClick }) {
   return (
     <button type="button" className="ob-back" onClick={onClick} aria-label={label}>
-      <svg viewBox="0 0 9 9" aria-hidden="true"><path d={ICONS[icon]} /></svg>
+      {icon === 'pause' ? (
+        <svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="4" height="14" rx="1" /><rect x="11" y="2" width="4" height="14" rx="1" /></svg>
+      ) : (
+        <>
+          <span aria-hidden="true">←</span>
+          <span aria-hidden="true">{icon === 'leave' ? 'LEAVE' : 'MENU'}</span>
+        </>
+      )}
     </button>
   );
 }
