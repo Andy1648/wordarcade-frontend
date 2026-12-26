@@ -15,7 +15,6 @@ import FitText from './kit/FitText.jsx';
 import KitIcon from './kit/KitIcon.jsx';
 import { KitPill } from './kit/KitPill.jsx';
 import { formatNum, formatRank, formatRankTag, formatShort } from '../format';
-import { PAYMENTS_ON } from '../payments/flag.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CARD_RAR } from './markCard/palette.js';
 import { mainTag, substatsOf, substatText } from '../progress/markRollsCore';
@@ -171,12 +170,8 @@ function useDotNudge(rootRef, enabled) {
   }, [rootRef, enabled]);
 }
 
-/** The printed width of a pill's figure, in ems of its numeral (Bungee: a digit/letter ~0.74em, "." or "," ~0.3em). */
-export function pillEms(v) {
-  let n = 0;
-  for (const c of formatShort(Number(v) || 0)) n += c === '.' || c === ',' ? 0.3 : 0.74;
-  return +n.toFixed(2);
-}
+/** A pill figure's printed width at fit()'s 0.7, in ems of its numeral (Bungee: a digit/letter ~0.74em, "." or "," ~0.3em; formatShort prints at most one). */
+const pillEms = (v) => { const s = formatShort(+v || 0); return 0.52 * s.length - 0.31 * /[.,]/.test(s); };
 
 export function MenuRail({ items, wins, gems, navigating, className = '', extra = null, settings = null, daily = null, foot = null }) {
   const navRef = useRef(null);
@@ -186,7 +181,7 @@ export function MenuRail({ items, wins, gems, navigating, className = '', extra 
     <nav ref={navRef} className={`homepage-corner-nav hp-rail ${className}`} aria-label="Menu">
       {/* dec25: on the PC rail the two pills share their row by what they print (Homepage.css .hp-rail-pills) — at an even
           split a long gem balance beside the buy "+" ran under the gem ("18.4K" read with its 1 under it) */}
-      <div className="hp-rail-pills" style={{ '--hp-pn-wins': pillEms(wins), '--hp-pn-gems': gems != null ? pillEms(gems) : 0, '--hp-pplus': PAYMENTS_ON ? 1 : 0 }}>
+      <div className="hp-rail-pills" style={{ '--pw': pillEms(wins), '--pn': pillEms(gems) }}>
         <KitPill kind="wins" value={wins} className="menu-wins-chip" />
         {gems != null && <KitPill kind="gems" value={gems} className="menu-gems-chip" />}
       </div>
