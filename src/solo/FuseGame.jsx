@@ -433,6 +433,7 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
       teachMode="fuse"
       rarityFlash={fuseSlot.showRarity ? <RarityFlash key={s.wordsSolved} rarity={fuseRarity} /> : null}
       teachRule="USE THE LETTERS SHOWN, ANYWHERE IN THE WORD"
+      teachPay="ST → STAR, BEST, FIRST: ANYWHERE WORKS"
       teachExample={data ? exampleContaining(data.recall, s.fragment, (w) => s.used.has(w)) : null}
       phase={g.phase}
       winsTally={winsTally}

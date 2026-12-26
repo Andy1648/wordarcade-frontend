@@ -421,6 +421,7 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
       teachMode="chain"
       rarityFlash={chainSlot.showRarity ? <RarityFlash key={s.k} rarity={chainRarity} /> : null}
       teachRule="START WITH THE LETTER SHOWN"
+      teachPay="TIGER → RABBIT: START WITH THE LAST LETTER"
       teachExample={data ? exampleStartingWith(data.recall, required, (w) => s.used.has(w)) : null}
       rootRef={rootRef}
       fx={fxLayer}
