@@ -3368,8 +3368,11 @@ function GameScreen({
           behaviour ("duplicate and/or omit") and can leave a full-screen K.O./
           explosion overlay STUCK = a frozen dark screen. Prefixes prevent it. */}
       {impactKey > 0 && <div key={`impact-${impactKey}`} className="impact-flash" aria-hidden="true" />}
-      {/* K.O. slam when a player is eliminated (self-removes). */}
-      {koKey > 0 && <KOOverlay key={`ko-${koKey}`} />}
+      {/* K.O. slam when a player is eliminated (self-removes). !gameOver: the server sends game_over right behind the LAST
+          knockout, and the slam (fixed, z 60) outlived the board it belongs to — ~1 s of K.O. over the results card's middle
+          column (dec25). The card IS that knockout's payoff, so the board's slam ends where the card begins
+          (e2e/wb-ko-under-results.spec.js). */}
+      {koKey > 0 && !gameOver && <KOOverlay key={`ko-${koKey}`} />}
       {/* !gameOver: a game_over landing mid-countdown must dismiss the 3-2-1-GO! splash at
           once. Without this the countdown kept ticking OVER the win panel (a frozen "2"/"GO!"
           on the results, worst under reduced-motion where nothing else moves). */}
@@ -3390,7 +3393,8 @@ function GameScreen({
           }}
         />
       )}
-      {explosionKey > 0 && <ExplosionEffect key={`explosion-${explosionKey}`} />}
+      {/* !gameOver, as the K.O. slam: the last bomb's blast is the board's, never over the results card */}
+      {explosionKey > 0 && !gameOver && <ExplosionEffect key={`explosion-${explosionKey}`} />}
 
       {/* Persistent banner while you're out but the game's still running. */}
       {isSpectating && (
