@@ -13,6 +13,7 @@ export const MODES = {
     // thing twice. It opens a room you share — say so.
     // Andy oct8: the three actions read SOLO / CREATE ROOM / JOIN — say what each one does.
     create: 'CREATE ROOM',
+    lead: 'PLAY VS BOT', // dec26 audit #1: the one-tap round leads (ModeDialog's solo slot)
   },
   blitz: {
     accent: '#3DA8FF', bg: ['#052a4a', '#03101f'], anim: 'streaks',
@@ -20,6 +21,7 @@ export const MODES = {
     liner: 'NAME THE TOP ANSWERS. 30 SECONDS.',
     // Andy oct10: CREATE ROOM + JOIN, the same two buttons as every room mode.
     create: 'CREATE ROOM',
+    lead: 'PLAY VS BOT', // dec26 audit #1
   },
   // Solo modes (CHAIN / FUSE). `solo: true` flips ModeDialog to a single PLAY
   // button. `name` is the whole-word title (these aren't a two-word split).
