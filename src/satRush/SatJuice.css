@@ -1,0 +1,124 @@
+/* SatJuice.css — the SAT JUICE prototype (?satjuice=1; loaded with satJuiceFx.js, scoped to html[data-satjuice]
+   .sat-app). Retro-print only: ink, paper, the one red ink, double rules, stamps. Every animation is a FINITE
+   one-shot on transform / opacity; nothing here loops and nothing animates at rest. Reduced motion: none of it. */
+
+/* ---- the pooled layer (one ring, three fly-ups, the red frame, the slash) — over the page, never taking a tap ---- */
+.sj-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.sj-ring, .sj-fly, .sj-slash { position: absolute; left: 0; top: 0; opacity: 0; }
+/* the stamp's impact ring: an ink rule with the red plate printed off-register under it */
+.sj-ring {
+  width: 190px;
+  height: 190px;
+  border: 7px solid var(--ink, #111);
+  border-radius: 50%;
+  box-shadow: 5px 4px 0 0 var(--redink, #c8321e), inset 0 0 0 5px var(--paper, #f0ead9), inset 0 0 0 8px var(--ink, #111);
+}
+/* the +N that flies into SCORE: hand-lettered like the stamp — paper fill, heavy ink outline, an offset ink drop */
+.sj-fly {
+  font-family: var(--font-impact);
+  font-size: var(--fs-h2);
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: var(--paper, #f0ead9);
+  -webkit-text-stroke: 3px var(--ink, #111);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--ink, #111);
+}
+.sj-fly[data-hot='1'] { color: var(--redink, #c8321e); } /* a streak's pay prints in red ink */
+/* a miss: the page edge prints red for a beat, and a red slash is ruled across the poster */
+.sj-frame { position: absolute; inset: 0; opacity: 0; border: 14px solid var(--redink, #c8321e); box-shadow: inset 0 0 0 3px var(--ink, #111); }
+.sj-slash {
+  height: 18px;
+  transform-origin: 0 50%;
+  background: var(--redink, #c8321e);
+  border: 3px solid var(--ink, #111);
+  box-shadow: 5px 5px 0 var(--ink, #111);
+}
+
+/* ---- THE BIGGER SLAM: the verdict comes down from higher and harder, overshoots, and settles ---- */
+html[data-satjuice] .sat-app .sr-stamp.capture { animation: sj-slam 0.56s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+@keyframes sj-slam {
+  0% { transform: rotate(-14deg) translateY(-40px) scale(3.6); opacity: 0; }
+  28% { transform: rotate(var(--stamp-rot)) scale(0.8); opacity: 1; }
+  48% { transform: rotate(var(--stamp-rot)) scale(1.16); }
+  68% { transform: rotate(var(--stamp-rot)) scale(0.96); }
+  100% { transform: rotate(var(--stamp-rot)) scale(1); opacity: 1; }
+}
+/* ESCAPED drops in heavy and SHUDDERS — the fugitive got away */
+html[data-satjuice] .sat-app .sr-stamp.escape { animation: sj-escape 0.6s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+@keyframes sj-escape {
+  0% { transform: rotate(18deg) translate(60px, -50px) scale(2.2); opacity: 0; }
+  30% { transform: rotate(var(--stamp-rot)) scale(0.92); opacity: 1; }
+  42% { transform: rotate(var(--stamp-rot)) translateX(-10px); }
+  54% { transform: rotate(var(--stamp-rot)) translateX(8px); }
+  66% { transform: rotate(var(--stamp-rot)) translateX(-5px); }
+  78% { transform: rotate(var(--stamp-rot)) translateX(3px); }
+  100% { transform: rotate(var(--stamp-rot)); opacity: 1; }
+}
+
+/* ---- THE STREAK METER: the notches to the next milestone, printed along the foot of the STREAK cell ---- */
+html[data-satjuice] .sat-app .sr-hcell-streak { position: relative; padding-bottom: 16px; } /* the meter's own line under the number */
+.sj-meter { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 7px; display: flex; gap: 3px; }
+.sj-notch { flex: 1 1 0; border: 2px solid var(--ink, #111); background: var(--paper, #f0ead9); transform-origin: 50% 100%; }
+.sj-notch.on { background: var(--ink, #111); }
+.sr-hcell-streak.hot .sj-notch { border-color: var(--paper, #f0ead9); background: var(--ink, #111); }
+.sr-hcell-streak.hot .sj-notch.on { background: var(--paper, #f0ead9); }
+/* the newest notch is STAMPED in */
+.sj-notch.new { animation: sj-notch 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) 1 both; }
+@keyframes sj-notch {
+  0% { transform: scale(1.8, 3); opacity: 0; }
+  60% { transform: scale(0.9, 0.8); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+/* a milestone fills the row: every notch punches once, left to right */
+.sj-meter.full .sj-notch { animation: sj-full 0.36s cubic-bezier(0.2, 0.9, 0.2, 1) calc(var(--i) * 40ms) 1 both; }
+@keyframes sj-full {
+  0% { transform: none; }
+  45% { transform: scaleY(2.2) translateY(-2px); }
+  100% { transform: none; }
+}
+/* a miss breaks it: the inked notches fall out of the strip */
+.sj-meter.broke .sj-notch.on { animation: sj-fall 0.5s cubic-bezier(0.5, 0, 0.8, 0.6) calc(var(--i) * 30ms) 1 both; }
+@keyframes sj-fall {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translateY(22px) rotate(28deg); opacity: 0; }
+}
+/* the life just lost: the heart is knocked off its line and lands spent */
+html[data-satjuice] .sat-app .sr-life.sj-lost { animation: sj-heart 0.52s cubic-bezier(0.2, 0.9, 0.3, 1) 1 both; }
+@keyframes sj-heart {
+  0% { transform: scale(2) rotate(-14deg); opacity: 1; }
+  35% { transform: translateY(8px) rotate(24deg) scale(1.2); opacity: 1; }
+  100% { transform: none; }
+}
+
+/* ---- THE RESULTS TALLY: each word of the run is stamped into the film strip in order, under the count-up ---- */
+html[data-satjuice] .sat-app .sr-filmstrip.in .sr-frame { animation: sj-tally 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) calc(0.35s + var(--i) * 70ms) 1 both; }
+@keyframes sj-tally {
+  0% { transform: scale(2.4) rotate(-12deg); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+html[data-satjuice] .sat-app .sr-resline b.sj-up { display: inline-block; animation: sj-num 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) 1 both; }
+@keyframes sj-num {
+  0% { transform: scale(1.6); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-satjuice] .sat-app .sr-stamp.capture,
+  html[data-satjuice] .sat-app .sr-stamp.escape,
+  .sj-notch.new, .sj-meter.full .sj-notch, .sj-meter.broke .sj-notch.on,
+  html[data-satjuice] .sat-app .sr-life.sj-lost,
+  html[data-satjuice] .sat-app .sr-filmstrip.in .sr-frame,
+  html[data-satjuice] .sat-app .sr-resline b.sj-up { animation: none; }
+}
+
+/* the CASE FILE is ruled up in order: each verdict tag is STAMPED onto its row, one after the next */
+html[data-satjuice] .sat-app .sr-casefile.in .sr-casefile-out { display: inline-block; animation: sj-tag 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) calc(0.2s + var(--i, 0) * 90ms) 1 both; }
+@keyframes sj-tag {
+  0% { transform: scale(2.6) rotate(-14deg); opacity: 0; }
+  100% { transform: rotate(-2deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-satjuice] .sat-app .sr-casefile.in .sr-casefile-out { animation: none; }
+}
