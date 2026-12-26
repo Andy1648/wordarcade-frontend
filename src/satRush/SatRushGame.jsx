@@ -208,10 +208,13 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // cannot live in the banking effect above. Nothing is banked here — a miss pays nothing — so
   // this only resets the multiplier the NEXT clear will be worth.
   useEffect(() => {
-    const misses = view.missCount || 0;
+    // the RUN's misses (answered − cleared). view.missCount is the DEALT word's revenant count, so keying on it broke the
+    // combo when a missed word came BACK (3 words later), not at the miss — and once per returning word
+    if (!Number.isFinite(view.answered)) return; // no word on the page (count-in, results): nothing to compare
+    const misses = Math.max(0, view.answered - (view.cleared || 0));
     if (misses > satMissesRef.current) comboRef.current = comboBreak(comboRef.current);
     satMissesRef.current = misses;
-  }, [view.missCount]);
+  }, [view.answered, view.cleared]);
 
   // Live wins tally (item 2): what the run HAS BANKED so far — the same total the results show
   // (H6/H1: the old `awardWins(cleared)` estimate ignored rarity/combo/lucky/forge). 0 until the
