@@ -13,7 +13,12 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import '../components/wall-system.css'; // .solo-root adopts .wall-surface (token overrides in Solo.css)
 import './Solo.css';
 import { WinsHudPill, WinsEarnedTotal } from '../components/WinsHud';
-import { formatNum } from '../format';
+import { formatNum, formatShort } from '../format';
+import { END_SLAM } from '../components/results/endSlam.js';
+import { rollDigits } from '../juice/rollDigits.js';
+import { reduceMotion } from '../lib/reduceMotion';
+import { getWins } from '../progress/wins';
+import KitIcon from '../components/kit/KitIcon.jsx';
 // The standing multiplier readout — "every win and multiplier visible, no hidden credits".
 import LiveStack from '../components/LiveStack';
 import Mascot from '../components/Mascot';
@@ -155,6 +160,29 @@ export default function SoloShell({
   // 1366 card sat at 1x, 740x552, around 290px kept for rows that could not come)
   useFitCard(deathCardRef, phase === 'over', { lock: true, reserve: questRoom && !(over && over.bare) ? QUEST_ROOM_PX : (LATE_ROOM_PX[mode] || 135) }); // oct22: the run-over card never runs off a short phone
   const inputRef = useRef(null);
+
+  // END SLAM (?endslam=1, CHAIN only — components/results/endSlam.js): the run-over card leads with ONE headline (NEW BEST or
+  // SCORE, the figure rolling up), the WINS EARNED total rolls into the wallet, and the arithmetic (each link's wins, the WORDS
+  // line, SCORE / BEST / STREAK) waits behind SEE BREAKDOWN. RESTART takes the focus. Display only: the run's numbers as paid.
+  const slam = END_SLAM && mode === 'chain' && phase === 'over' && !!over && !over.bare;
+  const [receipt, setReceipt] = useState(false);
+  useEffect(() => { if (phase === 'playing') setReceipt(false); }, [phase]);
+  const slamNumRef = useRef(null);
+  const walletRef = useRef(null);
+  const earned = over ? (Number(over.winsEarned) || 0) + (over.winsBonusLines || []).reduce((a, l) => a + (l && l.kind === 'bonus' && l.amount > 0 ? l.amount : 0), 0) : 0;
+  const walletFrom = useMemo(() => Math.max(0, (Number(getWins()) || 0) - (reduceMotion() ? 0 : earned)), [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!slam) return undefined;
+    const card = deathCardRef.current;
+    const again = card && card.querySelector('.solo-restart');
+    if (again) again.focus({ preventScroll: true });
+    if (reduceMotion()) return undefined;
+    const timers = [];
+    const n = slamNumRef.current;
+    if (n) { n.textContent = formatNum(0); timers.push(setTimeout(() => rollDigits(n, formatNum(over.score), { ms: 700 }), 240)); }
+    if (walletRef.current && earned > 0) timers.push(setTimeout(() => rollDigits(walletRef.current, formatShort(Number(getWins()) || 0), { ms: 650 }), 1150));
+    return () => timers.forEach(clearTimeout);
+  }, [slam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // LONG WORDS WRAP (fix/famous-long-words). The input shrinks its type to fit a long word on one
   // line, but never below the 16px input floor (iOS zoom) — and at 16px a 45-letter word
@@ -418,7 +446,7 @@ export default function SoloShell({
 
       {phase === 'over' ? (
         <div className="solo-over">
-          <div className={`solo-deathcard${over.bare ? ' is-bare' : ''}`} ref={deathCardRef}>
+          <div className={`solo-deathcard${over.bare ? ' is-bare' : ''}`} ref={deathCardRef} data-endslam={slam ? (receipt ? 'open' : 'closed') : undefined}>
             {/* TWO HALVES (s2 fit, oct21): the STORY (way out, face, result, links, the missed word) and
                 the REWARD (wins, XP + gems, score, REBIRTH READY, RESTART). Stacked on a phone; side by
                 side on a desktop, where the season-2 gate card stacked ran ~320px past a 768 screen. */}
@@ -436,7 +464,24 @@ export default function SoloShell({
                 disagreeing with the balance. Defaults to [] for any caller that passes none. */}
             {/* Rendered on the tutorial card too (H6): WinsEarnedTotal returns null when the run
                 banked nothing, so a run that DID bank (a mid-run bonus) always names it. */}
+            {slam ? (
+              <div className={`solo-slam${bestBefore > 0 && over.score > bestBefore ? ' is-pb' : ''}`} data-testid="solo-slam">
+                <span className="solo-slam-k">{bestBefore > 0 && over.score > bestBefore ? 'NEW BEST' : 'SCORE'}</span>
+                <span className="solo-slam-n" ref={slamNumRef}>{formatNum(over.score)}</span>
+                <span className="solo-slam-sub">
+                  {bestBefore > 0 && over.score > bestBefore ? `+${formatNum(over.score - bestBefore)} OVER YOUR BEST`
+                    : bestBefore > 0 && over.score >= bestBefore * 0.75 ? (over.score === bestBefore ? 'TIED YOUR BEST' : `JUST ${formatNum(bestBefore - over.score)} SHORT OF YOUR BEST`)
+                      : `BEST ${formatNum(over.best)}`}
+                </span>
+              </div>
+            ) : null}
             <WinsEarnedTotal amount={over.winsEarned} lines={over.winsBonusLines || []} />
+            {slam && earned > 0 ? (
+              <div className="solo-slam-wallet" aria-label={`Wins ${formatNum(Number(getWins()) || 0)}`}>
+                <KitIcon name="wins" size={30} shadow={2} extras={false} />
+                <span ref={walletRef}>{formatShort(walletFrom)}</span>
+              </div>
+            ) : null}
             {/* GEMS earned this run — its own line; a ZERO pill is hidden (design audit nov2 #5, Solo.css) */}
             {/* GAME XP (oct21) + GEMS share ONE row under the wins (side by side — the card's height is the fit gate's) */}
             <div className="solo-earned-row">
@@ -445,6 +490,7 @@ export default function SoloShell({
               {/* oct22: the CONTRACT DONE chip rides the same compact row (its own line ran a 360x640 card off-screen) */}
               <ContractDoneLine since={gemsSince} />
             </div>
+            {slam && !receipt ? <button type="button" className="solo-receipt-btn" onClick={() => { setReceipt(true); requestAnimationFrame(() => { const a = deathCardRef.current && deathCardRef.current.querySelector('.solo-restart'); if (a) a.focus({ preventScroll: true }); }); }}>SEE BREAKDOWN</button> : null}
             {/* THE PROGRESS PARADE: the quests / contract / league rows this run moved, in the reward column's flow */}
             {over.bare ? null : <Suspense fallback={null}><ResultsParade cardRef={deathCardRef} inFlow narrow={NARROW()} clearBottom={72} gemsSince={gemsSince} /></Suspense>}
             {/* First-run tutorial card (over.bare) shows NO score/BEST line. */}
@@ -477,6 +523,8 @@ export default function SoloShell({
               className={`solo-restart${over.restartArmed ? ' is-armed' : ''}`}
               data-parade-again
               onClick={over.restart}
+              // END SLAM focuses RESTART: Enter stays the window's armed restart (useSoloGame), never a second click
+              onKeyDown={slam ? (e) => { if (e.key === 'Enter') e.preventDefault(); } : undefined}
             >
               {over.restartLabel || 'RESTART'}
               {/* always laid out, shown once armed: the label growing late re-wrapped TRY under it (dec17 size-once) */}

@@ -32,12 +32,16 @@ import { castFor, heroById, castSrc, hasPose, castFrames } from '../../cast/cast
 import AvatarFrame from '../../cast/AvatarFrame.jsx';
 import CastArt from '../../cast/CastArt.jsx';
 import FitText from '../kit/FitText.jsx';
+import { END_SLAM } from './endSlam.js';
 
 // THE PROGRESS PARADE (progression phase 1): XP · quests · contract · league, then the nudge — its own lazy chunk
 export const loadResultsParade = () => import('./ResultsParade.jsx');
 const ResultsParade = lazy(loadResultsParade);
 
 const mx = (m) => `×${formatMultExact(m)}`;
+// END SLAM (?endslam=1): the arithmetic the slam card keeps behind SEE BREAKDOWN — landed at its final values, never rolled
+const RECEIPT = '.rs2-stats, .rs2-xp, .rs2-wins, .rs2-bonus, .rs2-contract';
+const inReceipt = (n) => END_SLAM && !!n.closest(RECEIPT);
 const CHIP_TONES = ['#D88BFF', '#FFC23D', '#2EFFE0', '#FF3D7F', '#FFE94A', '#B04BFF'];
 
 // timeline (ms) — the mockup's beats, compressed a little
@@ -154,6 +158,7 @@ function N({ to, at, ms = T.count, prefix = '', className = '' }) {
 export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWon, place, of, winnerName = '', modeLabel = 'WORD BOMB', me, xp, ledger, wordsWins = 0, bonusLines = [], gemsSince = 0, table = [], learn = null, actions = null, lead = null, extras = null, seatHeroes = null, parade = true, cornerSlot = null }) {
   const local = useRef(null);
   const root = cardRef || local;
+  const [receipt, setReceipt] = useState(!END_SLAM); // END SLAM: the breakdown waits for a tap
   // ONE drawing (the mockup's 1366×657 sheet) scaled by --rs-k to the window; a phone gets its own stack.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 700);
   useLayoutEffect(() => {
@@ -203,15 +208,18 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
   const tWords = T.wins + 220 + chain.chips.length * 220;
   const tBonus = (i) => tWords + T.step * (i + 1);
   const bonusCount = lines.length - 1;
-  const tGems = tBonus(bonusCount) + 80;
-  const tTotal = tGems + T.step;
+  // END SLAM: the total lands right after the WIN stamp (the receipt it sums is behind the tap), then flies to the wallet
+  const tGems = END_SLAM ? 650 : tBonus(bonusCount) + 80;
+  const tTotal = END_SLAM ? 800 : tGems + T.step;
   const tEnd = tTotal + T.count;
 
   useEffect(() => {
     const el = root.current;
     if (!el) return undefined;
-    const nums = [...el.querySelectorAll('.rs2-n')];
-    const reveals = [...el.querySelectorAll('[data-rv]')];
+    const nums = [...el.querySelectorAll('.rs2-n')].filter((n) => !inReceipt(n));
+    const reveals = [...el.querySelectorAll('[data-rv]')].filter((n) => !inReceipt(n));
+    // END SLAM: PLAY AGAIN is the first focus (Enter / Space plays again)
+    if (END_SLAM) { const again = el.querySelector('.game-over-rematch'); if (again) again.focus({ preventScroll: true }); }
     const winsN = winsNumRef.current;
     const winsFinal = () => { if (winsN) winsN.textContent = formatShort(live.current.winsEnd); };
     if (reduceMotion()) {
@@ -283,14 +291,14 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
       if (finished) return;
       const left = (n) => Math.max(0, (Number(n.dataset.at) || 0) - (Date.now() - t0));
       for (const r of el.querySelectorAll('[data-rv]')) {
-        if (seen.has(r)) continue;
+        if (seen.has(r) || inReceipt(r)) continue;
         seen.add(r);
         reveals.push(r);
         r.classList.add('rs2-pending');
         timers.push(setTimeout(() => fire(r), left(r)));
       }
       for (const n of el.querySelectorAll('.rs2-n')) {
-        if (seen.has(n)) continue;
+        if (seen.has(n) || inReceipt(n)) continue;
         seen.add(n);
         nums.push(n);
         n.textContent = `${n.dataset.pre}${formatNum(0)}`;
@@ -358,7 +366,7 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
   const pose = iWon ? 'win' : 'ko';
   const rowCast = (p) => (p.me ? myCast || castFor(p.id, true) : (seatHeroes && heroById(seatHeroes.get(p.id))) || castFor(p.id));
   return (
-    <div ref={root} className={`game-over-card rs2${narrow ? ' rs2--narrow' : ''}${learn ? ' has-learn' : ''}${parade ? ' has-parade' : ''} ${iWon ? 'go-card-win' : 'go-card-loss'}`} data-place={place} data-outcome={iWon ? 'win' : 'loss'} data-stamp={stamp.tone}>
+    <div ref={root} className={`game-over-card rs2${narrow ? ' rs2--narrow' : ''}${learn ? ' has-learn' : ''}${parade ? ' has-parade' : ''} ${iWon ? 'go-card-win' : 'go-card-loss'}`} data-place={place} data-outcome={iWon ? 'win' : 'loss'} data-stamp={stamp.tone} data-endslam={END_SLAM ? (receipt ? 'open' : 'closed') : undefined}>
       <div className="rs2-top">
         <div className="rs2-mode">{modeLabel}<span className="rs2-mode-n">· {formatNum(of)}P</span></div>
         <div className="rs2-wallets">
@@ -490,6 +498,10 @@ export default function ResultsCard({ cardRef, split = null, peakStreak = 0, iWo
             <span className="rs2-total-num" data-wins-total={total} style={{ '--len': `+${formatNum(total)}`.length }}><N to={total} at={tTotal + 80} prefix="+" /></span>
           </div>
         </div>
+        {/* a phone's card already keeps only GEMS + the TOTAL under the parade (ResultsParade.css data-parade-collapsed) */}
+        {END_SLAM && !receipt && !narrow ? (
+          <button type="button" className="rs2-receipt-btn" data-rv="rise" data-at={tTotal + 200} onClick={() => { setReceipt(true); requestAnimationFrame(() => { const a = root.current && root.current.querySelector('.game-over-rematch'); if (a) a.focus({ preventScroll: true }); }); }}>SEE BREAKDOWN</button>
+        ) : null}
         {parade && narrow ? <Suspense fallback={null}><ResultsParade cardRef={root} narrow gemsSince={gemsSince} /></Suspense> : null}
       </section>
 
