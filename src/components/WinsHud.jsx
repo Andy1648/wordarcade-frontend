@@ -17,7 +17,7 @@ import LiveWpm from './LiveWpm';
 // turn-based (you spend the round waiting for your turn), so wall-clock-free WPM there is noise;
 // they pass showWpm={false} and get the wins pill without it (§2).
 // inline: the pill sits IN its screen's header cluster instead of the fixed corner (Word Bomb / Blitz on a PC, dec20)
-// countdown (CHAIN / FUSE, dec26 audit): the pre-gate pill ticks DOWN as words land — "3 WORDS TO START EARNING", then 2, then
+// countdown (CHAIN / FUSE, dec26 audit): the pre-gate pill ticks DOWN as words land — "3 WORDS TO EARN", then 2, then (main's label: a longer one pushed FUSE 390's layout)
 // 1 — so the first words read as progress, not as nothing; each tick is one finite pop (WinsHud.css wins-tick).
 export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, showWpm = true, inline = false, countdown = false }) {
   const place = inline ? ' wins-hud--inline' : '';
@@ -48,7 +48,7 @@ export const WinsHudPill = memo(function WinsHudPill({ amount = 0, words = 0, sh
             left > 0 ? (
               <>
                 <span key={left} className="wins-hud-plus wins-hud-tick">{left}</span>
-                <span className="wins-hud-label">{left === 1 ? 'WORD TO START EARNING' : 'WORDS TO START EARNING'}</span>
+                <span className="wins-hud-label">{left === 1 ? 'WORD TO EARN' : 'WORDS TO EARN'}</span>
               </>
             ) : (
               <span className="wins-hud-label">NEXT WORD EARNS</span>
