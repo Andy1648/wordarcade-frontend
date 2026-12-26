@@ -111,11 +111,10 @@
   40% { transform: scale(1.9); }
   100% { transform: scale(1); }
 }
-.homepage-shop-dot,
+
 .hp-m-dot {
   animation: menu-dot-pulse 520ms cubic-bezier(.3, .8, .3, 1) 600ms 2 both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .homepage-shop-dot,
   .hp-m-dot { animation: none; }
 }

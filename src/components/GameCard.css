@@ -776,11 +776,6 @@ html[data-beat='true'] .game-card.featured {
   border-radius: 10px;
   box-shadow: 5px 5px 0 #000;
 }
-.game-card-lock-icon {
-  width: clamp(28px, 11cqw, 42px);
-  height: clamp(28px, 11cqw, 42px);
-  filter: drop-shadow(2px 2px 0 #000);
-}
 .game-card-lock-label {
   font-family: 'Bungee', cursive;
   text-transform: uppercase;
