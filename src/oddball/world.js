@@ -14,6 +14,9 @@ const GROUND = 150; // the ground line inside the 184px strip
 const STRIP_H = 184;
 const LAP = 6820; // the strip's width: it wraps
 const K = 0.5; // world pixels per metre
+const FLASH = 0.35; // s: the fire flash (recoil + boom sprite + the cannon squash)
+// the squash over the flash (t 0..1): full on the first frames, spring back by 60% with a small overshoot
+const squashAt = (t) => (t < 0.12 ? 1 : t < 0.6 ? 1 - ((t - 0.12) / 0.48) * 1.15 : Math.min(0, -0.15 + ((t - 0.6) / 0.4) * 0.15));
 const CX = 124; // where 0 m stands: far enough in that a room's standings (left, on a laptop) don't cover the cannon
 const INK = '#140826';
 const FOOT = 108; // css px the input bar needs under the ground line
@@ -136,7 +139,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
     p.y = 0;
     p.fly = { points, n, bonk, from: p.m, gain: gain === null ? gainFor(points, n, bonk) : gain, t: 0, d: (ms === null ? flightMs(points, n) : ms) / 1000, h: flightHeight(points, n) };
     if (n === 0 && p.you) {
-      flash = 0.35;
+      flash = FLASH;
       if (!still) shake = 1;
       burst(X(p.m) + 16, 40, ['#ffe94a', '#ff6b3d', '#ffffff'], 26);
     }
@@ -174,10 +177,11 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       }
     }
   }
-  function sprite(img, w, h, x, y, a = 0) {
+  function sprite(img, w, h, x, y, a = 0, kx = 1, ky = 1) {
     if (!img || x < -60 || x > VW + 60) return;
     g.save();
     g.translate(round(x), round(y));
+    if (kx !== 1 || ky !== 1) g.scale(kx, ky); // a squash, anchored on the sprite's foot
     if (a) { // turns in eighths, so a spinning sprite stays pixel art
       g.translate(0, -h / 2);
       g.rotate(round(a / (Math.PI / 8)) * (Math.PI / 8));
@@ -305,7 +309,9 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       const loaded = mode === 'aim';
       if (loaded || (you.fly && you.fly.n === 0)) {
         const m = you.fly ? you.fly.from : you.m;
-        if (art.cannon) sprite(art.cannon, art.cannon.width, art.cannon.height, X(m) - 14 - cx - (flash ? round(flash * 14) : 0), GY + 8);
+        // dec25 audit #2: the cannon SQUASHES the frame you fire (wide + flat on its foot), then springs back as it recoils
+        const sq = flash > 0 && !still ? squashAt(1 - flash / FLASH) : 0;
+        if (art.cannon) sprite(art.cannon, art.cannon.width, art.cannon.height, X(m) - 14 - cx - (flash ? round(flash * 14) : 0), GY + 8, 0, 1 + 0.2 * sq, 1 - 0.24 * sq);
         if (flash > 0.12 && art.boom) sprite(art.boom, art.boom.width, art.boom.height, X(m) + 10 - cx, GY - 18);
       }
       const many = actors.length > 1;

@@ -28,6 +28,7 @@ import { answerKey } from '../dailyBlitz/answerKey.js';
 import { submitDay, fetchTallies } from '../dailyBlitz/client.js';
 import { sndWordRejected, sndRunOver, sndStreakExtended } from '../audio/gameSounds.js';
 import { sndBoom, sndLand, sndLoaded, sndMaybe, sndTick, sndTada } from './sounds.js';
+import { cannonThump } from '../juice/acceptSounds.js';
 import { track } from '../lib/analytics.js';
 import { formatNum } from '../format';
 import { XpEarnedLine, useGameXpRound } from '../components/xp/XpEarned';
@@ -302,6 +303,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null, s
     setSure('');
     setSpent(!a);
     say(a ? `Type one more and ${heroName} bounces` : '');
+    if (a) cannonThump(); // dec25 audit #2: an instant thump the frame you fire (the boom is the default-off event set)
     sndBoom();
     world.current.shoot(ME, { points: pts });
     if (a) bank(a.word, tier);

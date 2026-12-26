@@ -35,11 +35,13 @@ import ComboMeter, { ComboShatter } from '../components/ComboMeter';
 import { peekBestStreak, recordBestStreak } from './bestStreak.js';
 import { noteTypedLetters } from '../progress/letterXp.js';
 import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems';
+import { XpPop } from './XpPop.jsx';
 import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
 import { XpEarnedLine, useGameXpRunMark } from '../components/xp/XpEarned';
 import { usePlayClock } from '../progress/playClock.js';
 import useFitCard from '../hooks/useFitCard.js';
 import { questsMayTick } from '../progress/questsMayTick.js';
+import { holdContractToasts } from '../progress/contracts/playHold.js';
 
 // THE HERO RING. The countdown and the letter are ONE object, not a ring plus a separate
 // tile elsewhere on the card. Progress is driven by React state every frame (not a CSS
@@ -156,6 +158,13 @@ export default function SoloShell({
   // re-sizes (useFitCard lock); no quest -> only a small margin for the late lines (gems / XP), so it grows bigger.
   const [questRoom, setQuestRoom] = useState(() => questsMayTick(mode));
   useEffect(() => { if (phase === 'playing') setQuestRoom(questsMayTick(mode)); }, [phase, mode]);
+  // dec25: the contract toasts' right-edge spot is over the typing field on a PC — a finished contract waits for the
+  // death card (no parade here, so it plays then)
+  useEffect(() => {
+    if (phase !== 'playing') return undefined;
+    holdContractToasts(true);
+    return () => holdContractToasts(false);
+  }, [phase]);
   // the first-run (bare) card never mounts the parade, so it never holds the quest rows' room (dec18 sweep: a fresh visitor's
   // 1366 card sat at 1x, 740x552, around 290px kept for rows that could not come)
   useFitCard(deathCardRef, phase === 'over', { lock: true, reserve: questRoom && !(over && over.bare) ? QUEST_ROOM_PX : (LATE_ROOM_PX[mode] || 135) }); // oct22: the run-over card never runs off a short phone
@@ -399,6 +408,7 @@ export default function SoloShell({
           <div className="solo-sill" key={sillKey} data-fire={sillKey > 0 ? '1' : '0'} />
           {/* GEMS: the drop pop on the word — one pooled node inside this (already positioned) field */}
           <GemPop />
+          <XpPop />
         </form>
       ) : null}
 
