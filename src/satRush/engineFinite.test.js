@@ -140,3 +140,31 @@ test('maxMissReturns: a word that got away that many times stops coming back (se
   assert.equal(e.getState().complete, true);
   assert.equal(e.results().caseLog[0].misses, 3);
 });
+
+// THE GENTLE FIRST RUN (satFirst.js, ?satfirst=1): the hook marks a first run's TRAINING cards; the engine only takes `free`
+test('a FREE miss (a training card) costs no life but still sends the word back', () => {
+  const e = engine();
+  e.nextWord();
+  const r = e.miss({ free: true });
+  assert.equal(r.lives, 3);
+  assert.equal(r.gameOver, false);
+  assert.equal(e.getState().missed, 1);
+  assert.ok(r.requeuedFor > 0);
+  e.nextWord();
+  assert.equal(e.miss().lives, 2); // a normal card still costs one
+});
+
+test('a FREE wrong key (a training card) never bleeds, reveals or spam-misses', () => {
+  const e = engine();
+  e.nextWord();
+  for (let i = 0; i < 12; i++) {
+    const k = e.registerWrongKeystroke({ free: true });
+    assert.equal(k.penalty, 0);
+    assert.equal(k.revealedLetter, false);
+    assert.equal(k.spamMiss, false);
+  }
+  // the free keys never counted: the next real ones start the every-3rd count from zero
+  assert.equal(e.registerWrongKeystroke().revealedLetter, false);
+  assert.equal(e.registerWrongKeystroke().revealedLetter, false);
+  assert.equal(e.registerWrongKeystroke().revealedLetter, true);
+});
