@@ -51,7 +51,7 @@ import { SAT_RUSH_DEV_TUNER, SAT_RUSH_SCENE } from './config';
 import { setShakeTarget } from './juice';
 import Hud from './Hud';
 import { holdContractToasts } from '../progress/contracts/playHold.js';
-import { SAT_JUICE, attachSatJuice, primeSatJuice } from './satJuice';
+import { SAT_JUICE, attachSatJuice, primeSatJuice, satBounty, satBountyBreak } from './satJuice';
 import WordCard from './WordCard';
 import CountIn from './CountIn';
 import PosterSlide from './PosterSlide';
@@ -189,7 +189,9 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
         luck.winsWeight,
       ) * (Number.isFinite(view.lastClearedPaid) ? view.lastClearedPaid : 1);
       satWeightRef.current += bankWeight(wWeight, view.lastClearedWord || '') + Math.max(0, delta - 1); // + LETTER FORGE
-      awardWordXp({ mode: 'sat-rush', wordLength: (view.lastClearedWord || '').length, weight: wWeight, word: view.lastClearedWord || '' });
+      const xpRes = awardWordXp({ mode: 'sat-rush', wordLength: (view.lastClearedWord || '').length, weight: wWeight, word: view.lastClearedWord || '' });
+      // SAT GAME (?satgame=1): the combo this capture pays at, and its XP, printed on the page (no-op off the flag)
+      satBounty({ mult: comboRef.current.mult, xp: xpRes && xpRes.xp });
       if (view.lastClearedStage != null) contractEvent('sat', { stage: view.lastClearedStage }); // DAILY CONTRACTS: the capture's clue stage
       recordAcceptedWord(view.lastClearedWord, { mode: 'sat-rush', band: rw.band }); // Collection (Job 3)
       wpmAddWord(view.lastClearedWord); // WPM: count the cleared word's chars
@@ -213,7 +215,10 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // this only resets the multiplier the NEXT clear will be worth.
   useEffect(() => {
     const misses = view.missCount || 0;
-    if (misses > satMissesRef.current) comboRef.current = comboBreak(comboRef.current);
+    if (misses > satMissesRef.current) {
+      comboRef.current = comboBreak(comboRef.current);
+      satBountyBreak(); // SAT GAME: the BOUNTY tears off when the combo really breaks (no-op off the flag / with no combo)
+    }
     satMissesRef.current = misses;
   }, [view.missCount]);
 
