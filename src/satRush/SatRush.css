@@ -696,6 +696,10 @@
 .sr-msg.near {
   color: var(--ink);
 }
+/* a first run's TRAINING card (satFirst.js, ?satfirst=1): the one-line "what to do", in the off-register violet plate's ink */
+.sr-msg.train {
+  color: #6a2bb8;
+}
 
 /* ---------- start / cover page ---------- */
 .sr-screen {

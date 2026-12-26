@@ -36,6 +36,7 @@ import { formatNum } from '../format';
 import { noteLetters } from '../progress/letterXp.js';
 import { detectTapMode } from './tapMode';
 import { reduceMotion } from '../lib/reduceMotion.js';
+import { SAT_FIRST, TRAINING_CARDS, TRAINING_STAGE_SCALE, trainingHint } from './satFirst.js';
 
 // The pack this mode plays (packs.js). FRENCH RUSH will pass its own id through the RunSpec.
 // The SAT pack is the default; FRENCH RUSH passes { packId: 'fr' } (its words are attached by its
@@ -118,6 +119,10 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   const storageRef = useRef(null);
   if (storageRef.current === null) storageRef.current = safeStorage();
   const lexRef = useRef(null);
+  // THE GENTLE FIRST RUN (?satfirst=1, satFirst.js): how many of this run's first cards are TRAINING cards (0 = none).
+  // Fixed at the run's start: a first-ever SAT run (the learning memory has no word on record yet), timed, not a class.
+  const trainingRef = useRef(0);
+  const isTraining = () => trainingRef.current > 0 && !!engineRef.current && engineRef.current.getState().wordNumber <= trainingRef.current;
   if (lexRef.current === null) lexRef.current = lexicon.load(storageRef.current, packRef.current.storageKey);
   const briefingRef = useRef(null); // the current run's { words, familyMorpheme, reviewCount, reviewWords }
   const briefedSetRef = useRef(new Set()); // word strings briefed this run (for wasBriefed analytics)
@@ -453,7 +458,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         coinPopRef.current = { id: coinSeq.current, shield: true };
       }
     }
-    const r = eng.miss({ keepStreak: shielded });
+    const training = isTraining(); // a TRAINING card's miss costs no life (the word still comes back)
+    const r = eng.miss({ keepStreak: shielded, free: training });
     if (!r) return;
     // Learning memory: a miss drops the word to box 0 (due again soon).
     lexicon.recordResult(lexRef.current, word, { cleared: false, stage, revealedCount: revealed });
@@ -517,11 +523,12 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     // which carries no costMs, so passing `c` silently fell back to the flat default on every card
     // (x5 was unreachable on words a median player knows cold). LINEUP keeps the flat base: its x3
     // stage scale on a per-card beat would make 24 s stages.
+    // a TRAINING card's clues come slower (stage cadence only — the spell-along tick is never scaled)
     const interval = effectiveStageIntervalMs(
       base,
       { isDeepCut: c.isDeepCut, mode: modeRef.current },
       { ...eng.config, lineupStageScale: cfgRef.current.lineupScale }
-    );
+    ) * (isTraining() ? TRAINING_STAGE_SCALE : 1);
     // LINEUP mode has NO spell-along: the narrowed lineup (2 suspects, differing at
     // the first letter) is the aid, so the final stage is a plain decision window
     // then a walked-away miss — and the free first letter is NOT revealed (it would
@@ -800,7 +807,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
         else force();
       } else {
         // Rejected key: engine bleeds score / decides the every-3rd reveal.
-        const k = eng.registerWrongKeystroke();
+        // a TRAINING card's wrong key is only a shake: no bleed, no spam reveal, never the spam miss
+        const k = eng.registerWrongKeystroke({ free: isTraining() });
         // The word's second spam reveal is a MISS (fix/sat-spam): mashing does not solve words.
         if (k && k.spamMiss) {
           juice.wrongKey();
@@ -894,6 +902,8 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     hiddenRef.current = new Set();
     const { stageMs, spellMs, lineupScale, deepEvery, revGap, climb } = cfgRef.current;
     const finite = Array.isArray(queue);
+    const lexRecords = lexRef.current && lexRef.current.records ? Object.keys(lexRef.current.records).length : 0;
+    trainingRef.current = SAT_FIRST && packRef.current.id === 'sat' && !classRef.current && paceRef.current !== 'self' && lexRecords === 0 ? TRAINING_CARDS : 0;
     engineRef.current = createSatRushEngine({
       words: packRef.current.words,
       recent: readRecentWords(packRef.current.recentKey), // cross-run memory: deprioritize recently-served words
@@ -1399,6 +1409,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
     phase,
     pending,
     msg: msgRef.current,
+    training: isTraining(), // a first run's TRAINING card (satFirst.js): the slower stage beat + the one-line hint
     fx: fxRef.current,
     cfg: cfgRef.current,
     graceMs: graceMsRef.current, // spell-along drain window, fixed at final-stage entry
@@ -1537,7 +1548,11 @@ function buildView(state, cur, eng, input, extra) {
   const base = {
     phase: extra.phase,
     pending: extra.pending,
-    msg: extra.msg,
+    // a TRAINING card says what to do on the message line until the word has something else to say
+    msg: extra.msg || (extra.training && extra.pending === 'idle' && cur && eng
+      ? { kind: 'train', text: trainingHint(state.wordNumber, cur.stage >= eng.config.stageMultipliers.length - 1) }
+      : null),
+    training: !!extra.training,
     fx: extra.fx,
     cfg: extra.cfg,
     stamp: extra.stamp,
@@ -1591,7 +1606,7 @@ function buildView(state, cur, eng, input, extra) {
     baseStageMs(extra.cfg.stageMs, extra.mode, cur),
     { isDeepCut: cur.isDeepCut, mode: extra.mode },
     { ...eng.config, lineupStageScale: extra.cfg.lineupScale }
-  );
+  ) * (extra.training ? TRAINING_STAGE_SCALE : 1);
   const atFinal = cur.stage >= eng.config.stageMultipliers.length - 1;
 
   // Which state the card is in (for the tag + styling).

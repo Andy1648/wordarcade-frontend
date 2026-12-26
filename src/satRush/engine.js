@@ -819,10 +819,15 @@ export function createSatRushEngine({
    * A rejected keystroke: bleed score; every 3rd reveals a letter. A letter revealed this way is a
    * SPAM REVEAL: it pays nothing on the clear, and the word's `spamRevealMiss`-th one
    * is returned as `spamMiss` — the hook resolves the word as a miss instead of revealing it.
+   * `free` (a first run's TRAINING card, the hook decides which): the key is only a shake — no score bleed, no
+   * reveal, and it never counts toward the spam miss, so a first-timer's wrong guess cannot cost a life.
    */
-  function registerWrongKeystroke() {
+  function registerWrongKeystroke({ free = false } = {}) {
     const cw = state.current;
     if (!cw || cw.resolved) return null;
+    if (free) {
+      return { penalty: 0, revealedLetter: false, spamMiss: false, spamReveals: state.spamReveals, wrongKeystrokes: state.wrongKeystrokes, score: state.score, free: true };
+    }
     state.wrongKeystrokes += 1;
     let penalty = cfg.wrongKeystrokePenalty;
     let revealedLetter = false;
@@ -844,13 +849,14 @@ export function createSatRushEngine({
     };
   }
 
-  /** A miss (grace expired): lose a life, break the streak (unless keepStreak: a LANGUAGE RUSH shield), requeue as a revenant. */
-  function miss({ keepStreak = false } = {}) {
+  /** A miss (grace expired): lose a life, break the streak (unless keepStreak: a LANGUAGE RUSH shield), requeue as a revenant.
+   *  `free` (a first run's TRAINING card): the word still gets away and still comes back as a revenant, but no life is lost. */
+  function miss({ keepStreak = false, free = false } = {}) {
     const cw = state.current;
     if (!cw || cw.resolved) return null;
     cw.resolved = true;
 
-    state.lives -= 1;
+    if (!free) state.lives -= 1;
     state.missed += 1;
     if (!keepStreak) state.currentStreak = 0;
     state.runLog.push({ ok: false, revenant: cw.isRevenant, deepCut: cw.isDeepCut });
