@@ -203,6 +203,19 @@
   top: calc(100% + 40px);
 }
 .solo-feel .tier-slam-tag { top: auto; bottom: calc(100% + 40px); }
+/* PHONES (dec26): the HUD stacks into two rows, so 34% of the card is the hero ring's TOP edge and the tag 40px over it
+   printed straight across SCORE · BEST (measured 360–430 wide). The anchor drops to the ring's centre (measured: CHAIN's
+   ring centre sits at 44–46% of the card, FUSE's at 37–38%, from 360x640 to 430x932), the outranked tag sits ON it instead
+   of over it, and the LV chip / shatter keep their old place under the ring by shrinking their offset by the same drop. */
+@media (max-width: 600px) {
+  .solo-root[data-mode='chain'] .solo-feel { top: 45%; }
+  .solo-root[data-mode='fuse'] .solo-feel { top: 37.5%; }
+  .solo-feel .tier-slam-tag { bottom: auto; top: calc(var(--fs-body) * -0.6); }
+  .solo-root[data-mode='chain'] .solo-lv { top: 0; }
+  .solo-root[data-mode='chain'] .solo-shatter { top: 26px; }
+  .solo-root[data-mode='fuse'] .solo-lv { top: 44px; }
+  .solo-root[data-mode='fuse'] .solo-shatter { top: 70px; }
+}
 .solo-lv,
 .solo-shatter {
   position: absolute;

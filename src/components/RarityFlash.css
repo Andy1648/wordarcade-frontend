@@ -43,5 +43,7 @@
   }
 }
 
-/* CHAIN + FUSE: low on the card, under the typing box. At 30% the word landed straight across the field on a short laptop. */
-.solo-root .rarity-flash { top: 80%; font-size: var(--fs-h1); }
+/* CHAIN + FUSE: low on the card, under the typing box. At 30% the word landed straight across the field on a short laptop.
+   NOT scoped under .solo-root (dec26): the flash renders as the card's SIBLING (ChainGame / FuseGame), so that rule never
+   matched and the word kept landing at 30% — over SCORE · BEST on a phone. Only CHAIN and FUSE mount it. */
+.rarity-flash { top: 80%; font-size: var(--fs-h1); }
