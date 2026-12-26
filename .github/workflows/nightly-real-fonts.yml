@@ -1,0 +1,93 @@
+# NIGHTLY REAL-FONT FIT (dec26): the layout/fit specs in the REAL web fonts against a PRODUCTION-LIKE bundle.
+#
+# WHY. The dec26 live sweep found two bugs every PR check passed: at 375 wide the GEARS gems pill sat on the INDEX chip
+# (production carries the buy-gems + , the e2e bundle hides it) and 8 racers pushed WORD RACE's countdown off a 1366x625
+# window (only in the real Bungee). This job builds with production's flags (VITE_PAYMENTS_ON + VITE_GOOGLE_ON, as
+# deploy.yml does) and lets Google Fonts through (SHOT_FONTS=1; real-fonts.spec.js fails the run if they stop arriving),
+# so the next one shows up here overnight instead of in a manual sweep.
+#
+# NOT A PR GATE. It runs on the schedule and by hand (workflow_dispatch). The pull_request trigger fires ONLY for a PR that
+# edits this file, so a change to the job is proven before it lands; every other PR never sees it (e2e.yml is the gate,
+# and the runners are backlogged). A red run emails whoever last touched the schedule; the report is an artifact.
+name: Nightly real-font fit
+
+on:
+  schedule:
+    - cron: '17 8 * * *' # 03:17 EST, off the hour (the top of the hour is when GitHub's scheduler is busiest)
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/nightly-real-fonts.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fit:
+    name: real fonts + prod flags
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install browser OS deps
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      # playwright.config.js builds + serves the bundle itself; its webServer env is laid over this process env, so the
+      # Supabase / Google test ids stay the e2e fakes (no request ever reaches a real service) and these two switch on the
+      # production surfaces: the buy-gems + on every gem pill, and the Google sign-in button.
+      - name: Fit specs (real fonts, production flags)
+        env:
+          SHOT_FONTS: '1'
+          VITE_PAYMENTS_ON: '1'
+          VITE_GOOGLE_ON: '1'
+        run: >-
+          npx playwright test real-fonts
+          typing-box-clear phone-sweep-fit game-fit race-countdown-fit solo-heat-label-fit big-screens
+          small-laptop-game small-laptops gameover-consistent waiting-states
+          wb-text-overlap wb-phone-seat-names keyboard-type-fit seat-names-fit
+          v2-rooms pc-room-host social-screens rooms-list-layout phone-room-fit
+          blitz-answers-fit blitz-mp-layout blitz-break-showcase-fit blitz-pack-picker-fit
+          sat-briefing-fit sat-casefile-short solo-long-words race-layout numbers-fit phone-menu-short
+          deep-screens-fit wb-fit roll-dim-text french-rush-longest credits-fit
+          daily-pages-fit chromebook-fit roll-short-gems rail-centre menu-fit boost-dock-fit overlap-audit-2 fixed-overlap
+          profile-fit live-ticker-fit lb-names-fit mastery-fit wb-short-layout wb-typing-fit customize-fit
+          gear-fit new-heroes-fit cold-pages-fit shop-fit daily-wheel-layout phone-game-fit card-fit settings-fit
+          join-screens-fit lb-flows-fit hud-consistent-pc language-rush-miss-fit
+          --project=chromium --workers=3 --retries=2 --reporter=list,html
+
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-real-fonts-report
+          path: playwright-report
+          retention-days: 14
