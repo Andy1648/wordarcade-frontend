@@ -1036,3 +1036,17 @@ body:has(.rs-cut.is-on) .rs-overlay .rs-track { opacity: 0.18; transition: opaci
 @media (min-width: 1200px) and (min-height: 700px) {
   .rsx-chip-t, .rsx-coll-k, .rsx-chase-k { font-size: var(--fs-k15); }
 }
+
+/* dec26 live sweep: production's gem pill carries the buy-gems + (payments on), so at 360-390 the top row (MENU · n/N · gems + +)
+   ran wider than the phone and the gems pill slid over the INDEX chip (25px at 360, 10px at 375; 5px clear at 390). Narrow
+   phones tighten the row's gaps and the two pills' padding - no type changes - so the pill keeps clear of the chip and its shadow. */
+@media (max-width: 400px) {
+  .rs-top { gap: 4px; }
+  .rs-sub { gap: 4px; }
+  .rs-index-btn { padding: 0 6px; }
+  .rs-gems-bal { padding: 0 6px; gap: 4px; }
+}
+@media (max-width: 380px) {
+  .rs-sub { gap: 2px; }
+  .rs-gems-bal .gem-icon { width: 18px; height: 18px; }
+}
