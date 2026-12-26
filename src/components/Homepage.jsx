@@ -64,7 +64,8 @@ import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
 // The achievement each mark comes from, by name — the locked cards say what to go and do rather
 // than showing a silhouette, because a mark you cannot have is only interesting if it is a goal.
 const ACH_NAME = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.secret ? 'A SECRET' : a.name]));
-import Spotlight from './Spotlight';
+// LAZY (dec26): the tour spotlight is a first-visit-only overlay, so it no longer rides every menu's first paint.
+const Spotlight = lazyWithReload(() => import('./Spotlight'), 'Spotlight');
 import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen, isGamesTourDue, setGamesTourDue } from '../progress/onboarding';
 
 // FIRST-RUN TOUR timing: wait out the intro (the READY? sweep + knife-split, as PatchNotesHost's SLICE_WAIT_MS), a beat
@@ -2036,6 +2037,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       {/* OVERLAP AUDIT (oct29): the tour waits while a screen covers the menu. It used to stay drawn UNDER the ROLL screen
           (a fresh visitor's first roll): its ring framed a menu card through the roll screen and "PLAY GAMES = WINS" bled
           over the ROLL highlight, stacked with the roll screen's own TAP ROLL spotlight. It comes back on close. */}
+      <Suspense fallback={null}>
       {tourStep === 2 && tourReady && !tourCovered && (
         <Spotlight
           key="tour-games"
@@ -2076,6 +2078,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           onDismiss={dismissMenuSpot}
         />
       )}
+      </Suspense>
     </div>
   );
 }

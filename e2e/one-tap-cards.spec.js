@@ -75,15 +75,16 @@ for (const [w, h] of [[1366, 768], [390, 844]]) {
   test(`${w}x${h}: the TYPE ANYTHING = XP wash leaves the big PLAY button undimmed`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.route('**/umami.is/**', (r) => r.abort());
-    await installBackendMock(page);
-    await page.goto('/?portal=1'); // a fresh context: the tour runs, the title shows its one PLAY
-    await menuReady(page);
+    await installBackendMock(page, { freshReveal: true }); // a newcomer's stage 0: the title + its one PLAY
+    await page.goto('/?season2=1'); // a fresh context through the splash: the tour runs over the title's one PLAY
+    await page.getByRole('button', { name: /PLAY T(YPE|AP) TO START/i }).click();
+    await menuReady(page, 30_000);
     await expect(page.locator('.spotlight-caption')).toContainText('TYPE ANYTHING', { timeout: 15_000 });
     const play = await page.locator('.tp-play').boundingBox();
-    const holes = await page.locator('.spotlight-wash mask rect[fill="#000"]').evaluateAll((rs) => rs.map((r) => r.getBBox()));
+    const holes = await page.locator('.spotlight-wash mask rect[fill="#000"]').evaluateAll((rs) => rs.map((r) => { const b = r.getBBox(); return { x: b.x, y: b.y, width: b.width, height: b.height }; }));
     expect(holes, 'the wash has two cut-outs: the level bar and PLAY').toHaveLength(2);
     const covered = holes.some((b) => b.x <= play.x + 1 && b.y <= play.y + 1 && b.x + b.width >= play.x + play.width - 1 && b.y + b.height >= play.y + play.height - 1);
-    expect(covered, 'PLAY sits fully inside a cut-out').toBe(true);
+    expect(covered, `PLAY sits fully inside a cut-out: play ${JSON.stringify(play)} holes ${JSON.stringify(holes)}`).toBe(true);
     await expect(page.locator('.spotlight-hole')).toHaveClass(/is-bare/); // the bar keeps its ring, the wash is the SVG
   });
 }
