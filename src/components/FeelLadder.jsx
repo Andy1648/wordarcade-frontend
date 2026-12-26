@@ -39,7 +39,10 @@ export function useLatched(key, compute) {
 
 function playOn(node, frames, duration, onEnd) {
   if (!node || typeof node.animate !== 'function') return null;
-  if (typeof node.getAnimations === 'function') node.getAnimations().forEach((a) => a.cancel());
+  // detach the old run's handlers before cancelling it: its oncancel would otherwise run ITS onEnd — for the tier slam
+  // that removes the data-slam flag the NEW slam just set, so a crossing inside the last one's second (HOT → ON FIRE)
+  // played with the slot's hype word / the ring's streak chip back on under it (dec26)
+  if (typeof node.getAnimations === 'function') node.getAnimations().forEach((a) => { a.onfinish = null; a.oncancel = null; a.cancel(); });
   node.style.willChange = 'transform, opacity';
   const a = node.animate(frames, { duration, easing: 'ease-out', fill: 'none' });
   const done = () => {
