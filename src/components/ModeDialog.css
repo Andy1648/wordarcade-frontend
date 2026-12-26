@@ -727,6 +727,6 @@
   .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) { flex-direction: column; align-items: stretch; gap: 8px; }
   .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-btn-choice { flex: 0 0 auto; min-height: 48px; justify-content: center; gap: 2px; padding-block: 6px; }
   .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-label { font-size: max(16px, var(--fs-body)); white-space: nowrap; }
-  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-line { display: block; font-size: max(14px, var(--fs-label)); line-height: 1.15; text-wrap: balance; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-line { display: block; line-height: 1.15; text-wrap: balance; } /* 14px: the base .mode-dialog-choice-line size, as SAT's */
   .mode-dialog-content.has-art:has(.mode-dialog-btn-choice:nth-child(3)) .mode-dialog-art { height: clamp(96px, 18vh, 170px); }
 }
