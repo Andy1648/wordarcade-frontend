@@ -1262,6 +1262,16 @@
 @media (prefers-reduced-motion: reduce) {
   .solo-lucky-ring, .solo-lucky-label { animation-duration: 1ms; }
 }
+/* ON THE RING (dec26): centred on the CARD, the stack (ring + label) put LUCKY! on the typing box's text (FUSE 360x640, and
+   on the desktop typing box). It now lives in .solo-hero: a zero-height row on the ring's centre, the label just above it
+   (under the small tier tag, FeelLadder.css), the ring burst centred on the hero ring and no bigger than it. */
+.solo-hero > .solo-lucky { inset: 50% 0 auto 0; height: 0; z-index: 32; }
+.solo-hero > .solo-lucky .solo-lucky-ring {
+  position: absolute; top: 0; left: 50%;
+  width: min(120px, var(--solo-hero)); height: min(120px, var(--solo-hero));
+  margin: calc(min(120px, var(--solo-hero)) / -2) 0 0 calc(min(120px, var(--solo-hero)) / -2);
+}
+.solo-hero > .solo-lucky .solo-lucky-label { margin-top: -8px; }
 
 /* Solo word-data LOAD FAILURE (Job 16) — a human-readable error with RETRY, centered on the
    solo-root, with the always-present ✕ exit. Never a bare "…" dead end. */
@@ -2088,3 +2098,9 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
 @media (max-width: 600px) {
   .solo-xp-pop { left: 4%; right: auto; margin: 0; }
 }
+
+/* ONE THING AT A TIME ON THE RING (dec26, the same rule as [data-slam] > .hype-popup): the tier slam / the RARE / OBSCURE word
+   are wider than the ring (a phone's can be 96px; HEATING UP still reaches it at 768 / 1280), so for their ~1 s the ✦ streak
+   chip beside the ring steps aside — a static toggle (the slam's data-slam flag, the flash's own life), never an animation.
+   The slam is saying the streak anyway. */
+.solo-hero:has(> .solo-feel[data-slam], > .solo-feel > .rarity-flash) > .solo-streak { visibility: hidden; }
