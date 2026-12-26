@@ -1241,15 +1241,31 @@ function formatDuration(ms) {
 // chips with a "+N MORE" expander so a fat sample list doesn't blow out the card.
 // Mounted with key={round} at the call site, so expansion resets each round.
 const MISSED_CAP = 6;
+// Where the strip is height-capped (the round-end showcase on a phone keeps it to two lines), the chips past the cap used to
+// be clipped without a word (dec25d live, 360x640: MINECRAFT YOUTUBERS + ARCADES sat hidden under NEXT ROUND). Measured once
+// per change (a layout effect, never per frame): the chips that fit stay, the rest fold into the +N MORE chip, and an
+// opened strip scrolls inside its cap (BlitzShowcase.css).
 function MissedAnswers({ answers }) {
   const [expanded, setExpanded] = useState(false);
+  const [cap, setCap] = useState(MISSED_CAP);
+  const box = useRef(null);
   const list = answers || [];
-  const shown = expanded ? list : list.slice(0, MISSED_CAP);
-  const extra = list.length - MISSED_CAP;
+  const shown = expanded ? list : list.slice(0, cap);
+  const extra = list.length - cap;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || expanded || cap <= 1 || el.scrollHeight <= el.clientHeight + 1) return;
+    const bottom = el.getBoundingClientRect().bottom + 1;
+    const kids = [...el.children];
+    const first = kids.findIndex((c) => c.getBoundingClientRect().bottom > bottom);
+    if (first < 0) return;
+    // the chips before the first hidden one stay; if only the +N chip was hidden, one more chip makes room for it
+    setCap(Math.max(1, Math.min(cap - 1, first)));
+  }, [cap, expanded, list.length]);
   return (
     <div className="cb-missed">
       <div className="cb-missed-title">ANSWERS YOU MISSED</div>
-      <div className="cb-missed-answers" translate="no">
+      <div className={`cb-missed-answers${expanded ? ' is-open' : ''}`} translate="no" ref={box}>
         {shown.map((answer, i) => (
           <span key={`${answer}-${i}`} className="cb-missed-chip">
             {answer.toUpperCase()}
@@ -4762,6 +4778,26 @@ function CategoryBlitzScreen({
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) fit(); });
     return () => { live = false; if (ro) ro.disconnect(); else window.removeEventListener('resize', fit); };
   }, [cbAnswerCount, cbRivalCount, categoryRound?.round]);
+  // dec25d: a long category can't push THE RACE off a short phone. CI's Linux fonts set "THINGS YOUR PARENTS SAY WILL ROT
+  // YOUR BRAIN" in 4 lines (3 here) and the rail lost a row. On a short phone a category past 3 lines steps down to
+  // --fs-panel (the Bungee floor). Measured once per category (+ once when fonts land), never per keystroke.
+  const cbCatRef = useRef(null);
+  const [cbCatFit, setCbCatFit] = useState('');
+  const cbCat = categoryRound?.category || '';
+  useLayoutEffect(() => {
+    if (!cbCat || typeof window.matchMedia !== 'function') return undefined;
+    const fit = () => {
+      const box = cbCatRef.current;
+      const text = box && box.querySelector('.spray-reveal');
+      if (!text || !window.matchMedia('(max-width: 480px) and (max-height: 720px)').matches) return;
+      // the text is one inline-block (SprayReveal), so lines = its untransformed height / line height
+      if (text.offsetHeight / (parseFloat(getComputedStyle(text).lineHeight) || 1) > 3.5) setCbCatFit(cbCat);
+    };
+    fit();
+    let live = true;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) fit(); });
+    return () => { live = false; };
+  }, [cbCat]);
   // THE BREAK BETWEEN ROUNDS counts down what the SERVER waits (Andy oct19: it now scales with the room, 4 s + 1 s per
   // player, max 10 s): round_end carries nextInMs; an older server sends none, which is the old flat 5 s. A 4 Hz clock only
   // while the results are up.
@@ -5401,7 +5437,7 @@ function CategoryBlitzScreen({
             </span>
             {categoryRound?.openList && <>{' '}<span className="cb-topline">FAMILY-FRIENDLY ANSWERS</span></>}
           </div>
-          <div className="cb-category-display">
+          <div className={`cb-category-display${cbCat && cbCatFit === cbCat ? ' cb-cat-fit' : ''}`} ref={cbCatRef}>
             {/* Sprays the category name on each new round/reroll (re-keyed by the
                 category text so the reveal replays). The box itself appears
                 normally - only the paint sweeps on. */}
