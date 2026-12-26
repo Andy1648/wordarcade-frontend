@@ -30,6 +30,28 @@ import { copyText } from '../share/copyText.js';
 import { SoundToggle } from './Hud';
 import { capToWholeLines } from './wholeLineCap';
 import { preloadMode } from '../lib/modePreload';
+import { SAT_JUICE } from './satJuice';
+
+/** SAT JUICE (?satjuice=1): a stat-line number that counts up once the page has landed, written straight to its
+ *  node (no React state per frame), and punches when it arrives. Off the flag (or reduced motion) it just prints. */
+function CountB({ value, run, children }) {
+  const ref = useRef(null);
+  const n = Number(value) || 0;
+  useEffect(() => {
+    if (!SAT_JUICE || !run || !ref.current || !(n > 0) || prefersReducedMotion()) return undefined;
+    const el = ref.current;
+    el.classList.remove('sj-up');
+    const c = createCountUp({
+      initial: 0,
+      maxMs: 1200,
+      onFrame: (v) => { el.textContent = formatNum(Math.round(v)); },
+      onDone: () => { el.textContent = formatNum(n); el.classList.add('sj-up'); },
+    });
+    c.to(n);
+    return () => c.cancel();
+  }, [run, n]);
+  return <b ref={ref}>{children ?? (SAT_JUICE && !prefersReducedMotion() ? '0' : formatNum(n))}</b>;
+}
 
 const C = JUICE.CELEBRATION;
 
@@ -50,11 +72,11 @@ function frameOf(e) {
 const OUTCOME = { clean: 'CAPTURED', recaptured: 'RECAPTURED', shaky: 'BARELY', escaped: 'ESCAPED' };
 const MASTERY = { known: 'known', learning: 'learning', new: 'new' };
 
-function CaseFileRow({ c, outcomes, mastery = null, speak }) {
+function CaseFileRow({ c, outcomes, mastery = null, speak, i = 0 }) {
   const open = c.outcome !== 'clean';
   const [before, after] = String(c.context || '').split(/_+/);
   return (
-    <li className={`sr-casefile-row ${c.outcome}`}>
+    <li className={`sr-casefile-row ${c.outcome}`} style={SAT_JUICE ? { '--i': i } : undefined}>
       <div className="sr-casefile-top">
         <b className="sr-casefile-word">
           {speak ? withArticle(c.word, c.rawPos, c.gender) : c.word}
@@ -204,6 +226,14 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
     // Run once on mount; results is fixed for a finished run.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // SAT JUICE: the film strip is TALLIED — one ink tick per word as its frame is stamped in (the CSS stagger's beat)
+  useEffect(() => {
+    if (!SAT_JUICE || !revealed || prefersReducedMotion()) return undefined;
+    const n = Math.min((results.runLog || []).length, 30);
+    const ts = Array.from({ length: n }, (_, i) => setTimeout(() => juice.scoreTick(n > 1 ? i / (n - 1) : 1), 350 + i * 70));
+    return () => ts.forEach(clearTimeout);
+  }, [revealed]); // eslint-disable-line react-hooks/exhaustive-deps -- results are fixed for a finished run
 
   const avgAnte = results.avgAnte ? `${Number(results.avgAnte).toFixed(1)}×` : '—';
   const fmt = (n) => formatNum(Number(n) || 0); // the one app-wide number format (E2)
@@ -377,9 +407,9 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
         {/* The mode's own numbers, one ruled line (was three boxed panels + a strip). */}
         {/* FRENCH RUSH keeps its page to the result + the words: no ante / mastery stat line */}
         {!RU && <div className="sr-resline in" data-fold-keep>
-          <span>score <b>{fmt(results.score)}</b></span>
+          <span>score <CountB value={results.score} run={revealed} /></span>
           <span>avg ante <b>{avgAnte}</b></span>
-          <span data-testid="sr-peak">best streak <b>{results.bestStreak || 0}</b>{peak && peak.isNew ? <em className="sr-peak-new"> new record</em> : peak && peak.best > (results.bestStreak || 0) ? <em> · record {formatNum(peak.best)}</em> : null}</span>
+          <span data-testid="sr-peak">best streak <CountB value={results.bestStreak || 0} run={revealed} />{peak && peak.isNew ? <em className="sr-peak-new"> new record</em> : peak && peak.best > (results.bestStreak || 0) ? <em> · record {formatNum(peak.best)}</em> : null}</span>
           <span>mastered <b>{results.mastered || 0}</b></span>
         </div>}
 
@@ -388,8 +418,8 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
           <div className={`sr-panel sr-casefile${revealed ? ' in' : ''}`} ref={fileRef}>
             <span className="sr-panel-label">{RU ? RU.file : 'case file'}</span>
             <ul className="sr-casefile-list">
-              {caseFile.map((c) => (
-                <CaseFileRow key={c.word} c={c} outcomes={RU && RU.outcomes} mastery={RU && RU.mastery} speak={speak} />
+              {caseFile.map((c, i) => (
+                <CaseFileRow key={c.word} i={i} c={c} outcomes={RU && RU.outcomes} mastery={RU && RU.mastery} speak={speak} />
               ))}
             </ul>
           </div>
@@ -401,7 +431,7 @@ export default function SatRushResults({ results, winsEarned = 0, winsBonusLines
             {results.runLog.map((e, i) => {
               const f = frameOf(e);
               return (
-                <div key={i} className={`sr-frame ${f.kind}`} title={f.label} aria-label={f.label}>
+                <div key={i} className={`sr-frame ${f.kind}`} title={f.label} aria-label={f.label} style={SAT_JUICE ? { '--i': i } : undefined}>
                   <span aria-hidden="true">{f.glyph}</span>
                 </div>
               );

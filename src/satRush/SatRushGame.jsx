@@ -50,6 +50,7 @@ import { useSatRushGame } from './useSatRushGame';
 import { SAT_RUSH_DEV_TUNER, SAT_RUSH_SCENE } from './config';
 import { setShakeTarget } from './juice';
 import Hud from './Hud';
+import { SAT_JUICE, attachSatJuice, primeSatJuice } from './satJuice';
 import WordCard from './WordCard';
 import CountIn from './CountIn';
 import PosterSlide from './PosterSlide';
@@ -235,6 +236,14 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   const rare = view.pending === 'clear' ? rarityOf(view.lastClearedWord) : null;
   const clearRarity = rare && rare.announce ? rare.band : '';
 
+  // SAT JUICE (?satjuice=1): the prototype's FX layer rides this page; the strip + poster are measured when they appear
+  useEffect(() => attachSatJuice(appRef.current), []);
+  useEffect(() => {
+    if (!SAT_JUICE || !view.hasWord) return undefined;
+    const id = requestAnimationFrame(primeSatJuice);
+    return () => cancelAnimationFrame(id);
+  }, [view.hasWord, view.phase]);
+
   return (
     <div className="sr-app sat-app" ref={appRef}>
       {/* manga focus lines: hidden until the final stage (endgame treatment) */}
@@ -270,6 +279,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
               lives={view.lives}
               maxLives={view.maxLives}
               onExit={handleExitRun}
+              juice={SAT_JUICE}
             />
             <div className="sr-body">
               {/* The ante row + word panel are now ONE bounty poster (WordCard);
