@@ -2016,3 +2016,31 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-hud-stack { order: 1; }
   .solo-hud-wins { order: 2; }
 }
+
+/* the "+N XP" pop on every accepted word (XpPop.jsx — one pooled node, a finite WAAPI one-shot; still at rest). It sits
+   on the field's top edge, centred: the slot word (HOT / RARE) holds its top-left, the gem drop pop its top-right. */
+.solo-xp-pop {
+  position: absolute;
+  top: -14px;
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin: 0 auto;
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  font-family: 'Bungee', sans-serif;
+  text-transform: uppercase;
+  font-size: var(--fs-panel);
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffe94a;
+  -webkit-text-stroke: 1px #000;
+  paint-order: stroke fill;
+}
+.solo-xp-pop:empty { display: none; }
+/* a phone stacks the hero ring right over the field (its count chip sits on the field's top-centre), and the slot word
+   moves up above the ring: the pop takes the field's free top-left */
+@media (max-width: 600px) {
+  .solo-xp-pop { left: 4%; right: auto; margin: 0; }
+}

@@ -20,7 +20,8 @@ import { makeLuckyOracle, luckyReward, randomSeed } from '../progress/luck.js';
 import { noteLucky } from '../progress/records.js';
 // Sound only — XP is NOT credited in this hook any more (unified economy moved per-word XP into the
 // mode components), so feat/sound's xpPerInput/creditXp imports are intentionally dropped here.
-import { sndWordAccepted, sndWordRejected, sndLucky, sndRunOver } from '../audio/gameSounds.js';
+import { sndWordAccepted, sndWordRejected, sndLucky, sndRunOver, isEventSoundsEnabled } from '../audio/gameSounds.js';
+import { acceptTick } from '../juice/acceptSounds.js';
 import { noteReject } from '../telemetry/rejectLog.js'; // nov4: anonymous 'not in list' words → accept-list evidence
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -206,7 +207,10 @@ export function useSoloGame({ createEngine, adapter, pbKey, onRunStart, onAccept
         bestPassedRef.current = true;
         bestPassKeyRef.current += 1;
       }
-      sndWordAccepted(comboRef.current.streak); // Job 11: accept chime, pitch climbs with the combo
+      // Job 11: accept chime, pitch climbs with the combo. dec25 audit #2: that chime is the event set (default OFF), so
+      // most words were silent — with it off, the juice layer's accept tick sounds instead (one per word, never both)
+      if (isEventSoundsEnabled()) sndWordAccepted(comboRef.current.streak);
+      else acceptTick(comboRef.current.streak);
       // LUCKY check — AFTER acceptance only (never telegraphed). Record THIS word's factor
       // (×5 on a 1/40 hit, else ×1) for the per-word banking fold; on a hit, bank 5× the mode's
       // per-word XP and bump the gold-burst count.

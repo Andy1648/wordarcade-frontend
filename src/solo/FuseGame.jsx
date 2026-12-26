@@ -30,6 +30,7 @@ import { GAME_PRIORITY } from '../lib/moments.js';
 import { touchStreak } from '../progress/streak.js';
 import { PB_KEYS, bumpFuseRuns } from './shared.js';
 import SoloShell from './SoloShell.jsx';
+import { popXp } from './XpPop.jsx';
 import { FuseNormalCard, FuseFirstRunCard } from './fuseCards.jsx';
 import SoloLoadState from './SoloLoadState.jsx';
 import TryModeRow from '../share/TryModeRow.jsx';
@@ -242,7 +243,7 @@ function FuseInner({ data, createEngine, adapter, onExit, offerMenu }) {
       const rw = rarityOf(s.lastWord);
       const wWeight = cappedWordMult(rw.mult, g.combo.mult, g.luckyMult);
       fuseWeightRef.current += bankWeight(wWeight, s.lastWord || '') + Math.max(0, delta - 1); // + LETTER FORGE
-      awardWordXp({ mode: 'fuse', wordLength: (s.lastWord || '').length, weight: wWeight, word: s.lastWord || '' });
+      popXp(awardWordXp({ mode: 'fuse', wordLength: (s.lastWord || '').length, weight: wWeight, word: s.lastWord || '' }).xp); // +N XP on every word (dec25)
       recordAcceptedWord(s.lastWord, { mode: 'fuse', band: rw.band }); // Collection (Job 3)
       wpmAddWord(s.lastWord); // WPM: count the solved word's chars
       noteWord(s.lastWord, rw); // permanent record: distinct / obscure / rarest-ever (guarded)

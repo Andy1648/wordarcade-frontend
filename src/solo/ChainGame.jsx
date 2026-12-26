@@ -21,6 +21,7 @@ import { PB_KEYS, bumpChainRuns } from './shared.js';
 import { ChainNormalCard, ChainFirstRunCard } from './chainCards.jsx';
 import { createTravelFx } from './chainTravelFx.js';
 import SoloShell from './SoloShell.jsx';
+import { popXp } from './XpPop.jsx';
 import SoloLoadState from './SoloLoadState.jsx';
 import RarityFlash from '../components/RarityFlash.jsx';
 import { soloWordSlot } from '../juice/effectSlot.js';
@@ -169,6 +170,7 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
       const delta = k - chainBankedRef.current;
       const newWords = (s.lastLinks || []).slice(-delta).map((l) => l.word);
       const prevWeight = chainWeightRef.current;
+      let xpGain = 0;
       for (const w of newWords) {
         // COMBO (Job 2) + LUCKY (Job 4) fold into the SAME per-word weight the banking already
         // sums: each word is worth rarity × the live combo multiplier × the word's lucky factor
@@ -177,12 +179,13 @@ function ChainInner({ data, createEngine, adapter, onExit, offerMenu }) {
         const rw = rarityOf(w);
         const wWeight = cappedWordMult(rw.mult, g.combo.mult, g.luckyMult);
         chainWeightRef.current += bankWeight(wWeight, w || ''); // + LETTER FORGE (per word)
-        awardWordXp({ mode: 'chain', wordLength: (w || '').length, weight: wWeight, word: w || '' });
+        xpGain += awardWordXp({ mode: 'chain', wordLength: (w || '').length, weight: wWeight, word: w || '' }).xp;
         recordAcceptedWord(w, { mode: 'chain', band: rw.band }); // Collection (Job 3)
         wpmAddWord(w); // WPM: count each new link's chars
         noteWord(w, rw); // permanent record: distinct / obscure / rarest-ever (guarded)
       }
       if (newWords.length < delta) chainWeightRef.current += delta - newWords.length;
+      popXp(xpGain); // +N XP on every word (dec25 audit #2)
       const banked = bankWordWins({
         mode: 'chain',
         wordLength: (newWords[newWords.length - 1] || '').length,
