@@ -91,8 +91,11 @@ function textRects(root, skip) {
   return out;
 }
 
-export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim = true, avoidSelector = null, avoidTextIn = null, plateWhenCrowded = false, holdMs = 0, letterKeysDismiss = true, letterHoldMs = 0, pad: PADX = PAD }) {
+export default function Spotlight({ targetSelector, clearSelector = null, caption, sub, onDismiss, dim = true, avoidSelector = null, avoidTextIn = null, plateWhenCrowded = false, holdMs = 0, letterKeysDismiss = true, letterHoldMs = 0, pad: PADX = PAD }) {
   const [rect, setRect] = useState(null); // {left,top,width,height,right,bottom} of the target, or null
+  // CLEAR (dec26, audit #1): a second element the wash leaves undimmed, with no ring - the first-visit TYPE ANYTHING
+  // step dimmed the big PLAY button so it read as disabled. Measured with the target (mount / resize / fonts only).
+  const [clear, setClear] = useState(null);
   const [place, setPlace] = useState(null); // {top,left[,compact,hidden]} px for the caption (anchored to the ring)
   const capRef = useRef(null);
   const doneRef = useRef(false);
@@ -118,6 +121,9 @@ export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim
         bottom: r.bottom,
       };
       setRect(target);
+      const ce = clearSelector ? document.querySelector(clearSelector) : null;
+      const cr = ce && ce.getBoundingClientRect();
+      setClear(cr && cr.width > 0 && cr.height > 0 ? { left: cr.left, top: cr.top, width: cr.width, height: cr.height } : null);
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -338,7 +344,7 @@ export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', measure);
     };
-  }, [targetSelector, caption, sub, avoidSelector, avoidTextIn, plateWhenCrowded, PADX]);
+  }, [targetSelector, clearSelector, caption, sub, avoidSelector, avoidTextIn, plateWhenCrowded, PADX]);
 
   // Dismiss on the FIRST key/pointer — without ever swallowing it (no preventDefault).
   // holdMs: input in the first holdMs is not for this step (a tap still in flight from the intro / the step before).
@@ -381,8 +387,21 @@ export default function Spotlight({ targetSelector, caption, sub, onDismiss, dim
 
   return (
     <div className="spotlight-overlay" aria-hidden="true">
+      {holeStyle && dim && clear ? (
+        // two cut-outs: the wash is one flat SVG rect masked by the target's hole AND the clear element's
+        <svg className="spotlight-wash" width="100%" height="100%">
+          <defs>
+            <mask id="spotlight-wash-mask">
+              <rect width="100%" height="100%" fill="#fff" />
+              <rect x={rect.left - PADX} y={rect.top - PADX} width={rect.width + PADX * 2} height={rect.height + PADX * 2} rx="10" fill="#000" />
+              <rect x={clear.left - PADX} y={clear.top - PADX} width={clear.width + PADX * 2} height={clear.height + PADX * 2} rx="10" fill="#000" />
+            </mask>
+          </defs>
+          <rect width="100%" height="100%" fill="rgb(6, 3, 12)" fillOpacity="0.76" mask="url(#spotlight-wash-mask)" />
+        </svg>
+      ) : null}
       {holeStyle ? (
-        <div className={`spotlight-hole${dim ? '' : ' is-bare'}`} style={holeStyle} />
+        <div className={`spotlight-hole${dim && !clear ? '' : ' is-bare'}`} style={holeStyle} />
       ) : dim ? (
         <div className="spotlight-dim" />
       ) : null}

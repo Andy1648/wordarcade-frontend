@@ -2453,18 +2453,26 @@ function App() {
   // this through runWhenConnected, so on a cold socket it is queued until the socket opens and is
   // dropped with the menu if the player leaves first. Multiplayer + ADD BOT are untouched.
   // (soloStartPendingRef is declared beside its start effect, above.)
-  function handlePlaySolo() {
+  // dec26 (audit #1): the WORD BOMB + CATEGORY BLITZ mode cards lead with PLAY VS BOT through this same handler.
+  // Blitz sends the /category-blitz/play deep link's frames (the vsBot provisioning effect above), in its order.
+  function handlePlaySolo(mode) {
+    const gameType = mode === 'category-blitz' ? 'category-blitz' : 'word-bomb'; // never an event object
     const name = playerName || resolvePlayerName();
     setPlayerName(name);
     setServerError('');
-    setLobbyMode('word-bomb');
+    setLobbyMode(gameType);
     send('create_room', { name, isPublic: false });
-    send('set_game_type', { gameType: 'word-bomb' });
-    send('set_difficulty', { difficultyKey: hasPlayedBefore() ? SOLO_RETURNING_PRESET : 'chill' });
+    send('set_game_type', { gameType });
+    if (gameType === 'word-bomb') {
+      send('set_difficulty', { difficultyKey: hasPlayedBefore() ? SOLO_RETURNING_PRESET : 'chill' });
+    } else {
+      send('set_packs', { packs: blitzPacks });
+      if (blitzRounds !== 3) send('set_rounds', { rounds: blitzRounds }); // 3 = the server default
+    }
     send('add_bot', { difficulty: 'medium' });
     soloStartPendingRef.current = true;
     setSoloCover('start');
-    track('solo_started', { mode: 'word-bomb' });
+    track('solo_started', { mode: gameType });
   }
 
   // QUICK PLAY VS BOT: one tap from the menu into a live 1v1 against a medium

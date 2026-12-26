@@ -64,7 +64,8 @@ import { ACHIEVEMENTS, loadEarned } from '../progress/achievements';
 // The achievement each mark comes from, by name — the locked cards say what to go and do rather
 // than showing a silhouette, because a mark you cannot have is only interesting if it is a goal.
 const ACH_NAME = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a.secret ? 'A SECRET' : a.name]));
-import Spotlight from './Spotlight';
+// LAZY (dec26): the tour spotlight is a first-visit-only overlay, so it no longer rides every menu's first paint.
+const Spotlight = lazyWithReload(() => import('./Spotlight'), 'Spotlight');
 import { hasSeenMenuSpotlight, markMenuSpotlightSeen, markMenuSeen, isGamesTourDue, setGamesTourDue } from '../progress/onboarding';
 
 // FIRST-RUN TOUR timing: wait out the intro (the READY? sweep + knife-split, as PatchNotesHost's SLICE_WAIT_MS), a beat
@@ -1205,6 +1206,16 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
     runWhenConnected('solo', () => onPlaySolo && onPlaySolo());
   }
 
+  // Dialog PLAY VS BOT (dec26, audit #1): WORD BOMB + CATEGORY BLITZ lead with the big PLAY button's own handler
+  // (App's handlePlaySolo), so the card is one tap from a round instead of CREATE ROOM → name → room → bot → START.
+  function handleDialogSolo() {
+    if (navigating || !dialog) return;
+    sound.click();
+    setNavigating(true);
+    const gameId = dialog.game.id;
+    runWhenConnected('solo', () => onPlaySolo && onPlaySolo(gameId));
+  }
+
   // Dialog JOIN ROOM: the existing unified join-by-code / public-rooms screen
   // (App's onJoinRoom => handleOpenBrowser). Same flow as the bottom-bar JOIN.
   function handleDialogJoin() {
@@ -1892,8 +1903,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
             onCreate={handleDialogCreate}
             onJoin={handleDialogJoin}
             onPlay={dialog.game.id === 'chain' || dialog.game.id === 'fuse' || dialog.game.id === 'sat-rush' || (dialog.game.id === 'oddball' && onOddball) ? handleDialogPlay : undefined}
-            // Andy oct10: "for all game modes besides sat rush, just 2 buttons - create room and join" — no SOLO /
-            // QUICK MATCH lead (a room adds bots on the room screen).
+            // Andy oct10 had "just 2 buttons - create room and join"; dec26 (addictiveness audit #1): WORD BOMB + BLITZ
+            // lead with PLAY VS BOT (the big PLAY button's handler), CREATE ROOM / JOIN stay as the second row.
+            onPlaySolo={onPlaySolo && (dialog.game.id === 'word-bomb' || dialog.game.id === 'category-blitz') ? handleDialogSolo : undefined}
             connecting={connecting}
             coldStart={coldStart}
             gaveUp={gaveUp}
@@ -2025,6 +2037,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       {/* OVERLAP AUDIT (oct29): the tour waits while a screen covers the menu. It used to stay drawn UNDER the ROLL screen
           (a fresh visitor's first roll): its ring framed a menu card through the roll screen and "PLAY GAMES = WINS" bled
           over the ROLL highlight, stacked with the roll screen's own TAP ROLL spotlight. It comes back on close. */}
+      <Suspense fallback={null}>
       {tourStep === 2 && tourReady && !tourCovered && (
         <Spotlight
           key="tour-games"
@@ -2049,6 +2062,8 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         <Spotlight
           key="tour-type"
           targetSelector=".menu-xp-bar"
+          // dec26 (audit #1): the wash never covers the big PLAY - dimmed, it read as disabled
+          clearSelector={reveal.title ? '.tp-play' : null}
           caption="TYPE ANYTHING = XP"
           sub="EVERY KEY OR TAP FILLS YOUR LEVEL BAR"
           // Never over the wordmark or a card title (fine-tune oct2, loop C): the caption picks a
@@ -2063,6 +2078,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           onDismiss={dismissMenuSpot}
         />
       )}
+      </Suspense>
     </div>
   );
 }
