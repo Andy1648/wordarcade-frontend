@@ -1115,6 +1115,7 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
 @media (min-width: 1080px) and (max-width: 1199px) {
   /* dec26 nightly: on Linux the real Bungee set EVERYTHING BOOST 2px past its 139px band (141) - a hair of negative tracking */
   .sp2-name { font-size: var(--fs-k14); letter-spacing: -0.02em; }
+  .sp2-card.is-deal .sp2-name { letter-spacing: -0.02em; } /* the deal card too (its own rule set 0): any card can be the hour's deal */
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
   .sp2-card.is-deal .sp2-band { padding-right: 44px; }
   .sp2-deal-t { font-size: var(--fs-k13); }
