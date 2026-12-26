@@ -642,3 +642,43 @@ body:has(.rs2) .wct { display: none; }
 .rs2-lead:empty { display: none; }
 .rs2--narrow .rs2-lead > .rr-ready-btn { width: 100%; }
 .rs2[data-ko-tight] .rs2-lead { display: none; }
+
+/* ===== END SLAM (?endslam=1, endSlam.js — dec25 audit #3): the WIN / #1 and the total own the card; the arithmetic waits
+   behind SEE BREAKDOWN. CLOSED: the receipt rows are gone, the TOTAL is the column's one big box (WINS EARNED over the
+   figure), GEMS under it, the tap under both. OPEN: the card as it always was, the rows rising in once (finite, transform /
+   opacity). Off the flag none of this matches. A PHONE keeps its own card: it already shows only GEMS + the TOTAL under
+   the parade (ResultsParade.css data-parade-collapsed), so there the flag only moves the focus to PLAY AGAIN. ===== */
+.rs2:not(.rs2--narrow)[data-endslam='closed'] :is(.rs2-stats, .rs2-xp, .rs2-wins, .rs2-bonus, .rs2-contract) { display: none; }
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-tally { justify-content: center; gap: calc(16px * var(--u)); }
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-sum,
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-sum:has(.gems-earned-srcs) { flex-direction: column-reverse; gap: calc(14px * var(--u)); }
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-sum > * { flex: 0 0 auto; width: 100%; }
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-total {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'ico k' 'n n'; align-items: center; row-gap: 2px;
+  height: auto; min-height: calc(190px * var(--u)); padding: calc(14px * var(--u)) calc(18px * var(--u)); container: rs2total / inline-size;
+}
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-total-ico { grid-area: ico; }
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-total .rs2-sr {
+  grid-area: k; position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  font-size: max(var(--fs-k18), calc(var(--fs-k24) * var(--u))); line-height: 1; color: #000;
+}
+.rs2:not(.rs2--narrow)[data-endslam='closed'] .rs2-total-num {
+  grid-area: n; margin: 0; justify-self: center; white-space: nowrap;
+  font-size: min(max(var(--fs-k60), calc(var(--fs-k96) * var(--u))), calc((100cqi - 8px) / (var(--len, 4) * 0.84)));
+  -webkit-text-stroke: 8px #000; text-shadow: 5px 5px 0 #000;
+}
+.rs2-receipt-btn {
+  align-self: center; min-height: 44px; min-width: 44px; padding: 8px calc(22px * var(--u));
+  background: #1a0b2e; color: #2EFFE0; border: 4px solid #17a593; border-radius: 0; box-shadow: 6px 6px 0 #000;
+  font-family: var(--k-display); text-transform: uppercase; font-size: max(var(--fs-k16), calc(var(--fs-k20) * var(--u)));
+  cursor: pointer; transition: transform .08s;
+}
+.rs2-receipt-btn:hover { transform: translate(-2px, -2px); }
+.rs2-receipt-btn:active { transform: translate(3px, 3px); }
+.rs2[data-endslam='open'] :is(.rs2-stats, .rs2-xp, .rs2-wins, .rs2-bonus, .rs2-contract, .rs2-sum) { animation: rs2-receipt-in 300ms cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.rs2[data-endslam='open'] .rs2-xp { animation-delay: 50ms; }
+.rs2[data-endslam='open'] .rs2-wins { animation-delay: 100ms; }
+.rs2[data-endslam='open'] .rs2-bonus { animation-delay: 150ms; }
+.rs2[data-endslam='open'] :is(.rs2-contract, .rs2-sum) { animation-delay: 200ms; }
+@keyframes rs2-receipt-in { from { transform: translateY(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rs2[data-endslam='open'] * { animation: none !important; } }
