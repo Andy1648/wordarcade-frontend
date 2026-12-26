@@ -191,7 +191,9 @@
 
 /* --fs-hero is bigger on a laptop: so is the line above the prompt */
 @media (min-width: 761px) {
-  .ob-prompt, .ob-live, .ob-card { top: 124px; }
+  /* under the hero distance: its line (0.9 x 0.9 --fs-hero + 0.2em) and the pips. 124px up to --fs-hero 96 (1920), then it
+     moves down with the number (2560: --fs-hero 128) */
+  .ob-prompt, .ob-live, .ob-card { top: max(124px, calc(var(--fs-hero) * 0.99 + 34px)); }
 }
 /* a phone with its keyboard up, or turned on its side: the words give way to the flight */
 @media (max-height: 430px), (max-height: 620px) and (max-width: 760px) {
