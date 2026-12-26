@@ -174,7 +174,6 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     const off = onGearArt(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; setArtGen((g) => g + 1); }); });
     return () => { off(); if (raf) cancelAnimationFrame(raf); };
   }, [spinning]);
-  const holdSkip = useRef(false); // a tap during the hold: land as soon as the landing art is in
   const reg = (name) => (el) => { if (el) nodes.current[name] = el; };
 
   const anim = (el, frames, opts) => {
@@ -391,7 +390,6 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     shade(0);
     const { result: res, mode } = spin;
     const strip = loopStrip(spin.strip);
-    holdSkip.current = false;
     const rest = mode === 'none' ? 0 : spin.rest || 0;
     const n = nodes.current;
     if (n.dim) n.dim.style.opacity = '0';
@@ -466,7 +464,6 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
     const loop = () => {
       if (phase.current !== 'hold' || !spin || spin.seq !== seq) return;
       if (artIn || performance.now() - t0 >= HOLD_CAP_MS) {
-        if (holdSkip.current) { stopAll(); land(res, mode, { jump: true }); return; }
         play(HOLD_FROM); // its first frame is the hold's (HOLD_FROM ≡ HOLD_FROM + HOLD_LOOP), so dropping the loops is seamless
         for (const h of holds) { try { h.cancel(); } catch { /* gone */ } }
         return;
@@ -663,7 +660,9 @@ export default function Reel({ spin, idle = null, view = null, auto = false, cov
   // hard = skip everything at once (leaving for the INDEX, starting AUTO ROLL) ----
   const finish = (hard = false) => {
     if (!spin || phase.current === 'idle' || phase.current === 'done') return false;
-    if (phase.current === 'hold' && !hard) { holdSkip.current = true; return true; } // lands the moment its art is in
+    // a tap during the HOLD (the slow-down art still on the wire) lands NOW like a tap mid-spin; the result card shows its
+    // flat token until its art decodes (artOn). dec25: it waited for all of that art, checked only at a hold loop's end, so
+    // on a slow / loaded line a tap answered seconds later (mark-rolls "tap anywhere mid-spin" failed 2 runs in 6)
     const wasSpin = phase.current === 'spin' || phase.current === 'hold';
     stopAll();
     const n = nodes.current;
