@@ -60,9 +60,9 @@ export const MODES = {
     liner: 'NAME THE ANSWER NOBODY ELSE WILL.',
     create: 'PLAY',
     choices: [
-      { id: 'daily', label: "TODAY'S 6", line: 'ONE SET A DAY · SHARE YOUR DISTANCE' },
-      { id: 'endless', label: 'ENDLESS', line: '3 LIVES · HOW FAR CAN BOMB GO' },
-      { id: 'room', label: 'ROOM', line: 'PLAY IT WITH FRIENDS' },
+      { id: 'daily', label: "TODAY'S 6", line: 'ONE SET A DAY · SHARE IT' },
+      { id: 'endless', label: 'ENDLESS', line: '3 LIVES · GO FAR' },
+      { id: 'room', label: 'ROOM', line: 'PLAY WITH FRIENDS' },
     ],
   },
   fuse: {

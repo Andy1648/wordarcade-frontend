@@ -721,8 +721,12 @@
 }
 
 /* THREE choices on a phone (LONGSHOT dec25: TODAY'S 6 / ENDLESS / ROOM): three across were ~70px each and "TODAY'S 6"
-   broke in two. They stack, full width, one 48px row each (the one-liners stay hidden there, as for SAT RUSH). */
+   broke in two. They stack, full width, each its name (>= 16px) and its one line (>= 14px) as on a PC: the line says what
+   the pick IS, so it stays. The art banner gives up the height that takes. */
 @media (max-width: 640px) {
-  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) { flex-direction: column; align-items: stretch; }
-  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-btn-choice { flex: 0 0 auto; min-height: 48px; justify-content: center; white-space: nowrap; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-btn-choice { flex: 0 0 auto; min-height: 48px; justify-content: center; gap: 2px; padding-block: 6px; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-label { font-size: max(16px, var(--fs-body)); white-space: nowrap; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-line { display: block; font-size: max(14px, var(--fs-label)); line-height: 1.15; text-wrap: balance; }
+  .mode-dialog-content.has-art:has(.mode-dialog-btn-choice:nth-child(3)) .mode-dialog-art { height: clamp(96px, 18vh, 170px); }
 }
