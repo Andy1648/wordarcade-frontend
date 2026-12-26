@@ -30,6 +30,7 @@ import ComboMeter, { ComboShatter } from '../components/ComboMeter';
 import { peekBestStreak, recordBestStreak } from './bestStreak.js';
 import { noteTypedLetters } from '../progress/letterXp.js';
 import { GemPop, GemsEarnedLine, useGemsRunMark } from '../components/gems/Gems';
+import { XpPop } from './XpPop.jsx';
 import ContractDoneLine from '../components/contracts/ContractDoneLine.jsx';
 import { XpEarnedLine, useGameXpRunMark } from '../components/xp/XpEarned';
 import { usePlayClock } from '../progress/playClock.js';
@@ -371,6 +372,7 @@ export default function SoloShell({
           <div className="solo-sill" key={sillKey} data-fire={sillKey > 0 ? '1' : '0'} />
           {/* GEMS: the drop pop on the word — one pooled node inside this (already positioned) field */}
           <GemPop />
+          <XpPop />
         </form>
       ) : null}
 
