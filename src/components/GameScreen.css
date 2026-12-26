@@ -7462,6 +7462,23 @@ html[data-beat='true'] .wb-belly {
   .game-stage--blitz .cb-round .game-used-empty { font-size: var(--fs-label); letter-spacing: 0.02em; white-space: nowrap; }
   body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) { top: 8px; padding: 4px 8px; gap: 5px; box-shadow: 3px 3px 0 #000; }
   body:has(.game-stage--blitz .cb-round) .wins-hud:not(.wins-hud--inline) :is(.wins-hud-plus, .wins-hud-label) { font-size: var(--fs-label); letter-spacing: 0.02em; line-height: 1.1; }
+  /* dec25d live: a three-line category (THINGS YOUR PARENTS SAY WILL ROT YOUR BRAIN) put YOU under the fold again (162/136) -
+     the stack gives back its slack margins (34px), so two racers + your answers fit under any category */
+  .game-stage--blitz .cb-round .cb-category-label { margin-bottom: 12px; }
+  .game-stage--blitz .cb-round .cb-category-example { margin-bottom: 10px; }
+  .game-stage--blitz .cb-round .cb-reroll-row { margin-bottom: 10px; }
+  .game-stage--blitz .cb-round .cb-round-main .game-input-row { margin-bottom: 0; }
+  /* ...and the rail keeps >= 8px spare, not an exact fit: CI's Linux fonts set the rows a few px taller than this box (1012 cut
+     a race row 3 runs in a row). 16px more: a tighter answers foot + race label, and the stage's bottom pad 20 -> 14 */
+  .game-stage--blitz .cb-round-side .cb-my-answers { margin-bottom: 8px; }
+  .game-stage--blitz .cb-round-side .rj-race > .cb-section-label { margin-bottom: 4px; }
+  .game-stage--blitz:has(.cb-round) { padding-bottom: 14px; }
+  /* the race rows slide to a new place with an overshooting transition (BlitzRivalJuice.css), and the rail ended exactly at the
+     last row - mid-pass the row hung ~4px past it, clipped (CI measured it mid-slide 3 runs in a row). The rail keeps 6px under it. */
+  .game-stage--blitz .cb-round-side { padding-bottom: 6px; }
+  /* a category past 3 lines (CI's Linux fonts wrapped LIVE_CAT to 4 and cut a race row) steps down to the Bungee floor -
+     GameScreen.jsx measures it once per category */
+  .game-stage--blitz .cb-round .cb-category-display.cb-cat-fit { font-size: var(--fs-panel); }
 }
 
 /* desktop sizing for the plates: the board's centre column is `auto`, so the plate area sets its own width (the rails are
