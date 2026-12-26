@@ -1113,7 +1113,8 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    bands — SEALED ROLL ellipsized past the gem, OVERDRIVE ran under the deal sash. The names drop to 14px untracked and
    the deal hour takes the short-desktop sash (62px), so every name sits whole in its band. */
 @media (min-width: 1080px) and (max-width: 1199px) {
-  .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; }
+  /* dec26 nightly: on Linux the real Bungee set EVERYTHING BOOST 2px past its 139px band (141) - a hair of negative tracking */
+  .sp2-name { font-size: var(--fs-k14); letter-spacing: -0.02em; }
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
   .sp2-card.is-deal .sp2-band { padding-right: 44px; }
   .sp2-deal-t { font-size: var(--fs-k13); }
