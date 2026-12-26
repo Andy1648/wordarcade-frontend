@@ -839,7 +839,7 @@ export default function LeaderboardV2({ onBack }) {
           </aside>
         )}
 
-        {narrow && profile ? <SignInPrompt key={profile.id} place="board" className="lb2-signin is-narrow" title="SAVE YOUR RANK" why={signWhy(meRow, profile)} /> : null}
+        {narrow && profile ? <SignInPrompt key={profile.id} place="board" className="lb2-signin is-narrow" title="SAVE YOUR RANK" why={signWhy(meRow, profile)} fold="(max-height: 700px)" /> : null}
         <div className="lb2-cols" aria-hidden="true">
           <span>#</span><span className="lb2-cols-who"><span className={myPct ? 'lb2-cols-pl has-pct' : 'lb2-cols-pl'}>PLAYER</span>{wk ? <span className="lb2-cols-prize"> · TOP 10 WIN GEMS</span> : myPct ? <span className="lb2-pct" data-testid="lb2-pct">YOU: TOP {myPct}%</span> : null}</span><span /><span className="lb2-num">{hR}</span><span className="lb2-num">{hL}</span>
         </div>

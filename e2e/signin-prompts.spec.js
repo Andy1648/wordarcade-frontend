@@ -19,12 +19,12 @@ const ABOVE = Array.from({ length: 10 }, (_, i) => row(`r${i}`, `RIVAL${i}`, { s
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const TOKEN = `${b64({ alg: 'HS256' })}.${b64({ sub: 'u-1', email: 'kid@example.com' })}.sig`;
 
-async function boot(page, w, h, { named = true, signed = false, google = true, codes = false } = {}) {
+async function boot(page, w, h, { named = true, signed = false, google = true, codes = false, gsi = true } = {}) {
   await page.setViewportSize({ width: w, height: h });
   await installBackendMock(page);
   const shared = { rows: [...ABOVE.map((x) => ({ ...x })), row('me', 'SAVEME', { rebirths: 3, level: 60 })], secrets: new Map([[SECRET, 'me']]), saves: new Map() };
   await mockBoard(page, [], { caps: true, shared, econ: true, boardEcon: true, weekly: true, rebirth: { delayMs: 0 }, season2: true });
-  await mockGsi(page);
+  if (gsi) await mockGsi(page); // else Google's script stays blocked (backendMock): the "GOOGLE IS BLOCKED" fallback
   if (codes) await page.route('**/rpc/lb_save_code_put', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, code: 'K7M2QX9PAH' }) }));
   await page.route('**/auth/v1/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: TOKEN, refresh_token: 'r', expires_in: 3600 }) }));
   await page.route(/\/rest\/v1\/rpc\/lb_auth_/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, linked: true, profile_id: 'me', username: 'SAVEME' }) }));
@@ -157,5 +157,36 @@ for (const [w, h] of [[390, 844], [1366, 768]]) {
     await expect(sheet).toHaveCount(0);
     const seen = JSON.parse(await page.evaluate(() => localStorage.getItem('taw.seen.signin')));
     expect(seen.code.no).toBe(1); // a week's rest for this place
+  });
+}
+
+// dec26 (the nightly real-font job): on a SHORT phone (<= 700px tall) the full SAVE YOUR RANK card squeezed the board to one
+// row and YOUR pinned row sat on #7. There it starts FOLDED - one slim row (G · SAVE YOUR RANK · ›, ✕ = NOT NOW) - and a tap
+// unfolds today's card. Google loaded and Google blocked.
+for (const gsi of [true, false]) {
+  test(`@360x640 (Google ${gsi ? 'loaded' : 'blocked'}): SAVE YOUR RANK folds to one slim row; › unfolds the card`, async ({ page }) => {
+    await boot(page, 360, 640, { gsi });
+    await openBoard(page);
+    const ask = page.getByTestId('signin-board');
+    await expect(ask).toBeVisible();
+    await expect(ask).toHaveClass(/sip--slim/);
+    await expect(ask).toContainText('SAVE YOUR RANK');
+    await expect(ask.getByTestId('gsi-official')).toHaveCount(0); // Google's button is not drawn into a folded row
+    const box = await ask.boundingBox();
+    expect(box.height, 'one slim row').toBeLessThanOrEqual(52);
+    for (const id of ['signin-board-open', 'signin-board-no']) {
+      const b = await ask.getByTestId(id).boundingBox();
+      expect(b.height, `${id} is a 44px target`).toBeGreaterThanOrEqual(44);
+    }
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/board-folded-${gsi ? 'gsi' : 'blocked'}-360.png` });
+    // the board keeps its rows: the list is a real window again (176px folded; the full card left one peeking row under YOUR pin)
+    const listH = await page.locator('.lb2-scroll').evaluate((e) => e.clientHeight);
+    expect(listH, 'the list keeps its rows').toBeGreaterThanOrEqual(165);
+    await ask.getByTestId('signin-board-open').click();
+    await expect(ask).not.toHaveClass(/sip--slim/);
+    if (gsi) await expect(ask.getByTestId('gsi-official')).toBeVisible();
+    else await expect(ask.locator('.gsi-blocked')).toBeVisible();
+    await expect(ask.getByTestId('signin-board-no')).toBeVisible();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/board-unfolded-${gsi ? 'gsi' : 'blocked'}-360.png` });
   });
 }

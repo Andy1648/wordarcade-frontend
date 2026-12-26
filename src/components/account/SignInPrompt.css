@@ -37,3 +37,20 @@
 .sis-btn.gsi-wrap { align-items: center; max-width: 300px; }
 .sis-fine { margin: 0; font: 700 var(--fs-k14) 'Space Mono', monospace; letter-spacing: 0.04em; color: #c9b8e8; line-height: 1.35; }
 .sis-no { min-width: 140px; }
+
+/* FOLDED (dec26, the `fold` prop): one slim row - G · the headline · › unfolds the card, ✕ is NOT NOW. Both 44px targets. */
+.sip.sip--slim { flex-wrap: nowrap; gap: 0; padding: 0 0 0 10px; }
+.sip-slim-open {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 8px 0 0;
+  background: none; border: 0; color: #2EFFE0; cursor: pointer; text-align: left;
+  font: 400 var(--fs-k16) 'Bungee', cursive; text-transform: uppercase; line-height: 1.1;
+}
+.sip-slim-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sip-slim-go { flex: none; margin-left: auto; font-size: var(--fs-k20); color: #fff; }
+.sip-slim-x {
+  flex: none; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  background: none; color: #d8f6f2; border: 0; border-left: 3px solid #12A99A;
+  font: 700 var(--fs-k16) 'Space Mono', monospace;
+}
+.sip-slim-open:active .sip-slim-go { transform: translateX(2px); }
+.sip-slim-x:active { transform: translate(1px, 1px); }

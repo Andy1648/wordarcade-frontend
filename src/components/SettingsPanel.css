@@ -486,3 +486,10 @@ html[data-reduce-motion] .sp-codes-msg.is-bad { animation: none; }
 @media (max-height: 640px) and (min-width: 760px) {
   .sp-sheet:has(.sp-codes-msg) .sp-play { display: none; }
 }
+
+/* dec26 nightly (production flags: SIGN IN WITH GOOGLE on): a short laptop (1280x551) with RESET ACCOUNT's "are you sure"
+   open ran the sheet 30px past its frame - the account row's "why" pitch is the line that gives way while the question is up
+   (CANCEL brings it back), as phones drop it always. */
+@media (min-width: 481px) and (max-height: 640px) {
+  .sp-sheet:has(.sp-reset-confirm) .sp-account .gsi-why { display: none; }
+}
