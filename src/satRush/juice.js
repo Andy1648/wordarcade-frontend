@@ -33,6 +33,9 @@ import {
   sndCount,
   sndGo,
 } from './rushSounds';
+// SAT JUICE (?satjuice=1): the prototype's layer, forwarded the same verdicts (a no-op with the flag off)
+import { satCapture, satMiss } from './satJuice';
+import { isStreakMilestone } from './milestones';
 
 // Print-role palette. The retro-print rebuild moved the STATE visuals onto the
 // page itself (stamps, the panel frame, the page tear), so the per-event particle bursts / screen washes are gone — cues
@@ -93,8 +96,9 @@ export function strike() {
 // The clear's VISUALS now live on the page (the "GOT IT!" / "CLOSE!" stamp, the
 // tile squash). juice just plays the cue, whose pitch rises with the streak so a
 // hot run reads as higher-stakes. No burst, no ring, no card flash.
-export function answerCorrect({ streak = 0 } = {}) {
+export function answerCorrect({ streak = 0, gained = 0 } = {}) {
   sndCapture(streak); // the CAPTURED stamp — its ping climbs with the streak
+  satCapture({ streak, gained, milestone: isStreakMilestone(streak) });
 }
 
 // --- a rejected keystroke ---------------------------------------------------
@@ -121,6 +125,7 @@ export function revenantEnter() {
 export function miss() {
   sndMiss(); // the poster tears
   shake(6, 340);
+  satMiss({});
 }
 
 // --- PRIORITY 5: death ------------------------------------------------------
@@ -132,6 +137,7 @@ export function death() {
   sndCaseClosed(); // the case is closed — outranks the tear, both land
   screenFlash({ alpha: 0.7, color: PAPER, life: 0.4 });
   shake(11, 460);
+  satMiss({ gameOver: true });
 }
 
 // --- results-screen celebration primitives (reused from the shared layer) ---
