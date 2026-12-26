@@ -231,8 +231,8 @@ const SWEEP_C = [[375, 667], [412, 915], [430, 932]];
 const OWN = ['mk-hydra', 'mk-origin', 'mk-chronos', 'mk-singularity', 'mk-kraken', 'mk-monsoon', 'mk-headmaster', 'mk-blaze'];
 // a returning season-2 save; `seeded` adds the sweep's progressed player (level 87, R12, gears, gems) — the menu's mode box is
 // shorter there (201px at 375x667 vs 251)
-async function season2(page, seeded) {
-  await installBackendMock(page);
+async function season2(page, seeded, mockOpts = {}, query = '') {
+  await installBackendMock(page, mockOpts);
   const marks = {}; OWN.forEach((id, i) => { marks[id] = { n: 99, first: 1 + i }; });
   await page.addInitScript(({ marks, seeded, PATCH_ID }) => {
     if (sessionStorage.getItem('s3')) return; sessionStorage.setItem('s3', '1');
@@ -249,7 +249,7 @@ async function season2(page, seeded) {
     })) localStorage.setItem(k, v);
     window.__TAW_NO_ACHIEVEMENT_GRANT = true; window.__TAW_LUCKY = 'off'; window.__TAW_RARE_POP = 'off';
   }, { marks, seeded, PATCH_ID });
-  await page.goto('/?portal=1&season2=1');
+  await page.goto('/?portal=1&season2=1' + query);
   await menuReady(page);
 }
 
@@ -292,22 +292,6 @@ for (const [w, h] of SWEEP_C) {
       check(await read(), 'scrolled to the end');
     });
   }
-
-  test(`GEARS ${w}x${h}: the INDEX chip shows its whole count, clear of the gems pill`, async ({ page }) => {
-    test.setTimeout(90000);
-    await page.setViewportSize({ width: w, height: h });
-    await season2(page, true);
-    await navControl(page, 'gears').first().click();
-    await page.locator('.rs-overlay').waitFor();
-    await page.waitForTimeout(1200);
-    await shot(page, `gears-${w}`);
-    const m = await page.evaluate(() => {
-      const r = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
-      return { btn: r('.rs-index-btn'), n: r('.rs-index-n'), gems: r('.rs-gems-bal') };
-    });
-    expect(hit(m.btn, m.gems), 'the INDEX chip runs under the gems pill').toBe(false);
-    expect(m.n.right, 'the count ends inside its chip').toBeLessThanOrEqual(m.btn.right);
-  });
 
   test(`NEWS ${w}x${h}: the title is one line, three notes show whole`, async ({ page }) => {
     test.setTimeout(90000);
@@ -362,5 +346,29 @@ for (const [w, h] of [...SWEEP_C, [1280, 720], [1366, 768], [1536, 864]]) {
     }));
     expect(names.map((n) => n.t)).toContain(LONG_GEN);
     for (const n of names) expect(n.px, `${n.t} prints at size`).toBeGreaterThanOrEqual(13);
+  });
+}
+
+// GEARS, REAL FONTS (dec26 live sweep: at 375 the gems pill sat on the INDEX chip's right edge with the real Bungee — CI's fallback
+// font measured it clear). Every phone width from 360 to 430.
+for (const [w, h] of [[360, 640], [375, 667], [390, 844], [430, 932]]) {
+  test(`GEARS ${w}x${h}: the INDEX chip shows its whole count, clear of the gems pill`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: w, height: h });
+    await season2(page, true, { realFonts: true }, '&payments=1'); // the live pill carries the buy-gems + (payments on in production)
+    const fonts = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('20px Bungee'); });
+    test.skip(!fonts, 'Google Fonts did not load (offline): the real Bungee is what this check measures');
+    await navControl(page, 'gears').first().click();
+    await page.locator('.rs-overlay').waitFor();
+    await page.waitForTimeout(1200);
+    await shot(page, `gears-${w}`);
+    const m = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
+      return { btn: r('.rs-index-btn'), n: r('.rs-index-n'), gems: r('.rs-gems-bal'), bal: r('.rs-gems-bal > :last-child') };
+    });
+    expect(hit(m.btn, m.gems), 'the INDEX chip runs under the gems pill').toBe(false);
+    expect(m.n.right, 'the count ends inside its chip').toBeLessThanOrEqual(m.btn.right);
+    expect(m.bal.right, 'the balance ends inside its pill').toBeLessThanOrEqual(m.gems.right);
+    expect(m.gems.left - m.btn.right - 4, 'the chip and its 4px shadow keep 4px off the gems pill').toBeGreaterThanOrEqual(4);
   });
 }
