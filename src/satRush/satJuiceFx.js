@@ -13,6 +13,8 @@ let flies = [];
 let flyAt = 0;
 let frame = null;
 let slash = null;
+let tag = null; // SAT GAME: the BOUNTY ×N tag under the stamp
+let xp = null; // SAT GAME: the +N XP pop beside the REWARD multiplier
 let box = null; // cached rects: { body, score, streak }
 let reduced = false;
 let onResize = null;
@@ -25,7 +27,7 @@ const mk = (cls, text) => {
   return n;
 };
 
-export function attach(appEl) {
+export function attach(appEl, { game = false } = {}) {
   detach();
   app = appEl;
   reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,6 +38,10 @@ export function attach(appEl) {
   flies = [mk('sj-fly'), mk('sj-fly'), mk('sj-fly')];
   frame = mk('sj-frame');
   slash = mk('sj-slash');
+  if (game) { // SAT GAME's two (only under ?satgame=1 — the juice layer's own pool stays six)
+    tag = mk('sj-bounty');
+    xp = mk('sj-xp');
+  }
   app.appendChild(layer);
   let raf = 0;
   onResize = () => {
@@ -50,7 +56,7 @@ export function detach() {
   if (onResize) window.removeEventListener('resize', onResize);
   onResize = null;
   if (layer) layer.remove();
-  layer = app = ring = frame = slash = box = null;
+  layer = app = ring = frame = slash = tag = xp = box = null;
   flies = [];
 }
 
@@ -70,6 +76,8 @@ export function prime() {
     body,
     score: rectOf('.sr-hud .sr-hcell:first-child .sr-hval'),
     streak: rectOf('.sr-hud .sr-hcell-streak'),
+    hud: rectOf('.sr-hud'), // a phone's HUD wraps to two rows: the LOST tag goes under all of it
+    ante: rectOf('.sr-mult'), // the REWARD footer's multiplier: the +N XP rises beside it (open space at every size)
     // where the CAPTURED!! stamp lands down the poster (SatRushPlay.css: top 30% on a short / phone page, 15% else)
     stampAt: window.innerHeight <= 820 || window.innerWidth <= 560 ? 0.37 : 0.24,
   };
@@ -148,4 +156,71 @@ export function miss({ gameOver = false } = {}) {
     { transform: `${at} scaleX(1)`, opacity: 0 },
   ], { duration: 640, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
   rattle('.sr-body', 9, 300);
+}
+
+// ---- SAT GAME (?satgame=1): the WINS combo as a BOUNTY ×N tag, and the capture's +N XP ----
+// the combo tiers that SLAM (red ink, bigger, a plate rattle) instead of just printing
+const TIERS = [1.5, 2, 2.5, 3];
+let lastMult = 1;
+
+/** A capture: the combo multiplier it now pays at, prints under the stamp; a new tier slams. The XP rises beside the REWARD. */
+export function bounty({ mult = 1, xp: gain = 0 } = {}) {
+  if (!layer || !box || !tag) return;
+  const { body } = box;
+  if (mult <= 1.1 + 1e-6) lastMult = 1; // a combo's first word (a new run, or after a break)
+  const tier = TIERS.some((t) => lastMult < t - 1e-6 && mult >= t - 1e-6);
+  lastMult = mult;
+  if (mult > 1.001) {
+    tag.textContent = `BOUNTY ×${mult.toFixed(1)}${tier ? '!' : ''}`;
+    tag.dataset.tier = tier ? '1' : '';
+    tag.dataset.torn = '';
+    const x = body.x;
+    const y = body.top + body.h * box.stampAt + (tier ? 78 : 70);
+    const at = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    play(tag, tier ? [
+      { transform: `${at} rotate(-12deg) scale(3)`, opacity: 0 },
+      { transform: `${at} rotate(-5deg) scale(0.85)`, opacity: 1, offset: 0.22 },
+      { transform: `${at} rotate(-5deg) scale(1.12)`, opacity: 1, offset: 0.34 },
+      { transform: `${at} rotate(-5deg) scale(1)`, opacity: 1, offset: 0.46 },
+      { transform: `${at} rotate(-5deg) scale(1)`, opacity: 1, offset: 0.86 },
+      { transform: `${at} rotate(-5deg) scale(1)`, opacity: 0 },
+    ] : [
+      { transform: `${at} rotate(-4deg) translateY(10px) scale(0.6)`, opacity: 0 },
+      { transform: `${at} rotate(-4deg) scale(1.08)`, opacity: 1, offset: 0.25 },
+      { transform: `${at} rotate(-4deg) scale(1)`, opacity: 1, offset: 0.4 },
+      { transform: `${at} rotate(-4deg) scale(1)`, opacity: 1, offset: 0.82 },
+      { transform: `${at} rotate(-4deg) translateY(-6px) scale(1)`, opacity: 0 },
+    ], { duration: tier ? 780 : 680, delay: tier ? 160 : 220, easing: 'cubic-bezier(0.2, 0.9, 0.2, 1)' }); // gone by ~940 ms: before the next card is live
+    if (tier) setTimeout(() => rattle('.sr-body', 7, 260), 260);
+  }
+  if (gain > 0 && box.ante) {
+    xp.textContent = `+${formatNum(Math.round(gain))} XP`;
+    const s = box.ante;
+    const at = `translate(${s.left + s.w + 16}px, ${s.top}px)`;
+    play(xp, [
+      { transform: `${at} translateY(8px) scale(0.5) rotate(6deg)`, opacity: 0 },
+      { transform: `${at} translateY(-14px) scale(1.12) rotate(-3deg)`, opacity: 1, offset: 0.22 },
+      { transform: `${at} translateY(-20px) scale(1) rotate(0deg)`, opacity: 1, offset: 0.7 },
+      { transform: `${at} translateY(-34px) scale(0.94) rotate(0deg)`, opacity: 0 },
+    ], { duration: 640, delay: 240, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
+  }
+}
+
+/** A miss broke a live combo: the BOUNTY tag prints its loss and tears off. */
+export function bountyBreak() {
+  if (!layer || !box || !tag || lastMult <= 1.001) { lastMult = 1; return; }
+  tag.textContent = `BOUNTY ×${lastMult.toFixed(1)} LOST`;
+  tag.dataset.tier = '';
+  tag.dataset.torn = '1';
+  lastMult = 1;
+  // it tears off the STREAK cell (which just reset), over the empty top of the miss card — never on its teaching text
+  const s = box.streak || box.body;
+  const h = box.hud || s;
+  const at = `translate(${s.x}px, ${h.top + h.h + 28}px) translate(-50%, -50%)`;
+  play(tag, [
+    { transform: `${at} rotate(-4deg) scale(1.3)`, opacity: 0 },
+    { transform: `${at} rotate(-4deg) scale(1)`, opacity: 1, offset: 0.16 },
+    { transform: `${at} rotate(-4deg) scale(1)`, opacity: 1, offset: 0.55 },
+    { transform: `${at} translate(26px, 70px) rotate(14deg) scale(0.9)`, opacity: 0 },
+  ], { duration: 900, delay: 200, easing: 'cubic-bezier(0.5, 0, 0.75, 0.5)' });
 }

@@ -122,3 +122,31 @@ html[data-satjuice] .sat-app .sr-casefile.in .sr-casefile-out { display: inline-
 @media (prefers-reduced-motion: reduce) {
   html[data-satjuice] .sat-app .sr-casefile.in .sr-casefile-out { animation: none; }
 }
+
+/* ---- SAT GAME (?satgame=1): the BOUNTY ×N tag (the real WINS combo) and the +N XP — pooled, one-shot, transform/opacity ---- */
+.sj-bounty, .sj-xp { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; line-height: 1; }
+/* a printed tag: paper, a double ink rule, the hard ink drop — the bounty's raise, stamped */
+.sj-bounty {
+  font-family: var(--font-head);
+  font-size: var(--fs-panel);
+  letter-spacing: 1px;
+  padding: 6px 12px 7px;
+  color: var(--ink, #111);
+  background: var(--paper, #f0ead9);
+  border: 3px solid var(--ink, #111);
+  box-shadow: inset 0 0 0 2px var(--paper, #f0ead9), inset 0 0 0 4px var(--ink, #111), 5px 5px 0 var(--ink, #111);
+}
+/* a NEW TIER (×1.5 / ×2 / ×2.5 / ×3): red ink on paper, bigger */
+.sj-bounty[data-tier='1'] { color: var(--paper, #f0ead9); background: var(--redink, #c8321e); font-size: var(--fs-h2); box-shadow: inset 0 0 0 2px var(--redink, #c8321e), inset 0 0 0 4px var(--ink, #111), 6px 6px 0 var(--ink, #111); }
+/* the loss: struck through in red ink */
+.sj-bounty[data-torn='1'] { color: var(--redink, #c8321e); text-decoration: line-through 3px; }
+/* the +N XP beside the REWARD multiplier: hand-lettered ink, like the fly-up but smaller */
+.sj-xp {
+  font-family: var(--font-impact);
+  font-size: var(--fs-panel);
+  letter-spacing: 1px;
+  color: var(--paper, #f0ead9);
+  -webkit-text-stroke: 3px var(--ink, #111);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--ink, #111);
+}
