@@ -35,6 +35,7 @@ const MODE_KEY = {
   fuse: 'fuse',
   'word-race': 'race',
   'sat-rush': 'sat',
+  oddball: 'longshot',
 };
 
 function prefersReduced() {

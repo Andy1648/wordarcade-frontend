@@ -719,3 +719,10 @@
   :root .mode-dialog-shell.is-blitz { width: min(60vw, 1440px); }
   :root .mode-dialog-shell.is-blitz .ppp-pill { --sticker-h: clamp(60px, 9vh, 130px); }
 }
+
+/* THREE choices on a phone (LONGSHOT dec25: TODAY'S 6 / ENDLESS / ROOM): three across were ~70px each and "TODAY'S 6"
+   broke in two. They stack, full width, one 48px row each (the one-liners stay hidden there, as for SAT RUSH). */
+@media (max-width: 640px) {
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) { flex-direction: column; align-items: stretch; }
+  .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-btn-choice { flex: 0 0 auto; min-height: 48px; justify-content: center; white-space: nowrap; }
+}

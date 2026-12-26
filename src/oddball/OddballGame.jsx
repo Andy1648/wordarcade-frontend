@@ -58,7 +58,10 @@ const rowMetres = (r) => (r && r.key ? (Number.isFinite(r.got) ? r.got : priorPo
 const rowTitle = (r) => (r && r.display ? r.display + (r.second ? ` + ${r.second}` : '') : 'No answer');
 const flown = (rows) => rows.reduce((s, r) => s + rowMetres(r), 0);
 
-export default function OddballGame({ onExit, onRoom = null, audioSlot = null }) {
+export default function OddballGame({ onExit, onRoom = null, audioSlot = null, start = null }) {
+  // Opened from the menu's mode dialog (dec25): straight into TODAY'S 6 or ENDLESS, and leaving goes back to the menu, the
+  // way every mode does. A deep link (/longshot) has no start and keeps the title screen.
+  const fromMenu = useRef(start === 'daily' || start === 'endless');
   const today = useMemo(() => {
     const dateKey = localDateKey();
     const day = dayNumberFor(dateKey);
@@ -479,6 +482,10 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
       setRun(r);
       saveRun(r);
     }
+    if (fromMenu.current) {
+      onExit();
+      return;
+    }
     world.current.title();
     setPhase('title');
   }
@@ -630,6 +637,12 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
     </div>
   );
 
+  useEffect(() => {
+    if (start === 'daily') playDaily();
+    else if (start === 'endless') startEndless();
+    // once, on mount: the dialog's pick
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useCover(rootRef, world, [phase, listName, live, landing]);
   return (
     <div className="ob-root" ref={rootRef} data-testid="oddball" data-phase={phase} data-mode={mode} data-hero={hero.id}>
@@ -652,7 +665,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null })
         )}
       </TopBar>
 
-      {phase === 'title' && (
+      {phase === 'title' && !fromMenu.current && (
         <div className="ob-title">
           <h1>{MODE_NAME}</h1>
           <p>Name something nobody else would. The rarer it is, the further {heroName} flies.</p>
