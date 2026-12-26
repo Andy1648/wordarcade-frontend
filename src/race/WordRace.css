@@ -777,3 +777,15 @@
   .wr-standings li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; padding-inline: 8px; }
   .wr-standings .wr-st-unit { display: none; }
 }
+
+/* dec26 live sweep: an eight-racer 3-2-1 still ran the panel past the window (9px at 1366x625, 20px at 390x844, 130px at 360x640),
+   so +0 WINS sat on the bottom border and, on a small phone, the field fell under the fold. Mid-race, from five racers the LANES are
+   the part that gives: they shrink to the room left (and scroll inside, being a list) while the 3-2-1 / word, the field and the
+   WINS line always show. Short windows tighten the play column; phones thin the lane borders and the panel gaps (the name line keeps its height: a runner stands just above its track). The race-over card is untouched. */
+.wr-root:not([data-race-status='over']) .wr-lanes:has(> .wr-lane:nth-child(5)) { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.wr-root:not([data-race-status='over']) .wr-lanes:has(> .wr-lane:nth-child(5)) ~ .wr-play { flex: none; }
+@media (max-height: 800px) { .wr-root:not([data-race-status='over']) .wr-play { gap: 4px; } }
+@media (max-width: 600px) {
+  .wr-root:not([data-race-status='over']):has(.wr-lanes > .wr-lane:nth-child(5)) { gap: 8px; }
+  .wr-lanes:has(> .wr-lane:nth-child(5)) > .wr-lane { border-width: 2px; }
+}
