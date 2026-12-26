@@ -62,6 +62,9 @@ for (const [w, h] of PHONES) {
     await expect(page.locator('.wins-hud--gate')).toBeVisible();
     await page.waitForTimeout(5600); // past the 3-2-1
     await page.locator('.cb-round input').first().fill('pizza');
+    // at rest: a race row slides to its place with an overshooting transition (BlitzRivalJuice.css); measured mid-slide it hangs
+    // past the rail for a frame or two, so wait out every finite animation + transition first
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime)), null, { timeout: 8000 });
     await shot(page, `blitz-${w}`);
 
     const m = await page.evaluate(() => {
@@ -69,14 +72,19 @@ for (const [w, h] of PHONES) {
       const rg = document.createRange(); rg.selectNodeContents(document.querySelector('.game-title'));
       const side = document.querySelector('.cb-round-side');
       const sb = side.getBoundingClientRect();
-      const rows = [...side.querySelectorAll('.rj-row')].map(r);
+      const rowEls = [...side.querySelectorAll('.rj-row')];
+      const rows = rowEls.map(r);
+      const cat = document.querySelector('.cb-round .cb-category-display');
+      const lines = Math.round((cat.clientHeight - parseFloat(getComputedStyle(cat).paddingTop) * 2) / parseFloat(getComputedStyle(cat).lineHeight));
+      const nums = `rail ${side.clientHeight}/${side.scrollHeight} [${Math.round(sb.top)}-${Math.round(sb.bottom)}]; rows ${rowEls.map((e, i) => `${e.textContent.trim().slice(0, 14)} ${Math.round(rows[i].top)}-${Math.round(rows[i].bottom)} (${getComputedStyle(e).transform})`).join(' | ')}; category ${lines} lines; animations ${document.getAnimations().filter((a) => a.playState === 'running').length}`;
       return { pill: r(document.querySelector('.wins-hud')), title: rg.getBoundingClientRect().toJSON(), leave: r(document.querySelector('.game-leave-btn')),
-        rowsCut: rows.filter((x) => x.bottom > sb.bottom + 1).length, rows: rows.length };
+        rowsCut: rows.filter((x) => x.bottom > sb.bottom + 1).length, rows: rows.length, nums };
     });
+    console.log(`BLITZ ROUND ${w}x${h}: ${m.nums}`);
     expect(hit(m.pill, m.title), 'the pill lies over the CATEGORY BLITZ title').toBe(false);
     expect(hit(m.pill, m.leave), 'the pill lies over LEAVE').toBe(false);
-    expect(m.rows, 'both racers are on the board').toBe(2);
-    expect(m.rowsCut, 'a race row is cut by the rail').toBe(0);
+    expect(m.rows, `both racers are on the board - ${m.nums}`).toBe(2);
+    expect(m.rowsCut, `a race row is cut by the rail - ${m.nums}`).toBe(0);
     expect(await scrolls(page), 'nothing scrolls').toEqual([]);
   });
 
