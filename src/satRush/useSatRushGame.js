@@ -119,6 +119,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   const storageRef = useRef(null);
   if (storageRef.current === null) storageRef.current = safeStorage();
   const lexRef = useRef(null);
+  const runIdRef = useRef(0); // which run this is (freshEngine bumps it)
   // THE GENTLE FIRST RUN (?satfirst=1, satFirst.js): how many of this run's first cards are TRAINING cards (0 = none).
   // Fixed at the run's start: a first-ever SAT run (the learning memory has no word on record yet), timed, not a class.
   const trainingRef = useRef(0);
@@ -895,6 +896,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   }, [serveNext, trackSR]);
 
   const freshEngine = useCallback((briefed = [], mode = 'briefing', queue = null, extra = null) => {
+    runIdRef.current += 1; // a REAL new run (the page keys its per-run ledgers on this, never on a count dropping)
     clearTimers();
     walletRef.current = coins.createWallet(); // THE RUN'S COINS live and die with the run
     coinPopRef.current = null;
@@ -1407,6 +1409,7 @@ export function useSatRushGame({ packId = 'sat' } = {}) {
   // ---- derived view model for the components ----
   const view = buildView(state, cur, engineRef.current, inputRef.current, {
     phase,
+    runId: runIdRef.current,
     pending,
     msg: msgRef.current,
     training: isTraining(), // a first run's TRAINING card (satFirst.js): the slower stage beat + the one-line hint
@@ -1547,6 +1550,7 @@ function withHidden(view, hidden) {
 function buildView(state, cur, eng, input, extra) {
   const base = {
     phase: extra.phase,
+    runId: extra.runId, // bumps once per started run (freshEngine) — present on every view, the results included
     pending: extra.pending,
     // a TRAINING card says what to do on the message line until the word has something else to say
     msg: extra.msg || (extra.training && extra.pending === 'idle' && cur && eng

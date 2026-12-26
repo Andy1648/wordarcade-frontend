@@ -106,6 +106,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   // running count; we bank the delta each time it climbs and reset the ledger when a fresh run
   // drops it back to 0. bankWordWins queues the "+N WINS" menu stamp and gates on 3 words.
   const satBankedWordsRef = useRef(0);
+  const satRunIdRef = useRef(0); // the run the per-run ledger belongs to (view.runId; 0 = none started yet)
   const satWeightRef = useRef(0); // running sum of cleared words' reward weights
   // PARITY (feat/sat-parity): SAT was the ONLY mode without a combo or a lucky roll. Every other
   // mode banks rarity x combo x lucky; SAT banked rarity alone, which is why — once its rarity
@@ -152,9 +153,12 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
   }, []);
   useEffect(() => {
     const cleared = view.cleared || 0;
-    if (cleared < satBankedWordsRef.current) {
-      // Fresh run (count reset) → reset our per-run ledger + displayed total + rarity weight,
-      // and start a fresh WPM session (flushes the previous run's).
+    // A FRESH RUN is a new run id (the hook bumps it when a run starts) — NOT the count dropping: a completed case has no
+    // word on the page, so its results view carries no `cleared`, which used to read as a new run and wiped the WINS the
+    // case had banked ("no wins earned" on a 10/10 case).
+    if (view.runId !== satRunIdRef.current) {
+      satRunIdRef.current = view.runId;
+      // reset our per-run ledger + displayed total + rarity weight, and start a fresh WPM session (flushes the previous run's).
       satBankedWordsRef.current = 0;
       satWeightRef.current = 0;
       comboRef.current = freshCombo();
@@ -201,7 +205,7 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
       satBankedWordsRef.current = cleared;
       if (banked > 0) setWinsEarned((prev) => prev + banked);
     }
-  }, [view.cleared]);
+  }, [view.cleared, view.runId]);
 
   // A MISS BREAKS THE COMBO, the same way a reject or a life-loss does in every other mode.
   // SAT's own signal is the run's miss count climbing; `cleared` does not move on a miss, so this
