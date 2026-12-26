@@ -1,8 +1,7 @@
 // e2e/sat-game.spec.js — SAT GAME (dec26, ?satgame=1, src/satRush/satJuice.js + satJuiceFx.js bounty / bountyBreak). The two
 // per-capture beats CHAIN / FUSE have and SAT lacked, both REAL numbers: the WINS combo as a BOUNTY ×N tag (red, bigger at
-// ×1.5 / ×2 / ×2.5 / ×3) and the capture's +N XP. A miss tears a live BOUNTY off, and the combo it shows really broke
-// (the run's misses now reset SAT's combo — it used to key on the current word's revenant count and never reset on a plain
-// miss). Both are gone before the next card is live; off the flag none of it exists.
+// ×1.5 / ×2 / ×2.5 / ×3) and the capture's +N XP. Neither ever prints on a suspect (a choice the player reads / taps next),
+// both are gone before the next card is live, and off the flag none of it exists.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { installBackendMock } from './support/backendMock.js';
@@ -30,15 +29,29 @@ async function nextCard(page, prev) {
 const capture = async (page, ctx) => page.keyboard.type(ANSWER.get(norm(ctx)), { delay: 30 });
 const text = (page, sel) => page.locator(sel).textContent();
 const op = (page, sel) => page.locator(sel).evaluate((el) => Number(getComputedStyle(el).opacity));
+// the tag / XP boxes (transforms included) that overlap a suspect button, mid-animation
+const onChoices = (page) => page.evaluate(() => {
+  const hits = [];
+  for (const sel of ['.sj-bounty', '.sj-xp']) {
+    const a = document.querySelector(sel).getBoundingClientRect();
+    for (const b of document.querySelectorAll('.sr-suspect-btn')) {
+      const r = b.getBoundingClientRect();
+      if (a.width && r.width && a.left < r.right - 1 && a.right > r.left + 1 && a.top < r.bottom - 1 && a.bottom > r.top + 1) hits.push(`${sel} on ${b.textContent.trim()}`);
+    }
+  }
+  return hits;
+});
 
 for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
-  test(`${vp.width}x${vp.height}: BOUNTY ×N climbs with captures, +XP pops, a miss tears it off and really breaks the combo`, async ({ page }) => {
+  test(`${vp.width}x${vp.height}: BOUNTY ×N climbs with captures, +XP pops, neither on a choice`, async ({ page }) => {
     test.setTimeout(90000);
     await boot(page, 1, vp);
     let c = await nextCard(page, '');
     await capture(page, c);
     await expect.poll(() => text(page, '.sj-bounty')).toBe('BOUNTY ×1.1');
     await expect.poll(() => text(page, '.sj-xp')).toMatch(/^\+\d+ XP$/);
+    await page.waitForTimeout(250); // both mid-animation (their peak frames)
+    expect(await onChoices(page)).toEqual([]);
     c = await nextCard(page, c);
     // the last capture's tag and XP are gone by the time the next card is live (they never sit on its text)
     await page.waitForTimeout(150);
@@ -46,16 +59,17 @@ for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }, { w
     expect(await op(page, '.sj-xp')).toBe(0);
     await capture(page, c);
     await expect.poll(() => text(page, '.sj-bounty')).toBe('BOUNTY ×1.2');
-    // a miss (the spam rule): the bounty tears off…
-    c = await nextCard(page, c);
-    await page.keyboard.type('qqqqqqqqq', { delay: 30 });
-    await expect(page.locator('.sr-stamp.escape')).toBeAttached({ timeout: 10000 });
-    await expect.poll(() => text(page, '.sj-bounty')).toBe('BOUNTY ×1.2 LOST');
-    // …and the combo really reset: the next capture pays ×1.1 again
-    await page.keyboard.press('Enter'); // leave the miss card
-    c = await nextCard(page, c);
-    await capture(page, c);
-    await expect.poll(() => text(page, '.sj-bounty')).toBe('BOUNTY ×1.1');
+    await page.waitForTimeout(250);
+    expect(await onChoices(page)).toEqual([]);
+    // up to the ×1.5 TIER slam (red, bigger) — the widest tag — still off the choices
+    for (let i = 3; i <= 5; i++) {
+      c = await nextCard(page, c);
+      await capture(page, c);
+    }
+    await expect.poll(() => text(page, '.sj-bounty')).toBe('BOUNTY ×1.5!');
+    await expect(page.locator('.sj-bounty')).toHaveAttribute('data-tier', '1');
+    await page.waitForTimeout(300);
+    expect(await onChoices(page)).toEqual([]);
   });
 }
 

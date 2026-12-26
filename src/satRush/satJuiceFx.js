@@ -77,6 +77,7 @@ export function prime() {
     score: rectOf('.sr-hud .sr-hcell:first-child .sr-hval'),
     streak: rectOf('.sr-hud .sr-hcell-streak'),
     hud: rectOf('.sr-hud'), // a phone's HUD wraps to two rows: the LOST tag goes under all of it
+    sentence: rectOf('.sr-sentence'), // the BOUNTY tag sits on the solved sentence: above the stamp, never on a choice
     ante: rectOf('.sr-mult'), // the REWARD footer's multiplier: the +N XP rises beside it (open space at every size)
     // where the CAPTURED!! stamp lands down the poster (SatRushPlay.css: top 30% on a short / phone page, 15% else)
     stampAt: window.innerHeight <= 820 || window.innerWidth <= 560 ? 0.37 : 0.24,
@@ -174,8 +175,9 @@ export function bounty({ mult = 1, xp: gain = 0 } = {}) {
     tag.textContent = `BOUNTY ×${mult.toFixed(1)}${tier ? '!' : ''}`;
     tag.dataset.tier = tier ? '1' : '';
     tag.dataset.torn = '';
-    const x = body.x;
-    const y = body.top + body.h * box.stampAt + (tier ? 78 : 70);
+    const sn = box.sentence || body;
+    const x = sn.x;
+    const y = sn.top + Math.min(sn.h * 0.5, tier ? 34 : 30);
     const at = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     play(tag, tier ? [
       { transform: `${at} rotate(-12deg) scale(3)`, opacity: 0 },
@@ -196,12 +198,13 @@ export function bounty({ mult = 1, xp: gain = 0 } = {}) {
   if (gain > 0 && box.ante) {
     xp.textContent = `+${formatNum(Math.round(gain))} XP`;
     const s = box.ante;
-    const at = `translate(${s.left + s.w + 16}px, ${s.top}px)`;
+    // level with the multiplier and barely rising: the footer's own row, never up into the choices above it
+    const at = `translate(${s.left + s.w + 16}px, ${s.y}px) translate(0, -50%)`;
     play(xp, [
-      { transform: `${at} translateY(8px) scale(0.5) rotate(6deg)`, opacity: 0 },
-      { transform: `${at} translateY(-14px) scale(1.12) rotate(-3deg)`, opacity: 1, offset: 0.22 },
-      { transform: `${at} translateY(-20px) scale(1) rotate(0deg)`, opacity: 1, offset: 0.7 },
-      { transform: `${at} translateY(-34px) scale(0.94) rotate(0deg)`, opacity: 0 },
+      { transform: `${at} translateY(6px) scale(0.5) rotate(6deg)`, opacity: 0 },
+      { transform: `${at} translateY(-2px) scale(1.12) rotate(-3deg)`, opacity: 1, offset: 0.22 },
+      { transform: `${at} translateY(-4px) scale(1) rotate(0deg)`, opacity: 1, offset: 0.7 },
+      { transform: `${at} translateY(-8px) scale(0.94) rotate(0deg)`, opacity: 0 },
     ], { duration: 640, delay: 240, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
   }
 }
