@@ -2017,6 +2017,50 @@ html[data-beat='true'] .solo-strip-big span.is-lit {
   .solo-hud-wins { order: 2; }
 }
 
+/* ===== END SLAM (?endslam=1, CHAIN — SoloShell.jsx; dec25 audit #3): ONE headline (NEW BEST / SCORE) slams in, the figure
+   rolls up, WINS EARNED rolls into the wallet chip; the arithmetic (the links list, the WORDS line, SCORE / BEST / STREAK)
+   waits behind SEE BREAKDOWN. Finite one-shots, transform / opacity only; reduced motion lands it still. ===== */
+.solo-deathcard[data-endslam='closed'] :is(.solo-death-links, .wins-earned-line, .solo-scoreline) { display: none; }
+.solo-deathcard[data-endslam] .solo-pbline { display: none; } /* the headline says it */
+.solo-slam { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.solo-slam-k {
+  display: inline-block; padding: 4px 18px 2px; background: #2EFFE0; border: 4px solid #17a593; box-shadow: 5px 5px 0 #000;
+  font-family: 'Bungee', cursive; text-transform: uppercase; font-size: var(--fs-panel); line-height: 0.98; color: #0d0618;
+  transform: rotate(-3deg); animation: solo-slam-in 420ms cubic-bezier(.2, 1.3, .4, 1) backwards;
+}
+.solo-slam.is-pb .solo-slam-k { background: #FF4FA3; border-color: #b8306f; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+.solo-slam-n {
+  font-family: 'Bungee', cursive; text-transform: uppercase; font-size: var(--fs-hero); line-height: 0.98; letter-spacing: -0.02em; color: #FFE94A;
+  -webkit-text-stroke: 6px #000; paint-order: stroke fill; text-shadow: 5px 5px 0 #000;
+  animation: solo-slam-in 460ms cubic-bezier(.2, 1.3, .4, 1) 90ms backwards;
+}
+.solo-slam-sub { font-family: 'Space Mono', monospace; font-weight: 700; letter-spacing: 0.08em; font-size: var(--fs-body); color: #f4eaff; }
+.solo-slam.is-pb .solo-slam-sub { color: #FF4FA3; }
+@keyframes solo-slam-in {
+  0% { transform: scale(2.2) rotate(-8deg); opacity: 0; }
+  55% { transform: scale(.9) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+}
+.solo-slam-n { transform: rotate(-3deg); }
+.solo-slam-wallet {
+  align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 8px; background: #1a0b2e;
+  border: 4px solid #c9a400; box-shadow: 4px 4px 0 #000; font-family: 'Space Mono', monospace; font-weight: 700;
+  font-size: var(--fs-body); color: #FFE94A; animation: solo-wallet-bump 300ms cubic-bezier(.2, 1.4, .4, 1) 1500ms;
+}
+@keyframes solo-wallet-bump { 40% { transform: scale(1.12); } }
+.solo-receipt-btn {
+  align-self: center; min-height: 44px; padding: 6px 22px; background: #1a0b2e; color: #2EFFE0; border: 4px solid #17a593;
+  border-radius: 8px; box-shadow: 5px 5px 0 #000; font-family: 'Space Mono', monospace; font-weight: 700; letter-spacing: 0.08em;
+  font-size: var(--fs-body); cursor: pointer; transition: transform .08s;
+}
+.solo-receipt-btn:hover { transform: translate(-2px, -2px); }
+.solo-receipt-btn:active { transform: translate(3px, 3px); }
+.solo-deathcard[data-endslam='open'] :is(.solo-death-links, .wins-earned-line, .solo-scoreline) { animation: solo-receipt-in 300ms cubic-bezier(.2, 1.2, .4, 1) backwards; }
+@keyframes solo-receipt-in { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .solo-slam-k, .solo-slam-n, .solo-slam-wallet, .solo-deathcard[data-endslam='open'] * { animation: none !important; }
+}
+
 /* the "+N XP" pop on every accepted word (XpPop.jsx — one pooled node, a finite WAAPI one-shot; still at rest). It sits
    on the field's top edge, centred: the slot word (HOT / RARE) holds its top-left, the gem drop pop its top-right. */
 .solo-xp-pop {
