@@ -6,7 +6,7 @@
 // BUDGET: the canvas is tiny (screen / S, about 340x190) and scaled by CSS. Nothing is measured per frame: resize() is
 // handed the box by a ResizeObserver. The loop stops on a hidden tab and when the picture is still (aiming, camera
 // settled), so an idle prompt costs nothing. Reduce motion: no trail, no shake, no title hop or drift.
-import { flightHeight, flightMs, gainFor, travelAt } from './flight.js';
+import { flightHeight, flightMs, gainFor, heightAt, travelAt } from './flight.js';
 import { heroSprite, loadImg } from './sprites.js';
 import { tierFor } from './engine.js';
 
@@ -242,7 +242,7 @@ export function createWorld(canvas, { calm = false, onLand = null, onDistance = 
       const u = Math.min(1, f.t);
       p.m = f.from + f.gain * travelAt(u);
       const cap = Math.max(6, GY - (actors.length > 1 ? 46 : 36) - roof); // a hero, plus a name tag in a room, under the word
-      p.y = Math.sin(Math.PI * u) * Math.min(cap, f.h) + (f.n ? 0 : (1 - u) * 30);
+      p.y = heightAt(u, f.h, cap, !f.n);
       p.a = f.points ? u * Math.PI * 2 * (1 + round(f.points / 25)) : 0;
       if (f.bonk && u > 0.45 && !f.hit) {
         f.hit = true;
