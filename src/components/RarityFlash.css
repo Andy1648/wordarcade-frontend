@@ -44,6 +44,9 @@
 }
 
 /* CHAIN + FUSE: low on the card, under the typing box. At 30% the word landed straight across the field on a short laptop.
-   NOT scoped under .solo-root (dec26): the flash renders as the card's SIBLING (ChainGame / FuseGame), so that rule never
-   matched and the word kept landing at 30% — over SCORE · BEST on a phone. Only CHAIN and FUSE mount it. */
-.rarity-flash { top: 80%; font-size: var(--fs-h1); }
+   It used to be scoped under .solo-root while the flash rendered as the card's SIBLING, so the rule never matched and the
+   word landed at 30% (over SCORE · BEST on a phone). It now plays in the card's feel layer (SoloShell rarityFlash); a phone
+   puts it on the hero ring (FeelLadder.css). Only CHAIN and FUSE mount it. */
+.solo-feel .rarity-flash { position: absolute; top: -4px; left: 0; font-size: var(--fs-h2); }
+/* a phone's ring can be 96px: one step down keeps OBSCURE on the ring, off the ✦ streak chip beside it */
+@media (max-width: 600px) { .solo-feel .rarity-flash { font-size: var(--fs-panel); } }

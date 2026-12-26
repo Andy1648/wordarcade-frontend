@@ -125,6 +125,7 @@ export default function SoloShell({
   armHint, // per-mode "how to play" line, shown until the clock arms
   teachMode, // gameData id ('chain' | 'fuse') — keys the PER-MODE first-run teach strip
   teachRule, // this mode's rule, in its own words, for the teach strip
+  rarityFlash = null, // this word's RARE / OBSCURE flash (RarityFlash) — plays in the feel layer, so a phone can put it on the ring
   teachExample, // a VALID answer to the prompt on screen right now (see progress/teachExample.js)
   rootRef, // optional ref to .solo-root (CHAIN uses it to measure centres for FX)
   fx, // optional absolutely-positioned FX layer (CHAIN input→hero travel), overlaid on root
@@ -366,6 +367,28 @@ export default function SoloShell({
               {secs >= 10 ? Math.ceil(secs) : secs.toFixed(1)}
             </div>
             {outCap ? <div className="solo-hero-cap">{outCap}</div> : null}
+            {/* THE FEEL LAYER (escalation ladder): the tier slam (one pooled node), this word's RARE / OBSCURE flash,
+                its outranked effects as a small tag line, a broken T2+ streak's shatter. It lives IN the hero (dec26):
+                the ring is the one place on every layout with no text to cover but the prompt letter (the prompt box
+                repeats it) — anchored on the card it printed over SCORE · BEST on phones, the word tiles / letter
+                tracker and the typing box. pointer-events:none, finite. */}
+            <div className="solo-feel" aria-hidden="true">
+              <TierSlam count={comboStreak} outranked={slotMain === 'clutch' || slotMain === 'lucky' || slotMain === 'rare'} />
+              {rarityFlash}
+              {slotTags && slotTags.length > 0 && <SlotTags key={`tags-${slotKey}`} labels={slotTags} />}
+              {shatter && (
+                <div className="solo-shatter">
+                  <ComboShatter key={shatter.key} count={shatter.count} />
+                </div>
+              )}
+            </div>
+            {/* LUCKY is the word's light slot unless a CLUTCH outranks it (then it is a tag above). On the ring too. */}
+            {luckyKey > 0 && slotMain === 'lucky' && (
+              <div className="solo-lucky" key={luckyKey} aria-hidden="true">
+                <span className="solo-lucky-ring" />
+                <span className="solo-lucky-label">LUCKY!</span>
+              </div>
+            )}
           </div>
         ) : null}
         {phase === 'playing' && supply ? <div className="solo-supply">{supply}</div> : null}
@@ -568,20 +591,6 @@ export default function SoloShell({
       {/* LUCKY WORD (Job 4): a finite 400ms gold burst + "LUCKY!" stamp (no ×N: lucky pays no multiplier), re-keyed per lucky
           hit so it replays. Absolutely positioned, pointer-events:none, transform/opacity only —
           no idle/infinite animation. */}
-      {/* THE FEEL LAYER (escalation ladder): the tier slam (one pooled node), this word's
-          outranked effects as a small tag line, a broken T2+ streak's shatter, and the mid-game
-          LV chip. pointer-events:none, finite, over the hero — never over the input. */}
-      {phase === 'playing' && (
-        <div className="solo-feel" aria-hidden="true">
-          <TierSlam count={comboStreak} outranked={slotMain === 'clutch' || slotMain === 'lucky' || slotMain === 'rare'} />
-          {slotTags && slotTags.length > 0 && <SlotTags key={`tags-${slotKey}`} labels={slotTags} />}
-          {shatter && (
-            <div className="solo-shatter">
-              <ComboShatter key={shatter.key} count={shatter.count} />
-            </div>
-          )}
-        </div>
-      )}
 
       {/* BEST CHASE: the run just passed your PB — the painted trophy drops in the corner, once per run */}
       {phase === 'playing' && bestPassKey > 0 && (
@@ -590,13 +599,6 @@ export default function SoloShell({
         </div>
       )}
 
-      {/* LUCKY is the word's light slot unless a CLUTCH outranks it (then it is a tag above). */}
-      {phase === 'playing' && luckyKey > 0 && slotMain === 'lucky' && (
-        <div className="solo-lucky" key={luckyKey} aria-hidden="true">
-          <span className="solo-lucky-ring" />
-          <span className="solo-lucky-label">LUCKY!</span>
-        </div>
-      )}
 
       {/* FX overlay (CHAIN OUT→IN travel). Absolutely positioned, pointer-events:none,
           on top of the already-correct screen; it is a SIBLING of the input's chain,
