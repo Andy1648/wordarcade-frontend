@@ -1585,3 +1585,6 @@ html[data-lb-cover] .cursor-trail { content-visibility: hidden; }
 .lb2-signin .gsi-blocked { flex-wrap: nowrap; }
 .lb2-signin .gsi-blocked-t { flex: 1 1 auto; min-width: 0; }
 .lb2-signin .gsi-blocked .gsi-out { flex: none; }
+
+/* dec26: the FOLDED slim row on a short phone keeps its own padding (the ✕ sits flush right) */
+.lb2-signin.is-narrow.sip--slim { padding: 0 0 0 10px; }

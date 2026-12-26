@@ -1132,3 +1132,18 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
 @media (min-width: 700px) {
   .sp2-pills { margin-right: 30px; }
 }
+
+/* dec26 nightly (production flags: PAID GEMS on) - RESTOCK OFF THE TAB ROW. The PACKS tab widens the shelf tabs, so RESTOCK
+   (beside them since dec12) reached back under the gems pill and every buy's "−45" (the pop stays on the pill: that is where
+   gems live) landed on the 30:00. With PACKS present the clock takes its own small line under the tabs, right-aligned - the
+   BOOSTS shelf's clock, just above the shelf it restocks, clear of the pill's drop. */
+@media (min-width: 1000px) {
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) { flex-wrap: wrap; row-gap: 6px; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) .sp2-tabs { flex: 1 0 100%; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) .sp2-timer { margin-right: auto; }
+}
+/* the clock's line costs the shelf its height: a short laptop (1093x614) gives it back from the gaps around it */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .sp2-stock:has(.sp2-tab[data-shelf="packs"]) { gap: 2px; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) { row-gap: 2px; }
+}
