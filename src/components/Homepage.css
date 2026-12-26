@@ -648,7 +648,16 @@ body:has(.claim-pop:not(.claim-pop--inline)) .homepage-cards-region { margin-bot
   align-content: start;
 }
 /* pills: WINS | GEMS side by side on the first row; the spacer row under them */
-.homepage-stage[data-paged] .hp-rail .kp { min-width: 0; }
+/* dec25 THE PILLS SHARE THEIR ROW BY WHAT THEY PRINT: even halves while both figures fit; a figure that needs more than
+   its half (a long gem balance beside the buy "+": "18.4K" ran under the gem) takes it from the other pill's spare room;
+   two that cannot share one row wrap, each pill on its own row (both 1.84M). --pw / --pn = the wins / gems figure's width
+   in ems at fit()'s 0.7 (MenuNav pillEms); a pill's need = that + max(41px, 42u + 8px) (the coin's inset part, the figure's
+   right inset, the box border and fit()'s 4px, summed) + the "+" tab (--pp). e2e/menu-pill-fit.spec.js measures the print. */
+.hp-rail-pills { display: contents; }
+.homepage-stage[data-paged] .hp-rail-pills { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--hp-tile-gap); min-width: 0; }
+.homepage-stage[data-paged] .hp-rail-pills > .kp { flex: 1 1 0; width: auto; min-width: min(calc(var(--pn) * var(--fs-hp24) + max(41px, 42 * var(--u) + 8px) + var(--pp, 0px)), 100%); }
+.hp-rail-pills > .menu-wins-chip { --pn: var(--pw); }
+.hp-rail .has-plus { --pp: max(12px, 12 * var(--u)); }
 .homepage-stage[data-paged] .hp-rail .kp-numwrap { right: calc(10 * var(--u)); }
 .homepage-stage[data-paged] .hp-rail-gap { grid-column: 1 / -1; height: 0; }
 /* NIGHT oct8 #2: UPGRADES | GEARS on row one, REBIRTH | STATS on row two (DOM order shop, gears, rebirth, stats) */
@@ -774,8 +783,6 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .homepage-stage[data-paged] .homepage-cards-region { justify-content: center; } /* slack splits above/below the cards, never a band under the pager */
 
 /* ---- YOUR GEAR (feat/menu-perrow; the rate line was removed — Andy oct9) ---- */
-/* the rank chip, LABELLED: a small RANK caption before the name */
-.hp-rank-k { font-family: 'Space Mono', monospace; font-weight: 700; font-size: var(--fs-hp13); color: #c9b8e8; margin-right: calc(8 * var(--u)); }
 /* YOUR GEAR — the slot at the foot of the rail (desktop/paged only; the phone keeps its chip) */
 .hp-gear {
   grid-column: 1 / -1;
@@ -836,8 +843,6 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .hp-gear-big { transform-origin: 0 60%; font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp30); line-height: 1; color: #FFE94A; -webkit-text-stroke: var(--b4) #000; paint-order: stroke fill; text-shadow: var(--b4) var(--b4) 0 #000; white-space: nowrap; }
 .hp-gear.is-empty .hp-gear-big { font-size: var(--fs-hp24); color: #fff; }
 .hp-gear-unit { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); letter-spacing: 0.03em; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; line-height: 1.15; white-space: normal; overflow-wrap: break-word; } /* GEAR POOL v2: a one-mode stat ("WINS IN WORD BOMB") wraps inside the slot, never past it */
-.hp-gear-crit { display: block; gap: calc(6 * var(--u)); font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); line-height: 1.2; color: #FF4FA3; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
-.hp-gear-crit-num { font-size: var(--fs-hpgearn); color: #fff; margin-right: calc(4 * var(--u)); }
 .hp-gear-sub { font-family: 'Bungee', sans-serif; text-transform: uppercase; font-size: var(--fs-hp13); letter-spacing: 0.04em; color: #c9b8e8; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
 .hp-gear.is-worn .hp-gear-sub { color: var(--gear-line); }
 /* GEAR CARD v4 (Andy oct11 "no need to have 'your gear' … include stat and substats … like the cards but horizontal"):
@@ -1103,15 +1108,7 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
 .hp-daily-track[data-kit] i.is-done { background: var(--dt-fill) 0 50% / 300% 100% no-repeat #FF6B3D; }
 .hp-daily-track[data-kit] i.is-done:nth-child(2) { background-position: 50% 50%; }
 .hp-daily-track[data-kit] i.is-done:nth-child(3) { background-position: 100% 50%; }
-.hp-daily-count {
-  flex: 0 0 auto;
-  font: 400 var(--fs-hpval)/1 'Bungee', cursive;
-  color: #FFE94A;
-  -webkit-text-stroke: 4px #000;
-  paint-order: stroke fill;
-}
 .hp-daily.is-swept { border-color: #1d6b2f; background: #0f1d14; }
-.hp-daily.is-swept .hp-daily-count { color: #3ddc6b; }
 @media (prefers-reduced-motion: reduce) { .hp-daily, .hp-daily:hover { transition: none; transform: none; } }
 /* PROFILE PLATE (oct21): the XP bar's lead plate — your hero's face + PROFILE + the title you wear */
 .hp-profplate { flex-direction: row; align-items: center; gap: calc(10 * var(--u)); padding-left: calc(6 * var(--u)); }
