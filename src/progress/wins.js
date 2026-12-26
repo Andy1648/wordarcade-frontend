@@ -666,13 +666,13 @@ export function awardWordXp(opts = {}) {
   if (mode !== 'menu' && Number.isFinite(opts.wordLength) && opts.wordLength > 0) addLetters(opts.wordLength);
   // The accepted word's letters top up from the typed ×0.2 to the full rate (the anti-gibberish rule). The
   // MID-GAME LEVEL-UP chip fires from letterXp.js when this (or typed letters) crosses a level.
-  creditAcceptedWordLetters(opts.wordLength, mode);
+  const credited = creditAcceptedWordLetters(opts.wordLength, mode); // { xp } — the +N XP pop on a solo word (dec25)
   // GEMS: this is the one door every mode's accepted word passes, so the word DROP rolls here (game words only —
   // menu typing never drops). `gems` is what dropped (0 most words); the GemPop on the word hears the grant.
   const gems = dropGemsForWord({ mode });
   // DAILY CONTRACTS: every mode's accepted word (contracts/pool.js 'word'); a no-op in node
   if (mode !== 'menu') contractEvent('word', { mode, word: opts.word, len: opts.wordLength, gems });
-  return { state, level: state.level, leveledUp: false, gain, mastery, mark, gems };
+  return { state, level: state.level, leveledUp: false, gain, mastery, mark, gems, xp: (credited && credited.xp) || 0 };
 }
 
 // Apply a completed round: grant wins (balance + lifetime) and bump the mode's round
