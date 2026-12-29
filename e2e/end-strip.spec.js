@@ -20,6 +20,7 @@ import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { menuReady } from './support/menu.js';
 import { readFileSync, readdirSync } from 'node:fs';
+import { rareAnswer } from './support/oddballRare.js';
 
 const ME = 'e2e-player';
 const SIZES = [{ width: 1920, height: 743 }, { width: 1366, height: 625 }, { width: 390, height: 844 }];
@@ -285,7 +286,7 @@ for (const vp of SIZES) {
     const asked = (await ask.textContent()).trim().toLowerCase();
     const dir = new URL('../src/oddball/lists/', import.meta.url);
     const L = readdirSync(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).find((l) => l.ask.toLowerCase() === asked);
-    await page.getByTestId('oddball-input').fill(L.d[L.n - 1]);
+    await page.getByTestId('oddball-input').fill(rareAnswer(L));
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
     const go = page.getByTestId('oddball-go');

@@ -176,14 +176,20 @@ for (const vp of SIZES) {
         return { prev: prev ? prev.className : '', row: row ? row.className : '', wins: !!document.querySelector('.solo-deathcard .wins-earned') };
       });
       expect(order.row, 'XP shares the earned row with GEMS').toContain('solo-earned-row');
-      const fit = await page.evaluate(() => { const r = document.querySelector('.solo-deathcard').getBoundingClientRect(); return { bottom: r.bottom, right: r.right, h: innerHeight, w: innerWidth }; });
-      const without = await page.evaluate(() => {
-        const x = document.querySelector('.solo-deathcard [data-testid="xp-earned"]');
+      // the card's LAYOUT height with and without the pill, read in ONE synchronous pass: two separate reads of the
+      // bounding rect straddled the card's entrance transform on a slow runner (CI: "621 vs 572", a fractional 48.5px
+      // that no layout produces) — offsetHeight ignores transforms, and one pass is one frame
+      const fit = await page.evaluate(() => {
+        const card = document.querySelector('.solo-deathcard');
+        const x = card.querySelector('[data-testid="xp-earned"]');
+        const r = card.getBoundingClientRect();
+        const withH = card.offsetHeight;
         x.style.display = 'none';
-        const r = document.querySelector('.solo-deathcard').getBoundingClientRect();
+        const withoutH = card.offsetHeight;
         x.style.display = '';
-        return r.bottom;
+        return { bottom: r.top + withH, added: withH - withoutH, right: r.right, h: innerHeight, w: innerWidth };
       });
+      const without = fit.bottom - fit.added;
       // the XP pill shares the GEMS row: on a desktop it adds NO height; on a phone, when GEMS carries its source chips,
       // the pair wraps and XP takes at most ONE compact row. (The season-2 REBIRTH READY run-over card was already taller
       // than the screen at these sizes before game XP — measured, a separate fit issue — so the gate is the added height.)

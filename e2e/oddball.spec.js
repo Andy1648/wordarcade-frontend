@@ -6,6 +6,7 @@
 // results card with a spoiler-free SHARE, and the retired /miner + /daily links land here.
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { rareAnswer } from './support/oddballRare.js';
 import { installBackendMock } from './support/backendMock.js';
 import { dailyLists, dayNumberFor } from '../src/oddball/engine.js';
 import { listSlug } from '../src/oddball/slug.js';
@@ -182,7 +183,7 @@ test('ODDBALL ENDLESS: a rare answer keeps your lives, SKIP costs one, three end
   const asked = (await ask.textContent()).trim().toLowerCase();
   const dir = new URL('../src/oddball/lists/', import.meta.url);
   const L = readdirSync(dir).map((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).find((l) => l.ask.toLowerCase() === asked);
-  await page.getByTestId('oddball-input').fill(L.d[L.n - 1]);
+  await page.getByTestId('oddball-input').fill(rareAnswer(L));
   await page.keyboard.press('Enter');
   await expect(root).toHaveAttribute('data-phase', 'fly');
   await expect(page.getByTestId('oddball-reveal')).toBeVisible({ timeout: 15000 });
