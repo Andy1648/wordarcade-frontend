@@ -1969,8 +1969,10 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         </ScreenBoundary>
       )}
       {patchDue && reveal.gears && !showPatch && <Suspense fallback={null}><PatchNotesHost blocked={!!(dialog || showMarks || showClaims || claimReveal || lockedPreview || showProfile || showMenuSpot)} /></Suspense>}
-      {showPatch && <Suspense fallback={null}><PatchNotesReplay onClose={() => setShowPatch(false)} /></Suspense>}
-      {showProfile && <Suspense fallback={<OverlaySkeleton title="PROFILE" />}><ProfilePopup onClose={() => setShowProfile(false)} onMainChange={setMainId} /></Suspense>}
+      {/* dec12 (PR 899): PROFILE + NEWS get their OWN boundary like every other overlay — offline, a chunk that can't download
+          tripped the MENU's boundary, whose GO BACK reloads the page (offline: the browser's own error page). */}
+      {showPatch && <ScreenBoundary name="news" onBack={() => setShowPatch(false)}><Suspense fallback={null}><PatchNotesReplay onClose={() => setShowPatch(false)} /></Suspense></ScreenBoundary>}
+      {showProfile && <ScreenBoundary name="profile" onBack={() => setShowProfile(false)}><Suspense fallback={<OverlaySkeleton title="PROFILE" />}><ProfilePopup onClose={() => setShowProfile(false)} onMainChange={setMainId} /></Suspense></ScreenBoundary>}
       {tutReady && !dialog && !showMarks && !showClaims && !claimReveal && !showMenuSpot && (xpProgress.level > 1 || rebirths > 0) && (
         <Suspense fallback={null}>
           <TutorialHost
