@@ -20,6 +20,14 @@ const probe = () => {
 };
 const startsSince = (page, t0) => page.evaluate((t) => window.__starts.filter((x) => x >= t).length, t0);
 const COMMON = readFileSync(new URL('../src/solo/words.common.txt', import.meta.url), 'utf8').split(/\s+/).filter((w) => /^[a-z]+$/.test(w));
+// FUSE deals fragments the 627-word COMMON list can't fill (22 easy-tier ones have < 3, e.g. "act", "eve"; the harder
+// tiers hundreds): fall back to the game's own accept list (words.accept.txt is part of the shipped accept set), which
+// holds >= 5 words for every pool fragment.
+const ACCEPT = readFileSync(new URL('../src/solo/words.accept.txt', import.meta.url), 'utf8').split(/\s+/).filter((w) => /^[a-z]+$/.test(w));
+const fuseWord = (frag, used) => {
+  const ok = (w) => w.length >= 4 && w.includes(frag) && !used.has(w);
+  return COMMON.find(ok) || ACCEPT.filter(ok).sort((a, b) => a.length - b.length)[0];
+};
 const now = (page) => page.evaluate(() => performance.now());
 
 const WORDS = {
@@ -83,7 +91,8 @@ test('FUSE: every accepted word sounds and pops +N XP', async ({ page }) => {
   const used = new Set();
   for (let i = 0; i < 3; i++) {
     const frag = (await input.getAttribute('placeholder')).match(/"([^"]+)"/)[1].toLowerCase();
-    const word = COMMON.find((w) => w.length >= 4 && w.includes(frag) && !used.has(w));
+    const word = fuseWord(frag, used);
+    expect(word, `a word for "${frag}"`).toBeTruthy();
     used.add(word);
     await input.click();
     await page.keyboard.type(word);

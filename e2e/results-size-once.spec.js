@@ -49,8 +49,11 @@ async function blitzEnd(page, quests) {
       if (card) {
         if (!t0.at) t0.at = now;
         // layout sizes (offsetWidth / offsetHeight), not the box on screen: the card's entrance is a transform
-        window.__sizes.push({ t: Math.round(now - t0.at), zoom: getComputedStyle(card).zoom, w: card.offsetWidth, h: card.offsetHeight, rows: card.querySelectorAll('.rp-row').length });
-        if (now - t0.at > 2500) return;
+        // stop on the SAME rounded t it records: stopping on the raw time left a frame at 2500.0-2500.5 ms as the last
+        // sample, t = 2500, and the wait below for t > 2500 could never pass (CI: "Received: 2500")
+        const t = Math.round(now - t0.at);
+        window.__sizes.push({ t, zoom: getComputedStyle(card).zoom, w: card.offsetWidth, h: card.offsetHeight, rows: card.querySelectorAll('.rp-row').length });
+        if (t > 2500) return;
       }
       requestAnimationFrame(tick);
     };
