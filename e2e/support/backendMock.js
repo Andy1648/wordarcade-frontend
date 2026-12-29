@@ -123,7 +123,7 @@ export async function mirrorReduceMotion(page) {
  * }>}
  */
 export async function installBackendMock(page, opts = {}) {
-  const { autoConnect = true, openDelayMs = 0, newTutorials = false, seedReduceMotion = true, patchNotes = false, autoName = false, freshReveal = false, quests = false } = opts;
+  const { autoConnect = true, openDelayMs = 0, newTutorials = false, seedReduceMotion = true, patchNotes = false, autoName = false, freshReveal = false, quests = false, realFonts = false } = opts;
 
   // QUESTS (nov13): off in the suite (playwright.config storageState 'taw.e2e.noQuests') — a date-seeded quest finishing
   // mid-spec would add a QUEST DONE credit to a card being measured. A spec about quests opts in ({ quests: true }).
@@ -231,7 +231,9 @@ export async function installBackendMock(page, opts = {}) {
     // The screenshot CAMERA (e2e-shots/, SHOT_FONTS=1) lets Google Fonts through: Bungee and
     // Space Mono load from there, and a frame without them is every heading in the cursive
     // fallback — a picture of a font failure, not of the app. Gates never set it.
-    if (process.env.SHOT_FONTS && (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com')) {
+    // A FIT spec that must measure the REAL glyphs opts in per page ({ realFonts: true }, dec26: the fallback
+    // font hid a Blitz card clip and an 8-racer RACE overflow that only the real Bungee / Space Mono showed).
+    if ((process.env.SHOT_FONTS || realFonts) && (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com')) {
       return route.continue();
     }
     return route.abort();

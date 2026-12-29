@@ -822,3 +822,9 @@
   .lb-overlay .lb-num.lb-level.has-rb { display: block; white-space: nowrap; }
   .lb-overlay .lb-level.has-rb .lb-sep { display: inline; }
 }
+
+/* dec26 live sweep: with the real Bungee (CI draws a fallback font), LEADERBOARD ran 16px under the close button at 360px.
+   Narrow phones print the title a step down (still Bungee at the panel size) with tighter tracking. */
+@media (max-width: 400px) {
+  .lb-overlay .lb-title { font-size: var(--fs-panel); letter-spacing: 0.01em; }
+}

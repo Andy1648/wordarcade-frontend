@@ -64,7 +64,10 @@ for (const [w, h] of [[1366, 768], [1920, 1080], [390, 844]]) {
     expect(m.overlaps, 'profile overlaps').toEqual([]);
     expect(m.outside, 'profile: nothing past the panel').toEqual([]);
     const hero = await sizeOf(pf.locator('.pf-left .hs'));
-    expect(hero.w / m.panel.w, 'the hero dominates the profile').toBeGreaterThan(w < 760 ? 0.55 : 0.3);
+    // a phone with the SAVE YOUR PROFILE card up (sign-in on, production) puts the hero BESIDE the name + CUSTOMIZE (ProfilePopup.css
+    // .pf:has(.pf-signin), 4fr:5fr) so the card fits: there it is the left column, not the full width
+    const side = w < 760 && (await pf.locator('.pf-signin').count()) > 0;
+    expect(hero.w / m.panel.w, 'the hero dominates the profile').toBeGreaterThan(side ? 0.35 : w < 760 ? 0.55 : 0.3);
     // CUSTOMIZE: five tabs in one strip, each view's controls apart
     await pf.getByTestId('profile-kit').click();
     await expect(pf.getByTestId('customize').getByRole('tab')).toHaveCount(3);
@@ -95,13 +98,15 @@ for (const [w, h] of [[1366, 768], [1920, 1080], [390, 844]]) {
     await boot(page, w, h);
     await navControl(page, 'shop').click();
     await page.locator('.sp2').waitFor({ state: 'visible' });
-    await expect(page.locator('.sp2-tab')).toHaveCount(2);
+    // BOOSTS + COSMETICS, and PACKS where paid gems are on (production; the nightly real-font job builds with them)
+    const tabs = 2 + (await page.locator('.sp2-tab[data-shelf="packs"]').count());
+    await expect(page.locator('.sp2-tab')).toHaveCount(tabs);
     await expect(page.locator('.sp2-tab[data-shelf="looks"]')).toHaveCount(0); // no cosmetics screen in the shop
     const m = await layout(page, '.sp2-stock', '.sp2-tab, .sp2-timer');
     expect(m.overlaps, 'shop tab overlaps').toEqual([]);
     expect(m.outside, 'shop tabs inside the shelf').toEqual([]);
     expect(m.small, 'shop tabs ≥ 44px').toEqual([]);
-    await expect(page.locator('.sp2-tab .sp2-tab-ico')).toHaveCount(2);
+    await expect(page.locator('.sp2-tab .sp2-tab-ico')).toHaveCount(tabs);
     // nov2 (Andy "idk why cosmetics screen on upgrades gives popup"): COSMETICS is a shelf — the CUSTOMIZE menu inline in
     // the shop, no popup over it; every tab's controls apart, inside the shelf, and the try-on never needs a scroll
     await page.locator('.sp2-tab[data-shelf="cosmetics"]').click();

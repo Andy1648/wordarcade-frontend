@@ -24,12 +24,42 @@ export function guestAsk(place, session) {
   return !!me && mayAsk(place);
 }
 
-/** The inline row. `title` = the headline (SAVE YOUR RANK …), `why` = one line under it. */
-export default function SignInPrompt({ place, title = 'SAVE YOUR PROGRESS', why = 'SIGN IN ONCE · PLAY AS YOU ON ANY DEVICE', className = '' }) {
+/** True while the media query `q` matches (empty = never). Render-only: a resize / rotate flips it. */
+function useMedia(q) {
+  const [on, setOn] = useState(() => !!q && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(q).matches);
+  useEffect(() => {
+    if (!q || typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const m = window.matchMedia(q);
+    const sync = () => setOn(m.matches);
+    sync();
+    m.addEventListener('change', sync);
+    return () => m.removeEventListener('change', sync);
+  }, [q]);
+  return on;
+}
+
+/** The inline row. `title` = the headline (SAVE YOUR RANK …), `why` = one line under it. `fold` = a media query under which
+ *  the card starts FOLDED to one slim row (G · title · ›, ✕ = NOT NOW); a tap unfolds today's card (dec26: on a short phone
+ *  the full card squeezed the leaderboard to one row). Google's button mounts only unfolded, never into a hidden box. */
+export default function SignInPrompt({ place, title = 'SAVE YOUR PROGRESS', why = 'SIGN IN ONCE · PLAY AS YOU ON ANY DEVICE', className = '', fold = '' }) {
   const s = useAuthSession();
   const [open, setOpen] = useState(() => guestAsk(place, s));
+  const [unfolded, setUnfolded] = useState(false);
+  const folded = useMedia(fold) && !unfolded;
   if (!open || s) return null;
   const no = () => { sayNo(place); setOpen(false); };
+  if (folded) {
+    return (
+      <div className={`sip sip--slim ${className}`.trim()} data-testid={`signin-${place}`} role="region" aria-label={title}>
+        <button type="button" className="sip-slim-open" onClick={() => setUnfolded(true)} aria-expanded="false" data-testid={`signin-${place}-open`}>
+          <img className="sip-g" src="/brand/google-g.svg" width="18" height="18" alt="" aria-hidden="true" draggable="false" />
+          <span className="sip-slim-t">{title}</span>
+          <span className="sip-slim-go" aria-hidden="true">›</span>
+        </button>
+        <button type="button" className="sip-slim-x" onClick={no} aria-label="Not now" data-testid={`signin-${place}-no`}>✕</button>
+      </div>
+    );
+  }
   return (
     <div className={`sip ${className}`} data-testid={`signin-${place}`} role="region" aria-label={title}>
       <span className="sip-text">

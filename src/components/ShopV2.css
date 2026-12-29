@@ -1113,7 +1113,10 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    bands — SEALED ROLL ellipsized past the gem, OVERDRIVE ran under the deal sash. The names drop to 14px untracked and
    the deal hour takes the short-desktop sash (62px), so every name sits whole in its band. */
 @media (min-width: 1080px) and (max-width: 1199px) {
-  .sp2-name { font-size: var(--fs-k14); letter-spacing: 0; }
+  /* dec26 nightly: on Linux the real Bungee set EVERYTHING BOOST 2px past its 139px band (141) - a hair of negative tracking */
+  .sp2-name { font-size: var(--fs-k14); letter-spacing: -0.02em; }
+  .sp2-card.is-deal .sp2-name { letter-spacing: -0.02em; } /* the deal card too (its own rule set 0): any card can be the hour's deal */
+  .sp2-card-in[data-stock="extend"] .sp2-name { letter-spacing: -0.05em; } /* EVERYTHING BOOST (13px, its own rule): filled its band exactly on Windows, +2px on Linux, and the deal sash takes 5px more */
   .sp2-deal { right: -6px; top: -6px; width: 62px; height: 62px; }
   .sp2-card.is-deal .sp2-band { padding-right: 44px; }
   .sp2-deal-t { font-size: var(--fs-k13); }
@@ -1130,4 +1133,19 @@ button.sp2-plate:focus-visible { outline: 3px solid var(--k-cyan); outline-offse
    it. Reserve that overhang at the end of the pills row (phones keep their own scaled-pill rule). */
 @media (min-width: 700px) {
   .sp2-pills { margin-right: 30px; }
+}
+
+/* dec26 nightly (production flags: PAID GEMS on) - RESTOCK OFF THE TAB ROW. The PACKS tab widens the shelf tabs, so RESTOCK
+   (beside them since dec12) reached back under the gems pill and every buy's "−45" (the pop stays on the pill: that is where
+   gems live) landed on the 30:00. With PACKS present the clock takes its own small line under the tabs, right-aligned - the
+   BOOSTS shelf's clock, just above the shelf it restocks, clear of the pill's drop. */
+@media (min-width: 1000px) {
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) { flex-wrap: wrap; row-gap: 6px; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) .sp2-tabs { flex: 1 0 100%; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) .sp2-timer { margin-right: auto; }
+}
+/* the clock's line costs the shelf its height: a short laptop (1093x614) gives it back from the gaps around it */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .sp2-stock:has(.sp2-tab[data-shelf="packs"]) { gap: 2px; }
+  .sp2-stock-head:has(.sp2-tab[data-shelf="packs"]) { row-gap: 2px; }
 }
