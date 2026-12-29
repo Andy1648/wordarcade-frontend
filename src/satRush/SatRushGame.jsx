@@ -258,11 +258,14 @@ export default function SatRushGame({ onExit, musicSetVolume, offerMenu = false,
 
   // SAT JUICE (?satjuice=1): the prototype's FX layer rides this page; the strip + poster are measured when they appear
   useEffect(() => attachSatJuice(appRef.current), []);
+  // …and re-measured once per CARD, after it lands (a phone's poster re-lays out with every question's length — rects cached
+  // from the first card put the BOUNTY tag where that card's sentence was). One read per card, never per key or frame.
   useEffect(() => {
     if (!SAT_JUICE || !view.hasWord) return undefined;
     const id = requestAnimationFrame(primeSatJuice);
-    return () => cancelAnimationFrame(id);
-  }, [view.hasWord, view.phase]);
+    const late = setTimeout(primeSatJuice, 300); // past the deal-in slide (ENTER_MS 240)
+    return () => { cancelAnimationFrame(id); clearTimeout(late); };
+  }, [view.hasWord, view.phase, view.wordNumber]);
 
   return (
     <div className="sr-app sat-app" ref={appRef}>
