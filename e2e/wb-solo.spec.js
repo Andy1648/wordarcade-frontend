@@ -1,4 +1,6 @@
 // e2e/wb-solo.spec.js — Andy oct10: "for all game modes besides sat rush, just 2 buttons - create room and join".
+// dec26 (addictiveness audit #1): WORD BOMB + CATEGORY BLITZ lead with PLAY VS BOT again (the big PLAY button's one-tap
+// round), CREATE ROOM + JOIN below it; WORD RACE keeps exactly CREATE ROOM + JOIN (no QUICK MATCH).
 // The mode dialog's PLAY SOLO (Word Bomb) and QUICK MATCH (Word Race) leads are gone: Word Bomb, Category Blitz and
 // Word Race each show exactly CREATE ROOM + JOIN (a solo player adds a bot in the room, where every bot names its gem
 // reward). Both buttons are on screen without scrolling, >= 44px tall, no text under 13px, at 1280x551, 1366x625 and
@@ -14,7 +16,7 @@ const VIEWPORTS = [
 ];
 
 for (const vp of VIEWPORTS) {
-  test(`room modes show CREATE ROOM + JOIN only @ ${vp.width}x${vp.height}`, async ({ page }) => {
+  test(`room modes show PLAY VS BOT (WB, Blitz) + CREATE ROOM + JOIN @ ${vp.width}x${vp.height}`, async ({ page }) => {
     await page.setViewportSize(vp);
     await installBackendMock(page);
     await page.addInitScript(() => {
@@ -31,7 +33,7 @@ for (const vp of VIEWPORTS) {
       if (!(await entry.isVisible())) continue;
       await entry.click();
       const actions = page.locator('.mode-dialog-actions .mode-dialog-btn');
-      await expect(actions).toHaveText(['CREATE ROOM', 'JOIN']);
+      await expect(actions).toHaveText(id === 'word-race' ? ['CREATE ROOM', 'JOIN'] : ['PLAY VS BOT', 'CREATE ROOM', 'JOIN']);
       await expect(page.getByRole('button', { name: 'SOLO', exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'QUICK MATCH', exact: true })).toHaveCount(0);
       const m = await actions.evaluateAll((btns) => btns.map((btn) => {

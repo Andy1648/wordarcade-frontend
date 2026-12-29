@@ -201,6 +201,20 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
     onSetHero(myHeroId);
   }, [inRoom, roomCode, myRoomHero, myHeroId, onSetHero]);
 
+  // PLAY SOLO (dec26, audit #1/#5): a host alone in a WORD BOMB room got "NEED 2+ PLAYERS". The button now reads PLAY
+  // SOLO like Blitz: it sends the existing add_bot (MEDIUM, the big PLAY button's bot) and, once the bot is seated in
+  // the next room_update, the existing start_game - the same two actions as ADD BOT → START, one tap. Above the guard.
+  const [soloPending, setSoloPending] = useState(false);
+  const hasSoloBot = !!(room && room.players.some((p) => p.isBot && !p.lobbyBot));
+  useEffect(() => {
+    if (!soloPending || !hasSoloBot) return;
+    setSoloPending(false);
+    onStartGame();
+  }, [soloPending, hasSoloBot, onStartGame]);
+  useEffect(() => {
+    if (serverError) setSoloPending(false); // a refused add_bot never auto-starts a later, manual one
+  }, [serverError]);
+
   // Scale the lobby to the viewport (see hooks/useFitZoom.js). Above the guard: Rules of Hooks.
   const boxRef = useRef(null);
   useFitZoom(boxRef, !!room, { refitOn: room ? room.players.length : 0 });
@@ -229,6 +243,14 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
     sound.click();
     setShowBotPicker(false);
     if (onAddBot) onAddBot(difficulty);
+  }
+
+  // the host is alone in a Word Bomb room with no bot yet: START becomes PLAY SOLO
+  const canPlaySolo = canAddBot && room.gameType === 'word-bomb' && room.players.length === 1;
+  function handlePlaySolo() {
+    if (soloPending || botPending) return;
+    setSoloPending(true);
+    handleAddBot('medium');
   }
 
   function handleRemoveBot() {
@@ -515,10 +537,13 @@ export default function RoomScreen({ room, myId, playerColors = {}, preselectedG
         {isHost ? (
           <button
             className="room-start-btn"
-            onClick={handleStartGame}
-            disabled={!canStart || startPending}
+            onClick={canPlaySolo ? handlePlaySolo : handleStartGame}
+            disabled={canPlaySolo ? soloPending || !!botPending : !canStart || startPending}
+            data-testid={canPlaySolo ? 'room-play-solo' : undefined}
           >
-            {!canStart
+            {canPlaySolo
+              ? soloPending ? 'STARTING...' : 'PLAY SOLO'
+              : !canStart
               ? `NEED ${minPlayers}+ PLAYERS`
               : startPending
               ? 'STARTING...'

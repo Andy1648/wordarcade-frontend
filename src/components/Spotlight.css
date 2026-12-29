@@ -29,6 +29,11 @@
 .spotlight-hole.is-bare {
   box-shadow: none;
 }
+.spotlight-wash {
+  position: fixed;
+  inset: 0;
+  animation: spotlight-in 220ms ease-out both;
+}
 .spotlight-dim {
   position: fixed;
   inset: 0;

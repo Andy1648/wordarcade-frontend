@@ -737,3 +737,21 @@
   .mode-dialog-actions.has-choices:has(> .mode-dialog-btn-choice:nth-child(3)) .mode-dialog-choice-line { display: block; line-height: 1.15; text-wrap: balance; } /* 14px: the base .mode-dialog-choice-line size, as SAT's */
   .mode-dialog-content.has-art:has(.mode-dialog-btn-choice:nth-child(3)) .mode-dialog-art { height: clamp(96px, 18vh, 170px); }
 }
+
+/* BLITZ CTAs ON A PC (dec29, PR 1027 one-tap): WORD BOMB's dialog is scaled up ~1.7x by useFitScale, so its CREATE ROOM / JOIN
+   row reads big; BLITZ is height-bound by its pack picker and renders near 1x, so the wrapped second row was an 18px label in
+   a 48px slab - and that extra row was the height the pack picker needed (blitz-pack-picker-fit at 1280x720 / 1280x610 /
+   1093x526). On a PC the three sit in ONE row: PLAY VS BOT widest, accent fill, Bungee - still the lead - and CREATE ROOM /
+   JOIN take its full height with a size-up mono label. Phones keep the two rows. */
+@media (min-width: 641px) {
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo { flex-wrap: nowrap; align-items: stretch; }
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo .mode-dialog-btn-solo { flex: 1 1 auto; min-width: 0; }
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo .mode-dialog-btn-create { flex: 0 0 auto; }
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo .mode-dialog-btn-join { flex: 0 0 auto; }
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo .mode-dialog-btn-create,
+  .mode-dialog-shell.is-blitz .mode-dialog-actions.has-solo .mode-dialog-btn-join {
+    font-size: var(--fs-k20);
+    white-space: nowrap;
+    padding: 10px 18px;
+  }
+}
