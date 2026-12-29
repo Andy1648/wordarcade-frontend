@@ -65,6 +65,22 @@ export function detach() {
   flies = [];
 }
 
+// the BOUNTY tag's half-height at its PEAK frame (scale 1.12, tilted 5deg — the tilt lifts a corner by w·sin), for a
+// normal tag and a TIER slam, both with the +XP line. Measured inside prime() (per card / resize), never per capture.
+function tagHalfHeights() {
+  if (!tag) return null;
+  const keep = [tagWord.textContent, tagXp.textContent, tag.dataset.tier];
+  tagXp.textContent = '+888 XP';
+  const half = (tier) => {
+    tag.dataset.tier = tier ? '1' : '';
+    tagWord.textContent = tier ? 'BOUNTY ×2.5!' : 'BOUNTY ×2.5';
+    const w = tag.offsetWidth; const h = tag.offsetHeight;
+    return ((h * Math.cos(0.0873) + w * Math.sin(0.0873)) / 2) * 1.12;
+  };
+  const out = { normal: half(false), tier: half(true) };
+  [tagWord.textContent, tagXp.textContent, tag.dataset.tier] = keep;
+  return out;
+}
 const rectOf = (sel) => {
   const el = app && app.querySelector(sel);
   if (!el) return null;
@@ -83,6 +99,7 @@ export function prime() {
     streak: rectOf('.sr-hud .sr-hcell-streak'),
     hud: rectOf('.sr-hud'), // a phone's HUD wraps to two rows: the LOST tag goes under all of it
     sentence: rectOf('.sr-sentence'), // the BOUNTY tag sits on the solved sentence: above the stamp, never on a choice
+    tagHalf: tagHalfHeights(), // the tag's peak half-heights (normal / tier), measured with the rest — once per card
     // where the CAPTURED!! stamp lands down the poster (SatRushPlay.css: top 30% on a short / phone page, 15% else)
     stampAt: window.innerHeight <= 820 || window.innerWidth <= 560 ? 0.37 : 0.24,
   };
@@ -184,7 +201,19 @@ export function bounty({ mult = 1, xp: gain = 0 } = {}) {
     tag.dataset.torn = '';
     const sn = box.sentence || body;
     const x = sn.x;
-    const y = sn.top + Math.min(sn.h * 0.5, tier ? 34 : 30);
+    let y = sn.top + Math.min(sn.h * 0.5, tier ? 34 : 30);
+    // CLAMPED: the tag's bottom stays >= 6px above the choice grid (a short question on the TAP poster put the choices right
+    // under the sentence); and never up onto the HUD / off the top of the screen — the choices win if both can't hold
+    // The choice grid is measured HERE, once per card at its capture commit (bounty runs in SatRushGame's post-commit effect,
+    // never in a key handler): the capture prints the card's message line, which lifts the grid ~35px on a phone, so a
+    // measure from the deal would be stale by exactly that.
+    const grid = rectOf('.sr-lineup-grid');
+    const half = box.tagHalf ? (tier ? box.tagHalf.tier : box.tagHalf.normal) : 0;
+    if (half) {
+      const floor = box.hud ? box.hud.top + box.hud.h + 4 + half : half + 4;
+      if (grid) y = Math.min(y, grid.top - 6 - half);
+      y = Math.max(y, Math.min(floor, grid ? grid.top - 6 - half : floor));
+    }
     const at = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     play(tag, tier ? [
       { transform: `${at} rotate(-12deg) scale(3)`, opacity: 0 },

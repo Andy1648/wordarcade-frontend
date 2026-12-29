@@ -88,6 +88,35 @@ test('360x640: 15 captures in a row, the BOUNTY tag and its +XP never print on a
   }
 });
 
+// THE TAP POSTER (a real phone: touch + no hover — the media query tapMode.js reads matches here, so the card is .tap): no
+// slot row between the sentence and the choices, so on a short question the tag is CLAMPED above the choice grid. Each size
+// is its own test (they run in parallel); 15 taps in a row, every tag at its peak frame, never on a choice or the HUD.
+test.describe('tap poster', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  for (const vp of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+    test(`${vp.width}x${vp.height} tap: 15 captures, the BOUNTY tag + its +XP never on a choice or the HUD`, async ({ page }) => {
+      test.setTimeout(150000);
+      await boot(page, 1, vp, 20);
+      await expect(page.locator('.sr-card.tap')).toBeVisible();
+      let c = await nextCard(page, '');
+      for (let i = 1; i <= 15; i++) {
+        await page.waitForTimeout(300); // the card has landed
+        await page.locator('.sr-suspect-btn', { hasText: new RegExp(`^\\s*\\d?\\s*${ANSWER.get(norm(c))}\\s*$`, 'i') }).first().tap();
+        await expect.poll(() => text(page, '.sj-xp')).toMatch(/^\+\d+ XP$/);
+        await page.waitForTimeout(250); // the tag's peak frame
+        expect(await onChoices(page), `tap ${i}: ${c}`).toEqual([]);
+        const hud = await page.evaluate(() => {
+          const a = document.querySelector('.sj-bounty').getBoundingClientRect();
+          const h = document.querySelector('.sr-hud').getBoundingClientRect();
+          return { overHud: a.top < h.bottom - 1, offScreen: a.top < 0 || a.bottom > innerHeight };
+        });
+        expect(hud, `tap ${i}: ${c}`).toEqual({ overHud: false, offScreen: false });
+        if (i < 15) c = await nextCard(page, c);
+      }
+    });
+  }
+});
+
 test('off the flag: no SAT GAME layer at all', async ({ page }) => {
   test.setTimeout(60000);
   await boot(page, 0, { width: 1366, height: 768 });
