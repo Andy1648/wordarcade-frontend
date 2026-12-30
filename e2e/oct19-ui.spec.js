@@ -10,7 +10,7 @@
 import { test, expect } from '@playwright/test';
 import { installBackendMock } from './support/backendMock.js';
 import { mockBoard } from './support/boardMock.js';
-import { navControl, isPhoneMenu } from './support/menu.js';
+import { navControl, isPhoneMenu, menuReady } from './support/menu.js';
 
 const SIZES = [[1366, 768], [1280, 551], [390, 844]];
 const SECRET = 'c9'.repeat(24);
@@ -78,6 +78,9 @@ for (const [w, h] of SIZES) {
   test(`${w}x${h}: the achievements hero (ALMOST · badge · name · count) never overlaps; its gear rings in LEGENDARIES`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page, { level: 400, rebirths: 12 }, { 'taw.s2.count': JSON.stringify({ bots: 9 }) });
+    // dec29: on the settled menu — with the real fonts under a parallel run the click landed mid-arrival and the screen
+    // never opened (10 s waiting for the hero label)
+    await menuReady(page);
     await page.locator(isPhoneMenu(page) ? '.hp-m-navbtn.is-ach' : '.homepage-nav-btn.is-ach').click();
     const hero = page.locator('.av3-hero');
     await expect(hero.locator('.av3-hero-label')).toHaveText('ALMOST');
