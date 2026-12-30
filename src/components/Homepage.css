@@ -1156,3 +1156,37 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
    menu frame now that the rail reaches the bottom (gear2-fit). The empty slot's dot sits outside, so it stays unclipped. */
 .homepage-stage .hp-gear.is-worn { border: var(--b4) solid var(--gear-line); box-shadow: var(--b5) var(--b5) 0 #000; overflow: clip; }
 .homepage-stage .hp-gear.is-worn:is([data-tier='mythic'], [data-tier='secret']) { box-shadow: var(--b6) var(--b6) 0 #000; }
+
+/* ---- OFFLINE (OfflineNote.jsx, dec29) — IN the menu's layout, never a fixed pill over the cards.
+   ≥ 1200 paged desktop: under OPEN ROOMS in the right column; narrower desktops: first in the extras cluster; phone: in
+   flow above the mode list. The house status card: flat orange, its darker outline, a hard black offset shadow. Static. */
+.offline-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: #FF6B3D;
+  border: 2px solid #A63C18;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 #000;
+  color: #0d0618;
+  text-align: left;
+}
+.offline-note-k {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k16);
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+}
+.offline-note-t {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: var(--fs-k14);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+.hp-rooms .hp-offline { width: 100%; }
+.hp-extras .hp-offline { flex-basis: 100%; max-width: 340px; }
+.hp-m-offline { flex: none; margin: 0 0 8px; padding: 6px 10px; }

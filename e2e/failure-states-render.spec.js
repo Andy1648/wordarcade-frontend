@@ -91,6 +91,21 @@ for (const [W, H] of SIZES) {
     await shot(page, 'offline-create');
   });
 
+  test(`${W}x${H}: a first visit that goes offline before the menu tour loads keeps the menu (the tour just waits)`, async ({ page, context }) => {
+    // dec29: the first-run tour's Spotlight chunk can't download offline; it used to throw into the MENU's boundary,
+    // so the whole menu became YOU'RE OFFLINE / TRY AGAIN (the GO BACK test below hit it about half the time).
+    await page.setViewportSize({ width: W, height: H });
+    await installBackendMock(page);
+    await gotoMenu(page);
+    expect(await page.evaluate(() => localStorage.getItem('taw.seenMenuSpotlight')), 'a first visit: the tour is due').toBeNull();
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await page.waitForTimeout(3500); // past the tour's TOUR_WAIT_MS (2600): it tries to mount now
+    await expect(page.locator('.screen-boundary')).toHaveCount(0);
+    await expect(page.locator('[data-nav="profile"]:visible').first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('taw.seenMenuSpotlight')), 'never shown, so still due').toBeNull();
+  });
+
   test(`${W}x${H}: a screen that can't load offline says YOU'RE OFFLINE, with GO BACK`, async ({ page, context }) => {
     await page.setViewportSize({ width: W, height: H });
     await installBackendMock(page);
