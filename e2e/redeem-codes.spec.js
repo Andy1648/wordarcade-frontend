@@ -57,8 +57,31 @@ const SHOTS = process.env.SHOTS_DIR || null;
 // Andy nov4 "move codes to settings": one place only. At every size: the row is on screen in SETTINGS with full targets
 // and 16 px type, nothing overlaps, the sheet never scrolls (360x640 with SIGN IN WITH GOOGLE too — even with an answer
 // line up); the shop has no CODES shelf and no redeem box.
+// dec29: one test per question (it was ONE test per size doing all four, which ran past the 30 s timeout under a full
+// parallel run — 8-12 of 21 timed out on plain main at mixed steps; each part alone takes ~1-2 s). Same assertions.
+const sheetFit = (page) => page.locator('.sp-sheet').evaluate((el) => {
+  const vis = (n) => { const cs = getComputedStyle(n); const b = n.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 1 && b.height > 1; };
+  const boxes = [...el.querySelectorAll('button, input, [role="switch"]')].filter(vis).map((n) => { const b = n.getBoundingClientRect(); return { k: n.className, l: b.left, t: b.top, r: b.right, b: b.bottom }; });
+  const overlaps = [];
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i]; const c = boxes[j];
+    if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) overlaps.push(`${a.k} × ${c.k}`);
+  }
+  const r = el.getBoundingClientRect();
+  return { over: el.scrollHeight - el.clientHeight, bottom: r.bottom, overlaps, offSheet: boxes.filter((b) => b.b > r.bottom + 1 || b.t < r.top - 1).map((b) => b.k) };
+});
+const checkSheet = async (page, h) => {
+  const m = await sheetFit(page);
+  expect(m.over, 'the sheet never scrolls').toBeLessThanOrEqual(1);
+  expect(m.bottom).toBeLessThanOrEqual(h);
+  expect(m.overlaps, 'no control overlaps another').toEqual([]);
+  expect(m.offSheet, 'every control inside the sheet').toEqual([]);
+};
 for (const [w, h, query] of [[1920, 1080, ''], [1366, 768, ''], [1280, 551, ''], [390, 844, ''], [360, 640, ''], [390, 844, '&google=1'], [360, 640, '&google=1']]) {
-  test(`CODES opens from SETTINGS and the shop's entry is gone @${w}x${h}${query}`, async ({ page }) => {
+  const at = `@${w}x${h}${query}`;
+  const shot = (page, tail = '') => (SHOTS ? page.screenshot({ path: `${SHOTS}/settings-${w}x${h}${query ? '-google' : ''}${tail}.png` }) : null);
+
+  test(`the shop has no CODES entry ${at}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await boot(page, { query });
     await navControl(page, 'shop').click();
@@ -66,29 +89,13 @@ for (const [w, h, query] of [[1920, 1080, ''], [1366, 768, ''], [1280, 551, ''],
     await expect(page.locator('.sp2-tab[data-shelf="codes"]')).toHaveCount(0);
     await expect(page.locator('.sp2-tab')).toHaveCount(2);
     await expect(page.locator('.sp-codes')).toHaveCount(0);
-    await page.goto(`/?portal=1&season2=1${query}`); // back on the menu, fresh
-    await menuReady(page);
+  });
 
+  test(`CODES opens from SETTINGS: full targets, 16px type, the sheet whole ${at}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page, { query });
     await openSettings(page);
     const sheet = page.locator('.sp-sheet');
-    const fit = () => sheet.evaluate((el) => {
-      const vis = (n) => { const cs = getComputedStyle(n); const b = n.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 1 && b.height > 1; };
-      const boxes = [...el.querySelectorAll('button, input, [role="switch"]')].filter(vis).map((n) => { const b = n.getBoundingClientRect(); return { k: n.className, l: b.left, t: b.top, r: b.right, b: b.bottom }; });
-      const overlaps = [];
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i]; const c = boxes[j];
-        if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1) overlaps.push(`${a.k} × ${c.k}`);
-      }
-      const r = el.getBoundingClientRect();
-      return { over: el.scrollHeight - el.clientHeight, bottom: r.bottom, overlaps, offSheet: boxes.filter((b) => b.b > r.bottom + 1 || b.t < r.top - 1).map((b) => b.k) };
-    });
-    const check = async () => {
-      const m = await fit();
-      expect(m.over, 'the sheet never scrolls').toBeLessThanOrEqual(1);
-      expect(m.bottom).toBeLessThanOrEqual(h);
-      expect(m.overlaps, 'no control overlaps another').toEqual([]);
-      expect(m.offSheet, 'every control inside the sheet').toEqual([]);
-    };
     const input = page.locator('.sp-codes-input');
     const btn = page.locator('.sp-codes-btn');
     await expect(input).toBeVisible();
@@ -102,16 +109,28 @@ for (const [w, h, query] of [[1920, 1080, ''], [1366, 768, ''], [1280, 551, ''],
     }
     expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), 'no iOS focus zoom').toBeGreaterThanOrEqual(16);
     await input.fill('');
-    await check();
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-${w}x${h}${query ? '-google' : ''}.png` });
-    // the answers: still no scroll, no overlap
+    await checkSheet(page, h);
+    await shot(page);
+  });
+
+  test(`a CODES answer line keeps the sheet whole (no scroll, no overlap) ${at}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page, { query });
+    await openSettings(page);
     await expect(await redeem(page, 'nope')).toHaveText("THAT CODE DOESN'T EXIST");
     await page.waitForTimeout(350); // the shake is over
-    await check();
+    await checkSheet(page, h);
     await expect(await redeem(page, 'OVERDRIVE')).toHaveText('OVERDRIVE ×3 · 5 MIN — STARTED');
     await page.waitForTimeout(350);
-    await check();
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/settings-${w}x${h}${query ? '-google' : ''}-redeemed.png` });
+    await checkSheet(page, h);
+    await shot(page, '-redeemed');
+  });
+
+  test(`closing SETTINGS clears the CODES answer ${at}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await boot(page, { query });
+    await openSettings(page);
+    await expect(await redeem(page, 'OVERDRIVE')).toHaveText('OVERDRIVE ×3 · 5 MIN — STARTED');
     // closing clears the answer: the sheet comes back whole
     await page.locator('.sp-close').click();
     await openSettings(page);
