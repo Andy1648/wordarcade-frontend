@@ -83,7 +83,15 @@ for (const [w, h] of SIZES) {
     await expect(hero.locator('.av3-hero-label')).toHaveText('ALMOST');
     await expect(page.locator('.av3-lg-item.is-hero')).toHaveAttribute('data-gear', 'mk-grandmaster');
     await page.evaluate(() => document.fonts && document.fonts.ready); // measured in the fallback font, the name can wrap onto the count
-    const [label, badge, name, nums] = await Promise.all(['.av3-hero-label', '.av3-hero-badge', '.av3-hero-name', '.av3-hero-nums'].map((s) => box(hero.locator(s))));
+    // dec29: ONE frame, after the entrance. The hero rises 26px on an overshooting curve (av3Rise, 420ms) and its rows sit
+    // 2px apart, so four separate box() round trips on a slow CI box measured the name and the count at different points
+    // of the rise ("the name vs the count", 1040 CI shard 3). Every name x its longest count x every label, in the fallback
+    // and the real fonts, at 390x844 and 360x640, keeps >= 2px (probed dec29) — a layout overlap would still fail here.
+    await hero.evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)));
+    const [label, badge, name, nums] = await hero.evaluate((el) => ['.av3-hero-label', '.av3-hero-badge', '.av3-hero-name', '.av3-hero-nums'].map((s) => {
+      const b = el.querySelector(s).getBoundingClientRect();
+      return { l: b.left, r: b.right, t: b.top, b: b.bottom };
+    }));
     expect(apart(label, badge), 'ALMOST vs the badge').toBe(true);
     expect(apart(badge, name), 'the badge vs the name').toBe(true);
     expect(apart(name, nums), 'the name vs the count').toBe(true);
