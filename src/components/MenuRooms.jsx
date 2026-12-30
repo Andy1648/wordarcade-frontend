@@ -86,7 +86,8 @@ function RoomRow({ room, joining, onJoin, delay, clock }) {
 }
 
 const TALL = '(min-height: 880px)';
-const SHORT = '(max-height: 610px)';
+// dec29: 640 (was 610) — at 1366x625 three rows reached the bottom-aligned boost dock with ONE boost running
+const SHORT = '(max-height: 640px)';
 const rowsForScreen = () => {
   if (typeof window === 'undefined' || !window.matchMedia) return 3;
   return window.matchMedia(TALL).matches ? 4 : window.matchMedia(SHORT).matches ? 2 : 3;

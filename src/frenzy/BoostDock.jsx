@@ -44,7 +44,8 @@ export default function BoostDock() {
     }
   }
   return (
-    <ul className="boost-dock" aria-label="Active boosts">
+    // data-n: how many run — the menu's right column packs the tiles two-up past what fits (BoostDock.css, dec29)
+    <ul className="boost-dock" aria-label="Active boosts" data-n={rows.length}>
       {rows.map((b) => (
         <li key={`${b.id}:${b.bump}`}
           className={`bd-tile bd-${b.id}${b.icon === 'overdrive' ? ' bd-hero' : ''}${b.ms <= 10000 ? ' is-ending' : ''}${b.bump ? ' is-bumped' : ''}`}
