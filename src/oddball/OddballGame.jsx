@@ -28,7 +28,9 @@ import { answerKey } from '../dailyBlitz/answerKey.js';
 import { submitDay, fetchTallies } from '../dailyBlitz/client.js';
 import { sndWordRejected, sndRunOver, sndStreakExtended } from '../audio/gameSounds.js';
 import { sndBoom, sndLand, sndLoaded, sndMaybe, sndTick, sndTada } from './sounds.js';
-import { cannonThump } from '../juice/acceptSounds.js';
+import { cannonThump, acceptTick } from '../juice/acceptSounds.js';
+import { kitPlay } from '../components/kit/motion.js';
+import { flagOn } from '../lib/featureFlags';
 import { track } from '../lib/analytics.js';
 import { formatNum } from '../format';
 import { XpEarnedLine, useGameXpRound } from '../components/xp/XpEarned';
@@ -39,6 +41,19 @@ import {
 } from './stage.jsx';
 import { shareOut } from './share.js';
 import './Oddball.css';
+
+// THE FLIGHT COUNTER (?obticks=1, dec30 feel experiment): the 4-5 s flight after FIRE was the one stretch of the game with
+// nothing to hear and nothing to see outside the canvas (measured: the longest no-feedback gap of the five unmeasured modes).
+// Every 100 m flown ticks the CHAIN/FUSE accept pluck (default-on, its pitch climbing the escalation ladder with the count)
+// and punches the odometer; every 500 m signpost punches it harder. The flight slows as it lands, so the ticks wind down
+// with it, and a rarer answer flies further, so it counts longer. One node (the odometer), finite WAAPI transform one-shots
+// (kitPlay cancels the last), ticks at most one per 90 ms. Written from the world's per-frame distance callback, never a read.
+const OB_TICKS = flagOn('obticks');
+const TICK_M = 100;
+const SIGN_M = 500;
+const TICK_GAP_MS = 90;
+const ODO_TICK = [{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.35 }, { transform: 'scale(1)' }];
+const ODO_SIGN = [{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(1.2) rotate(-3deg)', offset: 0.3 }, { transform: 'scale(1) rotate(0deg)' }];
 
 const REVEAL_GUARD_MS = 500; // a late Enter from typing can't skip the card it just opened
 const READ_IT = 'The clock starts when you type';
@@ -130,9 +145,25 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null, s
   const askRef = useRef(null);
   const liveRef = useRef(null);
 
+  const flightTick = useRef({ m: 0, last: 0, at: 0, n: 0, on: false });
   const world = useWorld(rootRef, canvasRef, {
     land: () => onLand(),
-    distance: (m) => { if (odoRef.current) odoRef.current.textContent = fmtM(m); },
+    distance: (m) => {
+      if (odoRef.current) odoRef.current.textContent = fmtM(m);
+      const f = flightTick.current;
+      f.m = m;
+      if (!OB_TICKS || !f.on) return;
+      const step = Math.floor(m / TICK_M);
+      if (step <= f.last) return;
+      f.last = step;
+      const now = performance.now();
+      if (now - f.at < TICK_GAP_MS) return;
+      f.at = now;
+      f.n += 1;
+      acceptTick(f.n);
+      const sign = (step * TICK_M) % SIGN_M === 0;
+      kitPlay(odoRef.current, sign ? ODO_SIGN : ODO_TICK, { duration: sign ? 260 : 160, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    },
   });
 
   const clearTimers = () => clearInterval(clock.current.timer);
@@ -304,6 +335,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null, s
     setSpent(!a);
     say(a ? `Type one more and ${heroName} bounces` : '');
     if (a) cannonThump(); // dec25 audit #2: an instant thump the frame you fire (the boom is the default-off event set)
+    if (OB_TICKS) Object.assign(flightTick.current, { last: Math.floor(flightTick.current.m / TICK_M), at: 0, n: 0, on: !!a }); // a dud counts nothing
     sndBoom();
     world.current.shoot(ME, { points: pts });
     if (a) bank(a.word, tier);
@@ -358,6 +390,7 @@ export default function OddballGame({ onExit, onRoom = null, audioSlot = null, s
     if (!t || phaseRef.current !== 'fly') return;
     sndLand();
     if (t.queued) { bounce(t.queued); return; }
+    flightTick.current.on = false; // landed: the counter stops (a bounce keeps it running)
     const cut = t.points < 70 && listRef.current ? deepCut(listRef.current, Math.random, t.idx) : null;
     const lostLife = modeRef.current === 'endless' && costsLife(t.points);
     const lives = lostLife ? endlessRef.current.lives : 0;
