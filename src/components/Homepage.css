@@ -1187,6 +1187,6 @@ html[data-beat='true'] .hp-rail .kb-rwrap.is-stats .kb-rico { animation-delay: 3
   line-height: 1.25;
   letter-spacing: 0.02em;
 }
-.hp-rooms .hp-offline { margin-top: 14px; }
+.hp-rooms .hp-offline { width: 100%; }
 .hp-extras .hp-offline { flex-basis: 100%; max-width: 340px; }
 .hp-m-offline { flex: none; margin: 0 0 8px; padding: 6px 10px; }

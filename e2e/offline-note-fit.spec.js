@@ -76,3 +76,29 @@ for (const [w, h] of SIZES) {
     await expect(page.getByTestId('offline-note')).toHaveCount(0);
   });
 }
+
+// dec29: ≥ 1200 the note shares the right column with the bottom-aligned boost dock. Under the room list, three running
+// boosts stacked their timers over it; in the list's slot it reaches no lower than the list does online.
+for (const [w, h] of [[1280, 610], [1366, 625], [1366, 768], [1920, 743], [1920, 1080]]) {
+  test(`${w}x${h} offline with three boosts running: no boost timer touches the OFFLINE note`, async ({ page, context }) => {
+    await page.addInitScript(() => {
+      const T = Date.now();
+      localStorage.setItem('taw.boost', JSON.stringify({ mult: 10, until: T + 280000 }));
+      localStorage.setItem('taw.s2.boost2', JSON.stringify({ mult: 3, until: T + 200000 }));
+      localStorage.setItem('taw.frenzyUntil', String(T + 150000));
+    });
+    await boot(page, w, h);
+    const tiles = () => page.evaluate(() => [...document.querySelectorAll('.bd-tile')].map((t) => t.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height })));
+    await expect.poll(async () => (await tiles()).length, { timeout: 10000 }).toBe(3);
+    await context.setOffline(true);
+    const note = page.getByTestId('offline-note').locator('visible=true').first();
+    await expect(note).toBeVisible();
+    await page.waitForTimeout(400);
+    await freezeAnimations(page);
+    const nb = await note.boundingBox();
+    const hits = (await tiles()).filter((t) => t.x < nb.x + nb.width - 1 && nb.x < t.x + t.w - 1 && t.y < nb.y + nb.height - 1 && nb.y < t.y + t.h - 1);
+    expect(hits, 'no boost timer on the note').toEqual([]);
+    expect(page.errs).toEqual([]);
+    await context.setOffline(false);
+  });
+}

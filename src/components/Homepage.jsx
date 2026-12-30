@@ -80,6 +80,7 @@ import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
 import ErrorBoundary from './ErrorBoundary.js';
 import OfflineNote from './OfflineNote.jsx';
+import { useOnline } from '../lib/useOnline.js';
 import MobileMenu from './MobileMenu';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
@@ -1710,6 +1711,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
   // App's existing publicRooms + list_public_rooms on the one socket, polled only while this menu shows it (menuRoomsPoll.js); the panel itself is the lazy MenuRooms chunk.
   const roomsOn = !!(rooms && onRefreshRooms && reveal.core && !titlePlay);
   const roomsPanel = roomsOn && hasMainColumn && MENU_VARIANT !== 'slab';
+  const browserOnline = useOnline(); // offline, the OFFLINE note takes the room list's slot (dec29)
   useMenuRoomsPoll(onRefreshRooms, roomsOn && wsStatus === 'open' && !tourCovered && !navigating);
   // "heard": the first public_rooms reply since mount (App rebuilds the array per reply; the mount run is a stale copy)
   const [roomsHeard, setRoomsHeard] = useState(false);
@@ -1808,7 +1810,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
           <div className="hp-rooms">
             {/* the grid slot is eager; the panel mounts once the socket is open and the list is asked for — until the first
                 reply it is the panel's own dimmed LOOKING FOR ROOMS block (dec16 first-paint sweep: it used to pop into a blank cell) */}
-            {(roomsHeard || wsStatus === 'open') && <Suspense fallback={null}><MenuRooms
+            {browserOnline && (roomsHeard || wsStatus === 'open') && <Suspense fallback={null}><MenuRooms
               variant="panel"
               rooms={rooms}
               heard={roomsHeard}
@@ -1821,7 +1823,9 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
               navigating={navigating}
               online={wsStatus === 'open'}
             /></Suspense>}
-            {/* OFFLINE (dec29): under the room list it explains — in this column, never a fixed pill over the cards */}
+            {/* OFFLINE (dec29): it TAKES the room list's slot (no list loads offline) — never a fixed pill over the cards. Under
+                the list it sat in the boost dock's column: 3+ running boosts stacked their timers over it. In the list's place it
+                is shorter than the LOOKING FOR ROOMS block, so it reaches no lower than the list does online. */}
             <OfflineNote className="hp-offline" />
           </div>
         )}
