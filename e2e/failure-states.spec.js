@@ -248,10 +248,8 @@ for (const [w, h] of SIZES) {
     await menu(page);
     await page.waitForTimeout(1500);
     await context.setOffline(true);
-    await expect(page.getByRole('status').filter({ hasText: 'OFFLINE' }).first()).toBeVisible(); // main's App.jsx note (899's in-layout OfflineNote needed App.jsx: left out)
-    // KNOWN (left out of the 899 salvage — App.jsx, Tier 1): main's OFFLINE pill is position:fixed over the menu and
-    // lies on the mode cards; 899 moved it into the menu's layout. Its overlaps are tolerated here until that lands.
-    await clean(page, `offline-menu-${at}`, { known: /OFFLINE/ });
+    await expect(page.getByTestId('offline-note').locator('visible=true').first()).toBeVisible(); // in the menu's layout (OfflineNote.jsx, dec29)
+    await clean(page, `offline-menu-${at}`);
     // a tap whose dialog code never downloaded (no pointer crossed the menu yet, so nothing warmed it): #844's offline
     // boundary says so and GO BACK closes it, never a reload onto the browser's offline page
     await (await revealMode(page, 'word-bomb')).click();
