@@ -49,7 +49,8 @@ for (const [w, h] of [[1366, 768], [1280, 800], [1280, 720], [1536, 864]]) {
 // ROWS (dec29 review): with a full list the panel shows as many rooms as fit above the dock's REAL height (packed tiles
 // take half of it; MenuRooms useRowsThatFit) — at least one JOIN row wherever one fits, and no empty band a whole row tall
 // left between the panel and the dock. NO_ROW = the sizes where even one row cannot sit above the dock (a 2-row window
-// with 6-7 packed timers, 1920x743 with all 7): there the panel is its header + "+7 MORE".
+// with 6-7 packed timers, 1920x743 with all 7): there the panel is its header + "+7 MORE". The fit is within a few px, so CI's
+// fonts can let one row in: 0 or 1 is right there (the overlap and empty-band checks below still hold it to the real fit).
 const NO_ROW = new Set(['1280x610:6', '1280x610:7', '1366x625:6', '1366x625:7', '1920x743:7']);
 const ROOMS7 = Array.from({ length: 7 }, (_, i) => ({ code: `BDRM${i}`, gameType: ['word-bomb', 'category-blitz', 'word-race'][i % 3], playerCount: 1 + (i % 4), maxPlayers: 8, status: 'waiting', hostName: `HOST${i}` }));
 const ALL7 = ['boost', 'boost2', 'frenzy', 'xp', 'wins', 'luck', 'rush'];
@@ -117,7 +118,7 @@ for (const [w, h] of [[1200, 700], [1280, 610], [1280, 720], [1366, 625], [1366,
         expect(r.out).toEqual([]);
         expect(r.minClock, 'every time left reads at 13px or more').toBeGreaterThanOrEqual(13);
         if (full) {
-          if (NO_ROW.has(`${w}x${h}:${n}`)) expect(r.rows, 'no row fits above this dock').toBe(0);
+          if (NO_ROW.has(`${w}x${h}:${n}`)) expect(r.rows, 'at most one row fits above this dock').toBeLessThanOrEqual(1);
           else expect(r.rows, 'at least one joinable room shows above the dock').toBeGreaterThanOrEqual(1);
           expect(r.more, '+N MORE counts the rest').toBe(`+${7 - r.rows} MORE →`);
           if (r.rows < r.cap) expect(r.band, 'no empty band a whole row tall between the panel and the dock').toBeLessThan(r.pitch + 8);
