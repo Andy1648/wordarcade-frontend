@@ -9,8 +9,8 @@
 // link's failure already does (App 'error' + context join_room).
 //
 // Two shapes, both IN an existing layout home (NO ORPHAN FIXED UI):
-//  - 'panel': the paged desktop's right column (≥1200px), a grid cell under CONTRACTS. 3 rows (4 from 880px tall),
-//    minus one per running boost tile (the boost dock shares the column), then "+N MORE".
+//  - 'panel': the paged desktop's right column (≥1200px), a grid cell under CONTRACTS. Up to 3 rows (4 from 880px tall),
+//    as many as fit above the bottom-aligned boost dock that shares the cell (useRowsThatFit, below), then "+N MORE".
 //  - 'chip':  everywhere else (phone row, <1200 desktop footer cluster) — "N OPEN" that opens the JOIN ROOM screen.
 //    Hidden at zero rooms (Andy nov2).
 // LAZY (payload ratchet): Homepage loads this chunk only after the first public_rooms reply; the poll lives in
@@ -88,6 +88,51 @@ function RoomRow({ room, joining, onJoin, delay, clock }) {
 const TALL = '(min-height: 880px)';
 // dec29: 640 (was 610) — at 1366x625 three rows reached the bottom-aligned boost dock with ONE boost running
 const SHORT = '(max-height: 640px)';
+// ROOM FOR ROWS (dec29): the panel shares its cell with the bottom-aligned boost dock, and the dock's height depends on
+// how many boosts run AND whether they pack two-up (frenzy/dockPack.js) — "one row fewer per boost" left an empty band
+// once packed tiles took half the height, and the cell's own height follows the menu grid (it was already short of three
+// rows at 1920x743 / 1600x700 with no boost at all). So the rows fit the real gap: ONE ResizeObserver watches the cell,
+// the panel, its list and the dock wrapper, and re-fits when one of them changes size (a resize, a boost starting,
+// packing or ending, the list changing). It reads only the sizes it is handed — no getBoundingClientRect / offset* /
+// getComputedStyle, nothing per frame or per key.
+const ROW_GAP = 6; // .mr-list gap
+const DOCK_CLEAR = 8; // px kept between the panel's bottom and the dock's top tile
+let rowPitch = 0; // a row + its gap, learned from the list (kept across mounts; ~99px at 1366x768)
+const boxHeight = (e) => (e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].blockSize : e.contentRect.height);
+function useRowsThatFit(panelRef, listRef, shownRef, enabled) {
+  const [room, setRoom] = useState(null); // null = not fitted yet
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!enabled || !panel || typeof ResizeObserver === 'undefined') return undefined;
+    const cell = panel.parentElement;
+    const dock = cell && cell.classList.contains('hp-rooms') && cell.parentElement
+      ? cell.parentElement.querySelector(':scope > .hp-dock--grid') : null;
+    if (!dock) return undefined; // not the menu grid (a test page, a gallery): the screen budget stands
+    const h = new Map();
+    let list = null;
+    const ro = new ResizeObserver((entries) => {
+      for (const e of entries) h.set(e.target, boxHeight(e));
+      if (listRef.current !== list) { // the list mounts / unmounts with its rows
+        if (list) { ro.unobserve(list); h.delete(list); }
+        list = listRef.current;
+        if (list) ro.observe(list); // its first size arrives in the next callback
+      }
+      const cellH = h.get(cell);
+      const panelH = h.get(panel);
+      if (!cellH || panelH == null) return; // the cell is hidden (under 1200px)
+      const k = shownRef.current;
+      const listH = list ? h.get(list) : null;
+      if (k > 0 && listH) rowPitch = (listH + ROW_GAP) / k;
+      const step = rowPitch || 99;
+      const dockH = h.get(dock) || 0;
+      const free = cellH - panelH - (dockH > 0 ? dockH + DOCK_CLEAR : 0);
+      setRoom(Math.max(0, free < 0 ? k - Math.ceil(-free / step) : k + Math.floor(free / step)));
+    });
+    [cell, panel, dock].forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [enabled, panelRef, listRef, shownRef]);
+  return room;
+}
 const rowsForScreen = () => {
   if (typeof window === 'undefined' || !window.matchMedia) return 3;
   return window.matchMedia(TALL).matches ? 4 : window.matchMedia(SHORT).matches ? 2 : 3;
@@ -126,6 +171,10 @@ export default function MenuRooms({
   useEffect(() => { if (!online) setJoining(null); }, [online]);
   const list = sortRooms(rooms);
   const clock = useRoomsClock(rooms);
+  const panelRef = useRef(null);
+  const listRef = useRef(null);
+  const shownRef = useRef(0);
+  const room = useRowsThatFit(panelRef, listRef, shownRef, variant === 'panel' && maxRows == null);
 
   if (variant === 'chip') {
     if (!heard || list.length === 0) return null; // hides at zero (Andy nov2)
@@ -157,13 +206,15 @@ export default function MenuRooms({
     if (onNavigate) onNavigate();
     onCreate();
   };
-  // the boost dock shares the right column (bottom-aligned): one row fewer per running boost tile so they never meet
-  const rows = maxRows != null ? maxRows : fit - activeBoosts().length;
+  // the boost dock shares the right column (bottom-aligned): as many rows as fit above it (useRowsThatFit), capped by the
+  // screen budget; until the first fit (and off the menu grid), one row fewer per running boost, the old safe guess
+  const rows = maxRows != null ? maxRows : room != null ? Math.min(fit, room) : fit - activeBoosts().length;
   const shown = list.slice(0, Math.max(0, rows));
+  shownRef.current = list.length === 0 ? 0 : shown.length;
   const more = list.length - shown.length;
 
   return (
-    <section className={`mr-panel ${className}`} aria-label="Open public rooms" data-testid="menu-rooms">
+    <section ref={panelRef} className={`mr-panel ${className}`} aria-label="Open public rooms" data-testid="menu-rooms" data-rows={Math.max(0, rows)}>
       <header className="mr-head">
         <span className="mr-title">OPEN ROOMS</span>
         {heard && list.length > 0 ? <span className="mr-total">{list.length}</span> : null}
@@ -176,7 +227,7 @@ export default function MenuRooms({
       ) : (
         <>
           {shown.length > 0 && (
-            <ul className="mr-list">
+            <ul className="mr-list" ref={listRef}>
               {shown.map((room, i) => (
                 <RoomRow key={room.code} room={room} joining={joining} onJoin={handleJoin} delay={i * 40} clock={clock} />
               ))}

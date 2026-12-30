@@ -123,23 +123,16 @@
 }
 
 /* ===== PACKED: the menu's right column shares its cards-row cell with OPEN ROOMS (dec29) =====
-   The dock is bottom-aligned under the room panel. A full tile is 58px + a 6px gap, so past what the cell holds under the
-   panel (3 on a <= 690px-tall window, 4 up to 899px; from 900px all 7 fit) the tiles climbed over OPEN ROOMS and its
-   CREATE ONE, and at 7 over the profile chip. Past that count they PACK two-up: same frame, tone, badge art, clock and
-   drain bar; the name + what line drop (each tile's aria-label still says them). The count is data (data-n), never measured. */
-@media (min-width: 1200px) and (max-height: 690px) {
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; }
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-tile { width: calc(50% - 3px); grid-template-columns: 26px minmax(0, 1fr); grid-template-areas: 'badge clock'; column-gap: 6px; padding: 4px 8px 9px 4px; }
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-badge { width: 26px; height: 26px; }
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-badge svg { width: 18px; height: 18px; }
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-name, .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-sub { display: none; }
-  .hp-dock--grid .boost-dock:is([data-n='4'], [data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-clock { justify-self: end; }
-}
-@media (min-width: 1200px) and (min-height: 691px) and (max-height: 899px) {
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; }
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-tile { width: calc(50% - 3px); grid-template-columns: 26px minmax(0, 1fr); grid-template-areas: 'badge clock'; column-gap: 6px; padding: 4px 8px 9px 4px; }
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-badge { width: 26px; height: 26px; }
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-badge svg { width: 18px; height: 18px; }
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-name, .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-sub { display: none; }
-  .hp-dock--grid .boost-dock:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8']) .bd-clock { justify-self: end; }
+   The dock is bottom-aligned under the room panel. A full tile is 58px + a 6px gap, so a few running boosts climbed over
+   OPEN ROOMS and its CREATE ONE, and at 7 over the profile chip. Past a count that depends on the window's height they
+   PACK two-up: same frame, tone, badge art, clock and drain bar; the name + what line drop (each tile's aria-label still
+   says them). WHEN is BoostDock's data-pack, set from src/frenzy/dockPack.js — the one place the thresholds live — and
+   only inside the menu grid (min-width 1200px). The panel above sizes its rows to the dock's real height (MenuRooms). */
+@media (min-width: 1200px) {
+  .hp-dock--grid .boost-dock[data-pack] { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-tile { width: calc(50% - 3px); grid-template-columns: 26px minmax(0, 1fr); grid-template-areas: 'badge clock'; column-gap: 6px; padding: 4px 8px 9px 4px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-badge { width: 26px; height: 26px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-badge svg { width: 18px; height: 18px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-name, .hp-dock--grid .boost-dock[data-pack] .bd-sub { display: none; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-clock { justify-self: end; }
 }
