@@ -18,6 +18,7 @@ import { readSpans, spanOf, SPAN_KEY } from './boostSpan.js';
 import '../components/kit/kitIconData.js'; // boost / overdrive / luck / levels live in the full set
 import '../components/kit/tokens.css';
 import { boostArt } from '../progress/boostArt.js';
+import { dockPacked } from './dockPack.js';
 import './BoostDock.css';
 
 export default function BoostDock() {
@@ -44,7 +45,9 @@ export default function BoostDock() {
     }
   }
   return (
-    <ul className="boost-dock" aria-label="Active boosts">
+    // data-pack: the menu's right column packs the tiles two-up past a count set by the window's height (dockPack.js,
+    // dec29). A media query read per render (the dock re-renders once a second while a boost runs), never a layout read.
+    <ul className="boost-dock" aria-label="Active boosts" data-n={rows.length} data-pack={dockPacked(rows.length) ? '' : undefined}>
       {rows.map((b) => (
         <li key={`${b.id}:${b.bump}`}
           className={`bd-tile bd-${b.id}${b.icon === 'overdrive' ? ' bd-hero' : ''}${b.ms <= 10000 ? ' is-ending' : ''}${b.bump ? ' is-bumped' : ''}`}

@@ -121,3 +121,18 @@
   .hp-dock .bd-hero .bd-clock { font-size: calc(var(--fs-body) * 1.15); }
   .hp-dock .bd-hero .bd-bar { height: 6px; }
 }
+
+/* ===== PACKED: the menu's right column shares its cards-row cell with OPEN ROOMS (dec29) =====
+   The dock is bottom-aligned under the room panel. A full tile is 58px + a 6px gap, so a few running boosts climbed over
+   OPEN ROOMS and its CREATE ONE, and at 7 over the profile chip. Past a count that depends on the window's height they
+   PACK two-up: same frame, tone, badge art, clock and drain bar; the name + what line drop (each tile's aria-label still
+   says them). WHEN is BoostDock's data-pack, set from src/frenzy/dockPack.js — the one place the thresholds live — and
+   only inside the menu grid (min-width 1200px). The panel above sizes its rows to the dock's real height (MenuRooms). */
+@media (min-width: 1200px) {
+  .hp-dock--grid .boost-dock[data-pack] { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-tile { width: calc(50% - 3px); grid-template-columns: 26px minmax(0, 1fr); grid-template-areas: 'badge clock'; column-gap: 6px; padding: 4px 8px 9px 4px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-badge { width: 26px; height: 26px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-badge svg { width: 18px; height: 18px; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-name, .hp-dock--grid .boost-dock[data-pack] .bd-sub { display: none; }
+  .hp-dock--grid .boost-dock[data-pack] .bd-clock { justify-self: end; }
+}
