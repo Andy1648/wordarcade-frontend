@@ -1,6 +1,6 @@
 // useOnline.js — is the browser online? Seeded from navigator.onLine, kept live by the online / offline events.
 // The CREATE / JOIN connect label reads it, so a wait with no internet says NO INTERNET instead of WAKING THE SERVER
-// (dec14 failure-state sweep, PR 899; the menu's own OFFLINE note still lives in App.jsx).
+// (dec14 failure-state sweep, PR 899) and so does the menu's OFFLINE note (components/OfflineNote.jsx, dec29).
 import { useEffect, useState } from 'react';
 
 export function useOnline() {
