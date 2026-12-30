@@ -78,6 +78,7 @@ let tourWaited = false; // the intro plays on the first menu of a page load only
 import BoostDock from '../frenzy/LazyBoostDock';
 import AudioControls from './AudioControls';
 import ConnectingContent from './ConnectingContent';
+import ErrorBoundary from './ErrorBoundary.js';
 import MobileMenu from './MobileMenu';
 import ClaimPopup from '../claims/ClaimPopup.jsx';
 import { patchSeen } from './patchNotes/patchSeen.js';
@@ -2039,6 +2040,10 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
       {/* OVERLAP AUDIT (oct29): the tour waits while a screen covers the menu. It used to stay drawn UNDER the ROLL screen
           (a fresh visitor's first roll): its ring framed a menu card through the roll screen and "PLAY GAMES = WINS" bled
           over the ROLL highlight, stacked with the roll screen's own TAP ROLL spotlight. It comes back on close. */}
+      {/* dec29: its OWN quiet boundary. Offline, the Spotlight chunk can't download, and the tour mounting (TOUR_WAIT_MS
+          after the menu, or when PROFILE / a screen closes) threw into the MENU's boundary — the whole menu became
+          YOU'RE OFFLINE / TRY AGAIN. The tour is optional: a failed load draws nothing and, never dismissed, stays due. */}
+      <ErrorBoundary fallback={null} captureContext={{ tags: { screen: 'menu-tour' } }}>
       <Suspense fallback={null}>
       {tourStep === 2 && tourReady && !tourCovered && (
         <Spotlight
@@ -2081,6 +2086,7 @@ export default function Homepage({ onSelectGame, onPlaySolo, onRaceQuickMatch, o
         />
       )}
       </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }
